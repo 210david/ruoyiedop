@@ -17,14 +17,27 @@
           <!-- Logo -->
           <div class="logo-wrap">
             <div class="logo-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                <polyline points="9 22 9 12 15 12 15 22"></polyline>
+              <svg viewBox="0 0 24 24" fill="none">
+                <g fill="currentColor">
+                  <path d="M12 8.2 C10.6 8 9 6.9 8.4 4.9 C10.4 5.1 11.8 6.4 12 8.2 Z"/>
+                  <path d="M12 8.2 C13.4 8 15 6.9 15.6 4.9 C13.6 5.1 12.2 6.4 12 8.2 Z"/>
+                  <path d="M12 11.8 C10.6 11.6 9 10.5 8.4 8.5 C10.4 8.7 11.8 10 12 11.8 Z"/>
+                  <path d="M12 11.8 C13.4 11.6 15 10.5 15.6 8.5 C13.6 8.7 12.2 10 12 11.8 Z"/>
+                  <path d="M12 15.4 C10.6 15.2 9 14.1 8.4 12.1 C10.4 12.3 11.8 13.6 12 15.4 Z"/>
+                  <path d="M12 15.4 C13.4 15.2 15 14.1 15.6 12.1 C13.6 12.3 12.2 13.6 12 15.4 Z"/>
+                  <path d="M12 19 C11.2 18.4 10.7 17.5 10.6 16.5 C11.6 16.7 12.1 17.4 12 19 Z"/>
+                  <path d="M12 19 C12.8 18.4 13.3 17.5 13.4 16.5 C12.4 16.7 11.9 17.4 12 19 Z"/>
+                </g>
+                <g fill="#E8B84B">
+                  <path d="M12 5.4 C11.5 4.4 11.5 3.2 12 2.2 C12.5 3.2 12.5 4.4 12 5.4 Z"/>
+                  <circle cx="10.4" cy="3.2" r="0.7"/>
+                  <circle cx="13.6" cy="3.2" r="0.7"/>
+                </g>
               </svg>
             </div>
             <div class="logo-text">
               <span class="logo-main">YDDF</span>
-              <span class="logo-sub">CHUANFENG FOOD DIGITAL OPERATION PLATFORM</span>
+              <span class="logo-sub">YUNNAN YUNDIAN STARCH CO., LTD.</span>
             </div>
           </div>
 
@@ -55,7 +68,7 @@
 
         <!-- 版权 -->
         <div class="copyright">
-          © 2026 云淀淀粉 YunDian DianFen. All rights reserved.
+          © 2026 云南云淀淀粉有限公司 All rights reserved.
         </div>
       </div>
 

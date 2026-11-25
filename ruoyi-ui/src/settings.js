@@ -62,6 +62,6 @@ export default {
   /**
    * 底部版权文本内容
    */
-  footerContent: 'Copyright © 2026 云淀淀粉 YDDF. All Rights Reserved.'
+  footerContent: 'Copyright © 2026 云南云淀淀粉有限公司 All Rights Reserved.'
 }
 
