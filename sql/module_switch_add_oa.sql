@@ -1,7 +1,7 @@
 -- ---------------------------------------------------------------------------
 -- 模块开关补齐与路由修正
 --
--- 1) 补登「综合办公(oa)」模块：该模块有顶级菜单但 sys_module 无登记，
+-- 1) 补登「协同办公(oa)」模块：该模块有顶级菜单但 sys_module 无登记，
 --    导致后台「模块开关」管不到它，工作台「自定义常用功能」里永远显示。
 -- 2) 修正「决策支持」菜单 path：原值 '/bi'（带前导斜杠），
 --    RuoYi 对一级 M 目录会自动补 '/'，最终路由为 '//bi'，点击 404。
@@ -15,7 +15,7 @@ UPDATE sys_menu SET path = 'bi', update_time = NOW()
 
 -- 2. 补登综合办公模块
 INSERT INTO sys_module (module_name, module_key, root_menu_id, status, is_core, order_num, create_by, create_time, remark)
-SELECT '综合办公', 'oa', 9064000, '0', '0', 20, 'admin', NOW(), '综合办公模块（印章/车辆/司机/保险），级联菜单 9064000 及其子菜单'
+SELECT '协同办公', 'oa', 9064000, '0', '0', 20, 'admin', NOW(), '协同办公模块（印章/车辆/司机/保险），级联菜单 9064000 及其子菜单'
 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM sys_module WHERE module_key = 'oa');
 
