@@ -4,6 +4,7 @@
       <router-link v-if="collapse" key="collapse" class="sidebar-logo-link" to="/">
         <div class="sidebar-logo-svg">
           <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="52 11" stroke-linecap="round" transform="rotate(-120 12 12)"/>
             <g fill="currentColor">
               <path d="M12 8.2 C10.6 8 9 6.9 8.4 4.9 C10.4 5.1 11.8 6.4 12 8.2 Z"/>
               <path d="M12 8.2 C13.4 8 15 6.9 15.6 4.9 C13.6 5.1 12.2 6.4 12 8.2 Z"/>
@@ -25,6 +26,7 @@
       <router-link v-else key="expand" class="sidebar-logo-link" to="/">
         <div class="sidebar-logo-svg">
           <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="52 11" stroke-linecap="round" transform="rotate(-120 12 12)"/>
             <g fill="currentColor">
               <path d="M12 8.2 C10.6 8 9 6.9 8.4 4.9 C10.4 5.1 11.8 6.4 12 8.2 Z"/>
               <path d="M12 8.2 C13.4 8 15 6.9 15.6 4.9 C13.6 5.1 12.2 6.4 12 8.2 Z"/>
