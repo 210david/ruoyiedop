@@ -2,7 +2,7 @@
 #  RuoYi-Vue Dockerfile - 多阶段构建
 #  使用方法：
 #    docker build -t ruoyi-server:3.9.2 .
-#    docker run -d -p 8080:8080 --name ruoyi-server ruoyi-server:3.9.2
+#    docker run -d -p 86:86 --name ruoyi-server ruoyi-server:3.9.2
 # ===================================================
 
 # ==================== 第一阶段：Maven 编译 ====================
@@ -47,14 +47,14 @@ RUN mkdir -p /opt/ruoyi/logs
 COPY --from=builder /build/ruoyi-admin/target/ruoyi-admin.jar /opt/ruoyi/ruoyi-admin.jar
 
 # 暴露端口
-EXPOSE 8080
+EXPOSE 86
 
 # JVM 参数（可通过环境变量覆盖）
 ENV JAVA_OPTS="-Xms256m -Xmx512m -XX:MetaspaceSize=128m -XX:MaxMetaspaceSize=256m -XX:+UseG1GC -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/opt/ruoyi/logs/"
 
 # 健康检查
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
-    CMD curl -f http://localhost:8080/ || exit 1
+    CMD curl -f http://localhost:86/ || exit 1
 
 # 启动应用
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar /opt/ruoyi/ruoyi-admin.jar"]

@@ -1,6 +1,6 @@
 ﻿-- MySQL dump 10.13  Distrib 8.0.28, for Win64 (x86_64)
 --
--- Host: localhost    Database: RUOYI_CFSP
+-- Host: localhost    Database: RUOYI_YDDF
 -- ------------------------------------------------------
 -- Server version	8.0.28
 

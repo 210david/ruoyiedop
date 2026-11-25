@@ -1,8 +1,8 @@
 -- =============================================================================
--- 食品行业批次效期能力 P0-批次二 初始化脚本（传丰环境 RUOYI_CFSP）
+-- 食品行业批次效期能力 P0-批次二 初始化脚本（传丰环境 RUOYI_YDDF）
 -- 依据《功能点与页面全景清单》P0-批次二：出入库批次化+FEFO三重校验+盘点移库批次化+临期预警闭环+mk发货校验
 -- 内容：wms/mk 单据表加批次字段 + 临期预警定时任务注册
--- 边界：仅传丰CFSP环境，永不同步标准 RuoYi-Vue3
+-- 边界：仅云淀淀粉YDDF环境，永不同步标准 RuoYi-Vue3
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
@@ -33,12 +33,12 @@ VALUES ('食品批次临期预警与过期自动冻结', 'DEFAULT', 'foodBatchAl
 
 -- 验证
 SELECT 'inbound_detail' AS tbl, COUNT(*) AS has_batch_id FROM information_schema.columns
- WHERE table_schema = 'RUOYI_CFSP' AND table_name = 'wms_inbound_order_detail' AND column_name = 'batch_id'
+ WHERE table_schema = 'RUOYI_YDDF' AND table_name = 'wms_inbound_order_detail' AND column_name = 'batch_id'
 UNION ALL
 SELECT 'outbound_detail', COUNT(*) FROM information_schema.columns
- WHERE table_schema = 'RUOYI_CFSP' AND table_name = 'wms_outbound_order_detail' AND column_name = 'fefo_batch_no'
+ WHERE table_schema = 'RUOYI_YDDF' AND table_name = 'wms_outbound_order_detail' AND column_name = 'fefo_batch_no'
 UNION ALL
 SELECT 'shipment_detail', COUNT(*) FROM information_schema.columns
- WHERE table_schema = 'RUOYI_CFSP' AND table_name = 'mk_shipment_detail' AND column_name = 'batch_no'
+ WHERE table_schema = 'RUOYI_YDDF' AND table_name = 'mk_shipment_detail' AND column_name = 'batch_no'
 UNION ALL
 SELECT 'sys_job', COUNT(*) FROM sys_job WHERE invoke_target = 'foodBatchAlertTask.pushAlerts()';

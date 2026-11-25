@@ -1,7 +1,7 @@
 -- ============================================================
--- upgrade_20261109_bi_menu_sync_edopcfsp.sql
+-- upgrade_20261109_bi_menu_sync_edopyddf.sql
 -- 决策支持(BI)菜单同步：对齐标准仓 ry-vue（前端手动调整部分）
--- 目标库：edop_cfsp（D:/EDOP/CFSP/backend 实际连接库，后端端口 81）
+-- 目标库：ruoyi_yddf（YDDF 后端连接库，后端端口 86）
 -- 日期：2026-11-09
 --
 -- 差异来源：标准仓部分菜单为前端手动调整，未生成 SQL；本分支库

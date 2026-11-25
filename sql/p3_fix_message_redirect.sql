@@ -1,6 +1,6 @@
 -- P3测试修复：消息redirect_url路由修正（与sys_menu真实路由对齐）
--- 2026-10-14  CFSP专用，禁止同步标准版
-USE RUOYI_CFSP;
+-- 2026-10-14  YDDF专用，禁止同步标准版
+USE RUOYI_YDDF;
 
 -- 1) 工序转移损耗预警：/wms/batch/wipTransfer → /mms/execution/wipTransfer
 UPDATE sys_message SET redirect_url = '/mms/execution/wipTransfer'

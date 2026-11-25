@@ -11,8 +11,8 @@
 --   2. leader_id 按领导姓名回填（幂等: 仅 leader_id 为空的行）
 --   3. staff_count 按在职用户数回填（幂等: 全量重算）
 -- 幂等: 可重复执行，结果一致。不修改/删除任何已有数据行。
--- 适用库: edop_cfsp
--- 执行: mysql -uroot -p --default-character-set=utf8mb4 edop_cfsp < 本文件
+-- 适用库: ruoyi_yddf
+-- 执行: mysql -uroot -p --default-character-set=utf8mb4 ruoyi_yddf < 本文件
 -- =============================================================
 
 -- ---------- 1.1 leader_id ----------

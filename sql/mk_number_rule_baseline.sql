@@ -1,27 +1,27 @@
 -- ============================================================
 -- 编号规则全量基线脚本（mk_number_rule 112 条 + mk_number_rule_prefix 8 条）
--- 用途：CFSP 环境重建/新环境初始化时必跑，保证编码规则基础配置完整
--- 生成：2026-10-16，来源 RUOYI_CFSP（已与标准库 ry-vue 对齐）
+-- 用途：YDDF 环境重建/新环境初始化时必跑，保证编码规则基础配置完整
+-- 生成：2026-10-16，来源 RUOYI_YDDF（已与标准库 ry-vue 对齐）
 -- 事故背景：2026-10-13 迁移后"清空业务数据"脚本误 TRUNCATE 了这两张
 --   基础配置表，导致规则缺失；此基线用于防复发，不得再列入清空清单
 -- 特性：REPLACE INTO 幂等，可重复执行；依赖两张表结构已存在
 -- 对账方法（应返回 0）：
 --   SELECT COUNT(*) FROM ry-vue.mk_number_rule s
---   WHERE NOT EXISTS (SELECT 1 FROM RUOYI_CFSP.mk_number_rule c
+--   WHERE NOT EXISTS (SELECT 1 FROM RUOYI_YDDF.mk_number_rule c
 --     WHERE CONVERT(c.rule_code USING utf8mb4) COLLATE utf8mb4_general_ci
 --         = CONVERT(s.rule_code USING utf8mb4) COLLATE utf8mb4_general_ci);
 --   SELECT COUNT(*) FROM ry-vue.mk_number_rule_prefix s WHERE NOT EXISTS
---     (SELECT 1 FROM RUOYI_CFSP.mk_number_rule_prefix c
---      JOIN RUOYI_CFSP.mk_number_rule cr ON cr.rule_id=c.rule_id
+--     (SELECT 1 FROM RUOYI_YDDF.mk_number_rule_prefix c
+--      JOIN RUOYI_YDDF.mk_number_rule cr ON cr.rule_id=c.rule_id
 --      JOIN ry-vue.mk_number_rule sr ON CONVERT(sr.rule_code USING utf8mb4)
 --        COLLATE utf8mb4_general_ci = CONVERT(cr.rule_code USING utf8mb4)
 --        COLLATE utf8mb4_general_ci AND sr.rule_id=s.rule_id);
--- 注意：两库 collation 不同（CFSP=general_ci / 标准库=0900_ai_ci），跨库比对必须 CONVERT
+-- 注意：两库 collation 不同（YDDF=general_ci / 标准库=0900_ai_ci），跨库比对必须 CONVERT
 -- ============================================================
 --
 -- MySQL dump 10.13  Distrib 8.0.28, for Win64 (x86_64)
 --
--- Host: localhost    Database: RUOYI_CFSP
+-- Host: localhost    Database: RUOYI_YDDF
 -- ------------------------------------------------------
 -- Server version	8.0.28
 

@@ -1,14 +1,14 @@
 <service>
-  <id>EDOP-CFSP-Backend</id>
-  <name>传丰食品 EDOP 后端服务</name>
-  <description>传丰食品数字化运营平台 - Spring Boot 后端服务 (端口8082)</description>
+  <id>EDOP-YDDF-Backend</id>
+  <name>云淀淀粉 EDOP 后端服务</name>
+  <description>云淀淀粉数字化运营平台 - Spring Boot 后端服务 (端口86)</description>
   
   <executable>%JAVA_HOME%\bin\java.exe</executable>
-  <arguments>-Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai -Xms512m -Xmx1024m -XX:MetaspaceSize=128m -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=D:\EDOP_CFSP\app\logs -jar ruoyi-admin.jar</arguments>
+  <arguments>-Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai -Xms512m -Xmx1024m -XX:MetaspaceSize=128m -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=D:\EDOP_YDDF\app\logs -jar ruoyi-admin.jar</arguments>
   
-  <workingdirectory>D:\EDOP_CFSP\app</workingdirectory>
+  <workingdirectory>D:\EDOP_YDDF\app</workingdirectory>
   
-  <logpath>D:\EDOP_CFSP\app\logs\winsw</logpath>
+  <logpath>D:\EDOP_YDDF\app\logs\winsw</logpath>
   <log mode="roll-by-size">
     <sizeThreshold>10240</sizeThreshold>
     <keepFiles>8</keepFiles>

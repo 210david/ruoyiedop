@@ -90,7 +90,7 @@ public class MkDealerSellFlowServiceImpl implements IMkDealerSellFlowService
         for (MkDealerSellFlow draft : drafts)
         {
             draft.setFlowDate(new Date());
-            // CFSP（食品行业）：批次号取自发货明细 mk_shipment_detail.batch_no，保证追溯链
+            // 食品行业（云淀淀粉）：批次号取自发货明细 mk_shipment_detail.batch_no，保证追溯链
             // 「成品批次→发货客户→经销商→下游」闭环；非批次物料该值为空，由登记人手工补录
             draft.setDownstreamType("4");
             draft.setDownstreamName(null);

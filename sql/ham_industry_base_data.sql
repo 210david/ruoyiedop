@@ -3,7 +3,7 @@
 -- 范围：mms_factory(工厂)、mms_workshop(车间)、mms_line(产线)、
 --       qms_workshop(车间产线树:车间/产线/工位/检验点)、mms_resource(产能单元)
 -- 对齐：干腌火腿标准工艺路线 RT-HAM-01（验收→修割→腌制→洗晒→发酵→熟化→检验→包装→入库）
--- 执行：mysql -uroot --default-character-set=utf8mb4 RUOYI_CFSP < ham_industry_base_data.sql
+-- 执行：mysql -uroot --default-character-set=utf8mb4 RUOYI_YDDF < ham_industry_base_data.sql
 -- ============================================================================
 
 -- ---------- 1. 清理 ----------

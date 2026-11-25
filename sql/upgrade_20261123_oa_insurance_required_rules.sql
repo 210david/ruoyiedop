@@ -10,7 +10,7 @@
 --       数据库 NOT NULL，以免历史数据或外部写入失败。
 -- ============================================================
 
-USE `ruoyi_cfsp`;
+USE `ruoyi_yddf`;
 
 -- ---------- 1. 保单号放开为可空 ----------
 ALTER TABLE biz_oa_vehicle_insurance
@@ -19,7 +19,7 @@ ALTER TABLE biz_oa_vehicle_insurance
 -- ---------- 2. 校验 ----------
 SELECT COLUMN_NAME, IS_NULLABLE, COLUMN_TYPE
 FROM information_schema.COLUMNS
-WHERE TABLE_SCHEMA = 'ruoyi_cfsp'
+WHERE TABLE_SCHEMA = 'ruoyi_yddf'
   AND TABLE_NAME = 'biz_oa_vehicle_insurance'
   AND COLUMN_NAME IN ('policy_no', 'plate_no', 'start_date', 'end_date');
 

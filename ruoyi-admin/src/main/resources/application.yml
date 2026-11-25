@@ -9,7 +9,7 @@ ruoyi:
   # 文件上传根目录
   # 优先级：环境变量 EDOP_UPLOAD_PATH > 外部 application.yml > 此默认值
   # 生产环境建议在外部 application.yml 中显式配置（如 D:/EDOP/uploadPath），或设置环境变量 EDOP_UPLOAD_PATH
-  profile: ${EDOP_UPLOAD_PATH:D:/EDOP_QY/EDOP_CFSP/EDOP_CFSP_KF/uploadPath}
+  profile: ${EDOP_UPLOAD_PATH:D:/EDOP_QY/EDOP_YDDF/uploadPath}
   # 获取ip地址开关
   addressEnabled: false
   # 验证码类型 math 数字计算 char 字符验证
@@ -113,7 +113,7 @@ token:
   # 令牌自定义标识
   header: Authorization
   # 令牌密钥（随机生成，严禁改回默认值；泄露或更换会使所有登录态失效）
-  secret: 2DOVQuux9LM6r3euwcG6Zzp89nR778hYNIQuOd0n26sn8HkZDeJ0d/XSXvuRCDHC
+  secret: E2yJaAcT58yVtMZCV5MNmNLuR6C5BsIrPwUq9qXk5PySRqn9Qo2mCaqczJokD
   # 令牌有效期（分钟），120=2小时，活跃自动续期
   expireTime: 120
 

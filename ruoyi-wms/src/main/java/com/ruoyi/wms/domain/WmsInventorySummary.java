@@ -8,7 +8,7 @@ import com.ruoyi.common.annotation.Excel;
 /**
  * 库存按物料+仓库汇总视图对象（非表实体，聚合查询结果）
  *
- * @author cfsp
+ * @author yddf
  */
 public class WmsInventorySummary
 {

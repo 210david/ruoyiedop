@@ -1,6 +1,6 @@
 -- ============================================================
 -- P0-批次三：谱系追溯报告 + 召回隔离 + mms领退料批次化 + 存量迁移
--- 环境：仅传丰CFSP（RUOYI_CFSP），永不同步标准版
+-- 环境：仅云淀淀粉YDDF（RUOYI_YDDF），永不同步标准版
 -- 执行前请先执行备份语句（见文件末尾）
 -- ============================================================
 
@@ -74,6 +74,6 @@ INSERT INTO sys_menu (menu_name, parent_id, order_num, menu_type, visible, statu
 -- CREATE TABLE food_migrate_backup_batch_stock AS SELECT * FROM food_batch_stock;
 
 -- 验证
-SELECT COUNT(*) recall_tbl FROM information_schema.tables WHERE table_schema='RUOYI_CFSP' AND table_name='food_recall';
-SELECT COUNT(*) rb_tbl FROM information_schema.tables WHERE table_schema='RUOYI_CFSP' AND table_name='food_recall_batch';
+SELECT COUNT(*) recall_tbl FROM information_schema.tables WHERE table_schema='RUOYI_YDDF' AND table_name='food_recall';
+SELECT COUNT(*) rb_tbl FROM information_schema.tables WHERE table_schema='RUOYI_YDDF' AND table_name='food_recall_batch';
 SHOW COLUMNS FROM mms_return_detail LIKE 'batch_no';

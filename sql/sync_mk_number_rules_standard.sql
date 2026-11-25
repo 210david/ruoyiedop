@@ -10,7 +10,7 @@
 -- 1. 补营销编号规则（序号归零，从1开始）
 INSERT INTO `ry-vue`.mk_number_rule (rule_code, module, rule_name, prefix, date_format, reset_type, seq_length, seq_start, step, current_seq, current_date_str, connector, prefix_field, prefix_field_dict_type, prefix_field_enabled, status, create_by, create_time, remark)
 SELECT rule_code, module, rule_name, prefix, date_format, reset_type, seq_length, seq_start, step, 0, NULL, connector, prefix_field, prefix_field_dict_type, prefix_field_enabled, status, 'admin', NOW(), remark
-FROM RUOYI_CFSP.mk_number_rule WHERE rule_code IN ('mk_bid','mk_price_policy','mk_rebate_policy','mk_rebate_settle');
+FROM RUOYI_YDDF.mk_number_rule WHERE rule_code IN ('mk_bid','mk_price_policy','mk_rebate_policy','mk_rebate_settle');
 
 -- 2. 修正菜单图标（价格政策=shopping，返利管理=money）
 UPDATE `ry-vue`.sys_menu SET icon='shopping' WHERE menu_id=9062211;

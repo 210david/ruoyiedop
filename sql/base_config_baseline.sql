@@ -3,18 +3,18 @@
 -- 范围：财务科目/期间/凭证规则(fin_*)、质量AQL/缺陷代码/检验模板(qms_*)、
 --       生产组织档案(mms_factory/workshop/line/station/shift/code_rule)、
 --       设备档案(dms_*)、人力班次/日历/薪资项(biz_hr_*)、客户标签、安全区域、供应商目录
--- 用途：CFSP 环境重建/新环境初始化时必跑（在 mk_number_rule_baseline.sql 之后）
+-- 用途：YDDF 环境重建/新环境初始化时必跑（在 mk_number_rule_baseline.sql 之后）
 -- 事故背景：2026-10-13 迁移后"清空业务数据"脚本按 mk_/mms_/fin_/qms_ 等表名前缀
 --   批量 TRUNCATE，误清了本批基础配置表；此基线用于防复发。
 --   ★ 这些表必须加入"清理业务数据"脚本的白名单，永远不得 TRUNCATE ★
--- 特性：REPLACE INTO 幂等可重跑；依赖各表结构已存在；补数据前 CFSP 端表应为空
+-- 特性：REPLACE INTO 幂等可重跑；依赖各表结构已存在；补数据前 YDDF 端表应为空
 --   或与标准库同 ID（本脚本按标准库原 ID 写入，外键关系天然对齐）
--- 生成：2026-10-16，来源 RUOYI_CFSP（已与标准库 ry-vue 对齐）
+-- 生成：2026-10-16，来源 RUOYI_YDDF（已与标准库 ry-vue 对齐）
 -- ============================================================
 --
 -- MySQL dump 10.13  Distrib 8.0.28, for Win64 (x86_64)
 --
--- Host: localhost    Database: RUOYI_CFSP
+-- Host: localhost    Database: RUOYI_YDDF
 -- ------------------------------------------------------
 -- Server version	8.0.28
 

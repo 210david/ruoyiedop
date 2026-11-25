@@ -32,7 +32,7 @@ if not exist "%SQLFILE%" (
 rem ---- backup reminder: take a mysqldump BEFORE continuing ----
 echo [WARN] Backup before upgrade is strongly recommended.
 echo        Example:
-echo        mysqldump -uroot -p --no-tablespaces --default-character-set=utf8mb4 edop_cfsp ^> backup_before_20261124.sql
+echo        mysqldump -uroot -p --no-tablespaces --default-character-set=utf8mb4 RUOYI_YDDF ^> backup_before_20261124.sql
 echo.
 
 rem ---- find mysql.exe: PATH first, then known install paths ----
@@ -60,9 +60,9 @@ set /p DB_USER=MySQL username [default root]:
 if "%DB_USER%"=="" set "DB_USER=root"
 set "DB_PASS="
 set /p DB_PASS=MySQL password: 
-set "DB_NAME=edop_cfsp"
-set /p DB_NAME=Database name [default edop_cfsp]: 
-if "%DB_NAME%"=="" set "DB_NAME=edop_cfsp"
+set "DB_NAME=RUOYI_YDDF"
+set /p DB_NAME=Database name [default RUOYI_YDDF]: 
+if "%DB_NAME%"=="" set "DB_NAME=RUOYI_YDDF"
 
 echo.
 echo [INFO] Will run "%SQLFILE%" on database [%DB_NAME%]

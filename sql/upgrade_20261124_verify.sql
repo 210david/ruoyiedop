@@ -4,7 +4,7 @@
 -- 用途：在升级完成后核对结果是否达标。本脚本【全部为只读 SELECT】，
 --       不改动任何数据，可安全重复执行。
 --
--- 用法：mysql -uroot -p --default-character-set=utf8mb4 edop_cfsp < upgrade_20261124_verify.sql
+-- 用法：mysql -uroot -p --default-character-set=utf8mb4 ruoyi_yddf < upgrade_20261124_verify.sql
 --
 -- 判读标准：每项的「期望」见各段注释。全部符合即升级成功。
 -- ============================================================================

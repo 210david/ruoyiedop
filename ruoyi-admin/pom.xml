@@ -182,7 +182,7 @@
                 </configuration>   
            </plugin>   
         </plugins>
-        <finalName>edop-admin-cfsp</finalName>
+        <finalName>edop-admin-yddf</finalName>
     </build>
 
 </project>
