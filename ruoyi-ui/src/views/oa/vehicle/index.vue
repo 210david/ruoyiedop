@@ -189,7 +189,6 @@
           <div class="rd-detail-header-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l-1.5-5.5A2 2 0 0 0 15.6 10H8.4a2 2 0 0 0-1.9 1.5L5 17z"/><circle cx="7.5" cy="19.5" r="1.5"/><circle cx="16.5" cy="19.5" r="1.5"/></svg></div>
           <div class="rd-detail-header-main">
             <div class="rd-detail-header-title">{{ title }}</div>
-            <div class="rd-detail-header-sub">{{ form.plateNo ? '车牌号：' + form.plateNo : '维护车辆基本信息、使用信息与证照信息' }}</div>
           </div>
         </div>
       </template>

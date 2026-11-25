@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.oa.mapper.OaDocumentMapper">
+
+    <resultMap type="OaDocument" id="OaDocumentResult">
+        <result property="docId"        column="doc_id"/>
+        <result property="docCode"      column="doc_code"/>
+        <result property="docName"      column="doc_name"/>
+        <result property="docType"      column="doc_type"/>
+        <result property="docLevel"     column="doc_level"/>
+        <result property="version"      column="version"/>
+        <result property="author"       column="author"/>
+        <result property="deptName"     column="dept_name"/>
+        <result property="keywords"     column="keywords"/>
+        <result property="publishDate"  column="publish_date"/>
+        <result property="status"       column="status"/>
+        <result property="attachment"   column="attachment"/>
+        <result property="delFlag"      column="del_flag"/>
+        <result property="createBy"     column="create_by"/>
+        <result property="createTime"   column="create_time"/>
+        <result property="updateBy"     column="update_by"/>
+        <result property="updateTime"   column="update_time"/>
+        <result property="remark"       column="remark"/>
+    </resultMap>
+
+    <sql id="selectOaDocumentVo">
+        SELECT doc_id, doc_code, doc_name, doc_type, doc_level, version, author, dept_name,
+               keywords, publish_date, status, attachment, del_flag,
+               create_by, create_time, update_by, update_time, remark
+        FROM biz_oa_document
+    </sql>
+
+    <select id="selectOaDocumentList" parameterType="OaDocument" resultMap="OaDocumentResult">
+        <include refid="selectOaDocumentVo"/>
+        <where>
+            del_flag = '0'
+            <if test="docCode != null and docCode != ''"> AND doc_code LIKE CONCAT('%', #{docCode}, '%')</if>
+            <if test="docName != null and docName != ''"> AND doc_name LIKE CONCAT('%', #{docName}, '%')</if>
+            <if test="docType != null and docType != ''"> AND doc_type = #{docType}</if>
+            <if test="docLevel != null and docLevel != ''"> AND doc_level = #{docLevel}</if>
+            <if test="version != null and version != ''"> AND version LIKE CONCAT('%', #{version}, '%')</if>
+            <if test="author != null and author != ''"> AND author LIKE CONCAT('%', #{author}, '%')</if>
+            <if test="deptName != null and deptName != ''"> AND dept_name LIKE CONCAT('%', #{deptName}, '%')</if>
+            <if test="keywords != null and keywords != ''"> AND keywords LIKE CONCAT('%', #{keywords}, '%')</if>
+            <if test="status != null and status != ''"> AND status = #{status}</if>
+        </where>
+        ORDER BY doc_id DESC
+    </select>
+
+    <select id="selectOaDocumentById" parameterType="Long" resultMap="OaDocumentResult">
+        <include refid="selectOaDocumentVo"/> WHERE doc_id = #{docId}
+    </select>
+
+    <select id="selectOaDocumentByCode" parameterType="String" resultMap="OaDocumentResult">
+        <include refid="selectOaDocumentVo"/> WHERE del_flag = '0' AND doc_code = #{docCode} LIMIT 1
+    </select>
+
+    <insert id="insertOaDocument" parameterType="OaDocument" useGeneratedKeys="true" keyProperty="docId">
+        INSERT INTO biz_oa_document (
+            doc_code, doc_name, doc_type, doc_level, version, author, dept_name,
+            keywords, publish_date, status, attachment, create_by, create_time, remark
+        ) VALUES (
+            #{docCode}, #{docName}, #{docType}, #{docLevel}, #{version}, #{author}, #{deptName},
+            #{keywords}, #{publishDate}, #{status}, #{attachment}, #{createBy}, sysdate(), #{remark}
+        )
+    </insert>
+
+    <update id="updateOaDocument" parameterType="OaDocument">
+        UPDATE biz_oa_document
+        <set>
+            <if test="docCode != null">doc_code = #{docCode},</if>
+            <if test="docName != null and docName != ''">doc_name = #{docName},</if>
+            <if test="docType != null">doc_type = #{docType},</if>
+            <if test="docLevel != null">doc_level = #{docLevel},</if>
+            <if test="version != null">version = #{version},</if>
+            <if test="author != null">author = #{author},</if>
+            <if test="deptName != null">dept_name = #{deptName},</if>
+            <if test="keywords != null">keywords = #{keywords},</if>
+            <if test="publishDate != null">publish_date = #{publishDate},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="attachment != null">attachment = #{attachment},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        WHERE doc_id = #{docId}
+    </update>
+
+    <delete id="deleteOaDocumentById" parameterType="Long">
+        UPDATE biz_oa_document SET del_flag = '2' WHERE doc_id = #{docId}
+    </delete>
+
+    <delete id="deleteOaDocumentByIds" parameterType="Long">
+        UPDATE biz_oa_document SET del_flag = '2' WHERE doc_id IN
+        <foreach item="docId" collection="array" open="(" separator="," close=")">#{docId}</foreach>
+    </delete>
+
+</mapper>

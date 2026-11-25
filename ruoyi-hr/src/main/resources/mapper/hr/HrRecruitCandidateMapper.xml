@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.hr.mapper.HrRecruitCandidateMapper">
+
+    <resultMap type="HrRecruitCandidate" id="HrRecruitCandidateResult">
+        <result property="candidateId"     column="candidate_id"/>
+        <result property="candidateCode"   column="candidate_code"/>
+        <result property="candidateName"   column="candidate_name"/>
+        <result property="postName"        column="post_name"/>
+        <result property="phone"           column="phone"/>
+        <result property="email"           column="email"/>
+        <result property="education"       column="education"/>
+        <result property="workYears"       column="work_years"/>
+        <result property="channel"         column="channel"/>
+        <result property="expectedSalary"  column="expected_salary"/>
+        <result property="interviewTime"   column="interview_time"/>
+        <result property="interviewResult" column="interview_result"/>
+        <result property="status"          column="status"/>
+        <result property="attachment"      column="attachment"/>
+        <result property="delFlag"         column="del_flag"/>
+        <result property="createBy"        column="create_by"/>
+        <result property="createTime"      column="create_time"/>
+        <result property="updateBy"        column="update_by"/>
+        <result property="updateTime"      column="update_time"/>
+        <result property="remark"          column="remark"/>
+    </resultMap>
+
+    <sql id="selectHrRecruitCandidateVo">
+        SELECT candidate_id, candidate_code, candidate_name, post_name, phone, email, education, work_years,
+               channel, expected_salary, interview_time, interview_result, status, attachment, del_flag,
+               create_by, create_time, update_by, update_time, remark
+        FROM hr_recruit_candidate
+    </sql>
+
+    <select id="selectHrRecruitCandidateList" parameterType="HrRecruitCandidate" resultMap="HrRecruitCandidateResult">
+        <include refid="selectHrRecruitCandidateVo"/>
+        <where>
+            del_flag = '0'
+            <if test="candidateCode != null and candidateCode != ''"> AND candidate_code LIKE CONCAT('%', #{candidateCode}, '%')</if>
+            <if test="candidateName != null and candidateName != ''"> AND candidate_name LIKE CONCAT('%', #{candidateName}, '%')</if>
+            <if test="postName != null and postName != ''"> AND post_name LIKE CONCAT('%', #{postName}, '%')</if>
+            <if test="phone != null and phone != ''"> AND phone LIKE CONCAT('%', #{phone}, '%')</if>
+            <if test="education != null and education != ''"> AND education = #{education}</if>
+            <if test="channel != null and channel != ''"> AND channel = #{channel}</if>
+            <if test="interviewResult != null and interviewResult != ''"> AND interview_result = #{interviewResult}</if>
+            <if test="status != null and status != ''"> AND status = #{status}</if>
+        </where>
+        ORDER BY candidate_id DESC
+    </select>
+
+    <select id="selectHrRecruitCandidateById" parameterType="Long" resultMap="HrRecruitCandidateResult">
+        <include refid="selectHrRecruitCandidateVo"/> WHERE candidate_id = #{candidateId}
+    </select>
+
+    <insert id="insertHrRecruitCandidate" parameterType="HrRecruitCandidate" useGeneratedKeys="true" keyProperty="candidateId">
+        INSERT INTO hr_recruit_candidate (
+            candidate_code, candidate_name, post_name, phone, email, education, work_years,
+            channel, expected_salary, interview_time, interview_result, status, attachment, create_by, create_time, remark
+        ) VALUES (
+            #{candidateCode}, #{candidateName}, #{postName}, #{phone}, #{email}, #{education}, #{workYears},
+            #{channel}, #{expectedSalary}, #{interviewTime}, #{interviewResult}, #{status}, #{attachment}, #{createBy}, sysdate(), #{remark}
+        )
+    </insert>
+
+    <update id="updateHrRecruitCandidate" parameterType="HrRecruitCandidate">
+        UPDATE hr_recruit_candidate
+        <set>
+            <if test="candidateCode != null">candidate_code = #{candidateCode},</if>
+            <if test="candidateName != null and candidateName != ''">candidate_name = #{candidateName},</if>
+            <if test="postName != null">post_name = #{postName},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="email != null">email = #{email},</if>
+            <if test="education != null">education = #{education},</if>
+            <if test="workYears != null">work_years = #{workYears},</if>
+            <if test="channel != null">channel = #{channel},</if>
+            <if test="expectedSalary != null">expected_salary = #{expectedSalary},</if>
+            <if test="interviewTime != null">interview_time = #{interviewTime},</if>
+            <if test="interviewResult != null">interview_result = #{interviewResult},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="attachment != null">attachment = #{attachment},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        WHERE candidate_id = #{candidateId}
+    </update>
+
+    <delete id="deleteHrRecruitCandidateById" parameterType="Long">
+        UPDATE hr_recruit_candidate SET del_flag = '2' WHERE candidate_id = #{candidateId}
+    </delete>
+
+    <delete id="deleteHrRecruitCandidateByIds" parameterType="Long">
+        UPDATE hr_recruit_candidate SET del_flag = '2' WHERE candidate_id IN
+        <foreach item="candidateId" collection="array" open="(" separator="," close=")">#{candidateId}</foreach>
+    </delete>
+
+</mapper>

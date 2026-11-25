@@ -147,7 +147,6 @@
           <div class="rd-detail-header-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></div>
           <div class="rd-detail-header-main">
             <div class="rd-detail-header-title">{{ title }}</div>
-            <div class="rd-detail-header-sub">{{ form.policyNo ? '保单号：' + form.policyNo : '维护保单信息、保期费用与联系人信息' }}</div>
           </div>
         </div>
       </template>

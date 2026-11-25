@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.oa.mapper.OaSupplyMapper">
+
+    <resultMap type="OaSupply" id="OaSupplyResult">
+        <result property="supplyId"    column="supply_id"/>
+        <result property="supplyCode"  column="supply_code"/>
+        <result property="supplyName"  column="supply_name"/>
+        <result property="supplyType"  column="supply_type"/>
+        <result property="spec"        column="spec"/>
+        <result property="unit"        column="unit"/>
+        <result property="totalQty"    column="total_qty"/>
+        <result property="warnQty"     column="warn_qty"/>
+        <result property="price"       column="price"/>
+        <result property="location"    column="location"/>
+        <result property="keeperName"  column="keeper_name"/>
+        <result property="status"      column="status"/>
+        <result property="attachment"  column="attachment"/>
+        <result property="delFlag"     column="del_flag"/>
+        <result property="createBy"    column="create_by"/>
+        <result property="createTime"  column="create_time"/>
+        <result property="updateBy"    column="update_by"/>
+        <result property="updateTime"  column="update_time"/>
+        <result property="remark"      column="remark"/>
+    </resultMap>
+
+    <sql id="selectOaSupplyVo">
+        SELECT supply_id, supply_code, supply_name, supply_type, spec, unit,
+               total_qty, warn_qty, price, location, keeper_name, status, attachment, del_flag,
+               create_by, create_time, update_by, update_time, remark
+        FROM biz_oa_supply
+    </sql>
+
+    <select id="selectOaSupplyList" parameterType="OaSupply" resultMap="OaSupplyResult">
+        <include refid="selectOaSupplyVo"/>
+        <where>
+            del_flag = '0'
+            <if test="supplyCode != null and supplyCode != ''"> AND supply_code LIKE CONCAT('%', #{supplyCode}, '%')</if>
+            <if test="supplyName != null and supplyName != ''"> AND supply_name LIKE CONCAT('%', #{supplyName}, '%')</if>
+            <if test="supplyType != null and supplyType != ''"> AND supply_type = #{supplyType}</if>
+            <if test="spec != null and spec != ''"> AND spec LIKE CONCAT('%', #{spec}, '%')</if>
+            <if test="location != null and location != ''"> AND location LIKE CONCAT('%', #{location}, '%')</if>
+            <if test="keeperName != null and keeperName != ''"> AND keeper_name LIKE CONCAT('%', #{keeperName}, '%')</if>
+            <if test="status != null and status != ''"> AND status = #{status}</if>
+        </where>
+        ORDER BY supply_id DESC
+    </select>
+
+    <select id="selectOaSupplyById" parameterType="Long" resultMap="OaSupplyResult">
+        <include refid="selectOaSupplyVo"/> WHERE supply_id = #{supplyId}
+    </select>
+
+    <select id="selectOaSupplyByCode" parameterType="String" resultMap="OaSupplyResult">
+        <include refid="selectOaSupplyVo"/> WHERE del_flag = '0' AND supply_code = #{supplyCode} LIMIT 1
+    </select>
+
+    <insert id="insertOaSupply" parameterType="OaSupply" useGeneratedKeys="true" keyProperty="supplyId">
+        INSERT INTO biz_oa_supply (
+            supply_code, supply_name, supply_type, spec, unit,
+            total_qty, warn_qty, price, location, keeper_name, status, attachment, create_by, create_time, remark
+        ) VALUES (
+            #{supplyCode}, #{supplyName}, #{supplyType}, #{spec}, #{unit},
+            #{totalQty}, #{warnQty}, #{price}, #{location}, #{keeperName}, #{status}, #{attachment}, #{createBy}, sysdate(), #{remark}
+        )
+    </insert>
+
+    <update id="updateOaSupply" parameterType="OaSupply">
+        UPDATE biz_oa_supply
+        <set>
+            <if test="supplyCode != null">supply_code = #{supplyCode},</if>
+            <if test="supplyName != null and supplyName != ''">supply_name = #{supplyName},</if>
+            <if test="supplyType != null">supply_type = #{supplyType},</if>
+            <if test="spec != null">spec = #{spec},</if>
+            <if test="unit != null">unit = #{unit},</if>
+            <if test="totalQty != null">total_qty = #{totalQty},</if>
+            <if test="warnQty != null">warn_qty = #{warnQty},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="location != null">location = #{location},</if>
+            <if test="keeperName != null">keeper_name = #{keeperName},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="attachment != null">attachment = #{attachment},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        WHERE supply_id = #{supplyId}
+    </update>
+
+    <delete id="deleteOaSupplyById" parameterType="Long">
+        UPDATE biz_oa_supply SET del_flag = '2' WHERE supply_id = #{supplyId}
+    </delete>
+
+    <delete id="deleteOaSupplyByIds" parameterType="Long">
+        UPDATE biz_oa_supply SET del_flag = '2' WHERE supply_id IN
+        <foreach item="supplyId" collection="array" open="(" separator="," close=")">#{supplyId}</foreach>
+    </delete>
+
+</mapper>

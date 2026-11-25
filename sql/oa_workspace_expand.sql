@@ -150,7 +150,7 @@ WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = t.id);
 
 -- 2. 图书管理
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
-SELECT 9064850, '图书管理', 9064000, 6, 'book', 'oa/book/index', 'OaBook', 1, 0, 'C', '0', '0', 'oa:book:list', 'reading', 'admin', NOW(), '协同办公-图书管理'
+SELECT 9064850, '图书管理', 9064000, 6, 'book', 'oa/book/index', 'OaBook', 1, 0, 'C', '0', '0', 'oa:book:list', 'education', 'admin', NOW(), '协同办公-图书管理'
 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064850);
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time)
 SELECT * FROM (

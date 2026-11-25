@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.fin.mapper.FinAssetMapper">
+
+    <resultMap type="com.ruoyi.fin.domain.FinAsset" id="FinAssetResult">
+        <id     property="assetId"        column="asset_id"/>
+        <result property="assetCode"      column="asset_code"/>
+        <result property="assetName"      column="asset_name"/>
+        <result property="category"       column="category"/>
+        <result property="specModel"      column="spec_model"/>
+        <result property="source"         column="source"/>
+        <result property="purchaseDate"   column="purchase_date"/>
+        <result property="originalValue"  column="original_value"/>
+        <result property="salvageRate"    column="salvage_rate"/>
+        <result property="usefulLife"     column="useful_life"/>
+        <result property="depMethod"      column="dep_method"/>
+        <result property="depStartDate"   column="dep_start_date"/>
+        <result property="monthlyDep"     column="monthly_dep"/>
+        <result property="accumulatedDep" column="accumulated_dep"/>
+        <result property="netValue"       column="net_value"/>
+        <result property="useDept"        column="use_dept"/>
+        <result property="keeper"         column="keeper"/>
+        <result property="location"       column="location"/>
+        <result property="invoiceNo"      column="invoice_no"/>
+        <result property="status"         column="status"/>
+        <result property="delFlag"        column="del_flag"/>
+        <result property="createBy"       column="create_by"/>
+        <result property="createTime"     column="create_time"/>
+        <result property="updateBy"       column="update_by"/>
+        <result property="updateTime"     column="update_time"/>
+        <result property="remark"         column="remark"/>
+    </resultMap>
+
+    <sql id="selectAssetVo">
+        select asset_id, asset_code, asset_name, category, spec_model, source, purchase_date, original_value,
+               salvage_rate, useful_life, dep_method, dep_start_date, monthly_dep, accumulated_dep, net_value,
+               use_dept, keeper, location, invoice_no, status, del_flag, create_by, create_time, update_by, update_time, remark
+          from fin_asset
+    </sql>
+
+    <select id="selectAssetList" parameterType="com.ruoyi.fin.domain.FinAsset" resultMap="FinAssetResult">
+        <include refid="selectAssetVo"/>
+        where del_flag = '0'
+        <if test="assetCode != null and assetCode != ''"> and asset_code like concat('%', #{assetCode}, '%')</if>
+        <if test="assetName != null and assetName != ''"> and asset_name like concat('%', #{assetName}, '%')</if>
+        <if test="category != null and category != ''"> and category = #{category}</if>
+        <if test="source != null and source != ''"> and source = #{source}</if>
+        <if test="depMethod != null and depMethod != ''"> and dep_method = #{depMethod}</if>
+        <if test="status != null and status != ''"> and status = #{status}</if>
+        <if test="useDept != null and useDept != ''"> and use_dept like concat('%', #{useDept}, '%')</if>
+        <if test="keeper != null and keeper != ''"> and keeper like concat('%', #{keeper}, '%')</if>
+        order by asset_id desc
+    </select>
+
+    <select id="selectAssetById" parameterType="Long" resultMap="FinAssetResult">
+        <include refid="selectAssetVo"/>
+        where asset_id = #{assetId} and del_flag = '0'
+    </select>
+
+    <select id="checkCodeUnique" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM fin_asset
+        WHERE asset_code = #{assetCode} AND del_flag = '0'
+        <if test="assetId != null"> AND asset_id != #{assetId}</if>
+    </select>
+
+    <insert id="insertAsset" parameterType="com.ruoyi.fin.domain.FinAsset" useGeneratedKeys="true" keyProperty="assetId">
+        insert into fin_asset
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="assetCode != null and assetCode != ''">asset_code,</if>
+            <if test="assetName != null and assetName != ''">asset_name,</if>
+            <if test="category != null and category != ''">category,</if>
+            <if test="specModel != null">spec_model,</if>
+            <if test="source != null and source != ''">source,</if>
+            <if test="purchaseDate != null">purchase_date,</if>
+            <if test="originalValue != null">original_value,</if>
+            <if test="salvageRate != null">salvage_rate,</if>
+            <if test="usefulLife != null">useful_life,</if>
+            <if test="depMethod != null and depMethod != ''">dep_method,</if>
+            <if test="depStartDate != null">dep_start_date,</if>
+            <if test="monthlyDep != null">monthly_dep,</if>
+            <if test="accumulatedDep != null">accumulated_dep,</if>
+            <if test="netValue != null">net_value,</if>
+            <if test="useDept != null">use_dept,</if>
+            <if test="keeper != null">keeper,</if>
+            <if test="location != null">location,</if>
+            <if test="invoiceNo != null">invoice_no,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="remark != null">remark,</if>
+            create_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="assetCode != null and assetCode != ''">#{assetCode},</if>
+            <if test="assetName != null and assetName != ''">#{assetName},</if>
+            <if test="category != null and category != ''">#{category},</if>
+            <if test="specModel != null">#{specModel},</if>
+            <if test="source != null and source != ''">#{source},</if>
+            <if test="purchaseDate != null">#{purchaseDate},</if>
+            <if test="originalValue != null">#{originalValue},</if>
+            <if test="salvageRate != null">#{salvageRate},</if>
+            <if test="usefulLife != null">#{usefulLife},</if>
+            <if test="depMethod != null and depMethod != ''">#{depMethod},</if>
+            <if test="depStartDate != null">#{depStartDate},</if>
+            <if test="monthlyDep != null">#{monthlyDep},</if>
+            <if test="accumulatedDep != null">#{accumulatedDep},</if>
+            <if test="netValue != null">#{netValue},</if>
+            <if test="useDept != null">#{useDept},</if>
+            <if test="keeper != null">#{keeper},</if>
+            <if test="location != null">#{location},</if>
+            <if test="invoiceNo != null">#{invoiceNo},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="remark != null">#{remark},</if>
+            sysdate()
+        </trim>
+    </insert>
+
+    <update id="updateAsset" parameterType="com.ruoyi.fin.domain.FinAsset">
+        update fin_asset
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="assetCode != null and assetCode != ''">asset_code = #{assetCode},</if>
+            <if test="assetName != null and assetName != ''">asset_name = #{assetName},</if>
+            <if test="category != null and category != ''">category = #{category},</if>
+            <if test="specModel != null">spec_model = #{specModel},</if>
+            <if test="source != null and source != ''">source = #{source},</if>
+            <if test="purchaseDate != null">purchase_date = #{purchaseDate},</if>
+            <if test="originalValue != null">original_value = #{originalValue},</if>
+            <if test="salvageRate != null">salvage_rate = #{salvageRate},</if>
+            <if test="usefulLife != null">useful_life = #{usefulLife},</if>
+            <if test="depMethod != null and depMethod != ''">dep_method = #{depMethod},</if>
+            <if test="depStartDate != null">dep_start_date = #{depStartDate},</if>
+            <if test="monthlyDep != null">monthly_dep = #{monthlyDep},</if>
+            <if test="accumulatedDep != null">accumulated_dep = #{accumulatedDep},</if>
+            <if test="netValue != null">net_value = #{netValue},</if>
+            <if test="useDept != null">use_dept = #{useDept},</if>
+            <if test="keeper != null">keeper = #{keeper},</if>
+            <if test="location != null">location = #{location},</if>
+            <if test="invoiceNo != null">invoice_no = #{invoiceNo},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </trim>
+        where asset_id = #{assetId}
+    </update>
+
+    <update id="deleteAssetByIds" parameterType="Long">
+        update fin_asset set del_flag = '2' where asset_id in
+        <foreach collection="array" item="assetId" open="(" separator="," close=")">
+            #{assetId}
+        </foreach>
+    </update>
+
+</mapper>

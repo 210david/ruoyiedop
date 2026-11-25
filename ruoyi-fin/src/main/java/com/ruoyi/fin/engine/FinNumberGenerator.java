@@ -62,6 +62,9 @@ public class FinNumberGenerator
     /** 坏账计提单号规则（2026-10-09 新增） */
     public static final String RULE_BAD_DEBT = "fin_bad_debt";
 
+    /** 固定资产编号规则（2026-11-25 新增） */
+    public static final String RULE_ASSET = "fin_asset";
+
     @Autowired
     private IMkNumberRuleService mkNumberRuleService;
 

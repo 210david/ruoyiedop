@@ -160,7 +160,6 @@
           <div class="rd-detail-header-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
           <div class="rd-detail-header-main">
             <div class="rd-detail-header-title">{{ title }}</div>
-            <div class="rd-detail-header-sub">{{ form.driverName ? '司机：' + form.driverName : '维护司机基本信息、驾驶资质与联系方式' }}</div>
           </div>
         </div>
       </template>
