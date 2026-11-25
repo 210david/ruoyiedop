@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.oa.mapper.OaBookMapper">
+
+    <resultMap type="OaBook" id="OaBookResult">
+        <result property="bookId"       column="book_id"/>
+        <result property="bookCode"     column="book_code"/>
+        <result property="bookName"     column="book_name"/>
+        <result property="bookType"     column="book_type"/>
+        <result property="author"       column="author"/>
+        <result property="press"        column="press"/>
+        <result property="isbn"         column="isbn"/>
+        <result property="publishDate"  column="publish_date"/>
+        <result property="totalQty"     column="total_qty"/>
+        <result property="availableQty" column="available_qty"/>
+        <result property="location"     column="location"/>
+        <result property="keeperName"   column="keeper_name"/>
+        <result property="status"       column="status"/>
+        <result property="attachment"   column="attachment"/>
+        <result property="delFlag"      column="del_flag"/>
+        <result property="createBy"     column="create_by"/>
+        <result property="createTime"   column="create_time"/>
+        <result property="updateBy"     column="update_by"/>
+        <result property="updateTime"   column="update_time"/>
+        <result property="remark"       column="remark"/>
+    </resultMap>
+
+    <sql id="selectOaBookVo">
+        SELECT book_id, book_code, book_name, book_type, author, press, isbn, publish_date,
+               total_qty, available_qty, location, keeper_name, status, attachment, del_flag,
+               create_by, create_time, update_by, update_time, remark
+        FROM biz_oa_book
+    </sql>
+
+    <select id="selectOaBookList" parameterType="OaBook" resultMap="OaBookResult">
+        <include refid="selectOaBookVo"/>
+        <where>
+            del_flag = '0'
+            <if test="bookCode != null and bookCode != ''"> AND book_code LIKE CONCAT('%', #{bookCode}, '%')</if>
+            <if test="bookName != null and bookName != ''"> AND book_name LIKE CONCAT('%', #{bookName}, '%')</if>
+            <if test="bookType != null and bookType != ''"> AND book_type = #{bookType}</if>
+            <if test="author != null and author != ''"> AND author LIKE CONCAT('%', #{author}, '%')</if>
+            <if test="press != null and press != ''"> AND press LIKE CONCAT('%', #{press}, '%')</if>
+            <if test="location != null and location != ''"> AND location LIKE CONCAT('%', #{location}, '%')</if>
+            <if test="keeperName != null and keeperName != ''"> AND keeper_name LIKE CONCAT('%', #{keeperName}, '%')</if>
+            <if test="status != null and status != ''"> AND status = #{status}</if>
+        </where>
+        ORDER BY book_id DESC
+    </select>
+
+    <select id="selectOaBookById" parameterType="Long" resultMap="OaBookResult">
+        <include refid="selectOaBookVo"/> WHERE book_id = #{bookId}
+    </select>
+
+    <select id="selectOaBookByCode" parameterType="String" resultMap="OaBookResult">
+        <include refid="selectOaBookVo"/> WHERE del_flag = '0' AND book_code = #{bookCode} LIMIT 1
+    </select>
+
+    <insert id="insertOaBook" parameterType="OaBook" useGeneratedKeys="true" keyProperty="bookId">
+        INSERT INTO biz_oa_book (
+            book_code, book_name, book_type, author, press, isbn, publish_date,
+            total_qty, available_qty, location, keeper_name, status, attachment, create_by, create_time, remark
+        ) VALUES (
+            #{bookCode}, #{bookName}, #{bookType}, #{author}, #{press}, #{isbn}, #{publishDate},
+            #{totalQty}, #{availableQty}, #{location}, #{keeperName}, #{status}, #{attachment}, #{createBy}, sysdate(), #{remark}
+        )
+    </insert>
+
+    <update id="updateOaBook" parameterType="OaBook">
+        UPDATE biz_oa_book
+        <set>
+            <if test="bookCode != null">book_code = #{bookCode},</if>
+            <if test="bookName != null and bookName != ''">book_name = #{bookName},</if>
+            <if test="bookType != null">book_type = #{bookType},</if>
+            <if test="author != null">author = #{author},</if>
+            <if test="press != null">press = #{press},</if>
+            <if test="isbn != null">isbn = #{isbn},</if>
+            <if test="publishDate != null">publish_date = #{publishDate},</if>
+            <if test="totalQty != null">total_qty = #{totalQty},</if>
+            <if test="availableQty != null">available_qty = #{availableQty},</if>
+            <if test="location != null">location = #{location},</if>
+            <if test="keeperName != null">keeper_name = #{keeperName},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="attachment != null">attachment = #{attachment},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        WHERE book_id = #{bookId}
+    </update>
+
+    <delete id="deleteOaBookById" parameterType="Long">
+        UPDATE biz_oa_book SET del_flag = '2' WHERE book_id = #{bookId}
+    </delete>
+
+    <delete id="deleteOaBookByIds" parameterType="Long">
+        UPDATE biz_oa_book SET del_flag = '2' WHERE book_id IN
+        <foreach item="bookId" collection="array" open="(" separator="," close=")">#{bookId}</foreach>
+    </delete>
+
+</mapper>
