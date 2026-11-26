@@ -21,7 +21,7 @@ set UPLOAD_PATH=%EDOP_HOME%\uploadPath
 set LOG_HOME=%EDOP_HOME%\app\logs
 
 REM ===== Service Config =====
-set JAR_NAME=edop-admin-v10.jar
+set JAR_NAME=edop-admin-yhny.jar
 set BACKEND_PORT=84
 set REDIS_PORT=6379
 set NGINX_PORT=8084
