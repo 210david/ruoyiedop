@@ -2,20 +2,10 @@
   <div class="sidebar-logo-container" :class="{ 'collapse': collapse }">
     <transition name="sidebarLogoFade">
       <router-link v-if="collapse" key="collapse" class="sidebar-logo-link" to="/">
-        <div class="sidebar-logo-svg">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-            <polyline points="9 22 9 12 15 12 15 22"></polyline>
-          </svg>
-        </div>
+        <img src="@/assets/images/brand-mark.png" class="sidebar-logo-img" alt="源禾农业" />
       </router-link>
       <router-link v-else key="expand" class="sidebar-logo-link" to="/">
-        <div class="sidebar-logo-svg">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-            <polyline points="9 22 9 12 15 12 15 22"></polyline>
-          </svg>
-        </div>
+        <img src="@/assets/images/brand-mark.png" class="sidebar-logo-img" alt="源禾农业" />
         <h1 class="sidebar-title">{{ title }}</h1>
       </router-link>
     </transition>
@@ -82,20 +72,12 @@ const getLogoTextColor = computed(() => {
     height: 100%;
     width: 100%;
 
-    & .sidebar-logo-svg {
-      width: 32px;
-      height: 32px;
+    & .sidebar-logo-img {
+      width: 30px;
+      height: 30px;
       vertical-align: middle;
-      margin-right: 12px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      
-      svg {
-        width: 100%;
-        height: 100%;
-        color: v-bind(getLogoTextColor);
-      }
+      margin-right: 10px;
+      object-fit: contain;
     }
 
     & .sidebar-title {
@@ -111,7 +93,7 @@ const getLogoTextColor = computed(() => {
   }
 
   &.collapse {
-    .sidebar-logo-svg {
+    .sidebar-logo-img {
       margin-right: 0px;
     }
   }

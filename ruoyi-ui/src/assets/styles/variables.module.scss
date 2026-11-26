@@ -8,27 +8,27 @@ $tiffany: #4AB7BD;
 $yellow: #FEC171;
 $panGreen: #30B08F;
 
-// 默认主题变量
-$menuText: #bfcbd9;
-$menuActiveText: #409eff;
-$menuBg: #1a1f2e;
-$menuHover: #263445;
+// 默认主题变量（源禾品牌：深绿底 + 蜂蜜金高亮）
+$menuText: #b9d3bf;
+$menuActiveText: #F5A623;
+$menuBg: #0A3524;
+$menuHover: #12452F;
 
 // 浅色主题theme-light
 $menuLightBg: #ffffff;
 $menuLightHover: #f0f1f5;
 $menuLightText: #303133;
-$menuLightActiveText: #409EFF;
+$menuLightActiveText: #0E8A4B;
 
 // 基础变量
 $base-sidebar-width: 200px;
 $sideBarWidth: 200px;
 
-// 菜单暗色变量
-$base-menu-color: rgba(255,255,255,.65);
+// 菜单暗色变量（源禾品牌深绿）
+$base-menu-color: rgba(233,244,235,.72);
 $base-menu-color-active: #ffffff;
-$base-menu-background: #1a1f2e;
-$base-sub-menu-background: #141824;
+$base-menu-background: #0A3524;
+$base-sub-menu-background: #072A1C;
 $base-sub-menu-hover: rgba(255,255,255,.06);
 
 // 组件变量
@@ -95,10 +95,10 @@ html.dark {
   /* primary */
   --primary-bg: #18212b;
 
-  /* 侧边栏 */
-  --sidebar-bg: #141414;
+  /* 侧边栏（暗黑模式同样使用品牌深绿） */
+  --sidebar-bg: #072A1C;
   --sidebar-text: #ffffff;
-  --menu-hover: #2d2d2d;
+  --menu-hover: #12452F;
   --menu-active-text: #{$menuActiveText};
 
   /* 顶部导航栏 */
