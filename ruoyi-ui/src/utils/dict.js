@@ -24,3 +24,16 @@ export function useDict(...args) {
     return toRefs(res.value)
   })()
 }
+
+/**
+ * 字典值转标签：支持编码/标签双向匹配，未命中时原样返回
+ * 用于物料单位等字段兼容历史脏数据（库里存了中文标签或字典编码）
+ * @param {Ref<Array>|Array} dictRef useDict 返回的字典 ref，或字典数组
+ * @param {*} value 字典值
+ */
+export function dictLabel(dictRef, value) {
+  if (value == null || value === '') return '-'
+  const list = dictRef && dictRef.value ? dictRef.value : (Array.isArray(dictRef) ? dictRef : [])
+  const item = list.find(d => d.value == value) || list.find(d => d.label == value)
+  return item ? item.label : String(value)
+}

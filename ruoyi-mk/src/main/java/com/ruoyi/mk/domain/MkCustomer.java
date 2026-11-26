@@ -37,6 +37,12 @@ public class MkCustomer extends BaseEntity
     @Excel(name = "客户类型", dictType = "mk_customer_type")
     private String customerType;
 
+    /** 客户分类ID（mk_customer_category） */
+    private Long categoryId;
+
+    /** 客户分类名称（联查展示用） */
+    private String categoryName;
+
     /** 上级经销商ID（仅经销商使用） */
     private Long parentCustomerId;
 
@@ -146,6 +152,14 @@ public class MkCustomer extends BaseEntity
     public void setCustomerName(String customerName) { this.customerName = customerName; }
     public String getCustomerType() { return customerType; }
     public void setCustomerType(String customerType) { this.customerType = customerType; }
+
+    /** 客户分类ID（mk_customer_category） */
+    public Long getCategoryId() { return categoryId; }
+    public void setCategoryId(Long categoryId) { this.categoryId = categoryId; }
+
+    /** 客户分类名称（联查展示用） */
+    public String getCategoryName() { return categoryName; }
+    public void setCategoryName(String categoryName) { this.categoryName = categoryName; }
     public Long getParentCustomerId() { return parentCustomerId; }
     public void setParentCustomerId(Long parentCustomerId) { this.parentCustomerId = parentCustomerId; }
     public String getParentCustomerName() { return parentCustomerName; }

@@ -13,6 +13,8 @@ public interface IMkOrderService
     public List<MkOrder> selectOrderList(MkOrder order);
     public MkOrder selectOrderById(Long orderId);
     public int insertOrder(MkOrder order);
+    /** 新增并直接提交审批（新增页「提交」按钮；「保存」仍走 insertOrder 落草稿） */
+    public int insertAndSubmitOrder(MkOrder order);
     public int updateOrder(MkOrder order);
     public int deleteOrderByIds(Long[] orderIds);
     /** 订单发货（支持多次发货，自动判断部分发货/已完成） */

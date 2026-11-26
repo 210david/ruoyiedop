@@ -21,10 +21,10 @@ public class MkBidItem extends BaseEntity
     /** 行号 */
     private Integer lineNo;
 
-    /** 物料ID */
+    /** 商品ID */
     private Long materialId;
 
-    /** 物料编码 */
+    /** 商品编码 */
     private String materialCode;
 
     /** 品名 */

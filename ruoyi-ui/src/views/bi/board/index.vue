@@ -72,7 +72,7 @@
           <el-table-column label="当前值" width="120">
             <template #default="{ row }">
               <span>{{ row.value !== null && row.value !== undefined ? row.value : '—' }}</span>
-              <span v-if="row.unit" class="help-unit">{{ row.unit }}</span>
+              <span v-if="row.unit" class="help-unit">{{ unitLabel(row.unit) }}</span>
             </template>
           </el-table-column>
           <el-table-column label="统计周期" width="110">
@@ -101,6 +101,13 @@ import { useRoute } from 'vue-router'
 import { getBoardData } from '@/api/bi/board'
 
 const { proxy } = getCurrentInstance()
+const { wms_unit } = proxy.useDict('wms_unit')
+function unitLabel(unit) {
+  if (unit == null || unit === '') return '-'
+  const item = wms_unit.value.find(d => d.value == unit) || wms_unit.value.find(d => d.label == unit)
+  if (item) return item.label
+  return String(unit).trim() === '' ? '-' : unit
+}
 const route = useRoute()
 
 const loading = ref(true)

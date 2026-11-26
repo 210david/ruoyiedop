@@ -43,11 +43,11 @@ public class MkPricePolicy extends BaseEntity
     @Excel(name = "客户等级", dictType = "marketing_customer_level")
     private String customerLevel;
 
-    /** 物料ID */
+    /** 商品ID */
     private Long materialId;
 
-    /** 物料名称 */
-    @Excel(name = "物料名称")
+    /** 商品名称 */
+    @Excel(name = "商品名称")
     private String materialName;
 
     /** 政策单价 */
@@ -63,6 +63,9 @@ public class MkPricePolicy extends BaseEntity
     @JsonFormat(pattern = "yyyy-MM-dd")
     @Excel(name = "失效日期", width = 30, dateFormat = "yyyy-MM-dd")
     private Date endDate;
+
+    /** 价格锁定（0未锁 1锁定，锁定后单据改价不回写；仅 price_type=4 使用） */
+    private String priceLocked;
 
     /** 状态（0启用 1停用） */
     @Excel(name = "状态")
@@ -95,6 +98,8 @@ public class MkPricePolicy extends BaseEntity
     public void setStartDate(Date startDate) { this.startDate = startDate; }
     public Date getEndDate() { return endDate; }
     public void setEndDate(Date endDate) { this.endDate = endDate; }
+    public String getPriceLocked() { return priceLocked; }
+    public void setPriceLocked(String priceLocked) { this.priceLocked = priceLocked; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public String getDelFlag() { return delFlag; }

@@ -21,6 +21,20 @@ public interface IMkPricePolicyService
 
     public int deletePolicyByIds(Long[] policyIds);
 
-    /** 下单取价：客户专价 → 等级价 → 无政策；返回 {unitPrice, source, policyNo} */
+    /**
+     * 下单统一取价（阶段2切流后）：
+     * 客户商品价目价(type4，最高) → 客户专价(type1) → 经销商供货价(type3) → 等级价(type2) → 无政策
+     * 返回 {unitPrice, source, policyNo}
+     */
     public Map<String, Object> applyPrice(Long customerId, Long materialId);
+
+    /** 价格同步：取 type4 政策（含已删除），供客户商品价格页写操作同步使用 */
+    public MkPricePolicy selectType4ForSync(Long customerId, Long materialId);
+
+    /**
+     * 价格同步：新增/更新 type4 政策（客户商品价目价），返回政策ID
+     * 用于客户商品价格页增删改与单据回写，保证 type4 与旧表始终一致
+     */
+    public Long syncType4Price(Long customerId, Long materialId, java.math.BigDecimal unitPrice,
+                               String priceLocked, String status, String delFlag, String operName);
 }

@@ -1,5 +1,13 @@
 <template>
   <div class="app-container wms-list-page">
+    <!-- ===== 视图切换：政策列表 / 客户价目表 ===== -->
+    <div class="price-view-tabs">
+      <button class="price-view-tab" :class="{ 'is-active': activeView === 'policy' }" @click="activeView = 'policy'">政策列表</button>
+      <button class="price-view-tab" :class="{ 'is-active': activeView === 'customerPrice' }" @click="activeView = 'customerPrice'">客户价目表</button>
+      <span class="price-view-tip">{{ activeView === 'policy' ? '按客户 / 等级 / 经销层级维护价格政策' : '按客户 × 商品维护默认价（开单自动带出）' }}</span>
+    </div>
+
+    <div v-show="activeView === 'policy'">
     <!-- ===== Filter Card ===== -->
     <div class="surface filter-card" v-show="showSearch">
       <div class="filter-head">
@@ -16,12 +24,6 @@
             <el-input v-model="queryParams.policyNo" placeholder="请输入" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
-          </div>
-        </div>
-        <div class="field">
-          <label>政策名称</label>
-          <div class="control">
-            <el-input v-model="queryParams.policyName" placeholder="请输入" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
         <div class="field">
@@ -97,7 +99,6 @@
           <el-table-column label="政策编号" prop="policyNo" key="policyNo" :width="colWidth('policyNo', 150)" resizable v-if="columns.policyNo.visible">
             <template #default="scope"><span class="mono">{{ scope.row.policyNo }}</span></template>
           </el-table-column>
-          <el-table-column label="政策名称" prop="policyName" key="policyName" :min-width="colWidth('policyName', 160)" resizable show-overflow-tooltip v-if="columns.policyName.visible" />
           <el-table-column label="价格类型" prop="priceType" key="priceType" :width="colWidth('priceType', 110)" resizable align="center" v-if="columns.priceType.visible">
             <template #default="scope">
               <span class="badge" :class="priceTypeBadgeClass(scope.row.priceType)"><span class="dot"></span>{{ dictLabel(mk_price_type, scope.row.priceType) }}</span>
@@ -109,7 +110,7 @@
           <el-table-column label="客户等级" prop="customerLevel" key="customerLevel" :width="colWidth('customerLevel', 100)" resizable align="center" v-if="columns.customerLevel.visible">
             <template #default="scope"><dict-tag v-if="scope.row.customerLevel" :options="scope.row.priceType === '3' ? mk_dealer_level : marketing_customer_level" :value="scope.row.customerLevel" /><span v-else class="text-muted">—</span></template>
           </el-table-column>
-          <el-table-column label="物料名称" prop="materialName" key="materialName" :min-width="colWidth('materialName', 150)" resizable show-overflow-tooltip v-if="columns.materialName.visible" />
+          <el-table-column label="商品名称" prop="materialName" key="materialName" :min-width="colWidth('materialName', 150)" resizable show-overflow-tooltip v-if="columns.materialName.visible" />
           <el-table-column label="政策单价" prop="unitPrice" key="unitPrice" :width="colWidth('unitPrice', 110)" resizable align="center" v-if="columns.unitPrice.visible">
             <template #default="scope"><span class="mono">{{ scope.row.unitPrice }}</span></template>
           </el-table-column>
@@ -166,11 +167,6 @@
                     </el-radio-group>
                   </el-form-item>
                 </el-col>
-                <el-col :span="24">
-                  <el-form-item label="政策名称" prop="policyName">
-                    <el-input v-model="form.policyName" placeholder="如：A客户专价/一级客户价" maxlength="100" />
-                  </el-form-item>
-                </el-col>
               </el-row>
             </div>
           </section>
@@ -209,7 +205,7 @@
           </section>
           <section class="rd-card">
             <div class="rd-card-header" @click="toggleCard('c3')">
-              <div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>价格与物料</div>
+              <div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>价格与商品</div>
               <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.c3 }" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
             </div>
             <div class="rd-card-body" v-show="!collapsedCards.c3">
@@ -220,8 +216,8 @@
                   </el-form-item>
                 </el-col>
                 <el-col :span="12">
-                  <el-form-item label="物料" prop="materialId">
-                    <el-input :model-value="form.materialName" readonly placeholder="点击选择物料" @click="openMaterialPicker">
+                  <el-form-item label="商品" prop="materialId">
+                    <el-input :model-value="form.materialName" readonly placeholder="点击选择商品" @click="openMaterialPicker">
                       <template v-if="form.materialId" #append><el-button icon="CircleClose" @click.stop="clearMaterial" /></template>
                       <template v-else #append><el-button icon="Search" @click="openMaterialPicker" /></template>
                     </el-input>
@@ -286,7 +282,6 @@
           <div class="rd-card-title" style="padding: 12px 16px 0">基本信息</div>
           <el-descriptions :column="2" border class="rd-desc" style="margin: 10px 16px 16px">
             <el-descriptions-item label="政策编号"><span class="mono">{{ viewForm.policyNo }}</span></el-descriptions-item>
-            <el-descriptions-item label="政策名称">{{ viewForm.policyName }}</el-descriptions-item>
             <el-descriptions-item label="价格类型"><dict-tag :options="mk_price_type" :value="viewForm.priceType" /></el-descriptions-item>
             <el-descriptions-item label="状态">
               <span class="badge" :class="viewForm.status === '0' ? 'green' : 'gray'"><span class="dot"></span>{{ viewForm.status === '0' ? '启用' : '停用' }}</span>
@@ -301,10 +296,10 @@
           </el-descriptions>
         </section>
         <section class="rd-card">
-          <div class="rd-card-title" style="padding: 12px 16px 0">价格与物料</div>
+          <div class="rd-card-title" style="padding: 12px 16px 0">价格与商品</div>
           <el-descriptions :column="2" border class="rd-desc" style="margin: 10px 16px 16px">
             <el-descriptions-item label="政策单价（元）"><span class="mono">{{ viewForm.unitPrice }}</span></el-descriptions-item>
-            <el-descriptions-item label="物料名称">{{ viewForm.materialName || '—' }}</el-descriptions-item>
+            <el-descriptions-item label="商品名称">{{ viewForm.materialName || '—' }}</el-descriptions-item>
           </el-descriptions>
         </section>
         <section class="rd-card">
@@ -333,9 +328,9 @@
         <p>价格政策用于为指定客户或客户等级设定专属销售单价（客户专价 / 等级价），销售下单时系统自动按政策单价取价，覆盖标准售价。是"一客一价、大客户让价"的核心管理工具。</p>
         <h4>价格类型</h4>
         <ul>
-          <li><b>客户专价</b>：绑定单个客户 + 单个物料，适用大客户谈判价</li>
-          <li><b>等级价</b>：绑定客户等级 + 单个物料，同等级客户共享价格</li>
-          <li><b>经销商供货价</b>：绑定经销层级（一级/二级）+ 单个物料，经销商下单按层级自动匹配供货价，取价优先级高于等级价</li>
+          <li><b>客户专价</b>：绑定单个客户 + 单个商品，适用大客户谈判价</li>
+          <li><b>等级价</b>：绑定客户等级 + 单个商品，同等级客户共享价格</li>
+          <li><b>经销商供货价</b>：绑定经销层级（一级/二级）+ 单个商品，经销商下单按层级自动匹配供货价，取价优先级高于等级价</li>
         </ul>
         <h4>状态说明</h4>
         <ul>
@@ -344,26 +339,31 @@
         </ul>
         <h4>重点业务规则</h4>
         <ul>
-          <li>取价优先级：在有效期内且启用的客户专价 &gt; 等级价 &gt; 物料标准售价</li>
+          <li>取价优先级：在有效期内且启用的客户专价 &gt; 等级价 &gt; 商品标准售价</li>
           <li>失效日期必须晚于生效日期；过期政策自动失效，无需手动停用</li>
-          <li>同一客户+同一物料建议只保留一条启用政策，避免取价歧义</li>
+          <li>同一客户+同一商品建议只保留一条启用政策，避免取价歧义</li>
         </ul>
         <h4>操作流程</h4>
-        <p>新增政策（选类型 → 选对象 → 选物料填单价 → 设有效期）→ 启用 → 销售下单自动取价 → 到期或策略调整时停用</p>
+        <p>新增政策（选类型 → 选对象 → 选商品填单价 → 设有效期）→ 启用 → 销售下单自动取价 → 到期或策略调整时停用</p>
       </div>
       <template #footer>
         <div class="dialog-footer"><el-button @click="showStatusHelp = false">关 闭</el-button></div>
       </template>
     </el-dialog>
 
-    <!-- 客户选择器 / 物料选择器 -->
+    <!-- 客户选择器 / 商品选择器 -->
     <customer-picker ref="customerPickerRef" title="选择客户" @confirm="onCustomerPickerConfirm" />
-    <material-picker ref="materialPickerRef" title="选择物料" @confirm="onMaterialPickerConfirm" />
+    <material-picker ref="materialPickerRef" term="商品" title="选择商品" @confirm="onMaterialPickerConfirm" />
+    </div>
+
+    <!-- 客户价目表：原客户商品价格页功能整体迁入（数据源已双写 type=4） -->
+    <CustomerPricePanel v-if="activeView === 'customerPrice'" />
   </div>
 </template>
 
 <script setup name="MkPricePolicy">
 import { listPolicy, getPolicy, addPolicy, updatePolicy, delPolicy } from "@/api/mk/pricePolicy"
+import CustomerPricePanel from './components/CustomerPricePanel.vue'
 import CustomerPicker from '@/components/CustomerPicker/index.vue'
 import MaterialPicker from '@/components/MaterialPicker/index.vue'
 import { useDetailCard } from '@/composables/useDetailCard'
@@ -371,17 +371,19 @@ import { useColumnResize } from '@/composables/useColumnResize'
 const { collapsedCards, toggleCard } = useDetailCard(['c1', 'c2', 'c3', 'c4'])
 
 const { proxy } = getCurrentInstance()
+
+// 视图切换：政策列表 / 客户价目表（原客户商品价格页已合并入本页）
+const activeView = ref('policy')
 const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('pricePolicy_index')
 const { mk_price_type, marketing_customer_level, mk_dealer_level } = proxy.useDict("mk_price_type", "marketing_customer_level", "mk_dealer_level")
 
 // 列显隐配置
 const defaultColumns = {
   policyNo: { label: '政策编号', visible: true },
-  policyName: { label: '政策名称', visible: true },
   priceType: { label: '价格类型', visible: true },
   customerName: { label: '客户名称', visible: true },
   customerLevel: { label: '客户等级', visible: true },
-  materialName: { label: '物料名称', visible: true },
+  materialName: { label: '商品名称', visible: true },
   unitPrice: { label: '政策单价', visible: true },
   startDate: { label: '生效日期', visible: true },
   endDate: { label: '失效日期', visible: true },
@@ -447,11 +449,10 @@ function handleView(row) {
 
 const data = reactive({
   form: {},
-  queryParams: { pageNum: 1, pageSize: 10, policyNo: undefined, policyName: undefined, priceType: undefined, customerName: undefined, status: undefined },
+  queryParams: { pageNum: 1, pageSize: 10, policyNo: undefined, priceType: undefined, customerName: undefined, status: undefined },
   rules: {
     priceType: [{ required: true, message: "请选择价格类型", trigger: "change" }],
-    policyName: [{ required: true, message: "政策名称不能为空", trigger: "blur" }],
-    materialId: [{ required: true, message: "请选择物料", trigger: "change" }],
+    materialId: [{ required: true, message: "请选择商品", trigger: "change" }],
     unitPrice: [{ required: true, message: "政策单价不能为空", trigger: "blur" }],
     startDate: [{ required: true, message: "生效日期不能为空", trigger: "change" }],
     endDate: [{ required: true, message: "失效日期不能为空", trigger: "change" }]
@@ -462,7 +463,6 @@ const { queryParams, form, rules } = toRefs(data)
 const activeFilterCount = computed(() => {
   let count = 0
   if (queryParams.value.policyNo) count++
-  if (queryParams.value.policyName) count++
   if (queryParams.value.priceType) count++
   if (queryParams.value.customerName) count++
   if (queryParams.value.status) count++
@@ -487,7 +487,6 @@ function handleQuery() {
 
 function resetQuery() {
   queryParams.value.policyNo = undefined
-  queryParams.value.policyName = undefined
   queryParams.value.priceType = undefined
   queryParams.value.customerName = undefined
   queryParams.value.status = undefined
@@ -503,8 +502,7 @@ function handleSelectionChange(selection) {
 /** 表单重置 */
 function reset() {
   form.value = { policyId: null, policyNo: undefined, policyName: undefined, priceType: '1', customerId: null, customerName: undefined, customerLevel: undefined, materialId: null, materialName: undefined, unitPrice: undefined, startDate: undefined, endDate: undefined, status: '0', remark: undefined }
-  proxy.resetForm("policyRef")
-}
+  proxy.resetForm("policyRef")}
 
 function handleAdd() {
   reset()
@@ -545,7 +543,7 @@ function onCustomerPickerConfirm(customer) {
   form.value.customerName = customer.customerName
 }
 
-/** 物料选择 */
+/** 商品选择 */
 function openMaterialPicker() { materialPickerRef.value.open(form.value.materialId || undefined) }
 function clearMaterial() { form.value.materialId = null; form.value.materialName = undefined }
 function onMaterialPickerConfirm(material) {
@@ -625,6 +623,13 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* 视图切换 Tab */
+.price-view-tabs { display: flex; align-items: center; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid #e5e7eb; }
+.price-view-tab { position: relative; padding: 9px 18px; border: 0; background: transparent; cursor: pointer; font-size: 14px; color: #606266; font-weight: 500; }
+.price-view-tab:hover { color: #409eff; }
+.price-view-tab.is-active { color: #1f4e79; font-weight: 700; }
+.price-view-tab.is-active::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: #1f4e79; border-radius: 2px; }
+.price-view-tip { margin-left: auto; font-size: 12px; color: #9ca3af; padding-bottom: 6px; }
 .mono { font-family: "JetBrains Mono", Consolas, monospace; font-size: 12px; }
 .help-body h4 { margin: 14px 0 6px; color: #303133; font-size: 14px; }
 .help-body h4:first-child { margin-top: 0; }

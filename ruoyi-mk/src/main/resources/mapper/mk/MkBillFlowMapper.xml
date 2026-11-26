@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mk.mapper.MkBillFlowMapper">
+
+    <!-- 经营流水总览：五类单据 UNION，冲红单以负数金额显示 -->
+    <select id="selectFlowList" resultType="java.util.HashMap">
+        SELECT * FROM (
+            SELECT o.create_time AS billDate, '销货清单' AS billType, o.order_no AS billNo,
+                   c.customer_name AS partnerName, o.order_amount AS amount, o.order_status AS status,
+                   o.create_by AS operName, 'sale' AS bizGroup, o.customer_id AS partnerId
+            FROM mk_order o LEFT JOIN mk_customer c ON c.customer_id = o.customer_id
+            WHERE o.del_flag = '0'
+            UNION ALL
+            SELECT r.create_time, '销售退货', r.return_no, c.customer_name, -r.return_amount, r.status, r.create_by, 'sale_return', r.customer_id
+            FROM mk_sale_return r LEFT JOIN mk_customer c ON c.customer_id = r.customer_id
+            WHERE r.del_flag = '0'
+            UNION ALL
+            SELECT e.create_time, '销售换货', e.exchange_no, c.customer_name, e.diff_amount, e.status, e.create_by, 'sale_exchange', e.customer_id
+            FROM mk_sale_exchange e LEFT JOIN mk_customer c ON c.customer_id = e.customer_id
+            WHERE e.del_flag = '0'
+            UNION ALL
+            SELECT v.create_time, CASE v.biz_type WHEN 'sale_billing' THEN '销货冲红' WHEN 'sale_return' THEN '退货冲红' WHEN 'sale_exchange' THEN '换货冲红' ELSE '冲红' END, v.reverse_no, v.orig_no, -v.reverse_amount, v.status, v.create_by, 'reverse', NULL
+            FROM mk_bill_reverse v
+            WHERE v.status = '1' AND v.biz_type IN ('sale_billing', 'sale_return', 'sale_exchange')
+        ) t
+        <where>
+            <if test="beginDate != null and beginDate != ''"> AND t.billDate &gt;= #{beginDate}</if>
+            <if test="endDate != null and endDate != ''"> AND t.billDate &lt;= CONCAT(#{endDate}, ' 23:59:59')</if>
+            <if test="billType != null and billType != ''"> AND t.bizGroup = #{billType}</if>
+            <if test="keyword != null and keyword != ''"> AND (t.billNo LIKE CONCAT('%', #{keyword}, '%') OR t.partnerName LIKE CONCAT('%', #{keyword}, '%'))</if>
+            <!-- 红冲过滤：normal=仅正常（剔除冲红行） reverse=仅冲红 -->
+            <if test="redFilter != null and redFilter == 'normal'"> AND t.bizGroup != 'reverse'</if>
+            <if test="redFilter != null and redFilter == 'reverse'"> AND t.bizGroup = 'reverse'</if>
+        </where>
+        ORDER BY t.billDate DESC
+        LIMIT 500
+    </select>
+
+    <!-- 某客户流水 -->
+    <select id="selectCustomerFlow" resultType="java.util.HashMap">
+        SELECT * FROM (
+            SELECT o.create_time AS billDate, '销货清单' AS billType, o.order_no AS billNo, o.order_amount AS amount, o.order_status AS status, o.create_by AS operName
+            FROM mk_order o WHERE o.del_flag = '0' AND o.customer_id = #{customerId}
+            UNION ALL
+            SELECT r.create_time, '销售退货', r.return_no, -r.return_amount, r.status, r.create_by
+            FROM mk_sale_return r WHERE r.del_flag = '0' AND r.customer_id = #{customerId}
+            UNION ALL
+            SELECT e.create_time, '销售换货', e.exchange_no, e.diff_amount, e.status, e.create_by
+            FROM mk_sale_exchange e WHERE e.del_flag = '0' AND e.customer_id = #{customerId}
+        ) t
+        <where>
+            <if test="beginDate != null and beginDate != ''"> AND t.billDate &gt;= #{beginDate}</if>
+            <if test="endDate != null and endDate != ''"> AND t.billDate &lt;= CONCAT(#{endDate}, ' 23:59:59')</if>
+        </where>
+        ORDER BY t.billDate DESC
+        LIMIT 500
+    </select>
+
+    <!-- 客户期间汇总（冲红口径：默认剔除已被冲红的销货/退货单，成对抵消） -->
+    <select id="selectCustomerSummary" resultType="java.util.HashMap">
+        SELECT
+            (SELECT IFNULL(SUM(order_amount),0) FROM mk_order o WHERE del_flag='0' AND customer_id=#{customerId}
+              AND NOT EXISTS (SELECT 1 FROM mk_bill_reverse v WHERE v.status='1' AND v.biz_type='sale_billing' AND v.orig_no = o.order_no)
+              <if test="beginDate != null and beginDate != ''"> AND create_time &gt;= #{beginDate}</if>
+              <if test="endDate != null and endDate != ''"> AND create_time &lt;= CONCAT(#{endDate},' 23:59:59')</if>
+            ) AS salesAmount,
+            (SELECT IFNULL(SUM(return_amount),0) FROM mk_sale_return r WHERE del_flag='0' AND customer_id=#{customerId}
+              AND NOT EXISTS (SELECT 1 FROM mk_bill_reverse v WHERE v.status='1' AND v.biz_type='sale_return' AND v.orig_no = r.return_no)
+              <if test="beginDate != null and beginDate != ''"> AND create_time &gt;= #{beginDate}</if>
+              <if test="endDate != null and endDate != ''"> AND create_time &lt;= CONCAT(#{endDate},' 23:59:59')</if>
+            ) AS returnAmount,
+            (SELECT COUNT(*) FROM mk_order o WHERE del_flag='0' AND customer_id=#{customerId}
+              AND NOT EXISTS (SELECT 1 FROM mk_bill_reverse v WHERE v.status='1' AND v.biz_type='sale_billing' AND v.orig_no = o.order_no)
+              <if test="beginDate != null and beginDate != ''"> AND create_time &gt;= #{beginDate}</if>
+              <if test="endDate != null and endDate != ''"> AND create_time &lt;= CONCAT(#{endDate},' 23:59:59')</if>
+            ) AS billCount
+    </select>
+
+    <!-- 供应商流水 -->
+    <select id="selectSupplierFlow" resultType="java.util.HashMap">
+        SELECT a.create_time AS billDate, '应付往来' AS billType, a.ref_no AS billNo, a.amount,
+               a.ref_type AS status, a.create_by AS operName, a.remark
+        FROM mk_supplier_ap a
+        WHERE a.supplier_id = #{supplierId}
+        <if test="beginDate != null and beginDate != ''"> AND a.create_time &gt;= #{beginDate}</if>
+        <if test="endDate != null and endDate != ''"> AND a.create_time &lt;= CONCAT(#{endDate}, ' 23:59:59')</if>
+        ORDER BY a.create_time DESC
+        LIMIT 500
+    </select>
+
+</mapper>

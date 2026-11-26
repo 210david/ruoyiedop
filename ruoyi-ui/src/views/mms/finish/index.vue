@@ -124,7 +124,7 @@
             <el-table-column label="计划数量" prop="planQty" width="90" align="center" />
             <el-table-column label="完工数量" prop="finishedQty" width="90" align="center" />
             <el-table-column label="合格数量" prop="qualifiedQty" width="90" align="center" />
-            <el-table-column label="单位" prop="unit" width="60" align="center" />
+            <el-table-column label="单位" prop="unit" width="60" align="center"><template #default="scope">{{ unitLabel(scope.row.unit) }}</template></el-table-column>
             <el-table-column label="实际完工时间" prop="actualFinish" width="160" align="center"><template #default="scope"><span>{{ scope.row.actualFinish ? parseTime(scope.row.actualFinish) : '-' }}</span></template></el-table-column>
           </el-table>
         </div>
@@ -285,7 +285,13 @@ import { useColumnResize } from '@/composables/useColumnResize'
 import { useDetailCard } from '@/composables/useDetailCard'
 import { Search, Filter, RefreshLeft, ArrowDown, WarningFilled, ArrowRight, QuestionFilled } from '@element-plus/icons-vue'
 
-const { proxy } = getCurrentInstance();
+const { proxy } = getCurrentInstance()
+function unitLabel(unit) {
+  if (unit == null || unit === '') return '-'
+  const item = wms_unit.value.find(d => d.value == unit) || wms_unit.value.find(d => d.label == unit)
+  if (item) return item.label
+  return String(unit).trim() === '' ? '-' : unit
+};
 const { wms_unit, mms_finish_status } = proxy.useDict("wms_unit", "mms_finish_status");
 const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('mms_finish_index')
 const { collapsedCards, toggleCard } = useDetailCard(["c0","c1","c2","c3","vc0","vc1","vc2","vc3"])

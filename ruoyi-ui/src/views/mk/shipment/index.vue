@@ -207,7 +207,7 @@
                 <el-table-column label="序号" type="index" key="序号" :width="colWidth('序号', 85)" align="center" resizable />
                 <el-table-column label="商品名称" prop="productName" min-width="150" show-overflow-tooltip />
                 <el-table-column label="规格型号" prop="productSpec" min-width="120" show-overflow-tooltip />
-                <el-table-column label="单位" prop="unit" width="80" align="center" />
+                <el-table-column label="单位" prop="unit" width="80" align="center"><template #default="scope">{{ unitLabel(scope.row.unit) }}</template></el-table-column>
                 <el-table-column label="订单数量" prop="orderQty" width="100" align="right" />
                 <el-table-column label="已发数量" prop="shippedQty" width="100" align="right" />
                 <el-table-column label="未发数量" prop="unshippedQty" width="100" align="right" />
@@ -314,7 +314,7 @@
               <el-table-column label="序号" type="index" key="序号" :width="colWidth('序号', 85)" align="center" resizable />
               <el-table-column label="商品名称" prop="productName" min-width="150" show-overflow-tooltip />
               <el-table-column label="规格型号" prop="productSpec" min-width="120" show-overflow-tooltip />
-              <el-table-column label="单位" prop="unit" width="80" align="center" />
+              <el-table-column label="单位" prop="unit" width="80" align="center"><template #default="scope">{{ unitLabel(scope.row.unit) }}</template></el-table-column>
               <el-table-column label="订单数量" prop="orderQty" width="100" align="right" />
               <el-table-column label="已发数量" prop="shippedQty" width="100" align="right" />
               <el-table-column label="未发数量" prop="unshippedQty" width="100" align="right" />
@@ -347,13 +347,13 @@
             </div>
           </section>
           <section class="rd-card">
-            <div class="rd-card-header"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>发货物料明细</div></div>
+            <div class="rd-card-header"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>发货商品明细</div></div>
             <div class="rd-card-body">
               <el-table :data="confirmForm.detailList" border size="small" :header-cell-style="{ textAlign: 'center' }">
                 <el-table-column label="序号" type="index" key="序号" :width="colWidth('序号', 85)" align="center" resizable />
                 <el-table-column label="商品名称" prop="productName" min-width="150" show-overflow-tooltip />
                 <el-table-column label="规格型号" prop="productSpec" min-width="120" show-overflow-tooltip />
-                <el-table-column label="单位" prop="unit" width="80" align="center" />
+                <el-table-column label="单位" prop="unit" width="80" align="center"><template #default="scope">{{ unitLabel(scope.row.unit) }}</template></el-table-column>
                 <el-table-column label="发货数量" prop="shipQty" width="100" align="right" />
                 <el-table-column label="单价" prop="unitPrice" width="100" align="right" />
                 <el-table-column label="金额" prop="amount" width="120" align="right"><template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.amount) }}</span></template></el-table-column>
@@ -473,7 +473,7 @@
                 <el-table-column label="序号" type="index" key="序号" :width="colWidth('序号', 85)" align="center" resizable />
                 <el-table-column label="商品名称" prop="productName" min-width="180" show-overflow-tooltip />
                 <el-table-column label="规格型号" prop="productSpec" min-width="144" show-overflow-tooltip />
-                <el-table-column label="单位" prop="unit" width="96" align="center" />
+                <el-table-column label="单位" prop="unit" width="96" align="center"><template #default="scope">{{ unitLabel(scope.row.unit) }}</template></el-table-column>
                 <el-table-column label="订单数量" prop="orderQty" width="120" align="right" />
                 <el-table-column label="发货数量" prop="shipQty" width="120" align="right" />
                 <el-table-column label="退货数量" prop="returnQty" width="168">
@@ -534,6 +534,13 @@ import { ArrowDown, CircleClose, Search } from '@element-plus/icons-vue'
 import OrderPicker from '@/components/OrderPicker/index.vue'
 
 const { proxy } = getCurrentInstance()
+const { wms_unit } = proxy.useDict('wms_unit')
+function unitLabel(unit) {
+  if (unit == null || unit === '') return '-'
+  const item = wms_unit.value.find(d => d.value == unit) || wms_unit.value.find(d => d.label == unit)
+  if (item) return item.label
+  return String(unit).trim() === '' ? '-' : unit
+}
 const { marketing_shipment_status } = proxy.useDict('marketing_shipment_status')
 
 const { collapsedCards, toggleCard } = useDetailCard(["c1", "c2", "c3", "c0", "v1", "v2", "v3", "v4", "v5", "r2"])

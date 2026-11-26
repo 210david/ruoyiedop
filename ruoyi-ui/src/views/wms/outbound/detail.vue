@@ -248,19 +248,14 @@
             <el-icon class="flow-arrow"><ArrowRight /></el-icon>
           </div>
           <div class="flow-item">
-            <el-tag type="warning">复核中</el-tag>
-            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
-          </div>
-          <div class="flow-item">
             <el-tag type="success">已完成</el-tag>
           </div>
         </div>
 
         <h4>二、页签说明</h4>
         <el-descriptions :column="1" border>
-          <el-descriptions-item label="待拣货">出库单已提交，等待仓库人员从指定库位拣取货物。逐条明细进行拣货，记录实际拣货数量</el-descriptions-item>
-          <el-descriptions-item label="复核中">所有明细拣货完成后自动流转到「复核中」状态，等待复核人员在「出库复核」页面进行复核确认</el-descriptions-item>
-          <el-descriptions-item label="已完成">复核完成后出库单完成，出库流程结束，系统库存自动扣减</el-descriptions-item>
+          <el-descriptions-item label="待拣货">出库单保存后直接进入此状态并锁定库存，等待仓库人员从指定库位拣取货物</el-descriptions-item>
+          <el-descriptions-item label="已完成">所有明细拣货完成后自动完成并扣减库存，仓管一人操作即可，无需复核</el-descriptions-item>
         </el-descriptions>
 
         <h4>三、重点业务规则</h4>
@@ -273,8 +268,8 @@
           </el-col>
           <el-col :span="12">
             <div class="highlight-card highlight-success">
-              <div class="highlight-card-title">自动流转</div>
-              <div class="highlight-card-body">所有明细拣货完成后，出库单自动流转到「复核中」状态，进入复核环节</div>
+              <div class="highlight-card-title">拣完即出库</div>
+              <div class="highlight-card-body">所有明细拣货完成后，出库单自动完成、库存自动扣减，<strong>无需复核</strong></div>
             </div>
           </el-col>
         </el-row>
@@ -288,7 +283,7 @@
           <el-col :span="12">
             <div class="highlight-card highlight-danger">
               <div class="highlight-card-title">库存扣减时机</div>
-              <div class="highlight-card-body">拣货阶段不扣减库存，<strong>复核完成后才正式扣减库存</strong>。拣货仅记录拣货数量</div>
+              <div class="highlight-card-body">保存时锁定库存，<strong>全部拣货完成后正式扣减库存</strong>。拣货记录实际拣取数量</div>
             </div>
           </el-col>
         </el-row>
@@ -312,11 +307,8 @@
           <el-timeline-item type="primary" :hollow="true">
             <strong>拣货操作：</strong>在「待拣货」页签中选择出库单，查看明细中的拣货库位和批次号，点击「拣货」按钮，输入本次拣货数量并确认
           </el-timeline-item>
-          <el-timeline-item type="warning" :hollow="true">
-            <strong>自动流转：</strong>所有明细拣货完成后，出库单自动进入「复核中」状态
-          </el-timeline-item>
           <el-timeline-item type="success" :hollow="true">
-            <strong>复核完成：</strong>在「出库复核」页面完成复核后，出库单自动完成，系统库存自动扣减
+            <strong>出库完成：</strong>所有明细拣货完成后，出库单自动完成、库存自动扣减，无需复核
           </el-timeline-item>
         </el-timeline>
       </div>
@@ -345,7 +337,7 @@ const showAdvanced = ref(false)
 const total = ref(0)
 const activeStatusTab = ref('1')
 const statusCounts = ref({ all: 0, '1': 0, '2': 0, '3': 0 })
-const statusTabList = ref([{ value: '1', label: '待拣货' }, { value: '2', label: '复核中' }, { value: '3', label: '已完成' }])
+const statusTabList = ref([{ value: '1', label: '待拣货' }, { value: '3', label: '已完成' }])
 const detailOpen = ref(false)
 const currentOrder = ref({})
 const pickOpen = ref(false)

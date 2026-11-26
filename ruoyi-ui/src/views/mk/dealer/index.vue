@@ -339,7 +339,7 @@
             </div>
             <div class="help-item">
               <div class="help-item-title"><span class="help-item-index">4</span>流向登记</div>
-              <div class="help-item-desc">经销商分销流向在「流向登记」页维护，可按发货单一键生成草稿，同一发货单同一物料防重复登记。</div>
+              <div class="help-item-desc">经销商分销流向在「流向登记」页维护，可按发货单一键生成草稿，同一发货单同一商品防重复登记。</div>
             </div>
             <div class="help-item">
               <div class="help-item-title"><span class="help-item-index">5</span>档案状态</div>

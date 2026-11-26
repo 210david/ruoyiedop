@@ -321,10 +321,6 @@
         <h4>一、状态流转图</h4>
         <div class="status-flow">
           <div class="flow-item">
-            <el-tag type="info">草稿</el-tag>
-            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
-          </div>
-          <div class="flow-item">
             <el-tag type="primary">待收货</el-tag>
             <el-icon class="flow-arrow"><ArrowRight /></el-icon>
           </div>
@@ -339,10 +335,10 @@
 
         <h4>二、各状态说明</h4>
         <el-descriptions :column="1" border>
-          <el-descriptions-item label="草稿">新建入库单后的初始状态，可编辑、删除、提交。提交后单据进入「待收货」状态，无法再修改</el-descriptions-item>
-          <el-descriptions-item label="待收货">已提交的入库单，仓库人员可在「入库作业」中进行收货操作</el-descriptions-item>
-          <el-descriptions-item label="待上架">所有明细收货完成后进入此状态，仓库人员可在「入库作业」中进行上架操作，将货物放到指定库位</el-descriptions-item>
+          <el-descriptions-item label="待收货">手工新增保存后直接进入此状态，无需再点「提交」；仓库人员可在「入库作业」中收货</el-descriptions-item>
+          <el-descriptions-item label="待上架">所有明细收货完成后进入此状态，仓库人员可在「入库作业」中上架到指定库位</el-descriptions-item>
           <el-descriptions-item label="已完成">所有明细上架完成后自动完成，入库流程结束，库存已更新</el-descriptions-item>
+          <el-descriptions-item label="草稿">仅「采购收货单」验收时自动生成的入库单会处于草稿态，可在此提交后进入待收货</el-descriptions-item>
         </el-descriptions>
 
         <h4>三、重点业务规则</h4>
@@ -355,8 +351,8 @@
           </el-col>
           <el-col :span="12">
             <div class="highlight-card highlight-warning">
-              <div class="highlight-card-title">提交后不可修改</div>
-              <div class="highlight-card-body">入库单提交后进入「待收货」状态，<strong>无法再修改单据内容</strong>。如需调整，需删除后重新创建</div>
+              <div class="highlight-card-title">保存后即待收货</div>
+              <div class="highlight-card-body">手工新增保存后直接进入「待收货」状态，<strong>无法再修改单据内容</strong>。如需调整，需删除后重新创建</div>
             </div>
           </el-col>
         </el-row>
@@ -378,15 +374,12 @@
         <h4>四、业务操作流程</h4>
         <el-timeline>
           <el-timeline-item type="primary" :hollow="true">
-            <strong>新建入库单：</strong>选择入库类型、供应商、目标仓库、入库日期，添加入库明细（物料、计划数量、批次号、单价等）
+            <strong>新建并保存：</strong>选择入库类型、供应商、目标仓库、入库日期，添加明细后点「确定」保存，单据直接进入「待收货」（无需再点提交）
           </el-timeline-item>
           <el-timeline-item type="warning" :hollow="true">
-            <strong>提交入库单：</strong>确认无误后点击「提交」按钮，单据进入「待收货」状态，提交后无法修改
-          </el-timeline-item>
-          <el-timeline-item type="success" :hollow="true">
             <strong>收货作业：</strong>在「入库作业」页面对待收货单据进行收货，记录实际到货数量
           </el-timeline-item>
-          <el-timeline-item type="info" :hollow="true">
+          <el-timeline-item type="success" :hollow="true">
             <strong>上架作业：</strong>收货完成后在「入库作业」页面进行上架，选择库位并将货物上架，系统自动更新库存
           </el-timeline-item>
         </el-timeline>
@@ -447,7 +440,7 @@ function submitForm() {
       if (form.value.orderId != null) {
         updateInbound(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); open.value = false; getList(); loadStatusCounts() })
       } else {
-        addInbound(form.value).then(() => { proxy.$modal.msgSuccess('新增成功'); open.value = false; getList(); loadStatusCounts() })
+        addInbound(form.value).then(() => { proxy.$modal.msgSuccess('新增成功，已进入待收货，请到「入库作业」收货'); open.value = false; getList(); loadStatusCounts() })
       }
     }
   })

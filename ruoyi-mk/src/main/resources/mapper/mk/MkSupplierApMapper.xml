@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mk.mapper.MkSupplierApMapper">
+
+    <!-- 应付余额表：每供应商一行 -->
+    <select id="selectApBalanceList" resultType="java.util.HashMap">
+        SELECT s.supplier_id AS supplierId, s.supplier_name AS supplierName,
+               IFNULL(SUM(CASE WHEN a.ref_type = 'purchase' THEN a.amount END), 0) AS totalPayable,
+               IFNULL(SUM(CASE WHEN a.ref_type = 'purchase' THEN a.paid_amount END), 0) AS totalPaid,
+               IFNULL(SUM(CASE WHEN a.ref_type = 'purchase' THEN a.amount END), 0)
+                 - IFNULL(SUM(CASE WHEN a.ref_type = 'purchase' THEN a.paid_amount END), 0) AS balance
+        FROM wms_supplier s
+        LEFT JOIN mk_supplier_ap a ON a.supplier_id = s.supplier_id
+        <where>
+            s.del_flag = '0'
+            <if test="supplierName != null and supplierName != ''"> AND s.supplier_name LIKE CONCAT('%', #{supplierName}, '%')</if>
+        </where>
+        GROUP BY s.supplier_id, s.supplier_name
+        ORDER BY balance DESC
+    </select>
+
+    <!-- 某供应商应付明细：逐笔进货，含账龄 -->
+    <select id="selectApDetailBySupplier" resultType="java.util.HashMap">
+        SELECT a.ap_id AS apId, a.ref_no AS refNo, a.amount AS amount, a.paid_amount AS paidAmount,
+               (a.amount - a.paid_amount) AS unpaidAmount,
+               DATEDIFF(NOW(), a.create_time) AS agingDays, a.create_time AS createTime,
+               p.bill_no AS billNo
+        FROM mk_supplier_ap a
+        LEFT JOIN mk_purchase_billing p ON p.bill_no = a.ref_no
+        WHERE a.supplier_id = #{supplierId} AND a.ref_type = 'purchase'
+        ORDER BY a.ap_id DESC
+    </select>
+
+    <!-- 付款流水 -->
+    <select id="selectPaymentList" resultType="java.util.HashMap">
+        SELECT payment_id AS paymentId, payment_no AS paymentNo, supplier_id AS supplierId,
+               s.supplier_name AS supplierName, pay_amount AS payAmount, pay_account AS payAccount,
+               status, create_by AS createBy, create_time AS createTime, remark
+        FROM mk_supplier_payment p
+        LEFT JOIN wms_supplier s ON s.supplier_id = p.supplier_id
+        <where>
+            p.del_flag = '0'
+            <if test="supplierId != null"> AND p.supplier_id = #{supplierId}</if>
+        </where>
+        ORDER BY p.payment_id DESC
+    </select>
+
+    <!-- 应付流水（经营流水报表用） -->
+    <select id="selectApFlowList" resultType="java.util.HashMap">
+        SELECT a.ap_id AS apId, a.supplier_id AS supplierId, s.supplier_name AS supplierName,
+               a.ref_type AS refType, a.ref_no AS refNo, a.amount AS amount, a.create_time AS createTime, a.remark
+        FROM mk_supplier_ap a
+        LEFT JOIN wms_supplier s ON s.supplier_id = a.supplier_id
+        <where>
+            <if test="supplierId != null"> AND a.supplier_id = #{supplierId}</if>
+        </where>
+        ORDER BY a.ap_id DESC
+        LIMIT 500
+    </select>
+
+    <select id="selectApById" parameterType="Long" resultType="java.util.HashMap">
+        SELECT ap_id AS apId, supplier_id AS supplierId, ref_type AS refType, ref_no AS refNo,
+               amount, paid_amount AS paidAmount, (amount - paid_amount) AS unpaidAmount
+        FROM mk_supplier_ap WHERE ap_id = #{apId}
+    </select>
+
+    <insert id="insertAp">
+        INSERT INTO mk_supplier_ap (supplier_id, ref_type, ref_no, amount, remark, create_by, create_time)
+        VALUES (#{supplierId}, #{refType}, #{refNo}, #{amount}, #{remark}, #{operName}, NOW())
+    </insert>
+
+    <insert id="insertPayment" useGeneratedKeys="true" keyProperty="paymentNo">
+        INSERT INTO mk_supplier_payment (payment_no, supplier_id, pay_amount, pay_account, status, is_reversed, remark, create_by, create_time)
+        VALUES (#{paymentNo}, #{supplierId}, #{payAmount}, #{payAccount}, '1', '0', #{remark}, #{operName}, NOW())
+    </insert>
+
+    <select id="selectPaymentIdByNo" parameterType="String" resultType="java.lang.Long">
+        SELECT payment_id FROM mk_supplier_payment WHERE payment_no = #{paymentNo} LIMIT 1
+    </select>
+
+    <insert id="insertPaymentItem">
+        INSERT INTO mk_supplier_payment_item (payment_id, ap_id, write_off_amt)
+        VALUES (#{paymentId}, #{apId}, #{writeOffAmt})
+    </insert>
+
+    <update id="addPaidAmount">
+        UPDATE mk_supplier_ap
+        SET paid_amount = paid_amount + #{writeOffAmt}
+        WHERE ap_id = #{apId} AND (amount - paid_amount) >= #{writeOffAmt}
+    </update>
+
+    <!-- 未付清的进货单 -->
+    <select id="selectUnpaidPurchases" resultType="java.util.HashMap">
+        SELECT a.ap_id AS apId, a.ref_no AS refNo, a.amount AS amount, a.paid_amount AS paidAmount,
+               (a.amount - a.paid_amount) AS unpaidAmount, a.create_time AS createTime
+        FROM mk_supplier_ap a
+        WHERE a.supplier_id = #{supplierId} AND a.ref_type = 'purchase' AND (a.amount - a.paid_amount) > 0
+        ORDER BY a.ap_id
+    </select>
+
+</mapper>

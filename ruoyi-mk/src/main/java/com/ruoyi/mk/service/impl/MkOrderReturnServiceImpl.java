@@ -38,6 +38,9 @@ public class MkOrderReturnServiceImpl implements IMkOrderReturnService
     @Autowired
     private IMkNumberRuleService mkNumberRuleService;
 
+    @Autowired
+    private com.ruoyi.mk.service.IMkApprovalSwitchService mkApprovalSwitchService;
+
     @Override
     public List<MkOrderReturn> selectReturnList(MkOrderReturn orderReturn)
     {
@@ -206,7 +209,13 @@ public class MkOrderReturnServiceImpl implements IMkOrderReturnService
         approveLog.setApproveOpinion("提交审批");
         approveLog.setApproveBy(SecurityUtils.getUsername());
         mkOrderReturnApproveLogMapper.insertApproveLog(approveLog);
-        return mkOrderReturnMapper.updateReturn(orderReturn);
+        int rows = mkOrderReturnMapper.updateReturn(orderReturn);
+        // 审批开关关闭时：直接复用审批逻辑自动通过（写审批日志，退货单进入待入库）
+        if (rows > 0 && !mkApprovalSwitchService.isEnabled("mk_order_return"))
+        {
+            approveReturn(returnId, true, com.ruoyi.mk.service.IMkApprovalSwitchService.AUTO_AUDIT_OPINION);
+        }
+        return rows;
     }
 
     @Override
@@ -260,9 +269,10 @@ public class MkOrderReturnServiceImpl implements IMkOrderReturnService
         {
             throw new ServiceException("退货记录不存在");
         }
-        if (!"1".equals(orderReturn.getReturnStatus()))
+        String st = orderReturn.getReturnStatus();
+        if (!"1".equals(st) && !"5".equals(st) && !"6".equals(st))
         {
-            throw new ServiceException("只有已批准的退货才能执行退款");
+            throw new ServiceException("只有已通过或部分/已退货入库的退货单才能执行退款");
         }
         orderReturn.setReturnStatus("3");
         orderReturn.setRefundAmount(refundAmount);

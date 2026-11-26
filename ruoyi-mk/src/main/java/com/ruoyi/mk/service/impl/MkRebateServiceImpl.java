@@ -54,6 +54,9 @@ public class MkRebateServiceImpl implements IMkRebateService
     @Autowired
     private IMkNumberRuleService mkNumberRuleService;
 
+    @Autowired
+    private com.ruoyi.mk.service.IMkApprovalSwitchService mkApprovalSwitchService;
+
     @Override
     public List<Map<String, Object>> selectPolicyGroupList(MkRebatePolicy policy)
     {
@@ -253,8 +256,7 @@ public class MkRebateServiceImpl implements IMkRebateService
     @Transactional(rollbackFor = Exception.class)
     public int insertOffset(MkRebateOffset offset)
     {
-        MkRebateSettle settle = mkRebatePolicyMapper.selectSettleById(offset.getSettleId());
-        if (settle == null)
+        MkRebateSettle settle = mkRebatePolicyMapper.selectSettleById(offset.getSettleId());        if (settle == null)
         {
             throw new ServiceException("返利结算单不存在");
         }
@@ -280,9 +282,19 @@ public class MkRebateServiceImpl implements IMkRebateService
         offset.setAuditStatus(MkRebateOffset.AUDIT_PENDING);
         offset.setCreateBy(SecurityUtils.getUsername());
         int rows = mkRebateOffsetMapper.insertOffset(offset);
-        // 推送财务待办：冲抵审核（红票开票依据）
         if (rows > 0)
         {
+            // 审批开关关闭时：直接复用审核逻辑自动通过（重算结算单冲抵进度，全额冲抵自动置已兑现）
+            if (!mkApprovalSwitchService.isEnabled("mk_rebate_offset"))
+            {
+                MkRebateOffset autoAudit = new MkRebateOffset();
+                autoAudit.setOffsetId(offset.getOffsetId());
+                autoAudit.setAuditStatus(MkRebateOffset.AUDIT_PASS);
+                autoAudit.setAuditOpinion(com.ruoyi.mk.service.IMkApprovalSwitchService.AUTO_AUDIT_OPINION);
+                auditOffset(autoAudit);
+                return rows;
+            }
+            // 推送财务待办：冲抵审核（红票开票依据）
             String content = "客户：" + settle.getCustomerName() + "，结算单：" + settle.getSettleNo()
                     + "，本次冲抵：￥" + offset.getOffsetAmount().toPlainString()
                     + "，冲抵日期：" + new java.text.SimpleDateFormat("yyyy-MM-dd").format(offset.getOffsetDate());

@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>滇味鲜数字化运营平台系统改造需求方案 V1.4</title>
+<style>
+:root{--pri:#1f4e79;--pri2:#2e6da4;--acc:#2e8b57;--warn:#c0392b;--bg:#f0f4f8;--card:#ffffff;--line:#d7e2ec;--txt:#1c2b3a;--sub:#5a6b7d;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:var(--bg);color:var(--txt);line-height:1.75;}
+.wrap{max-width:1000px;margin:0 auto;padding:0 20px;}
+/* 封面 */
+.hero{background:linear-gradient(135deg,#1f4e79 0%,#2e6da4 60%,#3a8fbc 100%);color:#fff;padding:64px 20px 48px;text-align:center;}
+.hero h1{font-size:32px;letter-spacing:2px;margin-bottom:14px;}
+.hero p{font-size:15px;opacity:.92;}
+.hero .tag{display:inline-block;margin-top:18px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:6px 22px;font-size:13.5px;}
+/* 导航 */
+nav{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);z-index:50;box-shadow:0 1px 4px rgba(0,0,0,.05);}
+nav .wrap{display:flex;flex-wrap:wrap;gap:2px 6px;padding:8px 20px;}
+nav a{font-size:13px;color:var(--sub);text-decoration:none;padding:4px 10px;border-radius:14px;transition:.2s;}
+nav a:hover{background:#e8f1f8;color:var(--pri);}
+/* 章节 */
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:22px 0;padding:28px 32px;box-shadow:0 1px 6px rgba(31,78,121,.06);}
+h2{font-size:21px;color:var(--pri);margin-bottom:6px;padding-left:12px;border-left:4px solid var(--acc);}
+h3{font-size:16px;color:var(--pri2);margin:16px 0 8px;}
+p.lead{color:var(--sub);font-size:14px;margin-bottom:12px;}
+ul{list-style:none;margin:6px 0;}
+ul li{padding:5px 0 5px 22px;position:relative;font-size:14.5px;}
+ul li::before{content:"";position:absolute;left:4px;top:13px;width:7px;height:7px;border-radius:50%;background:var(--acc);}
+ul li b{color:var(--pri);}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13.5px;}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top;}
+th{background:#eaf2f9;color:var(--pri);font-weight:bold;text-align:center;white-space:nowrap;}
+tr:nth-child(even) td{background:#fafcfe;}
+.callout{background:#f2f8f4;border-left:4px solid var(--acc);border-radius:0 8px 8px 0;padding:10px 16px;font-size:14px;margin:12px 0;}
+.callout.warn{background:#fdf3f0;border-left-color:var(--warn);}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0;}
+.mini{background:#f7fafc;border:1px solid var(--line);border-radius:10px;padding:14px 18px;}
+.mini h4{font-size:14.5px;color:var(--pri);margin-bottom:6px;}
+.mini p{font-size:13.5px;color:var(--sub);}
+.step{display:flex;gap:12px;margin:10px 0;align-items:flex-start;}
+.step .no{flex:0 0 30px;height:30px;border-radius:50%;background:var(--pri);color:#fff;font-weight:bold;font-size:14px;display:flex;align-items:center;justify-content:center;}
+.step .tx{font-size:14px;padding-top:4px;}
+footer{text-align:center;color:var(--sub);font-size:13px;padding:26px 0 34px;}
+@media print{nav,.hero .tag{display:none}section{box-shadow:none;page-break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="hero">
+  <h1>滇味鲜数字化运营平台系统改造需求方案</h1>
+  <p>—— 对标管家婆辉煌 II TOP 使用习惯 ——</p>
+  <div class="tag">版本 V1.4（定稿） · 2026-11-25 · 覆盖：商品档案 / 客户档案 / 价格 / 销售开单 / 退货换货 / 进货 / 应付付款 / 冲红 / 流水报表</div>
+</div>
+<nav><div class="wrap">
+  <a href="#s1">背景</a><a href="#s2">设计原则</a><a href="#s3">商品档案</a><a href="#s4">客户档案</a><a href="#s5">客户价格</a><a href="#s6">销售开单</a><a href="#s7">打印模板</a><a href="#s8">退货换货</a><a href="#s9">进货单</a><a href="#s10">应付付款</a><a href="#s11">冲红机制</a><a href="#s12">流水报表</a><a href="#s13">实施计划</a><a href="#s14">打印样例</a>
+</div></nav>
+<div class="wrap">
+
+<section id="s1">
+<h2>一、背景与目标</h2>
+<p class="lead">客户当前使用管家婆辉煌 II TOP 完成商品、客户、销售、退货换货、进货等日常业务，核心使用习惯为：左分类树 + 右明细的档案浏览、开单即出货的一步式销售流程、按客户约定价自动取价、单据直接打印发给客户、经营历程查账。</p>
+<div class="callout">目标：在不推翻现有架构的前提下，完整承接客户在管家婆中的业务习惯，实现平滑迁移。范围包括商品档案、客户档案、客户商品价格、销售开单、销货清单打印、销售退货/换货、采购进货、供应商应付付款、单据冲红、经营流水报表及基础分类维护。</div>
+</section>
+
+<section id="s2">
+<h2>二、总体设计原则</h2>
+<div class="grid2">
+  <div class="mini"><h4>源头唯一</h4><p>商品主数据统一在物料管理维护、客户档案在客户管理维护，其他模块只引用不重复录入，保证数据一致。</p></div>
+  <div class="mini"><h4>体验对齐管家婆</h4><p>档案浏览、单据录入均采用"左分类树 + 右明细/列表"交互，降低上手成本。</p></div>
+  <div class="mini"><h4>流程最小改动</h4><p>不推翻现有订单-发货两步流程，新增"销售开单"快速模式实现开单即出货；分类维护独立建前台菜单。</p></div>
+  <div class="mini"><h4>价格可控可追溯</h4><p>按客户×商品维护约定价，交易滚动更新默认价，配套锁定、日志、快照三项保护。</p></div>
+</div>
+<h3>管家婆与本系统功能对照</h3>
+<table>
+<tr><th>管家婆功能</th><th>本系统对应</th><th>改造性质</th></tr>
+<tr><td>商品信息（左分类右明细）</td><td>商品管理查询视图（数据源=物料）</td><td>新增视图</td></tr>
+<tr><td>商品分类</td><td>物料"成品"下的商品分类字段</td><td>新增字段</td></tr>
+<tr><td>单位信息（客户区域分类）</td><td>客户管理 + 客户分类树</td><td>页面改造</td></tr>
+<tr><td>客户价格</td><td>客户商品价格表</td><td>新增功能</td></tr>
+<tr><td>销货清单（开单即出库）</td><td>销售开单（快速模式）</td><td>流程新增</td></tr>
+<tr><td>销货清单打印件</td><td>销货清单打印模板</td><td>新增模板</td></tr>
+<tr><td>销售退货单</td><td>销售退货单（一步式入库）</td><td>流程改造</td></tr>
+<tr><td>销售换货单</td><td>销售换货单</td><td>新增功能</td></tr>
+<tr><td>进货单</td><td>进货开单（开单即入库）</td><td>流程新增</td></tr>
+<tr><td>供应商往来（应付款）</td><td>供应商应付台账 + 付款管理</td><td>新增功能</td></tr>
+<tr><td>单据冲红（红字反冲）</td><td>单据冲红机制</td><td>新增功能</td></tr>
+<tr><td>经营历程（流水查询）</td><td>经营流水报表（可下钻）</td><td>新增报表</td></tr>
+</table>
+</section>
+
+<section id="s3">
+<h2>三、商品档案（物料管理 + 商品管理）</h2>
+<h3>3.1 数据架构</h3>
+<ul>
+  <li><b>物料管理为唯一主数据源：</b>商品基础信息（编码、名称、规格、单位、计价成本）只在物料管理录入维护；商品管理不重复建档。</li>
+  <li><b>商品分类挂在物料上：</b>物料类型"成品"下增加"商品分类"字段，支持多级树（对应管家婆"全部商品 → 03-功能料 → 香菇鸡料"层级），分类由前台"商品分类维护"菜单维护。</li>
+  <li><b>存量归类：</b>按管家婆导出分类对存量成品物料一次性批量归类。</li>
+</ul>
+<h3>3.2 商品管理（独立查询视图）</h3>
+<p class="lead">定位为"成品的销售视角查询视图"，数据实时来自物料，不提供基础信息编辑入口。页面照搬管家婆：左商品分类树 + 右明细列表；字段含商品编号、名称、规格、单位、多单位换算、零售价、会员价、最新进/售价（含税）、条码、商品属性、批次管理、状态、图片；支持按分类/编号/名称/条码检索。</p>
+<h3>3.3 字段对照</h3>
+<table>
+<tr><th>管家婆字段</th><th>本系统承载位置</th><th>说明</th></tr>
+<tr><td>商品编号/全名/规格</td><td>物料档案（成品）</td><td>源头维护</td></tr>
+<tr><td>商品分类</td><td>物料新增"商品分类"字段</td><td>前台树维护</td></tr>
+<tr><td>基本单位/多单位换算</td><td>物料档案单位体系</td><td>沿用管家婆换算关系</td></tr>
+<tr><td>零售价/会员价/特价</td><td>客户商品价格体系</td><td>见第五章</td></tr>
+<tr><td>最新进价/最新售价</td><td>档案参考价 + 交易自动回写</td><td>方案B滚动更新</td></tr>
+<tr><td>基本条码</td><td>物料档案新增条码字段</td><td>成品类型显示</td></tr>
+<tr><td>批次管理/商品属性</td><td>物料档案扩展属性</td><td>按成品类型启用</td></tr>
+<tr><td>状态/图片</td><td>物料档案现有字段</td><td>沿用</td></tr>
+</table>
+</section>
+
+<section id="s4">
+<h2>四、客户档案（客户管理改造）</h2>
+<h3>4.1 改造定位</h3>
+<p class="lead">客户管理本身就是纯客户档案，无多业务共用冲突，直接在现有模块改造，不另建查询视图。</p>
+<h3>4.2 客户分类树（方案一：独立分类树）</h3>
+<ul>
+  <li>新建独立客户分类树表，层级由客户自定义（对应管家婆"区域市场 → 超市/批发市场"，如丽江、曲靖、昆明、大理市场）；客户档案挂分类节点。</li>
+  <li>页面改为左树右表布局，列表保留"地区名称"列。</li>
+  <li>存量客户从管家婆导出 Excel 批量导入并按原区域市场归类。</li>
+</ul>
+<h3>4.3 分类维护前台菜单</h3>
+<p class="lead">客户分类、商品分类均为字典性质数据，但不在后台字典管理维护，各自提供前台独立维护菜单（建议归入"基础数据维护"菜单组）：</p>
+<ul>
+  <li>树形维护：增删改、拖拽调整层级、排序、停用；</li>
+  <li>引用保护：节点被客户/商品引用时禁止删除（提示"该分类下存在数据"），只能停用；</li>
+  <li>权限：维护权限给管理员/指定角色，业务人员具备查看权限。</li>
+</ul>
+<h3>4.4 单据联动</h3>
+<ul>
+  <li>销售开单、退货、换货等单据选客户弹框统一复用客户分类树；</li>
+  <li>客户商品价格维护页同样按客户分类树浏览客户，三处体验一致。</li>
+</ul>
+</section>
+
+<section id="s5">
+<h2>五、客户商品价格（方案B：自动回写）</h2>
+<h3>5.1 价格模式</h3>
+<div class="callout">经与客户确认：同一商品对不同客户价格可能不同；同一客户对应同一商品价格基本固定。价格维度为"客户 × 商品"，档案化维护，单据自动带出。</div>
+<h3>5.2 价格数据</h3>
+<ul>
+  <li>新建「客户商品价格」表：客户 + 商品 + 默认价，附生效日期、备注；</li>
+  <li>物料/商品档案最多保留一个可选"标准参考价"作为新客户默认价；</li>
+  <li>维护页面：选定客户后左商品分类树 + 右商品列表批量填价；支持 Excel 导入迁移管家婆存量价格。</li>
+</ul>
+<h3>5.3 取价与回写机制（方案B）</h3>
+<div class="step"><div class="no">1</div><div class="tx"><b>下单取价：</b>开单/退货/换货选客户+商品后自动带出该客户默认价。</div></div>
+<div class="step"><div class="no">2</div><div class="tx"><b>改价回写：</b>单据允许改价，保存后新价自动回写为默认价，下次开单带出新价。</div></div>
+<div class="step"><div class="no">3</div><div class="tx"><b>三项保护：</b>价格锁定（个别客户/商品锁定后改价不回写）· 变更日志（操作人/时间/原价→新价可查轨迹）· 价格快照（历史单据价格不变，回写只影响新单）。</div></div>
+<h3>5.4 价格权限</h3>
+<ul>
+  <li>维护与查看权限按客户/角色控制，未授权客户的价格直接不可见；</li>
+  <li>授权粒度支持按客户分类节点（含子节点）批量授权（如授权"曲靖市场"则其下客户价格自动可见）；</li>
+  <li>单据带出价格、变更日志查看权限跟随同一授权。</li>
+</ul>
+</section>
+
+<section id="s6">
+<h2>六、销售开单（开单即出货）</h2>
+<h3>6.1 改造思路</h3>
+<p class="lead">客户核心习惯是管家婆式"一步开单"：录单、出库、打印一次完成。现有两步流程保留，另在销售模块新增"销售开单"快速入口：</p>
+<div class="step"><div class="no">1</div><div class="tx"><b>录入单据：</b>选客户、选商品、填数量，系统自动按"客户×商品"带出默认价。</div></div>
+<div class="step"><div class="no">2</div><div class="tx"><b>保存即出库：</b>自动生成销售订单 + 发货单，按选定发货仓库（如成品库）即时扣减库存，无需二次操作。</div></div>
+<div class="step"><div class="no">3</div><div class="tx"><b>直接打印：</b>保存成功后弹出销货清单打印预览（见第七章/附录）。</div></div>
+<div class="callout">客户操作感受：选客户 → 选商品填数量 → 保存 → 打印，货已出库。</div>
+<h3>6.2 保存时校验</h3>
+<ul>
+  <li>库存不足阻断保存并提示可用数量（是否允许负库存出库待客户确认）；</li>
+  <li>改价回写（方案B）在开单保存时触发；单据编号按习惯格式（XS-日期-流水）。</li>
+</ul>
+<h3>6.3 与两步流程的关系</h3>
+<ul>
+  <li>原"销售订单→发货"流程保留并存，"销售开单"菜单置于显眼位置；</li>
+  <li>若客户确认业务均为现销现发，可讨论快速开单作为唯一入口（待确认）。</li>
+</ul>
+</section>
+
+<section id="s7">
+<h2>七、单据打印模板</h2>
+<p class="lead">客户将销货清单打印件直接发给客户作为送货/结算凭据，系统按现用纸质单 1:1 还原打印模板；开单保存后直接弹出打印预览。四套模板版式样例见文末附录（本页可直接演示）。</p>
+<table>
+<tr><th>模板</th><th>关键要素</th></tr>
+<tr><td>销货清单</td><td>发货仓库、客户、录单日期、编号（XS-）、明细（含页小计）、总计大写、优惠金额、收货人签字、公司地址/电话/收款账户</td></tr>
+<tr><td>销售退货单</td><td>收货仓库、退货单位、摘要、明细（含运费费用行）、总计大写、付款账户/金额、优惠金额、打印日期</td></tr>
+<tr><td>销售换货单</td><td>换出/换入仓库、换出与换入明细区、换货差额、收款金额、总计大写</td></tr>
+<tr><td>进货单</td><td>收货仓库、供货单位、联系信息、明细、总计大写、付款账户/金额、优惠金额</td></tr>
+</table>
+<ul><li>编号格式沿用管家婆习惯：销货清单 XS-、退货 XT-、换货 XSH-、进货 JH- + 日期 + 流水号；模板可加公司 LOGO。</li></ul>
+</section>
+
+<section id="s8">
+<h2>八、销售退货单与销售换货单</h2>
+<h3>8.1 销售退货单（一步式改造）</h3>
+<p class="lead">对应管家婆销售退货单，改造为一步式：录单保存即按收货仓库（成品库）入库。需吸收的客户实际用法：</p>
+<ul>
+  <li><b>费用行支持：</b>明细支持非库存费用行（如运费，只计金额不出入库）；空桶等包装物作为物料正常参与数量退回；</li>
+  <li><b>摘要/原因：</b>单头保留"退货原因/摘要"字段并打印；</li>
+  <li><b>价格与权限：</b>退货单价按默认价带出，价格权限同第五章；</li>
+  <li><b>待确认：</b>退货款现结还是冲抵往来账款（挂账）。</li>
+</ul>
+<h3>8.2 销售换货单（新增功能）</h3>
+<ul>
+  <li><b>一步式流转：</b>录单保存即同步完成"换出商品出库 + 换入商品入库"；</li>
+  <li><b>单据结构：</b>表头含换出/换入仓库、客户、日期、编号（XSH-）、摘要；明细分"换出商品"与"换入商品"两区，各含商品、单位、数量、单价、金额；</li>
+  <li><b>差额处理：</b>自动计算换货差额，显示收款/付款金额；差额挂应收或现结方式待客户确认；</li>
+  <li><b>价格与库存校验：</b>换入按默认价带出，保存时校验换出库存；改价回写同样适用；</li>
+  <li><b>打印模板：</b>提供换货单打印模板。</li>
+</ul>
+</section>
+
+<section id="s9">
+<h2>九、采购进货单（开单即入库）</h2>
+<p class="lead">对应管家婆进货单（JH-），同样一步式：录单即按收货仓库入库。参照销售开单增加"进货开单"快速模式：</p>
+<div class="step"><div class="no">1</div><div class="tx"><b>录入：</b>选供应商、商品、数量单价，表头含收货仓库、供货单位、联系人/电话/地址、摘要。</div></div>
+<div class="step"><div class="no">2</div><div class="tx"><b>保存即入库：</b>自动生成采购订单 + 入库单，按收货仓库即时增加库存。</div></div>
+<div class="step"><div class="no">3</div><div class="tx"><b>直接打印：</b>保存后弹出进货单打印预览。</div></div>
+<ul>
+  <li><b>进货价格：</b>默认带出商品档案"最新进价"，录单可改；保存后实际进价回写为最新进价（与管家婆滚动更新一致）；</li>
+  <li><b>共用能力：</b>选商品复用商品分类树；停用物料不可进货；付款账户、优惠金额等字段支持；</li>
+  <li><b>流程关系：</b>现有"采购订单→采购入库"两步保留并存；若均为现购现入可将进货开单作为唯一入口（待确认）。</li>
+</ul>
+</section>
+
+<section id="s10">
+<h2>十、供应商应付款与付款管理（新增）</h2>
+<h3>10.1 现状与差距</h3>
+<p class="lead">现有系统已具备供应商名录（信息管理）与供应商资质管理；付款能力挂在发票链路上（合同→发票→付款记录→财务应付→核销），存在两个与管家婆习惯不匹配的差距：</p>
+<ul>
+  <li><b>付款入口太深：</b>必须先有发票才能登记付款；管家婆是"进货单开完应付直接挂供应商账，付款时在供应商处直接记一笔"；</li>
+  <li><b>缺少供应商维度实时台账：</b>查"累计应付、已付、尚欠"需拼凑多张表，无直接查询页面。</li>
+</ul>
+<div class="callout warn">进货开单（一步式入库）绕过合同与发票环节，应付款必须与进货单直接打通。</div>
+<h3>10.2 应付生成与付款登记</h3>
+<ul>
+  <li>进货单保存时自动按单据金额生成供应商应付记录；退货生成负应付（冲减），换货差额按结算方向挂应收或应付；</li>
+  <li>供应商维度"付款登记"：选供应商 → 显示未付清进货单 → 录入付款金额并选择核销哪几单；支持一笔付多单、部分付款，不强制关联发票；</li>
+  <li>付款登记与进货单"付款账户/付款金额"字段联动；供应商信息/资质管理沿用现有模块。</li>
+</ul>
+<h3>10.3 实时查询（核心需求）</h3>
+<div class="grid2">
+  <div class="mini"><h4>供应商应付余额表</h4><p>每供应商一行：累计应付 / 累计已付 / 当前应付余额，实时汇总。</p></div>
+  <div class="mini"><h4>供应商应付明细</h4><p>逐笔进货单显示单据金额、已付、未付、账龄，未付清一目了然。</p></div>
+  <div class="mini"><h4>付款流水查询</h4><p>按供应商/日期查历史付款记录，可追溯至对应进货单。</p></div>
+  <div class="mini"><h4>权限</h4><p>应付数据按角色控权，付款登记单独授权。</p></div>
+</div>
+<h3>10.4 与财务模块的边界</h3>
+<ul>
+  <li>不推翻现有财务应付体系（应付单 + 核销，发票驱动，适用合同/发票场景）；</li>
+  <li>应付台账作为进货业务轻量往来账，仅由进货/退货/换货/付款单驱动，两者按业务来源区分、不重复记账。</li>
+</ul>
+<h3>10.5 待确认</h3>
+<ul><li>发票是否纳入台账展示（本期发票仅选填备注）；付款是否需审批流；是否涉及预付款（先付定金后进货）。</li></ul>
+</section>
+
+<section id="s11">
+<h2>十一、单据冲红机制（新增）</h2>
+<h3>11.1 原理：负数反向单据</h3>
+<p class="lead">管家婆经营历程中红色行即冲红单（摘要"【红字反冲】"、数量金额负数、可红冲过滤）。冲红不是删除或修改原单，而是生成镜像负数单：</p>
+<div class="step"><div class="no">1</div><div class="tx"><b>原单保留：</b>错单不删除不改数，留在列表保证账务连续可追溯。</div></div>
+<div class="step"><div class="no">2</div><div class="tx"><b>生成反向单：</b>镜像负数单（数量金额取负），摘要标注"【红字反冲】+ 原单号"。</div></div>
+<div class="step"><div class="no">3</div><div class="tx"><b>自动对冲：</b>负数出库加回库存、负数金额冲回应收/应付，成对抵消；冲红不触发价格回写。</div></div>
+<div class="step"><div class="no">4</div><div class="tx"><b>修改重开：</b>冲红后再开正确单，全程留"错单、冲红单、重开单"三条记录，完整可追溯。</div></div>
+<h3>11.2 适用范围与操作设计</h3>
+<ul>
+  <li><b>适用：</b>四类一步式单据（销售开单/退货/换货/进货开单）；未生效的两步流程单据普通作废即可；</li>
+  <li><b>操作：</b>单据列表/详情"冲红"按钮，仅管理员/主管可用；冲红原因必填（开错数量/价格、客户取消等），记录操作人与时间；</li>
+  <li><b>防重复：</b>原单显示"已冲红"标记，不可再次冲红；冲红单与原单双向关联查询；</li>
+  <li><b>列表：</b>冲红单红色标识 + 负数金额，支持红冲过滤（全部/仅正常/仅冲红）。</li>
+</ul>
+<h3>11.3 报表口径与冲红/退货区分</h3>
+<ul>
+  <li>统计报表默认剔除冲红单对（成对抵消），或提供"含冲红/不含冲红"口径切换；</li>
+  <li><b>退货是真实业务：</b>客户实际退回货物，走退货单；<b>冲红是纠错行为：</b>镜像对冲，不代表实际货物移动；</li>
+  <li>两者严格分开，不可拿退货单当冲红；上线时需向客户宣导：真退货走退货单、开错单才冲红。</li>
+</ul>
+</section>
+
+<section id="s12">
+<h2>十二、经营流水报表（新增）</h2>
+<h3>12.1 三层结构</h3>
+<div class="step"><div class="no">1</div><div class="tx"><b>经营流水总览：</b>时间轴列出全部业务单据（销售开单/退货/换货/进货/冲红）；列：日期、类型、编号、往来单位、摘要、数量、金额、制单人；筛选：日期范围、单据类型、往来单位、红冲过滤。</div></div>
+<div class="step"><div class="no">2</div><div class="tx"><b>按客户/供应商下钻：</b>客户流水页按时间排列该客户全部单据，汇总期间销售额/退货额/净销售额/笔数，形成可打印的"客户对账单"；按客户分类树可批量看区域；供应商侧对称衔接应付台账。</div></div>
+<div class="step"><div class="no">3</div><div class="tx"><b>单据明细：</b>任意单据直达原单详情，可重新打印。</div></div>
+<h3>12.2 与现有机制的衔接</h3>
+<ul>
+  <li><b>数据来源：</b>纯查询聚合，无新业务表（一步式单据生成时已落库）；</li>
+  <li><b>冲红口径：</b>冲红单红色负数显示，汇总与原单成对自动抵消；</li>
+  <li><b>权限：</b>客户流水受客户数据权限约束（业务员只看自己客户），价格列跟随第五章权限；</li>
+  <li><b>性能：</b>第一版实时查询，量大后按月预汇总或加索引。</li>
+</ul>
+</section>
+
+<section id="s13">
+<h2>十三、数据迁移与实施计划</h2>
+<h3>13.1 存量数据迁移</h3>
+<table>
+<tr><th>迁移对象</th><th>内容与方式</th><th>挂接关系</th></tr>
+<tr><td>商品数据</td><td>管家婆导出 Excel（编号、名称、规格、条码、分类、价格）批量导入物料档案（成品）</td><td>按商品分类挂节点</td></tr>
+<tr><td>客户数据</td><td>管家婆导出 Excel（编号、名称、地区、分类）批量导入客户档案</td><td>按区域市场挂分类树</td></tr>
+<tr><td>客户价格</td><td>客户×商品价格清单 Excel 导入客户商品价格表</td><td>对应客户与商品</td></tr>
+</table>
+<h3>13.2 实施步骤</h3>
+<div class="step"><div class="no">1</div><div class="tx"><b>基础数据：</b>物料商品分类字段、客户分类树、分类维护前台菜单、条码等档案扩展字段。</div></div>
+<div class="step"><div class="no">2</div><div class="tx"><b>档案页面：</b>商品管理查询视图、客户管理左树右表布局、单据选客户/选商品弹框。</div></div>
+<div class="step"><div class="no">3</div><div class="tx"><b>单据与价格：</b>客户商品价格表与权限、销售开单快速模式、退货一步式、换货单新增、进货开单。</div></div>
+<div class="step"><div class="no">4</div><div class="tx"><b>往来与财务：</b>供应商应付台账、付款登记、实时查询报表。</div></div>
+<div class="step"><div class="no">5</div><div class="tx"><b>单据冲红：</b>一步式单据冲红机制、红冲过滤、报表冲红口径。</div></div>
+<div class="step"><div class="no">6</div><div class="tx"><b>报表与查询：</b>经营流水报表（三层下钻）、客户对账单打印。</div></div>
+<div class="step"><div class="no">7</div><div class="tx"><b>打印模板与迁移：</b>四套打印模板、管家婆数据批量导入、并行试运行。</div></div>
+<h3>13.3 待客户确认事项</h3>
+<ul>
+  <li>销售开单是否允许负库存出库（管家婆支持，若习惯先出货后补货则放开）；</li>
+  <li>退货款现结还是冲抵往来账款，换货差额结算方式；</li>
+  <li>原两步订单/发货、采购流程是否在快速开单上线后隐藏；</li>
+  <li>客户商品价格权限控制范围（建议按客户分类节点批量授权）；</li>
+  <li>是否需要按供应商维护进货价格（本期暂缓）；</li>
+  <li>供应商付款是否需审批流、是否涉及预付款；</li>
+  <li>冲红权限授予范围，及客户"冲红当退货用"习惯的上线宣导。</li>
+</ul>
+</section>
+
+<section id="s14">
+<h2>附录：单据打印模板样例</h2>
+<p class="lead">四套模板版式样例（示例数据，正式使用时由系统单据自动填充），可对照管家婆现用纸质单核对版式。</p>
+
+<h3 style="text-align:center;font-size:20px;letter-spacing:6px;margin-top:20px;">销 货 清 单（样例）</h3>
+<div class="meta-t" style="font-size:13.5px;line-height:2;">
+  单据编号：XS-2026-11-25-004　　录单日期：2026-11-25<br>
+  发货仓库：成品库　　客户名称：小货车—钱秋丽　　联系人：钱秋丽　　联系电话：138****0000
+</div>
+<table>
+<tr><th>序号</th><th>商品名称</th><th>规格</th><th>单位</th><th>数量</th><th>单价</th><th>金额</th></tr>
+<tr><td>1</td><td>酱老五·4kg风味麻辣酱</td><td>4kg/桶</td><td>桶</td><td>2</td><td>308.50</td><td>617.00</td></tr>
+<tr><td>2</td><td>香菇鸡料·595g</td><td>595g/瓶</td><td>瓶</td><td>10</td><td>12.00</td><td>120.00</td></tr>
+<tr><td colspan="7"><b>小计：737.00　　总计大写：柒佰叁拾柒元整　　优惠金额：0.00</b></td></tr>
+</table>
+<p style="font-size:13.5px;">制单人：袁飞　　经办人：　　业务员：　　收货人签字：＿＿＿＿＿＿</p>
+<p style="font-size:12.5px;color:var(--sub);">公司地址：×××　　公司电话：×××　　收款账户：工行 ××× / 农信社 ×××　　打印日期：2026-11-25</p>
+
+<h3 style="text-align:center;font-size:20px;letter-spacing:6px;margin-top:28px;">销 售 退 货 单（样例）</h3>
+<div class="meta-t" style="font-size:13.5px;line-height:2;">
+  单据编号：XT-2026-11-14-002　　录单日期：2026-11-14<br>
+  收货仓库：成品库　　退货单位：红河州钟氏商贸有限公司　　摘要：销售退货【6kg滇陡·火烧辣卤腐】
+</div>
+<table>
+<tr><th>序号</th><th>商品名称</th><th>规格</th><th>单位</th><th>数量</th><th>单价</th><th>金额</th></tr>
+<tr><td>1</td><td>6kg滇陡·火烧辣卤腐</td><td>6kg/件</td><td>件</td><td>5</td><td>104.50</td><td>522.50</td></tr>
+<tr><td>2</td><td>25kg空桶</td><td>25kg</td><td>只</td><td>24</td><td>10.00</td><td>240.00</td></tr>
+<tr><td>3</td><td>运费（费用行，不参与库存）</td><td></td><td></td><td></td><td>6.5</td><td>162.50</td></tr>
+<tr><td colspan="7"><b>小计：925.00　　总计大写：玖佰贰拾伍元整　　优惠金额：0.00</b></td></tr>
+</table>
+<p style="font-size:13.5px;">付款账户：×××　　付款金额：0.00　　制单人：　　经办人：　　打印日期：2026-11-14</p>
+
+<h3 style="text-align:center;font-size:20px;letter-spacing:6px;margin-top:28px;">销 售 换 货 单（样例）</h3>
+<div class="meta-t" style="font-size:13.5px;line-height:2;">
+  单据编号：XSH-2026-11-20-001　　录单日期：2026-11-20<br>
+  换出仓库：成品库　　换入仓库：成品库　　客户名称：小货车—钱秋丽　　摘要：换货【麻辣酱口味调换】
+</div>
+<table>
+<tr><th>类别</th><th>商品名称</th><th>规格</th><th>单位</th><th>数量</th><th>单价</th><th>金额</th></tr>
+<tr><td>换出</td><td>酱老五·4kg风味麻辣酱</td><td>4kg/桶</td><td>桶</td><td>2</td><td>308.50</td><td>617.00</td></tr>
+<tr><td>换入</td><td>酱老五·4kg香辣酱</td><td>4kg/桶</td><td>桶</td><td>2</td><td>298.00</td><td>596.00</td></tr>
+<tr><td colspan="7"><b>换货差额：21.00（应收）　　收款金额：21.00　　总计大写：贰拾壹元整</b></td></tr>
+</table>
+<p style="font-size:13.5px;">制单人：　　经办人：　　打印日期：2026-11-20</p>
+
+<h3 style="text-align:center;font-size:20px;letter-spacing:6px;margin-top:28px;">进 货 单（样例）</h3>
+<div class="meta-t" style="font-size:13.5px;line-height:2;">
+  单据编号：JH-2026-11-22-001　　录单日期：2026-11-22<br>
+  收货仓库：成品库　　供货单位：×××原料供应商　　联系地址：×××　　联系人：×××　　联系电话：×××　　摘要：原料进货
+</div>
+<table>
+<tr><th>序号</th><th>商品名称</th><th>规格</th><th>单位</th><th>数量</th><th>单价</th><th>金额</th></tr>
+<tr><td>1</td><td>辣椒粉</td><td>25kg/袋</td><td>袋</td><td>20</td><td>85.00</td><td>1700.00</td></tr>
+<tr><td>2</td><td>食用盐</td><td>50kg/袋</td><td>袋</td><td>5</td><td>60.00</td><td>300.00</td></tr>
+<tr><td colspan="7"><b>小计：2000.00　　总计大写：贰仟元整　　优惠金额：0.00</b></td></tr>
+</table>
+<p style="font-size:13.5px;">付款账户：×××　　付款金额：2000.00　　制单人：　　经手人：　　打印日期：2026-11-22</p>
+</section>
+
+</div>
+<footer>滇味鲜数字化运营平台系统改造需求方案 · V1.4 · 2026-11-25</footer>
+</body>
+</html>

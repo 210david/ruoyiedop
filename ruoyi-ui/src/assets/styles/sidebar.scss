@@ -124,14 +124,14 @@
           content: '';
           position: absolute;
           inset: 0;
-          background-color: var(--current-color-dark-bg, rgba(64, 158, 255, 0.2));
+          background-color: rgba(247, 214, 145, 0.12);
           pointer-events: none;
           z-index: 1;
         }
       }
 
       .el-sub-menu.is-active > .el-sub-menu__title {
-        color: var(--current-color, #409eff) !important;
+        color: #f7d691 !important;
       }
 
       .el-menu-item:not(.is-active),
@@ -150,7 +150,7 @@
         }
 
         &:hover::before {
-          background-color: var(--current-color-dark-bg, rgba(64, 158, 255, 0.2));
+          background-color: rgba(247, 214, 145, 0.08);
         }
       }
     }

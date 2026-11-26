@@ -24,12 +24,12 @@ import com.ruoyi.system.utils.MessageHelper;
  * 订单 Service实现
  *
  * 状态流转说明：
- * 0=草稿 → 提交 → 1=待审核
+ * 0=草稿 → 提交 → 1=待审核（新增页「保存」落草稿，「提交」直接落待审核）
  * 1=待审核 → 审核通过 → 2=已审核 / 审核驳回 → 5=已驳回
  * 5=已驳回 → 修改 → 1=待审核
  * 2=已审核 → 发货(部分) → 3=部分发货 / 发货(全部) → 4=已完成
  * 3=部分发货 → 发货(全部) → 4=已完成
- * 0/1/2/3 → 作废 → 6=已作废
+ * 0/1/2 → 作废 → 6=已作废（部分出库/已出库不可作废，已出库更正走冲红）
  *
  * @author ruoyi
  */
@@ -53,6 +53,9 @@ public class MkOrderServiceImpl implements IMkOrderService
 
     @Autowired
     private com.ruoyi.mk.service.IMkCreditService mkCreditService;
+
+    @Autowired
+    private com.ruoyi.mk.service.IMkApprovalSwitchService mkApprovalSwitchService;
 
     @Override
     @DataScope(deptAlias = "o", userAlias = "o")
@@ -111,7 +114,7 @@ public class MkOrderServiceImpl implements IMkOrderService
                 }
                 else if (item.getQuantity() != null && item.getUnitPrice() != null)
                 {
-                    item.setSubtotal(item.getUnitPrice().multiply(new BigDecimal(item.getQuantity())));
+                    item.setSubtotal(item.getUnitPrice().multiply(item.getQuantity()));
                     totalAmount = totalAmount.add(item.getSubtotal());
                 }
                 // 新建订单明细时已发货数量初始化为0
@@ -144,6 +147,19 @@ public class MkOrderServiceImpl implements IMkOrderService
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    public int insertAndSubmitOrder(MkOrder order)
+    {
+        // 新增页「提交」按钮：保存后直接进入待审核；「保存」按钮仍调用 insertOrder 落草稿
+        int rows = insertOrder(order);
+        if (rows > 0 && order.getOrderId() != null)
+        {
+            submitOrder(order.getOrderId());
+        }
+        return rows;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public int updateOrder(MkOrder order)
     {
         // 驳回状态修改后重置为待审核，清空审核信息（审核日志保留）
@@ -170,7 +186,7 @@ public class MkOrderServiceImpl implements IMkOrderService
                 }
                 else if (item.getQuantity() != null && item.getUnitPrice() != null)
                 {
-                    item.setSubtotal(item.getUnitPrice().multiply(new BigDecimal(item.getQuantity())));
+                    item.setSubtotal(item.getUnitPrice().multiply(item.getQuantity()));
                     totalAmount = totalAmount.add(item.getSubtotal());
                 }
                 mkOrderMapper.insertOrderItem(item);
@@ -230,7 +246,7 @@ public class MkOrderServiceImpl implements IMkOrderService
             List<MkOrderItem> existingItems = mkOrderMapper.selectOrderItems(order.getOrderId());
             for (MkOrderItem item : order.getItemList())
             {
-                if (item.getItemId() != null && item.getDeliverQty() != null && item.getDeliverQty() > 0)
+                if (item.getItemId() != null && item.getDeliverQty() != null && item.getDeliverQty().compareTo(BigDecimal.ZERO) > 0)
                 {
                     // 查找当前明细
                     MkOrderItem existingItem = null;
@@ -248,9 +264,9 @@ public class MkOrderServiceImpl implements IMkOrderService
                     }
                     // 累加已发货数量（使用BigDecimal）
                     BigDecimal currentShipped = existingItem.getShippedQty() != null ? existingItem.getShippedQty() : BigDecimal.ZERO;
-                    BigDecimal newShippedQty = currentShipped.add(new BigDecimal(item.getDeliverQty()));
+                    BigDecimal newShippedQty = currentShipped.add(item.getDeliverQty());
                     // 校验不能超过订购数量
-                    BigDecimal orderQty = new BigDecimal(existingItem.getQuantity() != null ? existingItem.getQuantity() : 0);
+                    BigDecimal orderQty = existingItem.getQuantity() != null ? existingItem.getQuantity() : BigDecimal.ZERO;
                     if (newShippedQty.compareTo(orderQty) > 0)
                     {
                         throw new ServiceException("商品【" + existingItem.getProductName() + "】发货数量不能超过订购数量");
@@ -267,7 +283,7 @@ public class MkOrderServiceImpl implements IMkOrderService
         for (MkOrderItem item : allItems)
         {
             BigDecimal shipped = item.getShippedQty() != null ? item.getShippedQty() : BigDecimal.ZERO;
-            BigDecimal orderQty = new BigDecimal(item.getQuantity() != null ? item.getQuantity() : 0);
+            BigDecimal orderQty = item.getQuantity() != null ? item.getQuantity() : BigDecimal.ZERO;
             if (shipped.compareTo(orderQty) < 0)
             {
                 allDelivered = false;
@@ -316,6 +332,13 @@ public class MkOrderServiceImpl implements IMkOrderService
         update.setUpdateBy(SecurityUtils.getUsername());
         int rows = mkOrderMapper.updateOrder(update);
 
+        // 审批开关关闭时：跳过待审核环节，直接复用审核逻辑自动通过（信用额度校验仍会执行）
+        if (!mkApprovalSwitchService.isEnabled("mk_order_audit"))
+        {
+            auditOrder(orderId, "2", com.ruoyi.mk.service.IMkApprovalSwitchService.AUTO_AUDIT_OPINION);
+            return rows;
+        }
+
         // 发送消息：销售订单待审核
         String content = "客户：" + (order.getCustomerName() != null ? order.getCustomerName() : "-")
                 + "，金额：￥" + (order.getOrderAmount() != null ? order.getOrderAmount().toPlainString() : "0");
@@ -343,10 +366,11 @@ public class MkOrderServiceImpl implements IMkOrderService
         {
             throw new ServiceException("订单不存在");
         }
+        // 仅未影响库存/应收的单据可直接作废（部分出库/已出库需走冲红对冲）
         if (!"0".equals(order.getOrderStatus()) && !"1".equals(order.getOrderStatus())
-                && !"2".equals(order.getOrderStatus()) && !"3".equals(order.getOrderStatus()))
+                && !"2".equals(order.getOrderStatus()))
         {
-            throw new ServiceException("只有草稿、待审核、已审核或部分发货状态的订单才能作废");
+            throw new ServiceException("只有草稿、待审核或已审核（未出库）状态的订单才能作废；已出库订单请走「冲红」处理");
         }
         MkOrder update = new MkOrder();
         update.setOrderId(orderId);

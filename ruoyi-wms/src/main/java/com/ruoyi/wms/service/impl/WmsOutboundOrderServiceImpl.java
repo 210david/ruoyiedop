@@ -110,6 +110,23 @@ public class WmsOutboundOrderServiceImpl implements IWmsOutboundOrderService
         return rows;
     }
 
+    /**
+     * 一步式新增：保存后直接提交，跳过「草稿→手动提交」环节。
+     * 仅用于前端手工新增入口；PMS 退货生成的出库单仍走 insertOutboundOrder 保留草稿，
+     * 避免影响既有关联单据。提交时会完成 FEFO 批次分配与库存锁定。
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int insertAndSubmitOutboundOrder(WmsOutboundOrder order)
+    {
+        int rows = insertOutboundOrder(order);
+        if (rows > 0 && order.getOrderId() != null)
+        {
+            submitOutboundOrder(order.getOrderId());
+        }
+        return rows;
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int updateOutboundOrder(WmsOutboundOrder order)
@@ -337,15 +354,15 @@ public class WmsOutboundOrderServiceImpl implements IWmsOutboundOrderService
             order.setStatus("3");
             order.setCompleteDate(new Date());
             wmsOutboundOrderMapper.updateOutboundOrder(order);
-            // 发送消息：出库单拣货完成，请复核
+            // 出库一步式：拣货完成即出库完成，无需复核
             messageHelper.sendMessage(
-                "出库单" + order.getOrderNo() + "拣货完成，请复核",
-                "",
+                "出库单" + order.getOrderNo() + "已出库完成",
+                "仓库：" + (order.getWarehouseName() != null ? order.getWarehouseName() : "") + "，总数量：" + order.getTotalQty(),
                 "1", "1", "wms", orderId,
-                "/wms/outbound/check?id=" + orderId,
-                "wms:outbound:check",
+                "/wms/outbound/index?id=" + orderId,
+                "wms:outbound:edit",
                 null,
-                "扫码复核"  // bizEntryName
+                "出库单管理"  // bizEntryName
             );
             // 拣货完成，标记"请安排拣货"消息为已处理
             messageHelper.markHandled("wms", orderId);

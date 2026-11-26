@@ -10,9 +10,14 @@ export function getOrder(orderId) {
   return request({ url: '/mk/order/' + orderId, method: 'get' })
 }
 
-// 新增订单
+// 新增订单（保存为草稿）
 export function addOrder(data) {
   return request({ url: '/mk/order', method: 'post', data: data })
+}
+
+// 新增并直接提交审批
+export function addOrderSubmit(data) {
+  return request({ url: '/mk/order/addSubmit', method: 'post', data: data })
 }
 
 // 修改订单
@@ -25,6 +30,11 @@ export function delOrder(orderId) {
   return request({ url: '/mk/order/' + orderId, method: 'delete' })
 }
 
+// 已审核订单开单出库（列表操作）：items=[{itemId, quantity}]，为空则按剩余数量全量出库
+export function outboundOrder(orderId, warehouseId, items) {
+  return request({ url: '/mk/order/outbound/' + orderId, method: 'post', data: { warehouseId, items } })
+}
+
 // 订单发货（支持多次发货）
 export function deliverOrder(data) {
   return request({ url: '/mk/order/deliver', method: 'put', data: data })
@@ -35,9 +45,14 @@ export function submitOrder(orderId) {
   return request({ url: '/mk/order/submit/' + orderId, method: 'put' })
 }
 
-// 订单作废（草稿/待审核/已审核/部分发货 → 已作废）
+// 订单作废（草稿/待审核/已审核 → 已作废）
 export function voidOrder(orderId, voidReason) {
   return request({ url: '/mk/order/void/' + orderId, method: 'put', params: { voidReason } })
+}
+
+// 销售开单冲红（部分出库/已出库订单：镜像负数出库单 + 库存回补，订单回到已审核）
+export function redReverseOrder(orderId, redReason) {
+  return request({ url: '/mk/order/red/' + orderId, method: 'put', params: { redReason } })
 }
 
 // 订单审核（待审核 → 已审核/已驳回）

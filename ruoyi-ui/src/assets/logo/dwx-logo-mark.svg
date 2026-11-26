@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="滇味鲜标志">
+  <defs>
+    <linearGradient id="dwxBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C8452F"/>
+      <stop offset="1" stop-color="#8E231D"/>
+    </linearGradient>
+    <linearGradient id="dwxGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7D691"/>
+      <stop offset="1" stop-color="#D29B39"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 徽章底盘 -->
+  <circle cx="120" cy="120" r="113" fill="url(#dwxBg)" stroke="url(#dwxGold)" stroke-width="5"/>
+  <circle cx="120" cy="120" r="101" fill="none" stroke="#F7D691" stroke-width="1.5" opacity="0.55" stroke-dasharray="2 7"/>
+
+  <!-- 麦穗（左） -->
+  <g fill="url(#dwxGold)">
+    <path d="M58 176 C46 148, 44 118, 56 92" fill="none" stroke="url(#dwxGold)" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="52" cy="160" rx="4" ry="9" transform="rotate(-25 52 160)"/>
+    <ellipse cx="48" cy="144" rx="4" ry="9" transform="rotate(-20 48 144)"/>
+    <ellipse cx="47" cy="128" rx="4" ry="9" transform="rotate(-12 47 128)"/>
+    <ellipse cx="49" cy="112" rx="4" ry="9" transform="rotate(-5 49 112)"/>
+    <ellipse cx="54" cy="98" rx="4" ry="8" transform="rotate(5 54 98)"/>
+  </g>
+  <!-- 麦穗（右，镜像） -->
+  <g fill="url(#dwxGold)" transform="translate(240,0) scale(-1,1)">
+    <path d="M58 176 C46 148, 44 118, 56 92" fill="none" stroke="url(#dwxGold)" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="52" cy="160" rx="4" ry="9" transform="rotate(-25 52 160)"/>
+    <ellipse cx="48" cy="144" rx="4" ry="9" transform="rotate(-20 48 144)"/>
+    <ellipse cx="47" cy="128" rx="4" ry="9" transform="rotate(-12 47 128)"/>
+    <ellipse cx="49" cy="112" rx="4" ry="9" transform="rotate(-5 49 112)"/>
+    <ellipse cx="54" cy="98" rx="4" ry="8" transform="rotate(5 54 98)"/>
+  </g>
+
+  <!-- 升腾的香气 -->
+  <g fill="none" stroke="#FFF3DC" stroke-width="3.5" stroke-linecap="round" opacity="0.9">
+    <path d="M100 88 C92 72, 108 64, 100 46"/>
+    <path d="M120 86 C112 68, 128 60, 120 40"/>
+    <path d="M140 88 C132 72, 148 64, 140 46"/>
+  </g>
+
+  <!-- 酱坛 -->
+  <path d="M100 108 C82 122, 70 140, 76 160 C81 179, 98 188, 120 188 C142 188, 159 179, 164 160 C170 140, 158 122, 140 108 Z"
+        fill="#FFF7E8" stroke="url(#dwxGold)" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- 坛身纹理 -->
+  <path d="M84 146 C104 154, 136 154, 156 146" fill="none" stroke="#E6C98C" stroke-width="2" stroke-linecap="round"/>
+  <!-- 封坛布 -->
+  <circle cx="120" cy="98" r="5" fill="url(#dwxGold)"/>
+  <path d="M98 106 Q120 94 142 106 Q120 115 98 106 Z" fill="url(#dwxGold)"/>
+  <!-- 坛身印章 -->
+  <circle cx="120" cy="150" r="18" fill="#A62B23" stroke="url(#dwxGold)" stroke-width="2"/>
+  <text x="120" y="158" text-anchor="middle" font-family="Microsoft YaHei, SimSun, serif" font-size="21" font-weight="bold" fill="#FFF7E8">鲜</text>
+</svg>

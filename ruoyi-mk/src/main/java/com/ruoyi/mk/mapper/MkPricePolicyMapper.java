@@ -24,6 +24,18 @@ public interface MkPricePolicyMapper
     /** 取价：经销商供货价（price_type=3，按经销层级匹配，启用+在有效期，取最新一条） */
     public MkPricePolicy selectDealerPrice(@Param("dealerLevel") String dealerLevel, @Param("materialId") Long materialId);
 
+    /** 取价：客户商品价目价（price_type=4，切流后最高优先级，启用+在有效期，取最新一条） */
+    public MkPricePolicy selectType4Price(@Param("customerId") Long customerId, @Param("materialId") Long materialId);
+
+    /** 价格同步：按客户+商品查 type=4 政策（含已删除，用于 upsert 判断） */
+    public MkPricePolicy selectType4ForSync(@Param("customerId") Long customerId, @Param("materialId") Long materialId);
+
+    /** 价格同步：新增 type=4 政策（policy_no 由调用方生成） */
+    public int insertType4Policy(MkPricePolicy policy);
+
+    /** 价格同步：更新 type=4 政策单价/锁定/状态/删除标志 */
+    public int updateType4Policy(MkPricePolicy policy);
+
     public int insertPolicy(MkPricePolicy policy);
 
     public int updatePolicy(MkPricePolicy policy);

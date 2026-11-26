@@ -46,6 +46,10 @@ public class MkOrderReturnItem extends BaseEntity
     @Excel(name = "退货数量")
     private BigDecimal returnQty;
 
+    /** 已入库数量 */
+    @Excel(name = "已入库数量")
+    private BigDecimal stockInQty;
+
     /** 单价 */
     @Excel(name = "单价")
     private BigDecimal unitPrice;
@@ -79,6 +83,8 @@ public class MkOrderReturnItem extends BaseEntity
     public void setShipQty(BigDecimal shipQty) { this.shipQty = shipQty; }
     public BigDecimal getReturnQty() { return returnQty; }
     public void setReturnQty(BigDecimal returnQty) { this.returnQty = returnQty; }
+    public BigDecimal getStockInQty() { return stockInQty; }
+    public void setStockInQty(BigDecimal stockInQty) { this.stockInQty = stockInQty; }
     public BigDecimal getUnitPrice() { return unitPrice; }
     public void setUnitPrice(BigDecimal unitPrice) { this.unitPrice = unitPrice; }
     public BigDecimal getReturnAmount() { return returnAmount; }

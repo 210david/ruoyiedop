@@ -61,7 +61,9 @@ public class MkOrderReturnController extends BaseController
     @PostMapping
     public AjaxResult add(@Validated @RequestBody MkOrderReturn orderReturn)
     {
-        return toAjax(mkOrderReturnService.insertReturn(orderReturn));
+        int rows = mkOrderReturnService.insertReturn(orderReturn);
+        // 返回新退货单ID，供表单底部「提交」按钮保存后直接提交审批
+        return rows > 0 ? AjaxResult.success(orderReturn.getReturnId()) : AjaxResult.error("新增退货单失败");
     }
 
     /**

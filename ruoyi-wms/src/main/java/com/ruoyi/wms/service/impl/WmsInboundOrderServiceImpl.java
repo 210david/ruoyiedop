@@ -100,6 +100,23 @@ public class WmsInboundOrderServiceImpl implements IWmsInboundOrderService
         return rows;
     }
 
+    /**
+     * 一步式新增：保存后直接提交，跳过「草稿→手动提交」环节。
+     * 仅用于前端手工新增入口；PMS 采购收货自动生成的入库单仍走 insertInboundOrder 保留草稿，
+     * 由后续验收/上架流程驱动，避免影响既有关联单据。
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int insertAndSubmitInboundOrder(WmsInboundOrder order)
+    {
+        int rows = insertInboundOrder(order);
+        if (rows > 0 && order.getOrderId() != null)
+        {
+            submitInboundOrder(order.getOrderId());
+        }
+        return rows;
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int updateInboundOrder(WmsInboundOrder order)

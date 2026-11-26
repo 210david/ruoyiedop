@@ -102,6 +102,7 @@
         <result property="orderQty"      column="order_qty"/>
         <result property="shipQty"       column="ship_qty"/>
         <result property="returnQty"     column="return_qty"/>
+        <result property="stockInQty"    column="stock_in_qty"/>
         <result property="unitPrice"     column="unit_price"/>
         <result property="returnAmount"  column="return_amount"/>
         <result property="returnReason"  column="return_reason"/>
@@ -115,7 +116,8 @@
 
     <select id="selectReturnItemsByReturnId" parameterType="Long" resultMap="MkOrderReturnItemResult">
         SELECT item_id, return_id, order_item_id, product_name, product_spec, unit,
-               order_qty, ship_qty, return_qty, unit_price, return_amount, return_reason,
+               order_qty, ship_qty, return_qty, IFNULL(stock_in_qty, 0) AS stock_in_qty,
+               unit_price, return_amount, return_reason,
                del_flag, create_by, create_time, update_by, update_time, remark
         FROM mk_order_return_item
         WHERE return_id = #{returnId} AND del_flag = '0'

@@ -584,6 +584,12 @@ function handleSelectionChange(selection) {
   multiple.value = !selection.length
 }
 
+/** 取消按钮：关闭对话框并重置表单与校验状态 */
+function cancel() {
+  open.value = false
+  reset()
+}
+
 function reset() {
   form.value = {
     leaveReqNo: undefined,

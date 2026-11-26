@@ -114,8 +114,8 @@
             </template>
           </el-table-column>
           <el-table-column label="创建时间" prop="createTime" key="createTime" :width="colWidth('createTime', 160)" resizable sortable="custom" v-if="columns.createTime.visible" />
-          <el-table-column label="备注" prop="remark" key="remark" show-overflow-tooltip v-if="columns.remark.visible" />
-          <el-table-column label="操作" width="140" align="center" fixed="right" class-name="col-action">
+          <el-table-column label="备注" prop="remark" key="remark" :min-width="colWidth('remark', 160)" resizable show-overflow-tooltip v-if="columns.remark.visible" />
+          <el-table-column label="操作" :width="colWidth('操作', 140)" resizable align="center" fixed="right" class-name="col-action">
             <template #default="scope">
               <div class="action-btn-row">
                 <el-button link type="primary" icon="View" @click="handleView(scope.row)">详情</el-button>

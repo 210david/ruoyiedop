@@ -229,7 +229,7 @@
               <el-col :span="24">
                 <el-form-item label="启用动态前缀" prop="prefixFieldEnabled">
                   <el-switch v-model="form.prefixFieldEnabled" active-value="1" inactive-value="0" />
-                  <span style="margin-left: 10px; color: #909399; font-size: 12px;">启用后可根据业务字段值（如物料类型）自动设置不同前缀</span>
+                  <span style="margin-left: 10px; color: #909399; font-size: 12px;">启用后可根据业务字段值（如商品类型）自动设置不同前缀</span>
                 </el-form-item>
               </el-col>
               <template v-if="form.prefixFieldEnabled === '1'">
@@ -594,9 +594,9 @@ function submitForm() {
 }
 /** 规则编码 → 该业务表可选的字典字段列表 */
 const ruleFieldMap = {
-  // 物料：物料类型、计量单位
+  // 商品：商品类型、计量单位
   wms_material: [
-    { field: 'materialType', label: '物料类型', dictType: 'wms_material_type' },
+    { field: 'materialType', label: '商品类型', dictType: 'wms_material_type' },
     { field: 'unit', label: '计量单位', dictType: 'wms_unit' }
   ],
   // 仓库：仓库类型、库区类型、仓位类型

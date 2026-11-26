@@ -15,11 +15,11 @@
     <div class="material-picker">
       <!-- 搜索栏 -->
       <div class="material-picker-search">
-        <el-input v-model="queryParams.materialCode" placeholder="物料编码" clearable size="small" style="width: 180px" @keyup.enter="handleQuery">
+        <el-input v-model="queryParams.materialCode" :placeholder="term + '编码'" clearable size="small" style="width: 180px" @keyup.enter="handleQuery">
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
-        <el-input v-model="queryParams.materialName" placeholder="物料名称" clearable size="small" style="width: 180px; margin-left: 8px" @keyup.enter="handleQuery" />
-        <el-select v-model="queryParams.materialType" placeholder="物料类型" clearable size="small" style="width: 130px; margin-left: 8px" @change="handleQuery">
+        <el-input v-model="queryParams.materialName" :placeholder="term + '名称'" clearable size="small" style="width: 180px; margin-left: 8px" @keyup.enter="handleQuery" />
+        <el-select v-model="queryParams.materialType" :placeholder="term + '类型'" clearable size="small" style="width: 130px; margin-left: 8px" @change="handleQuery">
           <el-option v-for="item in availableMaterialTypes" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
         <el-button type="primary" plain icon="Search" size="small" style="margin-left: 8px" @click="handleQuery">查询</el-button>
@@ -43,9 +43,9 @@
               <el-radio :model-value="selectedId" :value="row.materialId" @click.stop="onRowClick(row)"><span /></el-radio>
             </template>
           </el-table-column>
-          <el-table-column label="物料编码" prop="materialCode" width="140" show-overflow-tooltip />
-          <el-table-column label="物料名称" prop="materialName" min-width="160" show-overflow-tooltip />
-          <el-table-column label="物料类型" prop="materialType" width="90" align="center">
+          <el-table-column :label="term + '编码'" prop="materialCode" width="140" show-overflow-tooltip />
+          <el-table-column :label="term + '名称'" prop="materialName" min-width="160" show-overflow-tooltip />
+          <el-table-column :label="term + '类型'" prop="materialType" width="90" align="center">
             <template #default="scope"><span class="badge" :class="materialTypeBadgeClass(scope.row.materialType)">{{ materialTypeLabel(scope.row.materialType) }}</span></template>
           </el-table-column>
           <el-table-column label="规格型号" prop="specModel" width="130" show-overflow-tooltip />
@@ -84,6 +84,11 @@ const props = defineProps({
   title: {
     type: String,
     default: '选择物料'
+  },
+  /** 业务称谓：营销模块传「商品」，默认「物料」（仅影响弹窗内的文案，不改变取值） */
+  term: {
+    type: String,
+    default: '物料'
   },
   /** 物料类型列表（用于过滤，如 ['1','2'] 表示半成品+成品） */
   materialTypes: {

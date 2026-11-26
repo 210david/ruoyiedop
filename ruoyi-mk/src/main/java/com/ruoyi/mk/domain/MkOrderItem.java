@@ -23,12 +23,12 @@ public class MkOrderItem extends BaseEntity
     @Excel(name = "行号")
     private Integer lineNo;
 
-    /** 物料ID */
-    @Excel(name = "物料ID")
+    /** 商品ID */
+    @Excel(name = "商品ID")
     private Long materialId;
 
-    /** 物料编码 */
-    @Excel(name = "物料编码")
+    /** 商品编码 */
+    @Excel(name = "商品编码")
     private String materialCode;
 
     /** 商品名称 */
@@ -43,9 +43,9 @@ public class MkOrderItem extends BaseEntity
     @Excel(name = "单位", dictType = "wms_unit")
     private String unit;
 
-    /** 数量 */
+    /** 数量（支持小数：辅助计量单位折算，如 0.45kg） */
     @Excel(name = "数量")
-    private Integer quantity;
+    private BigDecimal quantity;
 
     /** 已发货数量 */
     @Excel(name = "已发货数量")
@@ -60,7 +60,7 @@ public class MkOrderItem extends BaseEntity
     private BigDecimal subtotal;
 
     /** 本次发货数量（非持久化，仅用于前端传入） */
-    private Integer deliverQty;
+    private BigDecimal deliverQty;
 
     public Long getItemId() { return itemId; }
     public void setItemId(Long itemId) { this.itemId = itemId; }
@@ -78,14 +78,14 @@ public class MkOrderItem extends BaseEntity
     public void setProductSpec(String productSpec) { this.productSpec = productSpec; }
     public String getUnit() { return unit; }
     public void setUnit(String unit) { this.unit = unit; }
-    public Integer getQuantity() { return quantity; }
-    public void setQuantity(Integer quantity) { this.quantity = quantity; }
+    public BigDecimal getQuantity() { return quantity; }
+    public void setQuantity(BigDecimal quantity) { this.quantity = quantity; }
     public BigDecimal getShippedQty() { return shippedQty; }
     public void setShippedQty(BigDecimal shippedQty) { this.shippedQty = shippedQty; }
     public BigDecimal getUnitPrice() { return unitPrice; }
     public void setUnitPrice(BigDecimal unitPrice) { this.unitPrice = unitPrice; }
     public BigDecimal getSubtotal() { return subtotal; }
     public void setSubtotal(BigDecimal subtotal) { this.subtotal = subtotal; }
-    public Integer getDeliverQty() { return deliverQty; }
-    public void setDeliverQty(Integer deliverQty) { this.deliverQty = deliverQty; }
+    public BigDecimal getDeliverQty() { return deliverQty; }
+    public void setDeliverQty(BigDecimal deliverQty) { this.deliverQty = deliverQty; }
 }

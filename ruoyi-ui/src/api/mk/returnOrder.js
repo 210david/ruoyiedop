@@ -10,7 +10,7 @@ export function getReturn(returnId) {
   return request({ url: '/mk/return/' + returnId, method: 'get' })
 }
 
-// 新增退货
+// 新增退货（返回新退货单ID，供表单底部「提交」按钮保存后直接提交审批）
 export function addReturn(data) {
   return request({ url: '/mk/return', method: 'post', data: data })
 }

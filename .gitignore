@@ -83,3 +83,12 @@ maven/
 
 # 金蝶 SDK 原始包（以源码形式内嵌 ruoyi-kingdee/src/main/java/com/kingdee/apigw/）
 ruoyi-kingdee/lib/
+
+# ============================================================
+# 本地运行时产物与敏感文件（不入库）
+# ============================================================
+.tmpgen/
+ruoyi-ui/dwx-vite.err
+ruoyi-ui/dwx-vite.out
+sql/backup/
+sql/edop_full.sql

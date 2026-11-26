@@ -192,31 +192,31 @@ const permissionStore = usePermissionStore()
 /* ============ 业务模型（归纳后的核心环节，不是菜单全量） ============ */
 const stages = [
   {
-    key: 'mk', no: '01', title: '市场与销售', icon: 'peoples', accent: '#38bdf8',
+    key: 'mk', no: '01', title: '市场与销售', icon: 'peoples', accent: '#e8b45c',
     tagline: '线索 → 商机 → 合同 → 订单',
     chips: ['线索列表', '商机列表', '投标项目台账', '合同管理', '订单管理', '发货管理'],
     linkNext: '销售订单'
   },
   {
-    key: 'pms', no: '02', title: '计划与采购', icon: 'shopping', accent: '#6366f1',
+    key: 'pms', no: '02', title: '计划与采购', icon: 'shopping', accent: '#d98e3c',
     tagline: '需求驱动 · 比价下单到货',
     chips: ['供应商信息', '采购申请', '询比价管理', '采购订单', '收货验收', '发票结算'],
     linkNext: '到货入库'
   },
   {
-    key: 'wms', no: '03', title: '仓储与库存', icon: 'storage', accent: '#14b8a6',
+    key: 'wms', no: '03', title: '仓储与库存', icon: 'storage', accent: '#c96a3c',
     tagline: '收货上架 · 领料出库 · 盘点',
     chips: ['物料管理', '入库单管理', '库存查询', '出库单管理', '盘点任务', '库存预警'],
     linkNext: '领料投产'
   },
   {
-    key: 'mms', no: '04', title: '生产与执行', icon: 'build', accent: '#a855f7',
+    key: 'mms', no: '04', title: '生产与执行', icon: 'build', accent: '#b84a35',
     tagline: '排产 → 工单 → 报工 → 完工',
     chips: ['BOM管理', '主生产计划', '排产工作台', '工单管理', '报工管理', '完工入库'],
     linkNext: '完工送检'
   },
   {
-    key: 'qms', no: '05', title: '质量与交付', icon: 'shield', accent: '#f59e0b',
+    key: 'qms', no: '05', title: '质量与交付', icon: 'shield', accent: '#a62b23',
     tagline: '来料/过程/成品检验与追溯',
     chips: ['检验任务', 'NCR台账', 'CAPA台账', '追溯查询', '客诉台账', '供应商质量评价'],
     linkNext: '合格发货'
@@ -224,7 +224,7 @@ const stages = [
 ]
 
 const fin = {
-  key: 'fin', accent: '#10b981',
+  key: 'fin', accent: '#f2c66d',
   chips: ['应收管理', '应付管理', '成本台账', '资金流水', '往来对账', '期末结账'],
   note: '发货开票 → 回款核销；采购入库 → 应付付款；生产成本自动结转'
 }
@@ -232,12 +232,12 @@ const fin = {
 const biChips = ['决策驾驶舱', '销售看板', '库存看板', '指标字典']
 
 const supports = [
-  { key: 'dms', title: '设备管理', icon: 'setting', accent: '#22d3ee', note: '设备可用率与维修保障', chips: ['设备台账', '点检任务', 'PM计划', '工单列表'] },
-  { key: 'safety', title: '安全生产', icon: 'alert', accent: '#ef4444', note: '风险前置管控与培训', chips: ['隐患管理', '风险点管理', '培训计划', '应急预案'] },
-  { key: 'hr', title: '人力资源', icon: 'peoples', accent: '#ec4899', note: '人岗匹配与工时供给', chips: ['员工档案', '入职管理', '考勤记录', '定薪调薪'] },
-  { key: 'pdm', title: '产品设计', icon: 'tree-table', accent: '#8b5cf6', note: 'BOM 与工艺数据源头', chips: ['产品档案', '设计方案', '设计BOM', '技术变更'] },
-  { key: 'oa', title: '综合办公', icon: 'office-building', accent: '#64748b', note: '用印、车辆等行政事务', chips: ['印章管理', '车辆管理', '司机管理'] },
-  { key: 'flow', title: '流程中心', icon: 'list', accent: '#0ea5e9', note: '跨模块审批与流转总线', chips: ['待办流程', '流程发起', '用印流程台账'] }
+  { key: 'dms', title: '设备管理', icon: 'setting', accent: '#d9a24a', note: '设备可用率与维修保障', chips: ['设备台账', '点检任务', 'PM计划', '工单列表'] },
+  { key: 'safety', title: '安全生产', icon: 'alert', accent: '#c04531', note: '风险前置管控与培训', chips: ['隐患管理', '风险点管理', '培训计划', '应急预案'] },
+  { key: 'hr', title: '人力资源', icon: 'peoples', accent: '#c97b4a', note: '人岗匹配与工时供给', chips: ['员工档案', '入职管理', '考勤记录', '定薪调薪'] },
+  { key: 'pdm', title: '产品设计', icon: 'tree-table', accent: '#b8563e', note: 'BOM 与工艺数据源头', chips: ['产品档案', '设计方案', '设计BOM', '技术变更'] },
+  { key: 'oa', title: '综合办公', icon: 'office-building', accent: '#a68b6a', note: '用印、车辆等行政事务', chips: ['印章管理', '车辆管理', '司机管理'] },
+  { key: 'flow', title: '流程中心', icon: 'list', accent: '#e0aa55', note: '跨模块审批与流转总线', chips: ['待办流程', '流程发起', '用印流程台账'] }
 ]
 
 /* ============ 状态 ============ */
@@ -390,37 +390,37 @@ loadModules()
 }
 
 .bmap[data-theme='dark'] {
-  --bm-bg: #060a18;
-  --bm-text: #edf1ff;
-  --bm-text-2: #97a3c2;
-  --bm-text-3: #67739a;
-  --bm-panel: rgba(255, 255, 255, 0.042);
-  --bm-panel-2: rgba(255, 255, 255, 0.025);
-  --bm-chip: rgba(255, 255, 255, 0.065);
-  --bm-card: rgba(14, 22, 44, 0.86);
-  --bm-border: rgba(255, 255, 255, 0.09);
-  --bm-border-soft: rgba(255, 255, 255, 0.06);
-  --bm-grid: rgba(120, 155, 255, 0.055);
-  --bm-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
-  --bm-inset: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --bm-bg: #1f0d0a;
+  --bm-text: #fdf2e6;
+  --bm-text-2: #d2b3a1;
+  --bm-text-3: #a38072;
+  --bm-panel: rgba(255, 240, 220, 0.05);
+  --bm-panel-2: rgba(255, 240, 220, 0.03);
+  --bm-chip: rgba(255, 240, 220, 0.07);
+  --bm-card: rgba(62, 24, 19, 0.9);
+  --bm-border: rgba(247, 214, 145, 0.14);
+  --bm-border-soft: rgba(247, 214, 145, 0.09);
+  --bm-grid: rgba(247, 214, 145, 0.055);
+  --bm-shadow: 0 18px 50px rgba(20, 5, 3, 0.5);
+  --bm-inset: inset 0 1px 0 rgba(255, 235, 200, 0.09);
   background: var(--bm-bg);
   color: var(--bm-text);
 }
 
 .bmap[data-theme='light'] {
-  --bm-bg: #f4f7fd;
-  --bm-text: #17203a;
-  --bm-text-2: #5b6784;
-  --bm-text-3: #8b96ae;
-  --bm-panel: #ffffff;
-  --bm-panel-2: #f8faff;
-  --bm-chip: #f3f6fd;
-  --bm-card: #ffffff;
-  --bm-border: #e2e8f5;
-  --bm-border-soft: #eef2fa;
-  --bm-grid: rgba(80, 110, 200, 0.06);
-  --bm-shadow: 0 14px 38px rgba(30, 50, 110, 0.1);
-  --bm-inset: inset 0 1px 0 #ffffff;
+  --bm-bg: #faf5ef;
+  --bm-text: #2b1a15;
+  --bm-text-2: #6f564a;
+  --bm-text-3: #9c8477;
+  --bm-panel: #fffdfa;
+  --bm-panel-2: #fdf8f2;
+  --bm-chip: #f7efe6;
+  --bm-card: #fffdfa;
+  --bm-border: #eadfd3;
+  --bm-border-soft: #f4ebe2;
+  --bm-grid: rgba(166, 43, 35, 0.06);
+  --bm-shadow: 0 14px 38px rgba(90, 40, 25, 0.1);
+  --bm-inset: inset 0 1px 0 #fffdfa;
   background: var(--bm-bg);
   color: var(--bm-text);
 }
@@ -456,7 +456,7 @@ loadModules()
     height: 520px;
     top: -220px;
     left: -80px;
-    background: radial-gradient(circle, rgba(56, 189, 248, 0.55), transparent 70%);
+    background: radial-gradient(circle, rgba(166, 43, 35, 0.45), transparent 70%);
   }
 
   .bmap__blob--2 {
@@ -464,7 +464,7 @@ loadModules()
     height: 560px;
     top: -180px;
     right: -120px;
-    background: radial-gradient(circle, rgba(168, 85, 247, 0.45), transparent 70%);
+    background: radial-gradient(circle, rgba(214, 158, 68, 0.32), transparent 70%);
     animation-delay: -6s;
   }
 
@@ -473,7 +473,7 @@ loadModules()
     height: 620px;
     bottom: -320px;
     left: 40%;
-    background: radial-gradient(circle, rgba(16, 185, 129, 0.35), transparent 70%);
+    background: radial-gradient(circle, rgba(150, 62, 38, 0.4), transparent 70%);
     animation-delay: -11s;
   }
 }
@@ -513,8 +513,8 @@ loadModules()
     justify-content: center;
     font-size: 22px;
     color: #fff;
-    background: linear-gradient(135deg, #4f7cff, #8b5cf6 62%, #22d3ee);
-    box-shadow: 0 10px 26px rgba(79, 124, 255, 0.38);
+    background: linear-gradient(135deg, #a62b23, #cf6b34 62%, #f7d691);
+    box-shadow: 0 10px 26px rgba(166, 43, 35, 0.42);
   }
 
   &__text {
@@ -605,7 +605,7 @@ loadModules()
 
     &:hover {
       color: var(--bm-text);
-      border-color: rgba(120, 150, 255, 0.55);
+      border-color: rgba(247, 214, 145, 0.55);
       transform: translateY(-1px);
     }
   }
@@ -626,7 +626,7 @@ loadModules()
   border: 1px solid transparent;
   background:
     linear-gradient(var(--bm-card), var(--bm-card)) padding-box,
-    linear-gradient(100deg, rgba(99, 102, 241, 0.7), rgba(34, 211, 238, 0.55), rgba(168, 85, 247, 0.7)) border-box;
+    linear-gradient(100deg, rgba(166, 43, 35, 0.75), rgba(231, 160, 70, 0.6), rgba(247, 214, 145, 0.7)) border-box;
   box-shadow: var(--bm-shadow), var(--bm-inset);
   overflow: hidden;
 
@@ -637,7 +637,7 @@ loadModules()
     left: -30%;
     width: 30%;
     height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(140, 170, 255, 0.16), transparent);
+    background: linear-gradient(90deg, transparent, rgba(247, 214, 145, 0.14), transparent);
     animation: sheen 6s ease-in-out infinite;
   }
 
@@ -669,9 +669,9 @@ loadModules()
     align-items: center;
     justify-content: center;
     font-size: 16px;
-    color: #c7d2fe;
-    background: linear-gradient(135deg, rgba(99, 102, 241, 0.32), rgba(34, 211, 238, 0.22));
-    border: 1px solid rgba(129, 140, 248, 0.35);
+    color: #f7d691;
+    background: linear-gradient(135deg, rgba(166, 43, 35, 0.42), rgba(231, 160, 70, 0.28));
+    border: 1px solid rgba(247, 214, 145, 0.32);
   }
 
   &__chips {
@@ -701,8 +701,8 @@ loadModules()
 
   &:hover {
     color: var(--bm-text);
-    border-color: rgba(129, 160, 255, 0.5);
-    background: rgba(99, 102, 241, 0.12);
+    border-color: rgba(247, 214, 145, 0.5);
+    background: rgba(214, 158, 68, 0.14);
     transform: translateY(-1px);
   }
 
@@ -733,7 +733,7 @@ loadModules()
   }
 
   &::-webkit-scrollbar-thumb {
-    background: rgba(140, 160, 210, 0.3);
+    background: rgba(247, 214, 145, 0.28);
     border-radius: 3px;
   }
 }
@@ -980,7 +980,7 @@ loadModules()
     position: absolute;
     inset: 0;
     border-radius: 2px;
-    background: linear-gradient(90deg, rgba(140, 160, 220, 0.1), rgba(140, 160, 220, 0.45), rgba(140, 160, 220, 0.1));
+    background: linear-gradient(90deg, rgba(247, 214, 145, 0.1), rgba(247, 214, 145, 0.42), rgba(247, 214, 145, 0.1));
     overflow: hidden;
   }
 
@@ -991,7 +991,7 @@ loadModules()
     transform: translateY(-50%);
     width: 0;
     height: 0;
-    border-left: 6px solid rgba(160, 180, 235, 0.8);
+    border-left: 6px solid rgba(247, 214, 145, 0.78);
     border-top: 4px solid transparent;
     border-bottom: 4px solid transparent;
   }
@@ -1011,7 +1011,7 @@ loadModules()
   width: 40%;
   height: 4px;
   border-radius: 2px;
-  background: linear-gradient(90deg, transparent, #8ab4ff, transparent);
+  background: linear-gradient(90deg, transparent, #f7d691, transparent);
   animation: spark 2.6s linear infinite;
 }
 
