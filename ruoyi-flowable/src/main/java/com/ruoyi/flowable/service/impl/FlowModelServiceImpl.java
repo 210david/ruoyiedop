@@ -294,12 +294,69 @@ public class FlowModelServiceImpl implements IFlowModelService
         }
         if (StringUtils.isNotEmpty(flowModel.getBpmnXml()))
         {
-            repositoryService.addModelEditorSource(model.getId(),
-                    flowModel.getBpmnXml().getBytes(StandardCharsets.UTF_8));
+            // 编辑源引用自愈：act_re_model.EDITOR_SOURCE_VALUE_ID_ 指向的 act_ge_bytearray
+            // 记录缺失（数据迁移/导入不一致）时，Flowable 保存 BPMN 会抛
+            // NullPointerException（ByteArrayRef.setBytes: entity is null）。
+            // 此处先探测悬空引用并置空，让本次保存走"首次写入"路径，避免底层报错。
+            clearDanglingEditorSource(model);
+            try
+            {
+                repositoryService.addModelEditorSource(model.getId(),
+                        flowModel.getBpmnXml().getBytes(StandardCharsets.UTF_8));
+            }
+            catch (NullPointerException npe)
+            {
+                // 兜底：自愈未拦住的编辑源写入失败，转为可操作的提示
+                log.error("流程模型[{}]保存流程图失败（编辑源写入异常）", model.getKey(), npe);
+                throw new ServiceException("保存失败：流程图存储数据异常，请重试一次；若仍失败请联系管理员检查流程图数据");
+            }
             // 轻量修改即时生效：结构未变、数据表未换时，同步已部署定义的 BPMN 资源
             syncDeployedResourceIfStructureUnchanged(model);
         }
         return 1;
+    }
+
+    /**
+     * 编辑源引用自愈：模型持有的 EDITOR_SOURCE_VALUE_ID_ / EDITOR_SOURCE_EXTRA_VALUE_ID_
+     * 指向的 act_ge_bytearray 记录不存在（数据迁移/导入不一致导致）时，将其置空。
+     *
+     * 不置空的话，Flowable 保存 BPMN 时 ByteArrayRef.setBytes 按 id 加载不到记录，
+     * entity 为 null 直接抛 NullPointerException，表现为设计器「保存失败：系统处理异常」。
+     * 置空后本次保存走"首次写入"路径，正常生成新的编辑源记录，模型自愈。
+     */
+    private void clearDanglingEditorSource(Model model)
+    {
+        try
+        {
+            org.flowable.engine.impl.persistence.entity.ModelEntity entity =
+                    (org.flowable.engine.impl.persistence.entity.ModelEntity) model;
+            String sourceValueId = entity.getEditorSourceValueId();
+            boolean sourceMissing = StringUtils.isNotEmpty(sourceValueId)
+                    && repositoryService.getModelEditorSource(model.getId()) == null;
+            String extraValueId = entity.getEditorSourceExtraValueId();
+            boolean extraMissing = StringUtils.isNotEmpty(extraValueId)
+                    && repositoryService.getModelEditorSourceExtra(model.getId()) == null;
+            if (sourceMissing || extraMissing)
+            {
+                // 引用存在但记录加载不到 → 悬空引用，置空后由本次保存重建
+                if (sourceMissing)
+                {
+                    entity.setEditorSourceValueId(null);
+                }
+                if (extraMissing)
+                {
+                    entity.setEditorSourceExtraValueId(null);
+                }
+                repositoryService.saveModel(model);
+                log.warn("流程模型[{}]编辑源引用悬空（act_ge_bytearray 缺失记录 {}），已自动修复，本次保存将重建编辑源",
+                        model.getKey(), sourceMissing ? sourceValueId : extraValueId);
+            }
+        }
+        catch (Exception ex)
+        {
+            // 自愈探测失败不阻断保存，保持原逻辑
+            log.warn("流程模型[{}]编辑源自愈探测失败，按原逻辑继续保存", model.getKey(), ex);
+        }
     }
 
     /**
@@ -549,7 +606,10 @@ public class FlowModelServiceImpl implements IFlowModelService
         byte[] bpmnBytes = repositoryService.getModelEditorSource(modelId);
         if (bpmnBytes == null || bpmnBytes.length == 0)
         {
-            throw new ServiceException("模型尚未设计流程图，请先保存BPMN XML");
+            String tip = ((org.flowable.engine.impl.persistence.entity.ModelEntity) model).getEditorSourceValueId() == null
+                    ? "该流程还没有流程图，请先在设计器中绘制流程图并保存后再部署"
+                    : "该流程的流程图数据缺失（历史数据不完整），请在设计器中重新绘制流程图并保存后再部署";
+            throw new ServiceException("部署失败：" + tip);
         }
         String resourceName = model.getKey() + ".bpmn20.xml";
         // 部署前把 BPMN targetNamespace 改写为模型真实分类：
