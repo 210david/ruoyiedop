@@ -225,7 +225,7 @@ VALUES ('营销考核', 905538, 8, 'salesPerf', NULL, 1, 0, 'M', '0', '0', NULL,
 SET @spMenuId = LAST_INSERT_ID();
 
 INSERT INTO sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
-VALUES ('营销档案', @spMenuId, 1, 'profile', 'hr/salesProfile/index', 1, 0, 'C', '0', '0', 'hr:salesProfile:list', 'user', 'admin', NOW(), '营销岗员工档案扩展');
+VALUES ('营销档案', @spMenuId, 1, 'salesProfile', 'hr/salesProfile/index', 1, 0, 'C', '0', '0', 'hr:salesProfile:list', 'user', 'admin', NOW(), '营销岗员工档案扩展');
 SET @spProfileId = LAST_INSERT_ID();
 INSERT INTO sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark) VALUES
 ('档案查询', @spProfileId, 1, '', '', 1, 0, 'F', '0', '0', 'hr:salesProfile:query', '#', 'admin', NOW(), ''),
