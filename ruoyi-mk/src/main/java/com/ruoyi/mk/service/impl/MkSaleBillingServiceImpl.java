@@ -37,6 +37,9 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
     private MkOrderMapper mkOrderMapper;
 
     @Autowired
+    private com.ruoyi.mk.mapper.MkDealerSellFlowMapper dealerSellFlowMapper;
+
+    @Autowired
     private IMkCustomerPriceService customerPriceService;
 
     @Autowired
@@ -444,6 +447,9 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
         // 3. 取消关联发货单（软删 + 备注标注冲红单号）
         billingMapper.cancelShipmentsByOrderId(orderId, String.join("、", redNos), operName);
 
+        // 3.1 冲红联动：作废基于这些发货单登记的经销商流向（出库已抵消，流向随之作废；重新出库后可再登记）
+        int flowRemoved = dealerSellFlowMapper.deleteByShipmentIds(shipmentIds);
+
         // 4. 订单明细已出库数量清零，状态回到已审核（可重新开单出库更正）
         billingMapper.resetOrderItemsShippedQty(orderId);
         MkOrder orderUpdate = new MkOrder();
@@ -455,7 +461,9 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
         // 5. 消息通知
         messageHelper.sendMessage(
             "销售开单" + order.getOrderNo() + "已冲红",
-            "冲红单：" + String.join("、", redNos) + "，冲红原因：" + redReason + "，库存已回补，订单回到已审核状态可重新开单",
+            "冲红单：" + String.join("、", redNos) + "，冲红原因：" + redReason
+                + (flowRemoved > 0 ? "，已同步作废经销商流向登记 " + flowRemoved + " 条" : "")
+                + "，库存已回补，订单回到已审核状态可重新开单",
             "1",   // 系统通知
             "2",   // 重要
             "mk",

@@ -22,6 +22,27 @@
             SELECT v.create_time, CASE v.biz_type WHEN 'sale_billing' THEN '销货冲红' WHEN 'sale_return' THEN '退货冲红' WHEN 'sale_exchange' THEN '换货冲红' ELSE '冲红' END, v.reverse_no, v.orig_no, -v.reverse_amount, v.status, v.create_by, 'reverse', NULL
             FROM mk_bill_reverse v
             WHERE v.status = '1' AND v.biz_type IN ('sale_billing', 'sale_return', 'sale_exchange')
+            <!-- 销售开单 HC 冲红（红字反冲出库单）：金额=出库明细数量×订单明细单价 取负 -->
+            UNION ALL
+            SELECT o.create_time, '销货冲红', o.order_no, c.customer_name,
+                   -(SELECT IFNULL(SUM(d.plan_qty * IFNULL(oi.unit_price, 0)), 0)
+                     FROM wms_outbound_order_detail d
+                     LEFT JOIN mk_order_item oi ON oi.material_id = d.material_id
+                          AND oi.order_id = (SELECT s.order_id FROM mk_shipment s
+                             JOIN wms_outbound_order orig ON orig.order_id = s.outbound_order_id
+                             WHERE orig.order_no = o.red_ref_no LIMIT 1)
+                     WHERE d.order_id = o.order_id AND d.del_flag = '0'),
+                   '1', o.create_by, 'reverse',
+                   (SELECT mo.customer_id FROM mk_order mo
+                    JOIN mk_shipment s2 ON s2.order_id = mo.order_id
+                    JOIN wms_outbound_order orig2 ON orig2.order_id = s2.outbound_order_id
+                    WHERE orig2.order_no = o.red_ref_no LIMIT 1)
+            FROM wms_outbound_order o
+            LEFT JOIN mk_customer c ON c.customer_id = (SELECT mo2.customer_id FROM mk_order mo2
+                JOIN mk_shipment s3 ON s3.order_id = mo2.order_id
+                JOIN wms_outbound_order orig3 ON orig3.order_id = s3.outbound_order_id
+                WHERE orig3.order_no = o.red_ref_no LIMIT 1)
+            WHERE o.red_flag = '1' AND o.del_flag = '0'
         ) t
         <where>
             <if test="beginDate != null and beginDate != ''"> AND t.billDate &gt;= #{beginDate}</if>
@@ -47,6 +68,23 @@
             UNION ALL
             SELECT e.create_time, '销售换货', e.exchange_no, e.diff_amount, e.status, e.create_by
             FROM mk_sale_exchange e WHERE e.del_flag = '0' AND e.customer_id = #{customerId}
+            <!-- 销售开单 HC 冲红行（该客户） -->
+            UNION ALL
+            SELECT o.create_time, '销货冲红', o.order_no,
+                   -(SELECT IFNULL(SUM(d.plan_qty * IFNULL(oi.unit_price, 0)), 0)
+                     FROM wms_outbound_order_detail d
+                     LEFT JOIN mk_order_item oi ON oi.material_id = d.material_id
+                          AND oi.order_id = (SELECT s.order_id FROM mk_shipment s
+                             JOIN wms_outbound_order orig ON orig.order_id = s.outbound_order_id
+                             WHERE orig.order_no = o.red_ref_no LIMIT 1)
+                     WHERE d.order_id = o.order_id AND d.del_flag = '0'),
+                   '1', o.create_by
+            FROM wms_outbound_order o
+            WHERE o.red_flag = '1' AND o.del_flag = '0'
+              AND EXISTS (SELECT 1 FROM mk_order mo
+                  JOIN mk_shipment s4 ON s4.order_id = mo.order_id
+                  JOIN wms_outbound_order orig4 ON orig4.order_id = s4.outbound_order_id
+                  WHERE orig4.order_no = o.red_ref_no AND mo.customer_id = #{customerId})
         ) t
         <where>
             <if test="beginDate != null and beginDate != ''"> AND t.billDate &gt;= #{beginDate}</if>
@@ -56,11 +94,26 @@
         LIMIT 500
     </select>
 
-    <!-- 客户期间汇总（冲红口径：默认剔除已被冲红的销货/退货单，成对抵消） -->
+    <!-- 客户期间汇总（冲红口径：默认剔除已被冲红的销货/退货单，成对抵消；
+         订单被 HC 冲红且当前无有效出库记录时剔除，重新出库后自动恢复计入） -->
+    <sql id="excludeRedReversedOrder">
+        AND NOT (
+            EXISTS (SELECT 1 FROM mk_shipment hrs
+                    JOIN wms_outbound_order hro ON hro.order_id = hrs.outbound_order_id
+                         AND hro.del_flag = '0' AND hro.red_flag = '0' AND hro.red_ref_no IS NOT NULL
+                    WHERE hrs.order_id = ${orderAlias}.order_id AND hrs.del_flag = '1')
+            AND NOT EXISTS (SELECT 1 FROM mk_shipment hvs
+                    JOIN wms_outbound_order hvo ON hvo.order_id = hvs.outbound_order_id
+                         AND hvo.del_flag = '0' AND hvo.red_flag = '0' AND hvo.red_ref_no IS NULL
+                    WHERE hvs.order_id = ${orderAlias}.order_id AND hvs.del_flag = '0')
+        )
+    </sql>
+
     <select id="selectCustomerSummary" resultType="java.util.HashMap">
         SELECT
             (SELECT IFNULL(SUM(order_amount),0) FROM mk_order o WHERE del_flag='0' AND customer_id=#{customerId}
               AND NOT EXISTS (SELECT 1 FROM mk_bill_reverse v WHERE v.status='1' AND v.biz_type='sale_billing' AND v.orig_no = o.order_no)
+              <include refid="excludeRedReversedOrder"><property name="orderAlias" value="o"/></include>
               <if test="beginDate != null and beginDate != ''"> AND create_time &gt;= #{beginDate}</if>
               <if test="endDate != null and endDate != ''"> AND create_time &lt;= CONCAT(#{endDate},' 23:59:59')</if>
             ) AS salesAmount,
@@ -71,6 +124,7 @@
             ) AS returnAmount,
             (SELECT COUNT(*) FROM mk_order o WHERE del_flag='0' AND customer_id=#{customerId}
               AND NOT EXISTS (SELECT 1 FROM mk_bill_reverse v WHERE v.status='1' AND v.biz_type='sale_billing' AND v.orig_no = o.order_no)
+              <include refid="excludeRedReversedOrder"><property name="orderAlias" value="o"/></include>
               <if test="beginDate != null and beginDate != ''"> AND create_time &gt;= #{beginDate}</if>
               <if test="endDate != null and endDate != ''"> AND create_time &lt;= CONCAT(#{endDate},' 23:59:59')</if>
             ) AS billCount

@@ -31,4 +31,7 @@ public interface MkDealerSellFlowMapper
 
     /** 按发货单生成草稿来源行（发货单明细→订单明细→商品） */
     public List<MkDealerSellFlow> selectDraftItemsByShipmentId(Long shipmentId);
+
+    /** 冲红联动：删除指定发货单关联的流向登记（出库被红字反冲，派生流向随之作废），返回删除条数 */
+    public int deleteByShipmentIds(@Param("shipmentIds") List<Long> shipmentIds);
 }
