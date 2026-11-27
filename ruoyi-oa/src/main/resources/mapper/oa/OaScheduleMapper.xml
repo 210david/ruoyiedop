@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.oa.mapper.OaScheduleMapper">
+
+    <resultMap type="OaSchedule" id="OaScheduleResult">
+        <result property="scheduleId"    column="schedule_id"/>
+        <result property="title"         column="title"/>
+        <result property="scheduleType"  column="schedule_type"/>
+        <result property="startTime"     column="start_time"/>
+        <result property="endTime"       column="end_time"/>
+        <result property="allDay"        column="all_day"/>
+        <result property="location"      column="location"/>
+        <result property="participants"  column="participants"/>
+        <result property="participantIds" column="participant_ids"/>
+        <result property="content"       column="content"/>
+        <result property="reminder"      column="reminder"/>
+        <result property="color"         column="color"/>
+        <result property="owner"         column="owner"/>
+        <result property="status"        column="status"/>
+        <result property="delFlag"       column="del_flag"/>
+        <result property="createBy"      column="create_by"/>
+        <result property="createTime"    column="create_time"/>
+        <result property="updateBy"      column="update_by"/>
+        <result property="updateTime"    column="update_time"/>
+        <result property="remark"        column="remark"/>
+    </resultMap>
+
+    <sql id="selectOaScheduleVo">
+        SELECT schedule_id, title, schedule_type, start_time, end_time, all_day, location,
+               participants, participant_ids, content, reminder, color, owner, status, del_flag,
+               create_by, create_time, update_by, update_time, remark
+        FROM biz_oa_schedule
+    </sql>
+
+    <select id="selectOaScheduleList" parameterType="OaSchedule" resultMap="OaScheduleResult">
+        <include refid="selectOaScheduleVo"/>
+        <where>
+            del_flag = '0'
+            <if test="title != null and title != ''"> AND title LIKE CONCAT('%', #{title}, '%')</if>
+            <if test="scheduleType != null and scheduleType != ''"> AND schedule_type = #{scheduleType}</if>
+            <if test="owner != null and owner != ''"> AND owner = #{owner}</if>
+            <if test="status != null and status != ''"> AND status = #{status}</if>
+            <if test="params.beginStartTime != null and params.beginStartTime != ''"> AND date_format(start_time,'%y%m%d') &gt;= date_format(#{params.beginStartTime},'%y%m%d')</if>
+            <if test="params.endStartTime != null and params.endStartTime != ''"> AND date_format(start_time,'%y%m%d') &lt;= date_format(#{params.endStartTime},'%y%m%d')</if>
+        </where>
+        ORDER BY start_time ASC
+    </select>
+
+    <select id="selectOaScheduleById" parameterType="Long" resultMap="OaScheduleResult">
+        <include refid="selectOaScheduleVo"/> WHERE schedule_id = #{scheduleId}
+    </select>
+
+    <insert id="insertOaSchedule" parameterType="OaSchedule" useGeneratedKeys="true" keyProperty="scheduleId">
+        INSERT INTO biz_oa_schedule (
+            title, schedule_type, start_time, end_time, all_day, location,
+            participants, participant_ids, content, reminder, color, owner, status, create_by, create_time, remark
+        ) VALUES (
+            #{title}, #{scheduleType}, #{startTime}, #{endTime}, #{allDay}, #{location},
+            #{participants}, #{participantIds}, #{content}, #{reminder}, #{color}, #{owner}, #{status}, #{createBy}, sysdate(), #{remark}
+        )
+    </insert>
+
+    <update id="updateOaSchedule" parameterType="OaSchedule">
+        UPDATE biz_oa_schedule
+        <set>
+            <if test="title != null and title != ''">title = #{title},</if>
+            <if test="scheduleType != null and scheduleType != ''">schedule_type = #{scheduleType},</if>
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="endTime != null">end_time = #{endTime},</if>
+            <if test="allDay != null and allDay != ''">all_day = #{allDay},</if>
+            <if test="location != null">location = #{location},</if>
+            <if test="participants != null">participants = #{participants},</if>
+            <if test="participantIds != null">participant_ids = #{participantIds},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="reminder != null">reminder = #{reminder},</if>
+            <if test="color != null">color = #{color},</if>
+            <if test="owner != null and owner != ''">owner = #{owner},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        WHERE schedule_id = #{scheduleId}
+    </update>
+
+    <delete id="deleteOaScheduleById" parameterType="Long">
+        UPDATE biz_oa_schedule SET del_flag = '2' WHERE schedule_id = #{scheduleId}
+    </delete>
+
+    <delete id="deleteOaScheduleByIds" parameterType="Long">
+        UPDATE biz_oa_schedule SET del_flag = '2' WHERE schedule_id IN
+        <foreach item="scheduleId" collection="array" open="(" separator="," close=")">#{scheduleId}</foreach>
+    </delete>
+
+</mapper>

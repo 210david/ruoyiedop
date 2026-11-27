@@ -179,13 +179,31 @@
                   </el-form-item>
                 </el-col>
                 <el-col :span="12">
-                  <el-form-item label="主持人" prop="hostName"><el-input v-model="form.hostName" placeholder="请输入主持人" /></el-form-item>
+                  <el-form-item label="主持人" prop="hostName">
+                    <el-input v-model="form.hostName" placeholder="请输入或选择主持人">
+                      <template #append>
+                        <el-button icon="User" @click="openPicker('hostName')">选择</el-button>
+                      </template>
+                    </el-input>
+                  </el-form-item>
                 </el-col>
                 <el-col :span="12">
-                  <el-form-item label="记录人" prop="recorder"><el-input v-model="form.recorder" placeholder="请输入记录人" /></el-form-item>
+                  <el-form-item label="记录人" prop="recorder">
+                    <el-input v-model="form.recorder" placeholder="请输入或选择记录人">
+                      <template #append>
+                        <el-button icon="User" @click="openPicker('recorder')">选择</el-button>
+                      </template>
+                    </el-input>
+                  </el-form-item>
                 </el-col>
                 <el-col :span="12">
-                  <el-form-item label="参会人员" prop="attendees"><el-input v-model="form.attendees" placeholder="多人以顿号或逗号分隔" /></el-form-item>
+                  <el-form-item label="参会人员" prop="attendees">
+                    <el-input v-model="form.attendees" placeholder="请输入或选择参会人员">
+                      <template #append>
+                        <el-button icon="User" @click="openPicker('attendees')">选择</el-button>
+                      </template>
+                    </el-input>
+                  </el-form-item>
                 </el-col>
                 <el-col :span="12">
                   <el-form-item label="参会人数" prop="attendeeCount"><el-input-number v-model="form.attendeeCount" :min="0" controls-position="right" style="width: 100%" /></el-form-item>
@@ -340,6 +358,9 @@
       </template>
     </el-dialog>
 
+    <!-- 人员选择弹框（主持人/记录人/参会人员） -->
+    <user-picker ref="userPickerRef" :title="pickerTitle" :multiple="pickerMultiple" @confirm="onUserPickerConfirm" />
+
     <!-- 导入 -->
     <ExcelImportDialog
       ref="importRef"
@@ -360,6 +381,7 @@ import { listOaMeeting, getOaMeeting, addOaMeeting, updateOaMeeting, delOaMeetin
 import { useDetailCard } from '@/composables/useDetailCard'
 import { useColumnResize } from '@/composables/useColumnResize'
 import ExcelImportDialog from '@/components/ExcelImportDialog'
+import UserPicker from '@/components/UserPicker/index.vue'
 import { QuestionFilled } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()
@@ -489,6 +511,49 @@ function reset() {
     status: '0', attachment: undefined, remark: undefined
   }
   proxy.resetForm('meetingRef')
+}
+
+/** ===== 人员选择（可输入 + 弹框选择）===== */
+const userPickerRef = ref()
+const pickerField = ref('')
+const pickerTitle = ref('选择人员')
+const pickerMultiple = ref(false)
+
+function openPicker(field) {
+  pickerField.value = field
+  if (field === 'hostName') {
+    pickerTitle.value = '选择主持人'
+    pickerMultiple.value = false
+    userPickerRef.value.open(undefined)
+  } else if (field === 'recorder') {
+    pickerTitle.value = '选择记录人'
+    pickerMultiple.value = false
+    userPickerRef.value.open(undefined)
+  } else {
+    pickerTitle.value = '选择参会人员'
+    pickerMultiple.value = true
+    // 按现有姓名串回显（仅能匹配当前列表中的人）
+    userPickerRef.value.open(undefined)
+  }
+}
+
+function onUserPickerConfirm(payload) {
+  const field = pickerField.value
+  if (!field) return
+  if (field === 'attendees') {
+    const users = Array.isArray(payload) ? payload : [payload]
+    const names = users.map(u => u.nickName).join('、')
+    form.value.attendees = form.value.attendees
+      ? form.value.attendees + '、' + names
+      : names
+    // 自动同步参会人数
+    const count = form.value.attendees.split(/[、,，]/).map(s => s.trim()).filter(Boolean).length
+    if (count > 0) form.value.attendeeCount = count
+  } else {
+    const user = Array.isArray(payload) ? payload[0] : payload
+    form.value[field] = user.nickName
+  }
+  pickerField.value = ''
 }
 
 function handleAdd() {
