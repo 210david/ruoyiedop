@@ -780,10 +780,11 @@ loadNotifySetting()
 .sys-message-page .main { min-width: 0; }
 
 /* 主区域撑满剩余高度，消息列表自动拉伸，分页固定底部 */
-.sys-message-page { align-items: stretch; }
+.sys-message-page .inbox { align-items: stretch; }
 .sys-message-page .main {
   display: flex;
   flex-direction: column;
+  min-height: 0;
 }
 .sys-message-page .msg-list { flex: 1; }
 .sys-message-page .pager {

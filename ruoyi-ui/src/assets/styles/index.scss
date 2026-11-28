@@ -136,9 +136,14 @@ aside {
    页面容器 flex 纵向布局并占满视口剩余高度；标记了 list-surface 的列表卡片 flex:1 撑满，
    表格区域自动拉伸（无数据时空占位也铺满），分页条固定卡片底部，不再留下方空白。 */
 .app-container {
+  min-height: calc(100vh - 94px);
+}
+
+/* 仅含列表卡片的页面才改为纵向 flex 撑满；树形侧栏页（左树右列表）本身是横向 flex，
+   由下面的 :not() 排除，保持其原生布局不被改写 */
+.app-container:has(.list-surface):not(.tree-sidebar-manage-wrap) {
   display: flex;
   flex-direction: column;
-  min-height: calc(100vh - 94px);
 }
 
 .app-container .surface.list-surface {
@@ -198,27 +203,15 @@ aside {
   flex: 1;
 }
 
-/* ===== 树形布局页（组织用户/角色/字典）：内容区撑满，列表卡片填满内容区 ===== */
+/* ===== 树形布局页（组织用户/角色/字典）：左树右内容，保持横向 flex，内容区自身滚动 =====
+   注意：content-inner 是滚动容器，内部不能再对列表卡片用 flex:1（会塌陷成 0 高导致表格消失），
+   因此这里只统一高度约束，列表卡片按内容自然高度排版。 */
 .tree-sidebar-manage-wrap {
   height: calc(100vh - 94px);
   min-height: 0;
-  flex: 1;
-}
-
-.tree-sidebar-manage-wrap .tree-sidebar-content {
-  display: flex;
-  flex-direction: column;
-}
-
-.tree-sidebar-manage-wrap .content-inner {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
 }
 
 .tree-sidebar-manage-wrap .content-inner .list-surface {
-  flex: 1;
   margin-bottom: 0;
 }
 

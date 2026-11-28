@@ -62,7 +62,9 @@ managed-browser-*.png
 
 # ===== Local temp check / runtime upload artifacts =====
 _tmp_chk/
-uploadPath/
+# 仅忽略运行期上传目录（根目录与 admin 资源目录），不要把 views/system/uploadPath 页面源码一起忽略
+/uploadPath/
+ruoyi-admin/src/main/resources/uploadPath/
 
 # 金蝶 SDK 原始包（以源码形式内嵌 ruoyi-kingdee/src/main/java/com/kingdee/apigw/）
 ruoyi-kingdee/lib/
