@@ -16,16 +16,12 @@
           </a>
         </div>
         <div class="filter-bar">
-          <div class="field">
-            <label>归集周期</label>
-            <div class="control is-select">
-              <el-date-picker v-model="queryPeriod" type="month" value-format="YYYY-MM" placeholder="选择月份" clearable style="width: 100%" />
+          <div class="field"><div class="control is-select">
+              <el-date-picker v-model="queryPeriod" type="month" value-format="YYYY-MM" placeholder="归集周期" clearable style="width: 100%" />
             </div>
           </div>
-          <div class="field">
-            <label>员工姓名</label>
-            <div class="control">
-              <el-input v-model="perfQuery.employeeName" placeholder="请输入" clearable @keyup.enter="getPerfList" />
+          <div class="field"><div class="control">
+              <el-input v-model="perfQuery.employeeName" placeholder="员工姓名" clearable @keyup.enter="getPerfList" />
             </div>
           </div>
         </div>

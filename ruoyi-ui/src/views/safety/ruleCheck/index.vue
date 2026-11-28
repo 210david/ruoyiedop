@@ -10,32 +10,24 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field">
-          <label>检查编号</label>
-          <div class="control">
-            <el-input v-model="queryParams.checkNo" placeholder="请输入" clearable @keyup.enter="handleQuery">
+        <div class="field"><div class="control">
+            <el-input v-model="queryParams.checkNo" placeholder="检查编号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field">
-          <label>守则名称</label>
-          <div class="control">
-            <el-input v-model="queryParams.ruleName" placeholder="请输入" clearable @keyup.enter="handleQuery" />
+        <div class="field"><div class="control">
+            <el-input v-model="queryParams.ruleName" placeholder="守则名称" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
-        <div class="field">
-          <label>检查结果</label>
-          <div class="control is-select">
-            <el-select v-model="queryParams.checkResult" placeholder="全部" clearable @change="handleQuery">
+        <div class="field"><div class="control is-select">
+            <el-select v-model="queryParams.checkResult" placeholder="检查结果" clearable @change="handleQuery">
               <el-option v-for="d in resultOptions" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field">
-          <label>状态</label>
-          <div class="control is-select">
-            <el-select v-model="queryParams.checkStatus" placeholder="全部" clearable @change="handleQuery">
+        <div class="field"><div class="control is-select">
+            <el-select v-model="queryParams.checkStatus" placeholder="状态" clearable @change="handleQuery">
               <el-option v-for="s in checkStatusOptions" :key="s.value" :label="s.label" :value="s.value" />
             </el-select>
           </div>

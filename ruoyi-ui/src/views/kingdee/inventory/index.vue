@@ -49,16 +49,12 @@
             <div class="filter-title"><span class="glyph"></span> 筛选条件</div>
           </div>
           <div class="filter-bar">
-            <div class="field">
-              <label>商品编号</label>
-              <div class="control">
-                <el-input v-model="queryParams.materialNumber" placeholder="请输入" clearable @keyup.enter="handleQuery" />
+            <div class="field"><div class="control">
+                <el-input v-model="queryParams.materialNumber" placeholder="商品编号" clearable @keyup.enter="handleQuery" />
               </div>
             </div>
-            <div class="field">
-              <label>商品名称</label>
-              <div class="control">
-                <el-input v-model="queryParams.materialName" placeholder="请输入" clearable @keyup.enter="handleQuery" />
+            <div class="field"><div class="control">
+                <el-input v-model="queryParams.materialName" placeholder="商品名称" clearable @keyup.enter="handleQuery" />
               </div>
             </div>
           </div>

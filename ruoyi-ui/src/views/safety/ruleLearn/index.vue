@@ -10,24 +10,18 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field">
-          <label>任务名称</label>
-          <div class="control">
-            <el-input v-model="queryParams.taskName" placeholder="请输入" clearable @keyup.enter="handleQuery">
+        <div class="field"><div class="control">
+            <el-input v-model="queryParams.taskName" placeholder="任务名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field">
-          <label>守则名称</label>
-          <div class="control">
-            <el-input v-model="queryParams.ruleName" placeholder="请输入" clearable @keyup.enter="handleQuery" />
+        <div class="field"><div class="control">
+            <el-input v-model="queryParams.ruleName" placeholder="守则名称" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
-        <div class="field">
-          <label>状态</label>
-          <div class="control is-select">
-            <el-select v-model="queryParams.taskStatus" placeholder="全部" clearable @change="handleQuery">
+        <div class="field"><div class="control is-select">
+            <el-select v-model="queryParams.taskStatus" placeholder="状态" clearable @change="handleQuery">
               <el-option v-for="d in taskStatusOptions" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>

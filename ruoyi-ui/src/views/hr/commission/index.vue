@@ -48,10 +48,8 @@
           </a>
         </div>
         <div class="filter-bar">
-          <div class="field">
-            <label>核算周期</label>
-            <div class="control is-select">
-              <el-date-picker v-model="billQuery.period" type="month" value-format="YYYY-MM" placeholder="选择月份" clearable style="width: 100%" @change="getBillList" />
+          <div class="field"><div class="control is-select">
+              <el-date-picker v-model="billQuery.period" type="month" value-format="YYYY-MM" placeholder="核算周期" clearable style="width: 100%" @change="getBillList" />
             </div>
           </div>
         </div>

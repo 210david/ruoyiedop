@@ -10,24 +10,18 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field">
-          <label>员工姓名</label>
-          <div class="control">
-            <el-input v-model="queryParams.employeeName" placeholder="请输入" clearable @keyup.enter="handleQuery">
+        <div class="field"><div class="control">
+            <el-input v-model="queryParams.employeeName" placeholder="员工姓名" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field">
-          <label>销售区域</label>
-          <div class="control">
-            <el-input v-model="queryParams.salesRegion" placeholder="请输入" clearable @keyup.enter="handleQuery" />
+        <div class="field"><div class="control">
+            <el-input v-model="queryParams.salesRegion" placeholder="销售区域" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
-        <div class="field">
-          <label>职级</label>
-          <div class="control is-select">
-            <el-select v-model="queryParams.salesLevel" placeholder="全部" clearable @change="handleQuery">
+        <div class="field"><div class="control is-select">
+            <el-select v-model="queryParams.salesLevel" placeholder="职级" clearable @change="handleQuery">
               <el-option v-for="d in salesLevelOptions" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>

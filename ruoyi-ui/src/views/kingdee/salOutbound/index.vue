@@ -6,36 +6,28 @@
         <div class="filter-title"><span class="glyph"></span> 筛选条件</div>
       </div>
       <div class="filter-bar">
-        <div class="field">
-          <label>单据日期</label>
-          <div class="control">
+        <div class="field"><div class="control">
             <el-date-picker
               v-model="dateRange"
               type="daterange"
               value-format="YYYY-MM-DD"
               range-separator="至"
-              start-placeholder="开始日期"
-              end-placeholder="结束日期"
+              start-placeholder="单据日期起"
+              end-placeholder="单据日期止"
               @change="handleQuery"
             />
           </div>
         </div>
-        <div class="field">
-          <label>单据编号</label>
-          <div class="control">
-            <el-input v-model="queryParams.billNo" placeholder="请输入" clearable @keyup.enter="handleQuery" />
+        <div class="field"><div class="control">
+            <el-input v-model="queryParams.billNo" placeholder="单据编号" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
-        <div class="field">
-          <label>客户</label>
-          <div class="control">
-            <el-input v-model="queryParams.customerName" placeholder="请输入" clearable @keyup.enter="handleQuery" />
+        <div class="field"><div class="control">
+            <el-input v-model="queryParams.customerName" placeholder="客户" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
-        <div class="field">
-          <label>商品名称</label>
-          <div class="control">
-            <el-input v-model="queryParams.materialName" placeholder="请输入" clearable @keyup.enter="handleQuery" />
+        <div class="field"><div class="control">
+            <el-input v-model="queryParams.materialName" placeholder="商品名称" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
       </div>
