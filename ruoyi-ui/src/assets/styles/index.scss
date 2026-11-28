@@ -218,7 +218,14 @@ aside {
 .adapter-cards,
 .tips-card,
 .result-card,
-.rd-card-tip {
+.rd-card-tip,
+.stat-grid,
+.kpi-grid,
+.chart-grid,
+.card-grid,
+.metric-grid,
+.dash-grid,
+.overview-grid {
   margin-bottom: 3px !important;
 }
 
@@ -238,6 +245,13 @@ aside {
 .app-container .stat-cards,
 .app-container .completeness-row,
 .app-container .card-row,
-.app-container .cards-row {
+.app-container .cards-row,
+.app-container .stat-grid,
+.app-container .kpi-grid,
+.app-container .chart-grid,
+.app-container .card-grid,
+.app-container .metric-grid,
+.app-container .dash-grid,
+.app-container .overview-grid {
   gap: 3px !important;
 }
