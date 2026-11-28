@@ -67,6 +67,15 @@ public class MkPricePolicy extends BaseEntity
     /** 价格锁定（0未锁 1锁定，锁定后单据改价不回写；仅 price_type=4 使用） */
     private String priceLocked;
 
+    /** 最新进价（联查商品档案参考成本价） */
+    private BigDecimal costPrice;
+
+    /** 默认售价（联查该客户×商品价目 mk_customer_price） */
+    private BigDecimal defaultPrice;
+
+    /** 客户价目价格锁定（联查 mk_customer_price，0未锁 1锁定） */
+    private String customerPriceLocked;
+
     /** 状态（0启用 1停用） */
     @Excel(name = "状态")
     private String status;
@@ -102,6 +111,12 @@ public class MkPricePolicy extends BaseEntity
     public void setPriceLocked(String priceLocked) { this.priceLocked = priceLocked; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public BigDecimal getCostPrice() { return costPrice; }
+    public void setCostPrice(BigDecimal costPrice) { this.costPrice = costPrice; }
+    public BigDecimal getDefaultPrice() { return defaultPrice; }
+    public void setDefaultPrice(BigDecimal defaultPrice) { this.defaultPrice = defaultPrice; }
+    public String getCustomerPriceLocked() { return customerPriceLocked; }
+    public void setCustomerPriceLocked(String customerPriceLocked) { this.customerPriceLocked = customerPriceLocked; }
     public String getDelFlag() { return delFlag; }
     public void setDelFlag(String delFlag) { this.delFlag = delFlag; }
 }

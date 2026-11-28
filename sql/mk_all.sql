@@ -875,9 +875,9 @@ INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component,
 (4209, '流向删除', 4205, 4, '', '', '', '', 1, 0, 'F', '0', '0', 'marketing:flow:remove', '#', 'admin', sysdate(), ''),
 (4210, '个人客户导出', 4010, 6, '', '', '', '', 1, 0, 'F', '0', '0', 'marketing:customer:exportPersonal', '#', 'admin', sysdate(), '个人客户手机号明文导出（留痕审计）'),
 (4211, '客户类型变更', 4010, 7, '', '', '', '', 1, 0, 'F', '0', '0', 'marketing:customer:changeType', '#', 'admin', sysdate(), '企业客户/经销商互转'),
-(4212, '冲抵登记', 9062221, 3, '', '', '', '', 1, 0, 'F', '0', '0', 'marketing:rebate:offset:add', '#', 'admin', sysdate(), '返利冲抵台账登记（支持拆分）'),
-(4213, '冲抵审核', 9062221, 4, '', '', '', '', 1, 0, 'F', '0', '0', 'marketing:rebate:offset:audit', '#', 'admin', sysdate(), '财务一级审批'),
-(4214, '冲抵明细', 9062221, 5, '', '', '', '', 1, 0, 'F', '0', '0', 'marketing:rebate:offset:list', '#', 'admin', sysdate(), '查看冲抵台账明细');
+(4212, '冲抵登记', 907151, 3, '', '', '', '', 1, 0, 'F', '0', '0', 'marketing:rebate:offset:add', '#', 'admin', sysdate(), '返利冲抵台账登记（支持拆分）'),
+(4213, '冲抵审核', 907151, 4, '', '', '', '', 1, 0, 'F', '0', '0', 'marketing:rebate:offset:audit', '#', 'admin', sysdate(), '财务一级审批'),
+(4214, '冲抵明细', 907151, 5, '', '', '', '', 1, 0, 'F', '0', '0', 'marketing:rebate:offset:list', '#', 'admin', sysdate(), '查看冲抵台账明细');
 
 -- P2-02 经销商专项报表（营销管理 → 数据分析 → 经销商专项报表）
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark) VALUES

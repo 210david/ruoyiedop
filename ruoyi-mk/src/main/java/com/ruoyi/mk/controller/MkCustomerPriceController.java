@@ -52,8 +52,8 @@ public class MkCustomerPriceController extends BaseController
         return success(priceService.selectPriceList(q));
     }
 
-    /** 批量保存某客户的一批商品价格 */
-    @PreAuthorize("@ss.hasPermi('mk:customerPrice:edit')")
+    /** 批量保存某客户的一批商品价格（价格政策页行内维护默认售价亦复用此接口） */
+    @PreAuthorize("@ss.hasAnyPermi('mk:customerPrice:edit,marketing:price:edit')")
     @Log(title = "客户商品价格", businessType = BusinessType.UPDATE)
     @PostMapping("/batchSave/{customerId}")
     public AjaxResult batchSave(@PathVariable Long customerId, @RequestBody List<MkCustomerPrice> prices)
@@ -87,8 +87,8 @@ public class MkCustomerPriceController extends BaseController
         return toAjax(priceService.deletePriceByIds(priceIds));
     }
 
-    /** 价格变更日志（可按客户/商品/类型过滤） */
-    @PreAuthorize("@ss.hasPermi('mk:customerPrice:list')")
+    /** 价格变更日志（可按客户/商品/类型过滤；价格政策页按行查看，随政策查询权限开放） */
+    @PreAuthorize("@ss.hasAnyPermi('mk:customerPrice:list,marketing:price:query')")
     @GetMapping("/log/list")
     public AjaxResult logList(MkPriceLog log)
     {
@@ -120,8 +120,8 @@ public class MkCustomerPriceController extends BaseController
         return success(data);
     }
 
-    /** Excel 导入客户商品价格（客户名称 + 商品编码 + 默认单价） */
-    @PreAuthorize("@ss.hasPermi('mk:customerPrice:import')")
+    /** Excel 导入客户商品价格（客户名称 + 商品编码 + 默认单价；价格政策页导入按钮亦复用此接口） */
+    @PreAuthorize("@ss.hasAnyPermi('mk:customerPrice:import,marketing:price:edit')")
     @Log(title = "客户商品价格", businessType = BusinessType.IMPORT)
     @PostMapping("/importData")
     public AjaxResult importData(org.springframework.web.multipart.MultipartFile file) throws Exception

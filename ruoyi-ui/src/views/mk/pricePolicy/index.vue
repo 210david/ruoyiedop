@@ -1,13 +1,59 @@
 <template>
   <div class="app-container wms-list-page">
-    <!-- ===== 视图切换：政策列表 / 客户价目表 ===== -->
-    <div class="price-view-tabs">
-      <button class="price-view-tab" :class="{ 'is-active': activeView === 'policy' }" @click="activeView = 'policy'">政策列表</button>
-      <button class="price-view-tab" :class="{ 'is-active': activeView === 'customerPrice' }" @click="activeView = 'customerPrice'">客户价目表</button>
-      <span class="price-view-tip">{{ activeView === 'policy' ? '按客户 / 等级 / 经销层级维护价格政策' : '按客户 × 商品维护默认价（开单自动带出）' }}</span>
-    </div>
-
-    <div v-show="activeView === 'policy'">
+    <el-row :gutter="12">
+      <!-- 左：客户分类树（一级分类 / 二级客户，点击客户 → 右侧政策列表联动过滤；支持收起/展开） -->
+      <el-col :span="custTreeCollapsed ? 1 : 5">
+        <div class="surface cust-panel" :class="{ 'is-collapsed': custTreeCollapsed }">
+          <template v-if="!custTreeCollapsed">
+          <div class="cust-tree-header">
+            <div class="tree-title"><span class="glyph"></span>客户分类</div>
+            <div class="tree-header-actions">
+              <el-tooltip content="展开/折叠" placement="top">
+                <el-button link type="primary" icon="Sort" @click="toggleCustTreeExpand" />
+              </el-tooltip>
+              <el-tooltip content="刷新" placement="top">
+                <el-button link type="primary" @click="reloadCustPanel"><el-icon><RefreshRight /></el-icon></el-button>
+              </el-tooltip>
+              <el-tooltip content="收起客户分类" placement="top">
+                <el-button link type="primary" icon="Fold" @click="toggleCustTree" />
+              </el-tooltip>
+            </div>
+          </div>
+          <div class="cust-all" :class="{ active: !currentCustomer }" @click="clearCustomerFilter">
+            <el-icon><User /></el-icon>
+            <span>全部客户</span>
+            <span class="cust-all-tip">{{ currentCustomer ? '返回全部' : '当前范围' }}</span>
+          </div>
+          <div class="cust-tree-search">
+            <el-input v-model="custKeyword" placeholder="搜索客户" clearable>
+              <template #prefix><el-icon><Search /></el-icon></template>
+            </el-input>
+          </div>
+          <el-tree
+            ref="custTreeRef"
+            class="cust-tree"
+            :data="custTreeData"
+            :props="{ label: 'treeLabel', children: 'children' }"
+            node-key="treeKey" highlight-current default-expand-all
+            :expand-on-click-node="true"
+            :filter-node-method="filterCustNode"
+            @node-click="handleTreeNodeClick">
+            <template #default="{ data }">
+              <span class="tree-node">
+                <span v-if="!data.isCustomer" class="tree-icon" :class="data.parentId === 0 ? 'lv1' : 'lv2'">
+                  <el-icon><FolderOpened v-if="data.children && data.children.length" /><Folder v-else /></el-icon>
+                </span>
+                <span v-else class="tree-icon lv-cust"><el-icon><User /></el-icon></span>
+                <span class="tree-node-name">{{ data.treeLabel }}</span>
+                <span v-if="!data.isCustomer && data.children && data.children.length" class="tree-count">{{ data.children.length }}</span>
+              </span>
+            </template>
+          </el-tree>
+          </template>
+          <div v-else class="collapsed-tree-label" @click="toggleCustTree">客户分类</div>
+        </div>
+      </el-col>
+      <el-col :span="custTreeCollapsed ? 23 : 19">
     <!-- ===== Filter Card ===== -->
     <div class="surface filter-card" v-show="showSearch">
       <div class="filter-head">
@@ -19,33 +65,53 @@
       </div>
       <div class="filter-bar">
         <div class="field">
-          <label>政策编号</label>
           <div class="control">
-            <el-input v-model="queryParams.policyNo" placeholder="请输入" clearable @keyup.enter="handleQuery">
+            <el-input v-model="queryParams.policyNo" placeholder="政策编号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
         <div class="field">
-          <label>价格类型</label>
           <div class="control is-select">
-            <el-select v-model="queryParams.priceType" placeholder="全部" clearable @change="handleQuery">
+            <el-select v-model="queryParams.priceType" placeholder="价格类型" clearable @change="handleQuery">
               <el-option v-for="d in mk_price_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
         <div class="field">
-          <label>状态</label>
+          <div class="control">
+            <el-input v-model="queryParams.customerName" placeholder="客户名称" clearable @keyup.enter="handleQuery">
+              <template #prefix><el-icon><Search /></el-icon></template>
+            </el-input>
+          </div>
+        </div>
+        <div class="field">
           <div class="control is-select">
-            <el-select v-model="queryParams.status" placeholder="全部" clearable @change="handleQuery">
+            <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleQuery">
               <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
             </el-select>
           </div>
         </div>
         <div class="field" v-show="showAdvanced">
-          <label>客户名称</label>
           <div class="control">
-            <el-input v-model="queryParams.customerName" placeholder="请输入" clearable @keyup.enter="handleQuery" />
+            <el-input v-model="queryParams.materialName" placeholder="商品名称" clearable @keyup.enter="handleQuery" />
+          </div>
+        </div>
+        <div class="field" v-show="showAdvanced">
+          <div class="control is-select">
+            <el-select v-model="queryParams.customerLevel" placeholder="客户等级" clearable @change="handleQuery">
+              <el-option v-for="d in marketing_customer_level" :key="d.value" :label="d.label" :value="d.value" />
+            </el-select>
+          </div>
+        </div>
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
+            <el-date-picker v-model="queryParams.params.beginStartDate" type="date" value-format="YYYY-MM-DD" placeholder="生效日期起" clearable style="width:100%" @change="handleQuery" />
+          </div>
+        </div>
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
+            <el-date-picker v-model="queryParams.params.endStartDate" type="date" value-format="YYYY-MM-DD" placeholder="生效日期止" clearable style="width:100%" @change="handleQuery" />
           </div>
         </div>
       </div>
@@ -60,7 +126,7 @@
       </div>
     </div>
 
-    <!-- ===== Table Section ===== -->
+    <!-- ===== Table Section（选中客户时：列表按客户过滤，并融合客户价格列与工具） ===== -->
     <div class="surface">
       <!-- Status Tabs -->
       <div class="status-tabs">
@@ -86,6 +152,7 @@
           <el-button type="success" plain icon="Edit" :disabled="single" @click="handleUpdate()" v-hasPermi="['marketing:price:edit']">修改</el-button>
           <el-button type="danger" plain icon="Delete" :disabled="multiple" @click="handleDelete()" v-hasPermi="['marketing:price:remove']">删除</el-button>
           <el-button type="warning" plain icon="Download" @click="handleExport" v-hasPermi="['marketing:price:export']">导出</el-button>
+          <el-button type="warning" plain icon="Upload" @click="priceToolsRef && priceToolsRef.openImport()" v-hasPermi="['mk:customerPrice:import', 'marketing:price:edit']">导入价格</el-button>
         </div>
         <div class="right">
           <right-toolbar v-model:showSearch="showSearch" @queryTable="getList" :columns="columns" storageKey="pricePolicy_columns" />
@@ -114,6 +181,25 @@
           <el-table-column label="政策单价" prop="unitPrice" key="unitPrice" :width="colWidth('unitPrice', 110)" resizable align="center" v-if="columns.unitPrice.visible">
             <template #default="scope"><span class="mono">{{ scope.row.unitPrice }}</span></template>
           </el-table-column>
+          <!-- ===== 客户价格融合列（始终显示，数据按行所属客户+商品取价目/商品档案） ===== -->
+          <el-table-column label="最新进价" prop="costPrice" key="costPrice" :width="colWidth('costPrice', 90)" resizable align="right" v-if="columns.costPrice.visible">
+            <template #default="scope">{{ scope.row.costPrice != null ? scope.row.costPrice : '—' }}</template>
+          </el-table-column>
+          <el-table-column label="默认售价" prop="defaultPrice" key="defaultPrice" :width="colWidth('defaultPrice', 140)" resizable align="center" v-if="columns.defaultPrice.visible">
+            <template #default="scope">
+              <el-input-number v-if="scope.row.customerId" v-model="scope.row.defaultPrice" :min="0" :precision="2" :controls="false" size="small" style="width:110px" placeholder="未设价" @change="saveRowPrice(scope.row)" />
+              <span v-else class="text-muted">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="价格锁定" prop="priceLocked" key="priceLocked" :width="colWidth('priceLocked', 85)" resizable align="center" v-if="columns.priceLocked.visible">
+            <template #default="scope">
+              <el-switch v-if="scope.row.customerId" v-model="scope.row.customerPriceLocked" active-value="1" inactive-value="0" @change="saveRowPrice(scope.row)" />
+              <span v-else class="text-muted">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="当前生效价" prop="currentPrice" key="currentPrice" :width="colWidth('currentPrice', 100)" resizable align="center" v-if="columns.currentPrice.visible">
+            <template #default="scope"><span class="mono current-price">{{ effectivePrice(scope.row) != null ? effectivePrice(scope.row) : '未设价' }}</span></template>
+          </el-table-column>
           <el-table-column label="生效日期" prop="startDate" key="startDate" :width="colWidth('startDate', 110)" resizable align="center" v-if="columns.startDate.visible">
             <template #default="scope">{{ scope.row.startDate || '—' }}</template>
           </el-table-column>
@@ -125,11 +211,12 @@
               <span class="badge" :class="scope.row.status === '0' ? 'green' : 'gray'"><span class="dot"></span>{{ scope.row.status === '0' ? '启用' : '停用' }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="操作" :width="colWidth('操作', 160)" align="center" fixed="right" class-name="col-action">
+          <el-table-column label="操作" :width="colWidth('操作', 200)" align="center" fixed="right" class-name="col-action">
             <template #default="scope">
               <div class="action-btn-row">
                 <el-button link type="primary" icon="View" @click="handleView(scope.row)" v-hasPermi="['marketing:price:query']">详情</el-button>
                 <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['marketing:price:edit']">修改</el-button>
+                <el-button v-if="scope.row.customerId" link type="primary" icon="Document" @click="openRowLog(scope.row)" v-hasPermi="['marketing:price:query', 'mk:customerPrice:list']">日志</el-button>
                 <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['marketing:price:remove']">删除</el-button>
               </div>
             </template>
@@ -140,6 +227,9 @@
         <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
       </div>
     </div>
+
+    <!-- 客户价格工具（导入/日志/授权弹窗，无可见列表，功能融入上方政策表格；未选客户时日志展示全部客户） -->
+    <CustomerPricePanel ref="priceToolsRef" :customer="currentCustomer" @saved="getList" />
 
     <!-- ===== 新增/修改弹框 ===== -->
     <el-dialog v-model="open" width="680px" append-to-body draggable class="rd-dialog" @closed="cancel">
@@ -224,6 +314,33 @@
                   </el-form-item>
                 </el-col>
               </el-row>
+              <el-row :gutter="20">
+                <el-col :span="8">
+                  <el-form-item label="最新进价">
+                    <el-input :model-value="form.costPrice != null ? String(form.costPrice) : ''" disabled placeholder="—" />
+                  </el-form-item>
+                </el-col>
+                <el-col :span="8">
+                  <el-form-item label="默认售价" prop="defaultPrice">
+                    <el-input-number v-model="form.defaultPrice" :min="0" :precision="2" :controls="false" style="width:100%" :disabled="!form.customerId" placeholder="未设价" />
+                  </el-form-item>
+                </el-col>
+                <el-col :span="8">
+                  <el-form-item label="价格锁定" prop="customerPriceLocked">
+                    <el-switch v-model="form.customerPriceLocked" active-value="1" inactive-value="0" :disabled="!form.customerId" />
+                  </el-form-item>
+                </el-col>
+              </el-row>
+              <el-row :gutter="20">
+                <el-col :span="8">
+                  <el-form-item label="当前生效价">
+                    <span class="mono current-price">{{ formEffectivePrice != null ? formEffectivePrice : '未设价' }}</span>
+                  </el-form-item>
+                </el-col>
+                <el-col :span="16">
+                  <div class="form-help">默认售价、价格锁定按“客户+商品”保存到客户商品价目；等级价、经销商供货价无客户维度，不支持维护。</div>
+                </el-col>
+              </el-row>
             </div>
           </section>
           <section class="rd-card">
@@ -273,44 +390,99 @@
     <el-dialog v-model="viewOpen" width="760px" append-to-body draggable class="rd-dialog">
       <template #header>
         <div class="rd-detail-header">
-          <div class="rd-detail-header-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
+          <div class="rd-detail-header-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </div>
           <span class="rd-detail-header-title">价格政策详情</span>
+          <div class="rd-detail-header-sub" v-if="viewForm.policyNo">
+            <span class="rd-detail-header-divider"></span>
+            <span class="rd-detail-header-no">编号：{{ viewForm.policyNo }}</span>
+            <dict-tag :options="mk_price_type" :value="viewForm.priceType" />
+          </div>
         </div>
       </template>
       <div class="rd-page">
+        <!-- 基本信息 -->
         <section class="rd-card">
-          <div class="rd-card-title" style="padding: 12px 16px 0">基本信息</div>
-          <el-descriptions :column="2" border class="rd-desc" style="margin: 10px 16px 16px">
-            <el-descriptions-item label="政策编号"><span class="mono">{{ viewForm.policyNo }}</span></el-descriptions-item>
-            <el-descriptions-item label="价格类型"><dict-tag :options="mk_price_type" :value="viewForm.priceType" /></el-descriptions-item>
-            <el-descriptions-item label="状态">
-              <span class="badge" :class="viewForm.status === '0' ? 'green' : 'gray'"><span class="dot"></span>{{ viewForm.status === '0' ? '启用' : '停用' }}</span>
-            </el-descriptions-item>
-          </el-descriptions>
+          <div class="rd-card-header">
+            <div class="rd-card-title">
+              <span class="rd-card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              </span>
+              基本信息
+            </div>
+          </div>
+          <div class="rd-card-body">
+            <div class="rd-grid">
+              <div class="rd-item"><span class="rd-label">政策编号</span><div class="rd-value"><span class="mono">{{ viewForm.policyNo }}</span></div></div>
+              <div class="rd-item"><span class="rd-label">价格类型</span><div class="rd-value"><dict-tag :options="mk_price_type" :value="viewForm.priceType" /></div></div>
+              <div class="rd-item"><span class="rd-label">状态</span><div class="rd-value"><span class="view-badge" :class="viewForm.status === '0' ? 'is-on' : 'is-off'"><span class="dot"></span>{{ viewForm.status === '0' ? '启用' : '停用' }}</span></div></div>
+            </div>
+          </div>
         </section>
+        <!-- 适用对象（按价格类型条件渲染，避免无关占位字段） -->
         <section class="rd-card">
-          <div class="rd-card-title" style="padding: 12px 16px 0">适用对象</div>
-          <el-descriptions :column="2" border class="rd-desc" style="margin: 10px 16px 16px">
-            <el-descriptions-item label="客户名称">{{ viewForm.priceType === '1' ? (viewForm.customerName || '—') : (viewForm.priceType === '3' ? '按经销层级通用' : '按客户等级通用') }}</el-descriptions-item>
-            <el-descriptions-item :label="viewForm.priceType === '3' ? '经销层级' : '客户等级'"><dict-tag v-if="viewForm.customerLevel" :options="viewForm.priceType === '3' ? mk_dealer_level : marketing_customer_level" :value="viewForm.customerLevel" /><span v-else>—</span></el-descriptions-item>
-          </el-descriptions>
+          <div class="rd-card-header">
+            <div class="rd-card-title">
+              <span class="rd-card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </span>
+              适用对象
+            </div>
+          </div>
+          <div class="rd-card-body">
+            <div class="rd-grid">
+              <template v-if="viewForm.priceType === '1'">
+                <div class="rd-item"><span class="rd-label">客户名称</span><div class="rd-value">{{ viewForm.customerName || '—' }}</div></div>
+              </template>
+              <template v-else-if="viewForm.priceType === '2'">
+                <div class="rd-item"><span class="rd-label">客户等级</span><div class="rd-value"><dict-tag v-if="viewForm.customerLevel" :options="marketing_customer_level" :value="viewForm.customerLevel" /><span v-else>—</span></div></div>
+              </template>
+              <template v-else-if="viewForm.priceType === '3'">
+                <div class="rd-item"><span class="rd-label">经销层级</span><div class="rd-value"><dict-tag v-if="viewForm.customerLevel" :options="mk_dealer_level" :value="viewForm.customerLevel" /><span v-else>—</span></div></div>
+              </template>
+              <template v-else>
+                <div class="rd-item rd-item--full"><span class="rd-label">适用范围</span><div class="rd-value">全部客户（按客户商品价目统一取价）</div></div>
+              </template>
+            </div>
+          </div>
         </section>
+        <!-- 价格与商品 -->
         <section class="rd-card">
-          <div class="rd-card-title" style="padding: 12px 16px 0">价格与商品</div>
-          <el-descriptions :column="2" border class="rd-desc" style="margin: 10px 16px 16px">
-            <el-descriptions-item label="政策单价（元）"><span class="mono">{{ viewForm.unitPrice }}</span></el-descriptions-item>
-            <el-descriptions-item label="商品名称">{{ viewForm.materialName || '—' }}</el-descriptions-item>
-          </el-descriptions>
+          <div class="rd-card-header">
+            <div class="rd-card-title">
+              <span class="rd-card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+              </span>
+              价格与商品
+            </div>
+          </div>
+          <div class="rd-card-body">
+            <div class="rd-grid">
+              <div class="rd-item"><span class="rd-label">政策单价</span><div class="rd-value"><span class="mono" style="font-size:14px;font-weight:700;color:#dc2626;">￥{{ viewForm.unitPrice }}</span></div></div>
+              <div class="rd-item"><span class="rd-label">商品名称</span><div class="rd-value">{{ viewForm.materialName || '—' }}</div></div>
+            </div>
+          </div>
         </section>
+        <!-- 有效期与状态 -->
         <section class="rd-card">
-          <div class="rd-card-title" style="padding: 12px 16px 0">有效期与状态</div>
-          <el-descriptions :column="2" border class="rd-desc" style="margin: 10px 16px 16px">
-            <el-descriptions-item label="生效日期">{{ viewForm.startDate || '—' }}</el-descriptions-item>
-            <el-descriptions-item label="失效日期">{{ viewForm.endDate || '—' }}</el-descriptions-item>
-            <el-descriptions-item label="创建人">{{ viewForm.createBy || '—' }}</el-descriptions-item>
-            <el-descriptions-item label="创建时间">{{ parseTime(viewForm.createTime) || '—' }}</el-descriptions-item>
-            <el-descriptions-item label="备注" :span="2">{{ viewForm.remark || '—' }}</el-descriptions-item>
-          </el-descriptions>
+          <div class="rd-card-header">
+            <div class="rd-card-title">
+              <span class="rd-card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </span>
+              有效期与状态
+            </div>
+          </div>
+          <div class="rd-card-body">
+            <div class="rd-grid">
+              <div class="rd-item"><span class="rd-label">生效日期</span><div class="rd-value">{{ viewForm.startDate || '—' }}</div></div>
+              <div class="rd-item"><span class="rd-label">失效日期</span><div class="rd-value">{{ viewForm.endDate || '—' }}</div></div>
+              <div class="rd-item"><span class="rd-label">创建人</span><div class="rd-value">{{ viewForm.createBy || '—' }}</div></div>
+              <div class="rd-item"><span class="rd-label">创建时间</span><div class="rd-value">{{ parseTime(viewForm.createTime) || '—' }}</div></div>
+              <div class="rd-item rd-item--full"><span class="rd-label">备注</span><div class="rd-value" :class="{ 'rd-value--muted': !viewForm.remark }">{{ viewForm.remark || '暂无备注' }}</div></div>
+            </div>
+          </div>
         </section>
       </div>
       <template #footer>
@@ -354,15 +526,16 @@
     <!-- 客户选择器 / 商品选择器 -->
     <customer-picker ref="customerPickerRef" title="选择客户" @confirm="onCustomerPickerConfirm" />
     <material-picker ref="materialPickerRef" term="商品" title="选择商品" @confirm="onMaterialPickerConfirm" />
-    </div>
-
-    <!-- 客户价目表：原客户商品价格页功能整体迁入（数据源已双写 type=4） -->
-    <CustomerPricePanel v-if="activeView === 'customerPrice'" />
+      </el-col>
+    </el-row>
   </div>
 </template>
 
 <script setup name="MkPricePolicy">
 import { listPolicy, getPolicy, addPolicy, updatePolicy, delPolicy } from "@/api/mk/pricePolicy"
+import { listCustomer } from "@/api/mk/customer"
+import { batchSavePrices } from '@/api/mk/customerPrice'
+import { customerCategoryTree } from "@/api/wms/goodsCategory"
 import CustomerPricePanel from './components/CustomerPricePanel.vue'
 import CustomerPicker from '@/components/CustomerPicker/index.vue'
 import MaterialPicker from '@/components/MaterialPicker/index.vue'
@@ -372,8 +545,118 @@ const { collapsedCards, toggleCard } = useDetailCard(['c1', 'c2', 'c3', 'c4'])
 
 const { proxy } = getCurrentInstance()
 
-// 视图切换：政策列表 / 客户价目表（原客户商品价格页已合并入本页）
-const activeView = ref('policy')
+// ==================== 左侧客户面板（两级树：一级分类 / 二级客户，点击客户 → 政策列表联动） ====================
+const custCategoryTree = ref([])
+const custTreeRef = ref(null)
+const customerList = ref([])
+const custKeyword = ref('')
+const currentCustomer = ref(null)
+const custTreeCollapsed = ref(false)
+/** 收起/展开左侧客户分类栏 */
+function toggleCustTree() { custTreeCollapsed.value = !custTreeCollapsed.value }
+
+/** 加载客户分类树 */
+function loadCustTree() {
+  customerCategoryTree({}).then(res => { custCategoryTree.value = res.data || [] })
+}
+function loadCustomers() {
+  listCustomer({ pageNum: 1, pageSize: 999 }).then(res => { customerList.value = res.rows || [] })
+}
+function reloadCustPanel() {
+  loadCustTree()
+  loadCustomers()
+}
+/** 全部展开/折叠客户分类树 */
+function toggleCustTreeExpand() {
+  const nodes = custTreeRef.value?.store?.nodesMap || {}
+  const first = Object.values(nodes)[0]
+  const expand = first ? !first.expanded : false
+  Object.values(nodes).forEach(n => { n.expanded = expand })
+}
+
+/** 两级树数据：一级=客户分类，二级=分类下客户（无分类客户归入"未分类"虚拟节点） */
+function toCustomerNode(c) {
+  return { treeKey: 'c' + c.customerId, treeLabel: c.customerName, isCustomer: true, customerId: c.customerId, customerName: c.customerName, customerNo: c.customerNo, categoryId: c.categoryId }
+}
+const custTreeData = computed(() => {
+  const cats = (custCategoryTree.value || []).map(cat => {
+    const kids = (customerList.value || []).filter(c => c.categoryId === cat.categoryId).map(toCustomerNode)
+    return { treeKey: 'g' + cat.categoryId, treeLabel: cat.categoryName, parentId: cat.parentId, categoryId: cat.categoryId, children: kids }
+  })
+  const orphans = (customerList.value || []).filter(c => c.categoryId == null || c.categoryId === 0)
+  if (orphans.length) {
+    cats.push({ treeKey: 'g-none', treeLabel: '未分类', parentId: 0, categoryId: null, children: orphans.map(toCustomerNode) })
+  }
+  return cats
+})
+/** 树搜索：客户匹配名称/编号，分类匹配自身名称或任一子客户 */
+function filterCustNode(value, data) {
+  if (!value) return true
+  const kw = value.toLowerCase()
+  const hit = d => (d.treeLabel || '').toLowerCase().includes(kw) || (d.customerNo || '').toLowerCase().includes(kw)
+  if (data.isCustomer) return hit(data)
+  return (data.treeLabel || '').toLowerCase().includes(kw) || (data.children || []).some(hit)
+}
+watch(custKeyword, v => { custTreeRef.value && custTreeRef.value.filter(v) })
+
+/** 树节点点击：客户节点 → 选中客户联动政策列表；分类节点 → 仅展开/折叠 */
+function handleTreeNodeClick(data) {
+  if (data.isCustomer) selectCustomer({ customerId: data.customerId, customerName: data.customerName })
+}
+/** 选中客户：政策列表按客户过滤 */
+function selectCustomer(c) {
+  if (currentCustomer.value && currentCustomer.value.customerId === c.customerId) return
+  currentCustomer.value = c
+  queryParams.value.customerId = c.customerId
+  queryParams.value.customerName = undefined
+  handleQuery()
+}
+/** 清除客户过滤（全部客户） */
+function clearCustomerFilter() {
+  currentCustomer.value = null
+  custTreeRef.value?.setCurrentKey(null)
+  queryParams.value.customerId = undefined
+  handleQuery()
+}
+
+// ==================== 客户价格融合（列表联查商品进价与客户价目，未选客户同样展示） ====================
+const priceToolsRef = ref(null)
+
+/** 当前生效价：启用且在有效期内的政策单价优先，否则回落该客户商品默认售价 */
+function effectivePrice(row) {
+  const today = proxy.parseTime(new Date(), '{y}-{m}-{d}')
+  const s = row.startDate || ''
+  const e = row.endDate || ''
+  const inRange = (!s || s <= today) && (!e || e >= today)
+  if (row.status === '0' && inRange && row.unitPrice != null) return row.unitPrice
+  return row.defaultPrice != null ? row.defaultPrice : null
+}
+/** 行内保存客户默认售价/锁定（复用客户价目批量保存接口，按行所属客户） */
+function saveRowPrice(row) {
+  const customerId = row.customerId || (currentCustomer.value && currentCustomer.value.customerId)
+  if (!customerId) return
+  if (row.defaultPrice == null) {
+    if ((row.customerPriceLocked || '0') === '1') proxy.$modal.msgWarning('请先填写默认售价再锁定价格')
+    return
+  }
+  batchSavePrices(customerId, [{
+    materialId: row.materialId,
+    defaultPrice: row.defaultPrice,
+    effectiveDate: null,
+    priceLocked: row.customerPriceLocked || '0'
+  }]).then(() => {
+    proxy.$modal.msgSuccess('价格已保存')
+    getList()
+  })
+}
+/** 打开单条政策的价格变更日志（客户×商品维度） */
+function openRowLog(row) {
+  if (!row.customerId) {
+    proxy.$modal.msgWarning('等级价/供货价无客户价格变更日志')
+    return
+  }
+  priceToolsRef.value && priceToolsRef.value.openLog(row)
+}
 const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('pricePolicy_index')
 const { mk_price_type, marketing_customer_level, mk_dealer_level } = proxy.useDict("mk_price_type", "marketing_customer_level", "mk_dealer_level")
 
@@ -385,6 +668,10 @@ const defaultColumns = {
   customerLevel: { label: '客户等级', visible: true },
   materialName: { label: '商品名称', visible: true },
   unitPrice: { label: '政策单价', visible: true },
+  costPrice: { label: '最新进价', visible: true },
+  defaultPrice: { label: '默认售价', visible: true },
+  priceLocked: { label: '价格锁定', visible: true },
+  currentPrice: { label: '当前生效价', visible: true },
   startDate: { label: '生效日期', visible: true },
   endDate: { label: '失效日期', visible: true },
   status: { label: '状态', visible: true }
@@ -449,7 +736,7 @@ function handleView(row) {
 
 const data = reactive({
   form: {},
-  queryParams: { pageNum: 1, pageSize: 10, policyNo: undefined, priceType: undefined, customerName: undefined, status: undefined },
+  queryParams: { pageNum: 1, pageSize: 10, policyNo: undefined, priceType: undefined, customerName: undefined, customerLevel: undefined, materialName: undefined, customerId: undefined, status: undefined, params: { beginStartDate: undefined, endStartDate: undefined } },
   rules: {
     priceType: [{ required: true, message: "请选择价格类型", trigger: "change" }],
     materialId: [{ required: true, message: "请选择商品", trigger: "change" }],
@@ -466,6 +753,10 @@ const activeFilterCount = computed(() => {
   if (queryParams.value.priceType) count++
   if (queryParams.value.customerName) count++
   if (queryParams.value.status) count++
+  if (queryParams.value.materialName) count++
+  if (queryParams.value.customerLevel) count++
+  if (queryParams.value.params?.beginStartDate) count++
+  if (queryParams.value.params?.endStartDate) count++
   return count
 })
 
@@ -489,7 +780,13 @@ function resetQuery() {
   queryParams.value.policyNo = undefined
   queryParams.value.priceType = undefined
   queryParams.value.customerName = undefined
+  queryParams.value.customerLevel = undefined
+  queryParams.value.materialName = undefined
   queryParams.value.status = undefined
+  queryParams.value.params = { beginStartDate: undefined, endStartDate: undefined }
+  currentCustomer.value = null
+  custTreeRef.value?.setCurrentKey(null)
+  queryParams.value.customerId = undefined
   handleQuery()
 }
 
@@ -501,7 +798,7 @@ function handleSelectionChange(selection) {
 
 /** 表单重置 */
 function reset() {
-  form.value = { policyId: null, policyNo: undefined, policyName: undefined, priceType: '1', customerId: null, customerName: undefined, customerLevel: undefined, materialId: null, materialName: undefined, unitPrice: undefined, startDate: undefined, endDate: undefined, status: '0', remark: undefined }
+  form.value = { policyId: null, policyNo: undefined, policyName: undefined, priceType: '1', customerId: null, customerName: undefined, customerLevel: undefined, materialId: null, materialName: undefined, costPrice: undefined, unitPrice: undefined, defaultPrice: undefined, customerPriceLocked: '0', startDate: undefined, endDate: undefined, status: '0', remark: undefined }
   proxy.resetForm("policyRef")}
 
 function handleAdd() {
@@ -532,8 +829,24 @@ function onPriceTypeChange(v) {
   } else if (v === '2') {
     form.value.customerId = null
     form.value.customerName = undefined
+    form.value.defaultPrice = undefined
+    form.value.customerPriceLocked = '0'
+  } else if (v === '3') {
+    form.value.customerId = null
+    form.value.customerName = undefined
+    form.value.defaultPrice = undefined
+    form.value.customerPriceLocked = '0'
   }
 }
+
+/** 表单当前生效价（与列表展示口径一致） */
+const formEffectivePrice = computed(() => {
+  const f = form.value
+  const today = proxy.parseTime(new Date(), '{y}-{m}-{d}')
+  const inRange = (!f.startDate || f.startDate <= today) && (!f.endDate || f.endDate >= today)
+  if (f.status === '0' && inRange && f.unitPrice != null) return f.unitPrice
+  return f.defaultPrice != null ? f.defaultPrice : null
+})
 
 /** 客户选择 */
 function openCustomerPicker() { customerPickerRef.value.open(form.value.customerId || undefined) }
@@ -545,10 +858,11 @@ function onCustomerPickerConfirm(customer) {
 
 /** 商品选择 */
 function openMaterialPicker() { materialPickerRef.value.open(form.value.materialId || undefined) }
-function clearMaterial() { form.value.materialId = null; form.value.materialName = undefined }
+function clearMaterial() { form.value.materialId = null; form.value.materialName = undefined; form.value.costPrice = undefined }
 function onMaterialPickerConfirm(material) {
   form.value.materialId = material.materialId
   form.value.materialName = material.materialName
+  form.value.costPrice = material.costPrice
 }
 
 function submitForm() {
@@ -574,27 +888,39 @@ function submitForm() {
         proxy.$modal.msgWarning("失效日期不能早于生效日期")
         return
       }
-      if (form.value.policyId != null) {
-        updatePolicy(form.value).then(() => {
-          proxy.$modal.msgSuccess("修改成功")
-          open.value = false
-          getList()
-        })
-      } else {
-        addPolicy(form.value).then(() => {
-          proxy.$modal.msgSuccess("新增成功")
-          open.value = false
-          getList()
-        })
+      if (form.value.customerId && form.value.defaultPrice == null && (form.value.customerPriceLocked || '0') === '1') {
+        proxy.$modal.msgWarning("请先填写默认售价再锁定价格")
+        return
       }
+      const isUpdate = form.value.policyId != null
+      const req = isUpdate ? updatePolicy(form.value) : addPolicy(form.value)
+      req.then(() => syncFormCustomerPrice()).then(() => {
+        proxy.$modal.msgSuccess(isUpdate ? "修改成功" : "新增成功")
+        open.value = false
+        getList()
+      }).catch(() => {})
     }
   })
 }
 
+/** 保存表单中的客户默认售价/锁定到客户商品价目（仅客户维度） */
+function syncFormCustomerPrice() {
+  const f = form.value
+  if (!f.customerId || !f.materialId || f.defaultPrice == null) return Promise.resolve()
+  return batchSavePrices(f.customerId, [{
+    materialId: f.materialId,
+    defaultPrice: f.defaultPrice,
+    effectiveDate: null,
+    priceLocked: f.customerPriceLocked || '0'
+  }])
+}
+
 function handleDelete(row) {
-  const policyIds = row ? row.policyId : ids.value
-  proxy.$modal.confirm('是否确认删除价格政策编号为"' + policyIds + '"的数据项？').then(() => {
-    return delPolicy(policyIds)
+  const delIds = row ? [row.policyId] : ids.value
+  const count = delIds.length
+  const msg = count > 1 ? `确认删除选中的 ${count} 条价格政策？` : '确认删除？'
+  proxy.$modal.confirm(msg).then(() => {
+    return delPolicy(delIds.join(','))
   }).then(() => {
     getList()
     proxy.$modal.msgSuccess("删除成功")
@@ -619,18 +945,54 @@ function priceTypeBadgeClass(v) {
 
 onMounted(() => {
   getList()
+  loadCustomers()
+  loadCustTree()
 })
 </script>
 
 <style scoped>
-/* 视图切换 Tab */
-.price-view-tabs { display: flex; align-items: center; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid #e5e7eb; }
-.price-view-tab { position: relative; padding: 9px 18px; border: 0; background: transparent; cursor: pointer; font-size: 14px; color: #606266; font-weight: 500; }
-.price-view-tab:hover { color: #409eff; }
-.price-view-tab.is-active { color: #1f4e79; font-weight: 700; }
-.price-view-tab.is-active::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: #1f4e79; border-radius: 2px; }
-.price-view-tip { margin-left: auto; font-size: 12px; color: #9ca3af; padding-bottom: 6px; }
+/* 左侧客户面板（与客户管理页左分类树样式一致） */
+.cust-panel { padding: 12px; position: sticky; top: 12px; max-height: calc(100vh - 90px); overflow-y: auto; display: flex; flex-direction: column; }
+.cust-panel.is-collapsed { padding: 8px 2px; }
+.collapsed-tree-label { writing-mode: vertical-rl; text-align: center; margin: 0 auto; font-size: 13px; font-weight: bold; color: #1f4e79; letter-spacing: 4px; cursor: pointer; padding: 12px 0; }
+.collapsed-tree-label:hover { color: #409eff; }
+.cust-panel .cust-tree { flex: 1; overflow: auto; }
+.cust-tree-header { display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 10px; border-bottom: 1px solid #eef0f3; margin-bottom: 8px; }
+.cust-panel .tree-title { display: flex; align-items: center; gap: 8px; flex-shrink: 0; white-space: nowrap; font-size: 14px; font-weight: 600; color: #1f4e79; }
+.cust-panel .tree-title .glyph { width: 4px; height: 14px; background: #d97706; border-radius: 2px; }
+.tree-header-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.cust-tree-search { padding: 0 2px 8px; }
+.cust-all { display: flex; align-items: center; gap: 7px; padding: 7px 10px; margin: 0 2px 8px; border-radius: 6px; font-size: 13px; font-weight: 600; color: #1f4e79; background: #f0f6ff; cursor: pointer; border: 1px solid #dbeafe; transition: background-color .15s ease; }
+.cust-all:hover { background: #e0edff; }
+.cust-all.active { background: #e6f1ff; border-color: #b6d4fe; }
+.cust-all-tip { margin-left: auto; font-size: 11px; font-weight: 400; color: #6b7280; }
+/* 二级客户节点样式与数量徽标 */
+.cust-panel .tree-icon.lv-cust { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+.cust-panel .tree-count { margin-left: auto; flex-shrink: 0; font-size: 11px; color: #94a3b8; background: #f1f5f9; border-radius: 999px; padding: 0 7px; line-height: 17px; }
+.cust-empty { font-size: 12px; color: #999; padding: 8px; text-align: center; }
+/* tree 节点样式（与客户管理页一致） */
+.cust-panel :deep(.el-tree-node__content) { height: 34px; margin: 2px 0; border-radius: 6px; transition: background-color .15s ease; }
+.cust-panel :deep(.el-tree-node__content:hover) { background-color: #f0f7ff; }
+.cust-panel :deep(.el-tree-node.is-current > .el-tree-node__content) { background-color: #e6f1ff; }
+.cust-panel :deep(.el-tree-node__expand-icon) { color: #a0aec0; font-size: 13px; }
+.cust-panel :deep(.el-tree-node__expand-icon.is-leaf) { color: transparent; }
+.cust-panel .tree-node { display: inline-flex; align-items: center; gap: 7px; flex: 1; min-width: 0; overflow: hidden; }
+.cust-panel .tree-icon { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0; font-size: 13px; }
+.cust-panel .tree-icon.lv1 { background: #fff7ed; color: #ea580c; border: 1px solid #fed7aa; }
+.cust-panel .tree-icon.lv2 { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+.cust-panel .tree-node-name { flex: 1; min-width: 0; font-size: 13px; color: #303133; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mono { font-family: "JetBrains Mono", Consolas, monospace; font-size: 12px; }
+/* 当前生效价 */
+.current-price { color: #1f4e79; font-weight: 600; }
+/* 表单说明文字 */
+.form-help { width: 100%; color: var(--ink-500); font-size: 12px; line-height: 1.6; padding-top: 6px; }
+/* 详情弹窗（append-to-body，不适用 .mk-list-page 容器作用域）状态徽章 */
+.view-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; line-height: 1; border: 1px solid transparent; }
+.view-badge .dot { width: 6px; height: 6px; border-radius: 50%; }
+.view-badge.is-on { color: #047857; background: #ecfdf5; border-color: #a7f3d0; }
+.view-badge.is-on .dot { background: #10b981; }
+.view-badge.is-off { color: #6b7280; background: #f3f4f6; border-color: #e5e7eb; }
+.view-badge.is-off .dot { background: #9ca3af; }
 .help-body h4 { margin: 14px 0 6px; color: #303133; font-size: 14px; }
 .help-body h4:first-child { margin-top: 0; }
 .help-body p, .help-body li { font-size: 13px; color: #606266; line-height: 1.8; }

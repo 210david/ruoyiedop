@@ -217,9 +217,14 @@ public class MkCustomerPriceServiceImpl implements IMkCustomerPriceService
             upsert.setPriceLocked(StringUtils.isEmpty(p.getPriceLocked()) ? "0" : p.getPriceLocked());
             upsert.setRemark(p.getRemark());
             upsert.setCreateBy(operName);
+            // 记录旧价用于变更日志（方案5.3：原价→新价轨迹）
+            MkCustomerPrice old = priceMapper.selectByCustomerAndMaterial(customerId, p.getMaterialId());
             priceMapper.upsertPrice(upsert);
             pricePolicyService.syncType4Price(customerId, p.getMaterialId(), p.getDefaultPrice(),
                     upsert.getPriceLocked(), "0", "0", operName);
+            logChange(customerId, p.getMaterialId(),
+                    old != null ? old.getDefaultPrice() : null, p.getDefaultPrice(), "manual", null, operName,
+                    old != null ? old.getPriceId() : null);
             count++;
         }
         return count;

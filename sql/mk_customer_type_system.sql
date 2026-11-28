@@ -248,9 +248,9 @@ INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component,
 
 -- 返利冲抵按钮
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark) VALUES
-(4212, '冲抵登记', 9062221, 3, '', '', '', '', 1, 0, 'F', '0', '0', 'marketing:rebate:offset:add', '#', 'admin', sysdate(), '返利冲抵台账登记（支持拆分）'),
-(4213, '冲抵审核', 9062221, 4, '', '', '', '', 1, 0, 'F', '0', '0', 'marketing:rebate:offset:audit', '#', 'admin', sysdate(), '财务一级审批'),
-(4214, '冲抵明细', 9062221, 5, '', '', '', '', 1, 0, 'F', '0', '0', 'marketing:rebate:offset:list', '#', 'admin', sysdate(), '查看冲抵台账明细');
+(4212, '冲抵登记', 907151, 3, '', '', '', '', 1, 0, 'F', '0', '0', 'marketing:rebate:offset:add', '#', 'admin', sysdate(), '返利冲抵台账登记（支持拆分）'),
+(4213, '冲抵审核', 907151, 4, '', '', '', '', 1, 0, 'F', '0', '0', 'marketing:rebate:offset:audit', '#', 'admin', sysdate(), '财务一级审批'),
+(4214, '冲抵明细', 907151, 5, '', '', '', '', 1, 0, 'F', '0', '0', 'marketing:rebate:offset:list', '#', 'admin', sysdate(), '查看冲抵台账明细');
 
 -- 授权给超级管理员角色
 INSERT IGNORE INTO sys_role_menu (role_id, menu_id)

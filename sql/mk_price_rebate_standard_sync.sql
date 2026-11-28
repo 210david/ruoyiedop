@@ -37,10 +37,13 @@ INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component,
 SELECT 9062216, '价格导出', 9062211, 5, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'marketing:price:export', '#', 'admin', NOW(), ''
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9062216);
 
--- 4. 返利管理页 + 按钮
+-- 4. 返利政策页 + 返利结算页 + 按钮
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
-SELECT 9062221, '返利管理', 9062210, 2, 'rebate', 'mk/rebate/index', NULL, '', 1, 0, 'C', '0', '0', 'marketing:rebate:list', '#', 'admin', NOW(), ''
+SELECT 9062221, '返利政策', 9062210, 2, 'policy', 'mk/rebate/policy/index', NULL, '', 1, 0, 'C', '0', '0', 'marketing:rebate:list', '#', 'admin', NOW(), ''
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9062221);
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 907151, '返利结算', 9062210, 3, 'settle', 'mk/rebate/settle/index', NULL, '', 1, 0, 'C', '0', '0', 'marketing:rebate:list', 'money', 'admin', NOW(), '由返利管理页签拆分'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 907151);
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9062222, '返利查询', 9062221, 1, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'marketing:rebate:query', '#', 'admin', NOW(), ''
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9062222);
@@ -57,10 +60,10 @@ INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component,
 SELECT 9062226, '返利导出', 9062221, 5, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'marketing:rebate:export', '#', 'admin', NOW(), ''
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9062226);
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
-SELECT 9062227, '返利核算', 9062221, 6, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'marketing:rebate:settle', '#', 'admin', NOW(), ''
+SELECT 9062227, '返利核算', 907151, 6, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'marketing:rebate:settle', '#', 'admin', NOW(), ''
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9062227);
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
-SELECT 9062228, '返利兑现', 9062221, 7, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'marketing:rebate:redeem', '#', 'admin', NOW(), ''
+SELECT 9062228, '返利兑现', 907151, 7, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'marketing:rebate:redeem', '#', 'admin', NOW(), ''
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9062228);
 
 -- 5. 字典类型

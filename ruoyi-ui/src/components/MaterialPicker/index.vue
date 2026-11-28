@@ -75,7 +75,7 @@
 </template>
 
 <script setup>
-import { listMaterial } from '@/api/wms/material'
+import { listMaterial, getMaterial } from '@/api/wms/material'
 
 const { proxy } = getCurrentInstance()
 const { wms_unit, wms_material_type } = proxy.useDict('wms_unit', 'wms_material_type')
@@ -106,6 +106,8 @@ const total = ref(0)
 const selectedId = ref(null)
 const selectedRow = ref(null)
 const tableRef = ref()
+/** 打开弹窗时待回显的物料ID（弹窗 open 事件后再定位） */
+const pendingId = ref(null)
 
 const queryParams = reactive({
   pageNum: 1,
@@ -125,16 +127,28 @@ const availableMaterialTypes = computed(() => {
   return wms_material_type.value
 })
 
-/** 弹窗打开时初始化 */
+/** 弹窗打开时初始化（并回显当前已选物料） */
 function onOpen() {
   queryParams.materialCode = undefined
   queryParams.materialName = undefined
   queryParams.materialType = undefined
   queryParams.materialTypes = props.materialTypes.length > 0 ? [...props.materialTypes] : []
   queryParams.pageNum = 1
-  selectedId.value = null
+  selectedId.value = pendingId.value
   selectedRow.value = null
-  getList()
+  if (pendingId.value) {
+    // 按ID加载已选物料：定位到该物料所在页，保证弹窗内可见且"确定"按钮可用
+    getMaterial(pendingId.value).then(res => {
+      const material = res.data
+      if (material) {
+        selectedRow.value = material
+        queryParams.materialCode = material.materialCode
+      }
+      getList()
+    }).catch(() => getList())
+  } else {
+    getList()
+  }
 }
 
 /** 加载物料列表 */
@@ -146,9 +160,13 @@ function getList() {
     loading.value = false
     // 回显选中行
     if (selectedId.value) {
+      const current = list.value.find(r => r.materialId === selectedId.value)
+      if (current) {
+        selectedRow.value = current
+      }
       nextTick(() => {
-        if (tableRef.value) {
-          tableRef.value.setCurrentRow(list.value.find(r => r.materialId === selectedId.value))
+        if (tableRef.value && current) {
+          tableRef.value.setCurrentRow(current)
         }
       })
     }
@@ -190,6 +208,7 @@ function handleConfirm() {
     materialCode: selectedRow.value.materialCode,
     materialName: selectedRow.value.materialName,
     materialType: selectedRow.value.materialType,
+    costPrice: selectedRow.value.costPrice,
     specModel: selectedRow.value.specModel,
     unit: selectedRow.value.unit,
     isBatchManage: selectedRow.value.isBatchManage || '0',
@@ -198,12 +217,12 @@ function handleConfirm() {
   visible.value = false
 }
 
-/** 打开弹窗 */
+/** 打开弹窗
+ * @param {number|string} [currentMaterialId] 当前已选物料ID，传入后打开时自动回显
+ */
 function open(currentMaterialId) {
+  pendingId.value = currentMaterialId || null
   visible.value = true
-  if (currentMaterialId) {
-    selectedId.value = currentMaterialId
-  }
 }
 
 /** 单位标签 */
