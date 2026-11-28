@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mk.mapper.MkQuotationMapper">
+
+    <resultMap type="MkQuotation" id="MkQuotationResult">
+        <result property="quotationId"       column="quotation_id"/>
+        <result property="quotationNo"       column="quotation_no"/>
+        <result property="opportunityId"     column="opportunity_id"/>
+        <result property="opportunityName"   column="opportunity_name"/>
+        <result property="customerId"        column="customer_id"/>
+        <result property="customerName"      column="customer_name"/>
+        <result property="quotationAmount"   column="quotation_amount"/>
+        <result property="quotationStatus"   column="quotation_status"/>
+        <result property="validDate"         column="valid_date"/>
+        <result property="auditBy"           column="audit_by"/>
+        <result property="auditTime"         column="audit_time"/>
+        <result property="auditOpinion"      column="audit_opinion"/>
+        <result property="cancelReason"      column="cancel_reason"/>
+        <result property="userId"            column="user_id"/>
+        <result property="userName"          column="user_name"/>
+        <result property="deptId"            column="dept_id"/>
+        <result property="deptName"          column="dept_name"/>
+        <result property="delFlag"           column="del_flag"/>
+        <result property="createBy"          column="create_by"/>
+        <result property="createTime"        column="create_time"/>
+        <result property="updateBy"          column="update_by"/>
+        <result property="updateTime"        column="update_time"/>
+        <result property="remark"            column="remark"/>
+    </resultMap>
+
+    <resultMap type="MkQuotationDetail" id="MkQuotationItemResult">
+        <result property="detailId"      column="detail_id"/>
+        <result property="quotationId"   column="quotation_id"/>
+        <result property="lineNo"        column="line_no"/>
+        <result property="materialId"    column="material_id"/>
+        <result property="materialCode"  column="material_code"/>
+        <result property="productName"   column="product_name"/>
+        <result property="productSpec"   column="product_spec"/>
+        <result property="unit"          column="unit"/>
+        <result property="quantity"      column="quantity"/>
+        <result property="unitPrice"     column="unit_price"/>
+        <result property="subtotal"      column="subtotal"/>
+        <result property="priceSource"   column="price_source"/>
+        <result property="createTime"    column="create_time"/>
+        <result property="remark"        column="remark"/>
+    </resultMap>
+
+    <sql id="selectQuotationVo">
+        SELECT q.quotation_id, q.quotation_no, q.opportunity_id, q.customer_id,
+               q.quotation_amount, q.quotation_status, q.valid_date,
+               q.audit_by, q.audit_time, q.audit_opinion, q.cancel_reason,
+               q.user_id, q.dept_id,
+               q.del_flag, q.create_by, q.create_time, q.update_by, q.update_time, q.remark,
+               op.opportunity_name, c.customer_name, u.nick_name as user_name, d.dept_name
+        FROM mk_quotation q
+        LEFT JOIN mk_opportunity op ON q.opportunity_id = op.opportunity_id
+        LEFT JOIN mk_customer c ON q.customer_id = c.customer_id
+        LEFT JOIN sys_user u ON q.user_id = u.user_id
+        LEFT JOIN sys_dept d ON q.dept_id = d.dept_id
+    </sql>
+
+    <select id="selectQuotationList" parameterType="MkQuotation" resultMap="MkQuotationResult">
+        <include refid="selectQuotationVo"/>
+        <where>
+            q.del_flag = '0'
+            <if test="quotationNo != null and quotationNo != ''"> AND q.quotation_no LIKE CONCAT('%', #{quotationNo}, '%')</if>
+            <if test="quotationStatus != null and quotationStatus != ''"> AND q.quotation_status = #{quotationStatus}</if>
+            <if test="customerId != null"> AND q.customer_id = #{customerId}</if>
+            <if test="opportunityId != null"> AND q.opportunity_id = #{opportunityId}</if>
+            <if test="customerName != null and customerName != ''"> AND c.customer_name LIKE CONCAT('%', #{customerName}, '%')</if>
+            <if test="opportunityName != null and opportunityName != ''"> AND op.opportunity_name LIKE CONCAT('%', #{opportunityName}, '%')</if>
+            <if test="userId != null"> AND q.user_id = #{userId}</if>
+            <if test="userName != null and userName != ''"> AND u.nick_name LIKE CONCAT('%', #{userName}, '%')</if>
+            <if test="params.beginCreateTime != null and params.beginCreateTime != ''"> AND date(q.create_time) &gt;= #{params.beginCreateTime}</if>
+            <if test="params.endCreateTime != null and params.endCreateTime != ''"> AND date(q.create_time) &lt;= #{params.endCreateTime}</if>
+            <if test="params.dataScope != null and params.dataScope != ''">${params.dataScope}</if>
+        </where>
+        ORDER BY q.quotation_id DESC
+    </select>
+
+    <select id="selectQuotationById" parameterType="Long" resultMap="MkQuotationResult">
+        <include refid="selectQuotationVo"/> WHERE q.quotation_id = #{quotationId}
+    </select>
+
+    <select id="selectQuotationItems" parameterType="Long" resultMap="MkQuotationItemResult">
+        SELECT qd.detail_id, qd.quotation_id, qd.line_no, qd.material_id, qd.material_code,
+               qd.product_name, qd.product_spec, qd.unit, qd.quantity,
+               qd.unit_price, qd.subtotal, qd.price_source, qd.create_time, qd.remark
+        FROM mk_quotation_detail qd
+        WHERE qd.quotation_id = #{quotationId}
+        ORDER BY qd.line_no
+    </select>
+
+    <insert id="insertQuotation" parameterType="MkQuotation" useGeneratedKeys="true" keyProperty="quotationId">
+        INSERT INTO mk_quotation (quotation_no, opportunity_id, customer_id, quotation_amount, quotation_status,
+            valid_date, audit_by, audit_time, audit_opinion, cancel_reason,
+            user_id, dept_id, create_by, create_time, remark)
+        VALUES (#{quotationNo}, #{opportunityId}, #{customerId}, #{quotationAmount}, #{quotationStatus},
+            #{validDate}, #{auditBy}, #{auditTime}, #{auditOpinion}, #{cancelReason},
+            #{userId}, #{deptId}, #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <insert id="insertQuotationItem" parameterType="MkQuotationDetail">
+        INSERT INTO mk_quotation_detail (quotation_id, line_no, material_id, material_code, product_name, product_spec, unit, quantity, unit_price, subtotal, price_source, create_time, remark)
+        VALUES (#{quotationId}, #{lineNo}, #{materialId}, #{materialCode}, #{productName}, #{productSpec}, #{unit}, #{quantity}, #{unitPrice}, #{subtotal}, #{priceSource}, sysdate(), #{remark})
+    </insert>
+
+    <update id="updateQuotation" parameterType="MkQuotation">
+        UPDATE mk_quotation
+        <set>
+            <if test="quotationNo != null and quotationNo != ''">quotation_no = #{quotationNo},</if>
+            <if test="opportunityId != null">opportunity_id = #{opportunityId},</if>
+            <if test="customerId != null">customer_id = #{customerId},</if>
+            <if test="quotationAmount != null">quotation_amount = #{quotationAmount},</if>
+            <if test="quotationStatus != null">quotation_status = #{quotationStatus},</if>
+            <if test="validDate != null">valid_date = #{validDate},</if>
+            <if test="auditBy != null">audit_by = #{auditBy},</if>
+            <if test="auditTime != null">audit_time = #{auditTime},</if>
+            <if test="auditOpinion != null">audit_opinion = #{auditOpinion},</if>
+            <if test="cancelReason != null">cancel_reason = #{cancelReason},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="deptId != null">dept_id = #{deptId},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        WHERE quotation_id = #{quotationId}
+    </update>
+
+    <delete id="deleteQuotationByIds" parameterType="Long">
+        UPDATE mk_quotation SET del_flag = '2' WHERE quotation_id IN
+        <foreach item="quotationId" collection="array" open="(" separator="," close=")">#{quotationId}</foreach>
+    </delete>
+
+    <delete id="deleteQuotationItemsByQuotationId" parameterType="Long">
+        DELETE FROM mk_quotation_detail WHERE quotation_id = #{quotationId}
+    </delete>
+</mapper>

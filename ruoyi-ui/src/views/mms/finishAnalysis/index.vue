@@ -54,7 +54,7 @@
     </div>
 
     <!-- ===== 明细表格 ===== -->
-    <div class="surface">
+    <div class="surface list-surface">
       <div class="status-tabs">
         <div class="tabs-track">
           <button class="status-tab" :class="{ 'is-active': activeTab === 'finish' }" @click="switchTab('finish')">

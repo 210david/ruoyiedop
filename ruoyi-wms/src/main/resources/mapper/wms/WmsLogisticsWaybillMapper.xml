@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.wms.mapper.WmsLogisticsWaybillMapper">
+
+    <resultMap type="WmsLogisticsWaybill" id="WmsLogisticsWaybillResult">
+        <result property="waybillId"      column="waybill_id"/>
+        <result property="waybillNo"      column="waybill_no"/>
+        <result property="outboundId"     column="outbound_id"/>
+        <result property="outboundNo"     column="outbound_no"/>
+        <result property="carrierName"    column="carrier_name"/>
+        <result property="trackingNo"     column="tracking_no"/>
+        <result property="vehicleNo"      column="vehicle_no"/>
+        <result property="driverName"     column="driver_name"/>
+        <result property="driverPhone"    column="driver_phone"/>
+        <result property="origin"         column="origin"/>
+        <result property="destination"    column="destination"/>
+        <result property="receiverName"   column="receiver_name"/>
+        <result property="receiverPhone"  column="receiver_phone"/>
+        <result property="totalQty"       column="total_qty"/>
+        <result property="weight"         column="weight"/>
+        <result property="freightAmount"  column="freight_amount"/>
+        <result property="shipDate"       column="ship_date"/>
+        <result property="signDate"       column="sign_date"/>
+        <result property="status"         column="status"/>
+        <result property="delFlag"        column="del_flag"/>
+        <result property="createBy"       column="create_by"/>
+        <result property="createTime"     column="create_time"/>
+        <result property="updateBy"       column="update_by"/>
+        <result property="updateTime"     column="update_time"/>
+        <result property="remark"         column="remark"/>
+    </resultMap>
+
+    <sql id="selectWaybillVo">
+        SELECT lw.waybill_id, lw.waybill_no, lw.outbound_id, lw.outbound_no, lw.carrier_name, lw.tracking_no,
+               lw.vehicle_no, lw.driver_name, lw.driver_phone, lw.origin, lw.destination,
+               lw.receiver_name, lw.receiver_phone, lw.total_qty, lw.weight, lw.freight_amount,
+               lw.ship_date, lw.sign_date, lw.status, lw.del_flag,
+               lw.create_by, lw.create_time, lw.update_by, lw.update_time, lw.remark
+        FROM wms_logistics_waybill lw
+    </sql>
+
+    <select id="selectWaybillList" parameterType="WmsLogisticsWaybill" resultMap="WmsLogisticsWaybillResult">
+        <include refid="selectWaybillVo"/>
+        <where>
+            lw.del_flag = '0'
+            <if test="waybillNo != null and waybillNo != ''"> AND lw.waybill_no LIKE CONCAT('%', #{waybillNo}, '%')</if>
+            <if test="outboundNo != null and outboundNo != ''"> AND lw.outbound_no LIKE CONCAT('%', #{outboundNo}, '%')</if>
+            <if test="carrierName != null and carrierName != ''"> AND lw.carrier_name LIKE CONCAT('%', #{carrierName}, '%')</if>
+            <if test="trackingNo != null and trackingNo != ''"> AND lw.tracking_no LIKE CONCAT('%', #{trackingNo}, '%')</if>
+            <if test="receiverName != null and receiverName != ''"> AND lw.receiver_name LIKE CONCAT('%', #{receiverName}, '%')</if>
+            <if test="status != null and status != ''"> AND lw.status = #{status}</if>
+            <if test="params.beginShipDate != null and params.beginShipDate != ''"> AND lw.ship_date &gt;= #{params.beginShipDate}</if>
+            <if test="params.endShipDate != null and params.endShipDate != ''"> AND lw.ship_date &lt;= #{params.endShipDate}</if>
+            <if test="params.beginTime != null and params.beginTime != ''"> AND lw.create_time &gt;= #{params.beginTime}</if>
+            <if test="params.endTime != null and params.endTime != ''"> AND lw.create_time &lt;= #{params.endTime}</if>
+            <if test="params.dataScope != null and params.dataScope != ''">${params.dataScope}</if>
+        </where>
+        ORDER BY lw.waybill_id DESC
+    </select>
+
+    <select id="selectWaybillById" parameterType="Long" resultMap="WmsLogisticsWaybillResult">
+        <include refid="selectWaybillVo"/> WHERE lw.waybill_id = #{waybillId}
+    </select>
+
+    <insert id="insertWaybill" parameterType="WmsLogisticsWaybill" useGeneratedKeys="true" keyProperty="waybillId">
+        INSERT INTO wms_logistics_waybill (waybill_no, outbound_id, outbound_no, carrier_name, tracking_no,
+            vehicle_no, driver_name, driver_phone, origin, destination, receiver_name, receiver_phone,
+            total_qty, weight, freight_amount, ship_date, sign_date, status, create_by, create_time, remark)
+        VALUES (#{waybillNo}, #{outboundId}, #{outboundNo}, #{carrierName}, #{trackingNo},
+            #{vehicleNo}, #{driverName}, #{driverPhone}, #{origin}, #{destination}, #{receiverName}, #{receiverPhone},
+            #{totalQty}, #{weight}, #{freightAmount}, #{shipDate}, #{signDate}, #{status}, #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <update id="updateWaybill" parameterType="WmsLogisticsWaybill">
+        UPDATE wms_logistics_waybill
+        <set>
+            <if test="outboundId != null">outbound_id = #{outboundId},</if>
+            <if test="outboundNo != null">outbound_no = #{outboundNo},</if>
+            <if test="carrierName != null and carrierName != ''">carrier_name = #{carrierName},</if>
+            <if test="trackingNo != null">tracking_no = #{trackingNo},</if>
+            <if test="vehicleNo != null">vehicle_no = #{vehicleNo},</if>
+            <if test="driverName != null">driver_name = #{driverName},</if>
+            <if test="driverPhone != null">driver_phone = #{driverPhone},</if>
+            <if test="origin != null">origin = #{origin},</if>
+            <if test="destination != null">destination = #{destination},</if>
+            <if test="receiverName != null">receiver_name = #{receiverName},</if>
+            <if test="receiverPhone != null">receiver_phone = #{receiverPhone},</if>
+            <if test="totalQty != null">total_qty = #{totalQty},</if>
+            <if test="weight != null">weight = #{weight},</if>
+            <if test="freightAmount != null">freight_amount = #{freightAmount},</if>
+            <if test="shipDate != null">ship_date = #{shipDate},</if>
+            <if test="signDate != null">sign_date = #{signDate},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        WHERE waybill_id = #{waybillId}
+    </update>
+
+    <delete id="deleteWaybillByIds" parameterType="Long">
+        UPDATE wms_logistics_waybill SET del_flag = '2' WHERE waybill_id IN
+        <foreach item="waybillId" collection="array" open="(" separator="," close=")">#{waybillId}</foreach>
+    </delete>
+
+</mapper>

@@ -101,7 +101,7 @@
     </div>
 
 <!-- 数据列表卡片 -->
-<div class="surface">
+<div class="surface list-surface">
 <!-- 状态统计页签 -->
 <div class="status-tabs">
   <div class="tabs-track">
@@ -191,7 +191,7 @@
         </el-table>
       </div>
       <div class="pagination-container">
-        <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+        <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
       </div>
     </div>
 

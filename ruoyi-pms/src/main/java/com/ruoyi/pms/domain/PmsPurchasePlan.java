@@ -8,7 +8,7 @@ import com.ruoyi.common.annotation.Excel;
 import com.ruoyi.common.core.domain.BaseEntity;
 
 /**
- * 采购计划表 pms_purchase_plan
+ * 预购单表 pms_purchase_plan（原采购计划）
  *
  * @author ruoyi
  */
@@ -19,30 +19,30 @@ public class PmsPurchasePlan extends BaseEntity
     /** 计划ID */
     private Long planId;
 
-    /** 计划单号 */
-    @Excel(name = "计划单号")
+    /** 预购单号 */
+    @Excel(name = "预购单号")
     private String planNo;
 
-    /** 计划标题 */
-    @Excel(name = "计划标题")
+    /** 预购标题 */
+    @Excel(name = "预购标题")
     private String title;
 
     /** 状态（0-草稿 1-待审批 2-审批通过 3-执行中 4-已完成 5-已关闭 6-已驳回） */
     @Excel(name = "状态", readConverterExp = "0=草稿,1=待审批,2=审批通过,3=执行中,4=已完成,5=已关闭,6=已驳回")
     private String status;
 
-    /** 计划类型（0-年度 1-季度 2-月度 3-临时） */
-    @Excel(name = "计划类型", readConverterExp = "0=年度,1=季度,2=月度,3=临时")
+    /** 预购类型（0-年度 1-季度 2-月度 3-临时） */
+    @Excel(name = "预购类型", readConverterExp = "0=年度,1=季度,2=月度,3=临时")
     private String planType;
 
-    /** 计划开始日期 */
+    /** 预购开始日期 */
     @JsonFormat(pattern = "yyyy-MM-dd")
-    @Excel(name = "计划开始日期", width = 20, dateFormat = "yyyy-MM-dd")
+    @Excel(name = "预购开始日期", width = 20, dateFormat = "yyyy-MM-dd")
     private Date startDate;
 
-    /** 计划结束日期 */
+    /** 预购结束日期 */
     @JsonFormat(pattern = "yyyy-MM-dd")
-    @Excel(name = "计划结束日期", width = 20, dateFormat = "yyyy-MM-dd")
+    @Excel(name = "预购结束日期", width = 20, dateFormat = "yyyy-MM-dd")
     private Date endDate;
 
     /** 预算总金额 */

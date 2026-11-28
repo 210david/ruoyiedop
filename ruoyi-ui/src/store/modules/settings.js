@@ -11,12 +11,17 @@ const { sideTheme, showSettings, navType, tagsView, tagsViewPersist, tagsIcon, t
 let storageSetting = ''
 try { storageSetting = JSON.parse(localStorage.getItem('layout-setting')) || '' } catch (e) { storageSetting = '' }
 
+const BRAND_THEME = '#1D3F6B'
+// 旧默认主题色 #409EFF 自动迁移为品牌色
+const savedTheme = storageSetting.theme
+const resolvedTheme = !savedTheme || savedTheme === '#409EFF' ? BRAND_THEME : savedTheme
+
 const useSettingsStore = defineStore(
   'settings',
   {
     state: () => ({
       title: '',
-      theme: storageSetting.theme || '#409EFF',
+      theme: resolvedTheme,
       sideTheme: storageSetting.sideTheme || sideTheme,
       showSettings: showSettings,
       navType: storageSetting.navType === undefined ? navType : storageSetting.navType,
@@ -29,7 +34,12 @@ const useSettingsStore = defineStore(
       dynamicTitle: storageSetting.dynamicTitle === undefined ? dynamicTitle : storageSetting.dynamicTitle,
       footerVisible: storageSetting.footerVisible === undefined ? footerVisible : storageSetting.footerVisible,
       footerContent: footerContent,
-      isDark: isDark.value
+      isDark: isDark.value,
+      // 首页配置（系统名称/Logo，从后端参数加载）
+      homeConfig: {
+        systemName: '',
+        logo: ''
+      }
     }),
     actions: {
       // 修改布局设置
@@ -51,6 +61,17 @@ const useSettingsStore = defineStore(
         nextTick(() => {
           handleThemeStyle(this.theme)
         })
+      },
+      // 加载首页配置（系统名称/Logo），失败静默不影响使用
+      loadHomeConfig() {
+        import('@/api/system/homeConfig').then(({ getHomeConfig }) => getHomeConfig()).then(data => {
+          this.homeConfig.systemName = data.systemName || ''
+          this.homeConfig.logo = data.logo || ''
+          if (this.homeConfig.systemName) {
+            this.setTitle(this.homeConfig.systemName)
+            document.title = this.homeConfig.systemName
+          }
+        }).catch(() => {})
       }
     }
   })

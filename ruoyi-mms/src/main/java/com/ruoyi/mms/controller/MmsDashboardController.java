@@ -13,10 +13,12 @@ import com.ruoyi.mms.mapper.MmsWorkOrderMapper;
 import com.ruoyi.mms.mapper.MmsMpsMapper;
 import com.ruoyi.mms.mapper.MmsAbnormalMapper;
 import com.ruoyi.mms.mapper.MmsWorkReportMapper;
+import com.ruoyi.mms.mapper.MmsOutsourceMapper;
 import com.ruoyi.mms.domain.MmsWorkOrder;
 import com.ruoyi.mms.domain.MmsMps;
 import com.ruoyi.mms.domain.MmsAbnormal;
 import com.ruoyi.mms.domain.MmsWorkReport;
+import com.ruoyi.mms.domain.MmsOutsource;
 /**
  * 生产看板 Controller
  *
@@ -42,6 +44,9 @@ public class MmsDashboardController extends BaseController
 
     @Autowired
     private IMmsAbnormalService abnormalService;
+
+    @Autowired
+    private MmsOutsourceMapper outsourceMapper;
 
     /** 工单状态标签映射 */
     private static final Map<String, String> WO_STATUS_MAP = new LinkedHashMap<>();
@@ -568,6 +573,218 @@ public class MmsDashboardController extends BaseController
             item.put("code", entry.getKey());
             item.put("name", entry.getValue());
             item.put("count", typeCount.getOrDefault(entry.getKey(), 0));
+            result.add(item);
+        }
+        return AjaxResult.success(result);
+    }
+
+    /** 委外状态标签映射 */
+    private static final Map<String, String> OS_STATUS_MAP = new LinkedHashMap<>();
+    static {
+        OS_STATUS_MAP.put("0", "已外协");
+        OS_STATUS_MAP.put("1", "已回厂");
+        OS_STATUS_MAP.put("2", "已结算");
+    }
+
+    /**
+     * 查询全部有效委外单
+     */
+    private List<MmsOutsource> allOutsources()
+    {
+        return outsourceMapper.selectOutsourceList(new MmsOutsource());
+    }
+
+    /**
+     * 委外综合统计
+     * KPI概览 + 逾期未回厂明细
+     */
+    @PreAuthorize("@ss.hasPermi('mms:dashboard:list')")
+    @GetMapping("/outsource/overview")
+    public AjaxResult outsourceOverview()
+    {
+        List<MmsOutsource> all = allOutsources();
+        Date now = new Date();
+        BigDecimal totalOutQty = BigDecimal.ZERO;
+        BigDecimal totalBackQty = BigDecimal.ZERO;
+        BigDecimal totalLossQty = BigDecimal.ZERO;
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        int settledAmountCount = 0;
+        List<Map<String, Object>> overdueList = new ArrayList<>();
+        SimpleDateFormat dayFmt = new SimpleDateFormat("yyyy-MM-dd");
+        long overdueDaysSum = 0;
+        for (MmsOutsource o : all)
+        {
+            if (o.getOutQty() != null) totalOutQty = totalOutQty.add(o.getOutQty());
+            if (o.getBackQty() != null) totalBackQty = totalBackQty.add(o.getBackQty());
+            if (o.getLossQty() != null) totalLossQty = totalLossQty.add(o.getLossQty());
+            if (o.getTotalAmount() != null && "2".equals(o.getStatus() == null ? "0" : o.getStatus()))
+            {
+                totalAmount = totalAmount.add(o.getTotalAmount());
+                settledAmountCount++;
+            }
+            // 逾期未回厂：未回厂/未结算 且计划回厂日期已过
+            String s = o.getStatus() == null ? "0" : o.getStatus();
+            if (!"1".equals(s) && !"2".equals(s) && o.getPlanBackDate() != null && o.getPlanBackDate().before(now))
+            {
+                long overDays = (now.getTime() - o.getPlanBackDate().getTime()) / (1000L * 60 * 60 * 24);
+                overdueDaysSum += overDays;
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("outsourceNo", o.getOutsourceNo());
+                item.put("workOrderNo", o.getWorkOrderNo());
+                item.put("productName", o.getProductName());
+                item.put("supplierName", o.getSupplierName());
+                item.put("outQty", o.getOutQty());
+                item.put("planBackDate", dayFmt.format(o.getPlanBackDate()));
+                item.put("overdueDays", overDays);
+                overdueList.add(item);
+            }
+        }
+        // 在途数量 = 委外数量 - 回厂数量
+        BigDecimal inTransitQty = totalOutQty.subtract(totalBackQty);
+        if (inTransitQty.compareTo(BigDecimal.ZERO) < 0) inTransitQty = BigDecimal.ZERO;
+        // 回厂率
+        double backRate = totalOutQty.compareTo(BigDecimal.ZERO) > 0
+            ? totalBackQty.divide(totalOutQty, 4, BigDecimal.ROUND_HALF_UP).doubleValue() * 100 : 0;
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("total", all.size());
+        result.put("totalOutQty", totalOutQty);
+        result.put("totalBackQty", totalBackQty);
+        result.put("inTransitQty", inTransitQty);
+        result.put("totalLossQty", totalLossQty);
+        result.put("totalSettledAmount", totalAmount);
+        result.put("settledAmountCount", settledAmountCount);
+        result.put("backRate", Math.round(backRate * 100) / 100.0);
+        result.put("overdueCount", overdueList.size());
+        result.put("avgOverdueDays", overdueList.isEmpty() ? 0
+            : Math.round((double) overdueDaysSum / overdueList.size() * 100) / 100.0);
+        // 逾期明细按逾期天数降序取前10
+        overdueList.sort((a, b) -> Long.compare((Long) b.get("overdueDays"), (Long) a.get("overdueDays")));
+        result.put("overdueList", overdueList.size() > 10 ? overdueList.subList(0, 10) : overdueList);
+        return AjaxResult.success(result);
+    }
+
+    /**
+     * 委外状态分布（饼图）
+     */
+    @PreAuthorize("@ss.hasPermi('mms:dashboard:list')")
+    @GetMapping("/outsource/statusDist")
+    public AjaxResult outsourceStatusDist()
+    {
+        List<MmsOutsource> all = allOutsources();
+        Map<String, Integer> statusCount = new LinkedHashMap<>();
+        for (MmsOutsource o : all)
+        {
+            String s = o.getStatus() == null ? "0" : o.getStatus();
+            statusCount.merge(s, 1, Integer::sum);
+        }
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Map.Entry<String, String> entry : OS_STATUS_MAP.entrySet())
+        {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("code", entry.getKey());
+            item.put("name", entry.getValue());
+            item.put("count", statusCount.getOrDefault(entry.getKey(), 0));
+            result.add(item);
+        }
+        return AjaxResult.success(result);
+    }
+
+    /**
+     * 委外月度趋势（折线+柱状图）
+     * 按委外日期统计单数与委外数量
+     */
+    @PreAuthorize("@ss.hasPermi('mms:dashboard:list')")
+    @GetMapping("/outsource/trend")
+    public AjaxResult outsourceTrend()
+    {
+        List<MmsOutsource> all = allOutsources();
+        SimpleDateFormat monthFmt = new SimpleDateFormat("yyyy-MM");
+        Map<String, Object[]> monthMap = new TreeMap<>();
+        for (MmsOutsource o : all)
+        {
+            if (o.getOutDate() == null) continue;
+            String month = monthFmt.format(o.getOutDate());
+            Object[] vals = monthMap.computeIfAbsent(month, k -> new Object[]{0, BigDecimal.ZERO});
+            vals[0] = (Integer) vals[0] + 1;
+            if (o.getOutQty() != null) vals[1] = ((BigDecimal) vals[1]).add(o.getOutQty());
+        }
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Map.Entry<String, Object[]> entry : monthMap.entrySet())
+        {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("date", entry.getKey());
+            item.put("orderCount", entry.getValue()[0]);
+            item.put("outQty", entry.getValue()[1]);
+            result.add(item);
+        }
+        return AjaxResult.success(result);
+    }
+
+    /**
+     * 供应商委外TOP10（横向柱状图）
+     * 按委外数量排名，含金额
+     */
+    @PreAuthorize("@ss.hasPermi('mms:dashboard:list')")
+    @GetMapping("/outsource/supplier/top10")
+    public AjaxResult outsourceSupplierTop10()
+    {
+        List<MmsOutsource> all = allOutsources();
+        Map<String, Object[]> supplierMap = new LinkedHashMap<>();
+        for (MmsOutsource o : all)
+        {
+            String name = o.getSupplierName();
+            if (name == null || name.isEmpty()) continue;
+            Object[] vals = supplierMap.computeIfAbsent(name, k -> new Object[]{BigDecimal.ZERO, BigDecimal.ZERO, 0});
+            if (o.getOutQty() != null) vals[0] = ((BigDecimal) vals[0]).add(o.getOutQty());
+            if (o.getTotalAmount() != null) vals[1] = ((BigDecimal) vals[1]).add(o.getTotalAmount());
+            vals[2] = (Integer) vals[2] + 1;
+        }
+        List<Map.Entry<String, Object[]>> sorted = new ArrayList<>(supplierMap.entrySet());
+        sorted.sort((a, b) -> ((BigDecimal) b.getValue()[0]).compareTo((BigDecimal) a.getValue()[0]));
+        List<Map<String, Object>> result = new ArrayList<>();
+        int limit = Math.min(10, sorted.size());
+        for (int i = 0; i < limit; i++)
+        {
+            Map.Entry<String, Object[]> entry = sorted.get(i);
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("supplierName", entry.getKey());
+            item.put("outQty", entry.getValue()[0]);
+            item.put("totalAmount", entry.getValue()[1]);
+            item.put("orderCount", entry.getValue()[2]);
+            result.add(item);
+        }
+        return AjaxResult.success(result);
+    }
+
+    /**
+     * 产品委外TOP10（横向柱状图）
+     * 按委外数量排名
+     */
+    @PreAuthorize("@ss.hasPermi('mms:dashboard:list')")
+    @GetMapping("/outsource/product/top10")
+    public AjaxResult outsourceProductTop10()
+    {
+        List<MmsOutsource> all = allOutsources();
+        Map<String, Object[]> productMap = new LinkedHashMap<>();
+        for (MmsOutsource o : all)
+        {
+            if (o.getProductCode() == null) continue;
+            Object[] vals = productMap.computeIfAbsent(o.getProductCode(), k -> new Object[]{BigDecimal.ZERO, ""});
+            if (o.getOutQty() != null) vals[0] = ((BigDecimal) vals[0]).add(o.getOutQty());
+            if (o.getProductName() != null && ((String) vals[1]).isEmpty()) vals[1] = o.getProductName();
+        }
+        List<Map.Entry<String, Object[]>> sorted = new ArrayList<>(productMap.entrySet());
+        sorted.sort((a, b) -> ((BigDecimal) b.getValue()[0]).compareTo((BigDecimal) a.getValue()[0]));
+        List<Map<String, Object>> result = new ArrayList<>();
+        int limit = Math.min(10, sorted.size());
+        for (int i = 0; i < limit; i++)
+        {
+            Map.Entry<String, Object[]> entry = sorted.get(i);
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("productCode", entry.getKey());
+            item.put("productName", entry.getValue()[1]);
+            item.put("outQty", entry.getValue()[0]);
             result.add(item);
         }
         return AjaxResult.success(result);

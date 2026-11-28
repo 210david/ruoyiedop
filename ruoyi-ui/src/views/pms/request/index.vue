@@ -79,7 +79,7 @@
     </div>
 
     <!-- ===== Table Section ===== -->
-    <div class="surface">
+    <div class="surface list-surface">
       <!-- 状态标签栏 -->
       <div class="status-tabs">
         <div class="tabs-track">
@@ -128,8 +128,8 @@
         <el-table ref="tableRef" border v-loading="loading" :data="list" @selection-change="handleSelectionChange" @header-dragend="onHeaderDragEnd" @sort-change="handleSortChange" class="app-table">
 <el-table-column type="selection" width="55" align="center" />
 <el-table-column type="index" label="序号" key="序号" :width="colWidth('序号', 85)" resizable align="center" />
-<el-table-column label="申请单号" prop="requestNo" key="requestNo" :width="colWidth('requestNo', 180)" resizable sortable="custom" v-if="columns.requestNo.visible" />
-          <el-table-column label="标题" prop="title" key="title" :min-width="colWidth('title', 240)" resizable show-overflow-tooltip v-if="columns.title.visible" />
+<el-table-column label="申请单号" prop="requestNo" key="requestNo" :width="colWidth('requestNo', 180)" resizable sortable="custom" align="center" v-if="columns.requestNo.visible" />
+          <el-table-column label="标题" prop="title" key="title" :min-width="colWidth('title', 240)" resizable show-overflow-tooltip align="center" v-if="columns.title.visible" />
           <el-table-column label="状态" prop="status" key="status" :width="colWidth('status', 120)" resizable align="center" sortable="custom" v-if="columns.status.visible">
             <template #default="scope"><span class="badge" :class="badgeClass(scope.row.status)"><span class="dot"></span>{{ statusLabel(scope.row.status) }}</span></template>
           </el-table-column>
@@ -137,12 +137,12 @@
             <template #default="scope"><span class="badge amber">{{ priorityLabel(scope.row.priority) }}</span></template>
           </el-table-column>
           <el-table-column label="期望交货日期" prop="expectDate" key="expectDate" :width="colWidth('expectDate', 130)" resizable align="center" sortable="custom" v-if="columns.expectDate.visible" />
-          <el-table-column label="预估总金额" prop="totalAmount" key="totalAmount" :width="colWidth('totalAmount', 130)" resizable align="right" sortable="custom" v-if="columns.totalAmount.visible">
+          <el-table-column label="预估总金额" prop="totalAmount" key="totalAmount" :width="colWidth('totalAmount', 130)" resizable align="center" sortable="custom" v-if="columns.totalAmount.visible">
             <template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.totalAmount) }}</span></template>
           </el-table-column>
-          <el-table-column label="申请人" prop="requesterName" key="requesterName" :width="colWidth('requesterName', 120)" resizable v-if="columns.requesterName.visible" />
-          <el-table-column label="申请部门" prop="deptName" key="deptName" :width="colWidth('deptName', 140)" resizable show-overflow-tooltip v-if="columns.deptName.visible" />
-          <el-table-column label="审批人" prop="auditBy" key="auditBy" :width="colWidth('auditBy', 120)" resizable v-if="columns.auditBy.visible" />
+          <el-table-column label="申请人" prop="requesterName" key="requesterName" :width="colWidth('requesterName', 120)" resizable align="center" v-if="columns.requesterName.visible" />
+          <el-table-column label="申请部门" prop="deptName" key="deptName" :width="colWidth('deptName', 140)" resizable show-overflow-tooltip align="center" v-if="columns.deptName.visible" />
+          <el-table-column label="审批人" prop="auditBy" key="auditBy" :width="colWidth('auditBy', 120)" resizable align="center" v-if="columns.auditBy.visible" />
           <el-table-column label="创建时间" prop="createTime" key="createTime" :width="colWidth('createTime', 180)" resizable align="center" sortable="custom" v-if="columns.createTime.visible" />
           <el-table-column label="操作" width="140" align="center" fixed="right" class-name="col-action">
             <template #default="scope">
@@ -158,7 +158,7 @@
       </div>
 
       <!-- Pagination -->
-      <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+      <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
     </div>
 
 <!-- 添加/修改对话框 -->
@@ -231,8 +231,8 @@
                 <el-col :span="12">
                   <el-form-item prop="planId">
                     <template #label>
-                      <span>关联采购计划</span>
-                      <el-tooltip content="仅可选择审批通过的采购计划；选择后将自动带出计划明细" placement="top">
+                      <span>关联预购单</span>
+                      <el-tooltip content="仅可选择审批通过的预购单；选择后将自动带出预购明细" placement="top">
                         <el-icon class="rd-form-tip"><question-filled /></el-icon>
                       </el-tooltip>
                     </template>
@@ -570,9 +570,9 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <div class="highlight-card highlight-success">
-              <div class="highlight-card-title">关联采购计划</div>
+              <div class="highlight-card-title">关联预购单</div>
               <div class="highlight-card-body">
-                新建申请时可选择已审批通过的采购计划，系统<strong>自动带出计划明细</strong>（物料、数量、预算单价），无需手动重新录入
+                新建申请时可选择已审批通过的预购单，系统<strong>自动带出预购明细</strong>（物料、数量、预算单价），无需手动重新录入
               </div>
             </div>
           </el-col>
@@ -610,7 +610,7 @@
             <strong>新建申请：</strong>填写申请标题、优先级（普通/紧急/特急）、期望交货日期，选择物料并填写数量和预估单价后保存
           </el-timeline-item>
           <el-timeline-item type="success" :hollow="true">
-            <strong>关联计划（可选）：</strong>可选择已审批通过的采购计划，自动带出计划明细，也可手动添加物料明细
+            <strong>关联预购（可选）：</strong>可选择已审批通过的预购单，自动带出预购明细，也可手动添加物料明细
           </el-timeline-item>
           <el-timeline-item type="warning" :hollow="true">
             <strong>提交审批：</strong>点击「提交审批」按钮，采购申请进入「待审批」状态，等待审核
@@ -629,8 +629,8 @@
     </el-dialog>
     <!-- 物料选择弹框 -->
     <material-picker ref="materialPickerRef" title="选择物料" @confirm="onMaterialPickerConfirm" />
-    <!-- 采购计划选择弹框 -->
-    <plan-picker ref="planPickerRef" title="选择采购计划" @confirm="onPlanPickerConfirm" />
+    <!-- 预购单选择弹框 -->
+    <plan-picker ref="planPickerRef" title="选择预购单" @confirm="onPlanPickerConfirm" />
   </div>
 </template>
 

@@ -7,7 +7,7 @@
       </div>
       <div class="filter-actions"><div class="filter-info"><el-icon><Filter /></el-icon> 支持日期范围筛选</div><div class="filter-buttons"><el-button icon="RefreshLeft" @click="resetQuery">重置</el-button><el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button></div></div>
     </div>
-    <div class="surface">
+    <div class="surface list-surface">
       <div class="status-tabs">
         <div class="tabs-track">
           <button class="status-tab is-active">
@@ -72,7 +72,7 @@
         </div>
         <div class="ai-batch-foot">AI 结果仅供参考，请确认后使用</div>
       </div>
-      <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+      <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
     </div>
 
     <!-- ===== 业务操作说明对话框 ===== -->

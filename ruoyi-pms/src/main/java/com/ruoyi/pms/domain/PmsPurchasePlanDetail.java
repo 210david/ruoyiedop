@@ -38,8 +38,8 @@ public class PmsPurchasePlanDetail extends BaseEntity
     @Excel(name = "单位", dictType = "wms_unit")
     private String unit;
 
-    /** 计划数量 */
-    @Excel(name = "计划数量")
+    /** 预购数量 */
+    @Excel(name = "预购数量")
     private BigDecimal planQuantity;
 
     /** 预算单价 */

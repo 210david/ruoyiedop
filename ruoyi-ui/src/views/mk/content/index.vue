@@ -64,7 +64,7 @@
     </div>
 
     <!-- ===== 表格区 ===== -->
-    <div class="surface">
+    <div class="surface list-surface">
       <!-- 审核 Tabs -->
       <div class="status-tabs">
         <div class="tabs-track">
@@ -154,7 +154,7 @@
       </div>
 
       <!-- 分页 -->
-      <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+      <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
     </div>
 
     <!-- 审核对话框（规范：信息摘要卡片 → 内容包 → 审核记录 → 审批意见；底部通过/驳回按钮） -->

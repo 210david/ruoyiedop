@@ -69,7 +69,7 @@
     </div>
 
     <!-- ===== Table Section ===== -->
-    <div class="surface">
+    <div class="surface list-surface">
       <div class="status-tabs">
         <div class="tabs-track">
           <button class="status-tab" :class="{ 'is-active': activeStatusTab === 'all' }" @click="handleStatusTabClick('all')">
@@ -141,7 +141,7 @@
         </el-table>
       </div>
 
-      <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+      <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
     </div>
 
     <!-- 添加/修改对话框 -->

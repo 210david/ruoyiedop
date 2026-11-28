@@ -115,7 +115,7 @@
     <div class="surface">
       <div class="toolbar">
         <div class="left">
-          <el-button type="primary" plain icon="Plus" @click="handleRefresh" v-hasPermi="['fin:ap:inputTax']">刷新</el-button>
+          <el-button type="primary" plain icon="Refresh" @click="getList" v-hasPermi="['fin:ap:inputTax']">刷新</el-button>
           <el-button icon="Warning" type="warning" :disabled="overdueCount === 0" @click="handleMarkExpired" v-hasPermi="['fin:ap:inputTax']">
             处理超期（{{ overdueCount }}）
           </el-button>
@@ -172,7 +172,7 @@
       </div>
 
       <div class="pagination-container">
-        <el-pagination v-show="total > 0" :total="total" v-model:current-page="pageNum" v-model:page-size="pageSize"
+        <el-pagination :total="total" v-model:current-page="pageNum" v-model:page-size="pageSize"
           :page-sizes="[20, 50, 100, 200]" layout="total, sizes, prev, pager, next, jumper" @size-change="pageNum = 1" />
       </div>
     </div>

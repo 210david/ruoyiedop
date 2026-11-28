@@ -83,7 +83,7 @@
     </div>
 
     <!-- ===== Table Section ===== -->
-    <div class="surface">
+    <div class="surface list-surface">
       <!-- Status Tabs -->
       <div class="status-tabs">
         <div class="tabs-track">
@@ -218,7 +218,7 @@
             </el-table>
           </div>
         </div>
-        <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+        <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
       </div>
 
       <!-- ===== Flat View (原始平铺列表) ===== -->
@@ -264,7 +264,7 @@
             </template>
           </el-table-column>
         </el-table>
-        <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+        <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
       </div>
     </div>
 
@@ -726,7 +726,7 @@
     </div>
 
     <!-- ===== Report Table Section ===== -->
-    <div class="surface">
+    <div class="surface list-surface">
       <div class="status-tabs">
         <div class="tabs-track">
           <button class="status-tab" :class="{ 'is-active': reportActiveStatusTab === 'all' }" @click="handleReportStatusTabClick('all')"><span class="dot"></span><span>全部</span><span class="count">{{ reportStatusCounts.all || 0 }}</span></button>

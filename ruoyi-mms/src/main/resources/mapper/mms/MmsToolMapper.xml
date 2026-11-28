@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mms.mapper.MmsToolMapper">
+
+    <resultMap type="MmsTool" id="MmsToolResult">
+        <id property="toolId" column="tool_id"/>
+        <result property="toolCode"     column="tool_code"/>
+        <result property="toolName"     column="tool_name"/>
+        <result property="category"     column="category"/>
+        <result property="spec"         column="spec"/>
+        <result property="unit"         column="unit"/>
+        <result property="totalQty"     column="total_qty"/>
+        <result property="status"       column="status"/>
+        <result property="keepLocation" column="keep_location"/>
+        <result property="keeper"       column="keeper"/>
+        <result property="purchaseDate" column="purchase_date"/>
+        <result property="price"        column="price"/>
+        <result property="delFlag"      column="del_flag"/>
+        <result property="createBy"     column="create_by"/>
+        <result property="createTime"   column="create_time"/>
+        <result property="updateBy"     column="update_by"/>
+        <result property="updateTime"   column="update_time"/>
+        <result property="remark"       column="remark"/>
+    </resultMap>
+
+    <sql id="selectToolVo">
+        SELECT tool_id, tool_code, tool_name, category, spec, unit, total_qty, status, keep_location, keeper, purchase_date, price, del_flag, create_by, create_time, update_by, update_time, remark
+        FROM mms_tool
+    </sql>
+
+    <select id="selectToolList" parameterType="MmsTool" resultMap="MmsToolResult">
+        <include refid="selectToolVo"/>
+        <where>
+            del_flag = '0'
+            <if test="toolCode != null and toolCode != ''"> AND tool_code LIKE CONCAT('%', #{toolCode}, '%')</if>
+            <if test="toolName != null and toolName != ''"> AND tool_name LIKE CONCAT('%', #{toolName}, '%')</if>
+            <if test="category != null and category != ''"> AND category = #{category}</if>
+            <if test="status != null and status != ''"> AND status = #{status}</if>
+            <if test="keeper != null and keeper != ''"> AND keeper LIKE CONCAT('%', #{keeper}, '%')</if>
+            <if test="params.beginTime != null and params.beginTime != ''"> AND date(create_time) &gt;= #{params.beginTime}</if>
+            <if test="params.endTime != null and params.endTime != ''"> AND date(create_time) &lt;= #{params.endTime}</if>
+        </where>
+        ORDER BY tool_id DESC
+    </select>
+
+    <select id="selectToolById" parameterType="Long" resultMap="MmsToolResult">
+        <include refid="selectToolVo"/>
+        WHERE tool_id = #{toolId}
+    </select>
+
+    <insert id="insertTool" parameterType="MmsTool" useGeneratedKeys="true" keyProperty="toolId">
+        INSERT INTO mms_tool (
+            tool_code,
+            tool_name,
+            category,
+            spec,
+            unit,
+            total_qty,
+            status,
+            keep_location,
+            keeper,
+            purchase_date,
+            price,
+            del_flag,
+            create_by,
+            create_time,
+            update_by,
+            update_time,
+            remark
+        )VALUES(
+            #{toolCode},
+            #{toolName},
+            #{category},
+            #{spec},
+            #{unit},
+            #{totalQty},
+            #{status},
+            #{keepLocation},
+            #{keeper},
+            #{purchaseDate},
+            #{price},
+            #{delFlag},
+            #{createBy},
+            #{createTime},
+            #{updateBy},
+            #{updateTime},
+            #{remark}
+        )
+    </insert>
+
+    <update id="updateTool" parameterType="MmsTool">
+        UPDATE mms_tool SET
+            tool_code = #{toolCode},
+            tool_name = #{toolName},
+            category = #{category},
+            spec = #{spec},
+            unit = #{unit},
+            total_qty = #{totalQty},
+            status = #{status},
+            keep_location = #{keepLocation},
+            keeper = #{keeper},
+            purchase_date = #{purchaseDate},
+            price = #{price},
+            update_by = #{updateBy},
+            update_time = #{updateTime},
+            remark = #{remark}
+        WHERE tool_id = #{toolId}
+    </update>
+
+    <delete id="deleteToolByIds" parameterType="Long">
+        UPDATE mms_tool SET del_flag = '2' WHERE tool_id IN
+        <foreach collection="array" item="toolId" open="(" separator="," close=")">
+            #{toolId}
+        </foreach>
+    </delete>
+</mapper>

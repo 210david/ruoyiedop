@@ -5,13 +5,13 @@
 
 -- 1. 一级菜单：金蝶对接（顶部导航）
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
-SELECT 9063109, '金蝶云星辰集成', 9063000, 3, 'kingdee', 'kingdee/index', '', '', 1, 0, 'C', '0', '0', 'kingdee:config:list', 'edit',
-       'admin', NOW(), '金蝶云星辰对接（基础数据同步）'
+SELECT 9063109, '金蝶集成', 9063000, 3, 'kingdee', 'kingdee/index', '', '', 1, 0, 'C', '0', '0', 'kingdee:config:list', 'edit',
+       'admin', NOW(), '金蝶对接（基础数据同步）'
 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9063109);
 
--- 历史环境修正: 旧结构(目录9063108+子菜单9063109)迁移为单层菜单
-UPDATE sys_menu SET menu_name = '金蝶云星辰集成', parent_id = 9063000, path = 'kingdee', component = 'kingdee/index', menu_type = 'C', perms = 'kingdee:config:list', icon = 'edit', order_num = 3
-WHERE menu_id = 9063109 AND (parent_id <> 9063000 OR menu_type <> 'C');
+-- 历史环境修正: 旧结构(目录9063108+子菜单9063109)迁移为单层菜单，并统一名称为「金蝶集成」
+UPDATE sys_menu SET menu_name = '金蝶集成', parent_id = 9063000, path = 'kingdee', component = 'kingdee/index', menu_type = 'C', perms = 'kingdee:config:list', icon = 'edit', order_num = 3
+WHERE menu_id = 9063109 AND (parent_id <> 9063000 OR menu_type <> 'C' OR menu_name <> '金蝶集成');
 DELETE FROM sys_menu WHERE menu_id = 9063108;
 
 -- 2. 二级菜单：金蝶配置（页面）

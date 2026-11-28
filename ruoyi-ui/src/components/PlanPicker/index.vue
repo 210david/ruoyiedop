@@ -16,11 +16,11 @@
     <div class="plan-picker">
       <!-- 搜索栏 -->
       <div class="plan-picker-search">
-        <el-input v-model="queryParams.planNo" placeholder="计划编号" clearable size="small" style="width: 160px" @keyup.enter="handleQuery">
+        <el-input v-model="queryParams.planNo" placeholder="预购单号" clearable size="small" style="width: 160px" @keyup.enter="handleQuery">
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
-        <el-input v-model="queryParams.title" placeholder="计划标题" clearable size="small" style="width: 220px; margin-left: 8px" @keyup.enter="handleQuery" />
-        <el-select v-model="queryParams.planType" placeholder="计划类型" clearable size="small" style="width: 120px; margin-left: 8px" @change="handleQuery">
+        <el-input v-model="queryParams.title" placeholder="预购标题" clearable size="small" style="width: 220px; margin-left: 8px" @keyup.enter="handleQuery" />
+        <el-select v-model="queryParams.planType" placeholder="预购类型" clearable size="small" style="width: 120px; margin-left: 8px" @change="handleQuery">
           <el-option v-for="d in pms_plan_type" :key="d.value" :label="d.label" :value="d.value" />
         </el-select>
         <el-button type="primary" plain icon="Search" size="small" style="margin-left: 8px" @click="handleQuery">查询</el-button>
@@ -44,9 +44,9 @@
               <el-radio :model-value="selectedId" :value="row.planId" @click.stop="onRowClick(row)"><span /></el-radio>
             </template>
           </el-table-column>
-          <el-table-column label="计划编号" prop="planNo" width="140" show-overflow-tooltip />
-          <el-table-column label="计划标题" prop="title" min-width="200" show-overflow-tooltip />
-          <el-table-column label="计划类型" prop="planType" width="90" align="center">
+          <el-table-column label="预购单号" prop="planNo" width="140" show-overflow-tooltip />
+          <el-table-column label="预购标题" prop="title" min-width="200" show-overflow-tooltip />
+          <el-table-column label="预购类型" prop="planType" width="90" align="center">
             <template #default="scope"><span class="badge violet">{{ planTypeLabel(scope.row.planType) }}</span></template>
           </el-table-column>
           <el-table-column label="预算金额" prop="budgetAmount" width="110" align="right">
@@ -85,7 +85,7 @@ const { pms_plan_type } = proxy.useDict('pms_plan_type')
 const props = defineProps({
   title: {
     type: String,
-    default: '选择采购计划'
+    default: '选择预购单'
   }
 })
 

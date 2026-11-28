@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mk.mapper.MkTeamMapper">
+
+    <resultMap type="MkTeam" id="MkTeamResult">
+        <result property="teamId"      column="team_id"/>
+        <result property="teamNo"      column="team_no"/>
+        <result property="teamName"    column="team_name"/>
+        <result property="teamType"    column="team_type"/>
+        <result property="leaderId"    column="leader_id"/>
+        <result property="leaderName"  column="leader_name"/>
+        <result property="deptId"      column="dept_id"/>
+        <result property="deptName"    column="dept_name"/>
+        <result property="memberCount" column="member_count"/>
+        <result property="beginDate"   column="begin_date"/>
+        <result property="goal"        column="goal"/>
+        <result property="teamStatus"  column="team_status"/>
+        <result property="delFlag"     column="del_flag"/>
+        <result property="createBy"    column="create_by"/>
+        <result property="createTime"  column="create_time"/>
+        <result property="updateBy"    column="update_by"/>
+        <result property="updateTime"  column="update_time"/>
+        <result property="remark"      column="remark"/>
+    </resultMap>
+
+    <resultMap type="MkTeamMember" id="MkTeamMemberResult">
+        <result property="memberId"   column="member_id"/>
+        <result property="teamId"     column="team_id"/>
+        <result property="userId"     column="user_id"/>
+        <result property="userName"   column="user_name"/>
+        <result property="memberRole" column="member_role"/>
+        <result property="joinDate"   column="join_date"/>
+        <result property="duty"       column="duty"/>
+        <result property="delFlag"    column="del_flag"/>
+        <result property="remark"     column="remark"/>
+    </resultMap>
+
+    <sql id="selectTeamVo">
+        SELECT t.team_id, t.team_no, t.team_name, t.team_type, t.leader_id, t.dept_id, t.member_count,
+               t.begin_date, t.goal, t.team_status, t.del_flag, t.create_by, t.create_time, t.update_by,
+               t.update_time, t.remark,
+               u.nick_name as leader_name, d.dept_name as dept_name
+        FROM mk_team t
+        LEFT JOIN sys_user u ON t.leader_id = u.user_id
+        LEFT JOIN sys_dept d ON t.dept_id = d.dept_id
+    </sql>
+
+    <select id="selectTeamList" parameterType="MkTeam" resultMap="MkTeamResult">
+        <include refid="selectTeamVo"/>
+        <where>
+            t.del_flag = '0'
+            <if test="teamNo != null and teamNo != ''"> AND t.team_no LIKE CONCAT('%', #{teamNo}, '%')</if>
+            <if test="teamName != null and teamName != ''"> AND t.team_name LIKE CONCAT('%', #{teamName}, '%')</if>
+            <if test="teamType != null and teamType != ''"> AND t.team_type = #{teamType}</if>
+            <if test="leaderId != null"> AND t.leader_id = #{leaderId}</if>
+            <if test="deptId != null"> AND t.dept_id = #{deptId}</if>
+            <if test="teamStatus != null and teamStatus != ''"> AND t.team_status = #{teamStatus}</if>
+        </where>
+        ORDER BY t.team_id DESC
+    </select>
+
+    <select id="selectTeamById" parameterType="Long" resultMap="MkTeamResult">
+        <include refid="selectTeamVo"/> WHERE t.team_id = #{teamId}
+    </select>
+
+    <insert id="insertTeam" parameterType="MkTeam" useGeneratedKeys="true" keyProperty="teamId">
+        INSERT INTO mk_team (team_no, team_name, team_type, leader_id, dept_id, begin_date, goal, team_status, create_by, create_time, remark)
+        VALUES (#{teamNo}, #{teamName}, #{teamType}, #{leaderId}, #{deptId}, #{beginDate}, #{goal}, #{teamStatus}, #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <update id="updateTeam" parameterType="MkTeam">
+        UPDATE mk_team
+        <set>
+            <if test="teamName != null and teamName != ''">team_name = #{teamName},</if>
+            <if test="teamType != null and teamType != ''">team_type = #{teamType},</if>
+            <if test="leaderId != null">leader_id = #{leaderId},</if>
+            <if test="deptId != null">dept_id = #{deptId},</if>
+            <if test="beginDate != null">begin_date = #{beginDate},</if>
+            <if test="goal != null">goal = #{goal},</if>
+            <if test="teamStatus != null and teamStatus != ''">team_status = #{teamStatus},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        WHERE team_id = #{teamId}
+    </update>
+
+    <update id="deleteTeamByIds" parameterType="Long">
+        UPDATE mk_team SET del_flag = '2' WHERE team_id IN
+        <foreach item="teamId" collection="array" open="(" separator="," close=")">#{teamId}</foreach>
+    </update>
+
+    <select id="selectTeamMembers" parameterType="Long" resultMap="MkTeamMemberResult">
+        SELECT m.member_id, m.team_id, m.user_id, m.member_role, m.join_date, m.duty, m.del_flag, m.remark,
+               u.nick_name as user_name
+        FROM mk_team_member m
+        LEFT JOIN sys_user u ON m.user_id = u.user_id
+        WHERE m.team_id = #{teamId} AND m.del_flag = '0'
+        ORDER BY m.member_role, m.member_id
+    </select>
+
+    <insert id="insertTeamMember" parameterType="MkTeamMember" useGeneratedKeys="true" keyProperty="memberId">
+        INSERT INTO mk_team_member (team_id, user_id, member_role, join_date, duty, remark)
+        VALUES (#{teamId}, #{userId}, #{memberRole}, #{joinDate}, #{duty}, #{remark})
+    </insert>
+
+    <update id="updateTeamMember" parameterType="MkTeamMember">
+        UPDATE mk_team_member
+        <set>
+            <if test="memberRole != null and memberRole != ''">member_role = #{memberRole},</if>
+            <if test="joinDate != null">join_date = #{joinDate},</if>
+            <if test="duty != null">duty = #{duty},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </set>
+        WHERE member_id = #{memberId}
+    </update>
+
+    <update id="deleteTeamMembers" parameterType="Long">
+        UPDATE mk_team_member SET del_flag = '2' WHERE team_id = #{teamId}
+    </update>
+
+    <update id="refreshMemberCount" parameterType="Long">
+        UPDATE mk_team t
+        SET t.member_count = (SELECT COUNT(*) FROM mk_team_member m WHERE m.team_id = #{teamId} AND m.del_flag = '0')
+        WHERE t.team_id = #{teamId}
+    </update>
+
+</mapper>

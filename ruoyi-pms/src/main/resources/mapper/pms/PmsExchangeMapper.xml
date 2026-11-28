@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.pms.mapper.PmsExchangeMapper">
+
+    <resultMap type="PmsExchange" id="PmsExchangeResult">
+        <result property="exchangeId"     column="exchange_id"/>
+        <result property="exchangeNo"     column="exchange_no"/>
+        <result property="orderId"        column="order_id"/>
+        <result property="orderNo"        column="order_no"/>
+        <result property="supplierId"     column="supplier_id"/>
+        <result property="supplierName"   column="supplier_name"/>
+        <result property="totalQty"       column="total_qty"/>
+        <result property="exchangeReason" column="exchange_reason"/>
+        <result property="exchangeStatus" column="exchange_status"/>
+        <result property="approveOpinion" column="approve_opinion"/>
+        <result property="approveBy"      column="approve_by"/>
+        <result property="approveTime"    column="approve_time"/>
+        <result property="finishDate"     column="finish_date"/>
+        <result property="delFlag"        column="del_flag"/>
+        <result property="createBy"       column="create_by"/>
+        <result property="createTime"     column="create_time"/>
+        <result property="updateBy"       column="update_by"/>
+        <result property="updateTime"     column="update_time"/>
+        <result property="remark"         column="remark"/>
+    </resultMap>
+
+    <resultMap type="PmsExchangeItem" id="PmsExchangeItemResult">
+        <result property="itemId"         column="item_id"/>
+        <result property="exchangeId"     column="exchange_id"/>
+        <result property="materialId"     column="material_id"/>
+        <result property="materialCode"   column="material_code"/>
+        <result property="materialName"   column="material_name"/>
+        <result property="specModel"      column="spec_model"/>
+        <result property="unit"           column="unit"/>
+        <result property="exchangeQty"    column="exchange_qty"/>
+        <result property="exchangeReason" column="exchange_reason"/>
+    </resultMap>
+
+    <sql id="selectExchangeVo">
+        SELECT e.exchange_id, e.exchange_no, e.order_id, e.order_no, e.supplier_id, e.supplier_name,
+               e.total_qty, e.exchange_reason, e.exchange_status, e.approve_opinion, e.approve_by,
+               e.approve_time, e.finish_date, e.del_flag, e.create_by, e.create_time, e.update_by,
+               e.update_time, e.remark
+        FROM pms_exchange e
+    </sql>
+
+    <select id="selectExchangeList" parameterType="PmsExchange" resultMap="PmsExchangeResult">
+        <include refid="selectExchangeVo"/>
+        <where>
+            e.del_flag = '0'
+            <if test="exchangeNo != null and exchangeNo != ''"> AND e.exchange_no LIKE CONCAT('%', #{exchangeNo}, '%')</if>
+            <if test="orderId != null"> AND e.order_id = #{orderId}</if>
+            <if test="orderNo != null and orderNo != ''"> AND e.order_no LIKE CONCAT('%', #{orderNo}, '%')</if>
+            <if test="supplierId != null"> AND e.supplier_id = #{supplierId}</if>
+            <if test="supplierName != null and supplierName != ''"> AND e.supplier_name LIKE CONCAT('%', #{supplierName}, '%')</if>
+            <if test="exchangeStatus != null and exchangeStatus != ''"> AND e.exchange_status = #{exchangeStatus}</if>
+            <if test="approveBy != null and approveBy != ''"> AND e.approve_by LIKE CONCAT('%', #{approveBy}, '%')</if>
+            <if test="params.beginCreateTime != null and params.beginCreateTime != ''"> AND e.create_time &gt;= #{params.beginCreateTime}</if>
+            <if test="params.endCreateTime != null and params.endCreateTime != ''"> AND e.create_time &lt;= #{params.endCreateTime}</if>
+        </where>
+        ORDER BY e.exchange_id DESC
+    </select>
+
+    <select id="selectExchangeById" parameterType="Long" resultMap="PmsExchangeResult">
+        <include refid="selectExchangeVo"/> WHERE e.exchange_id = #{exchangeId}
+    </select>
+
+    <insert id="insertExchange" parameterType="PmsExchange" useGeneratedKeys="true" keyProperty="exchangeId">
+        INSERT INTO pms_exchange (exchange_no, order_id, order_no, supplier_id, supplier_name, total_qty,
+            exchange_reason, exchange_status, create_by, create_time, remark)
+        VALUES (#{exchangeNo}, #{orderId}, #{orderNo}, #{supplierId}, #{supplierName}, #{totalQty},
+            #{exchangeReason}, #{exchangeStatus}, #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <update id="updateExchange" parameterType="PmsExchange">
+        UPDATE pms_exchange
+        <set>
+            <if test="orderId != null">order_id = #{orderId},</if>
+            <if test="orderNo != null">order_no = #{orderNo},</if>
+            <if test="supplierId != null">supplier_id = #{supplierId},</if>
+            <if test="supplierName != null">supplier_name = #{supplierName},</if>
+            <if test="totalQty != null">total_qty = #{totalQty},</if>
+            <if test="exchangeReason != null and exchangeReason != ''">exchange_reason = #{exchangeReason},</if>
+            <if test="exchangeStatus != null and exchangeStatus != ''">exchange_status = #{exchangeStatus},</if>
+            <if test="approveOpinion != null">approve_opinion = #{approveOpinion},</if>
+            <if test="approveBy != null">approve_by = #{approveBy},</if>
+            <if test="approveTime != null">approve_time = #{approveTime},</if>
+            <if test="finishDate != null">finish_date = #{finishDate},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        WHERE exchange_id = #{exchangeId}
+    </update>
+
+    <update id="deleteExchangeByIds" parameterType="Long">
+        UPDATE pms_exchange SET del_flag = '2' WHERE exchange_id IN
+        <foreach item="exchangeId" collection="array" open="(" separator="," close=")">#{exchangeId}</foreach>
+    </update>
+
+    <select id="selectExchangeItems" parameterType="Long" resultMap="PmsExchangeItemResult">
+        SELECT item_id, exchange_id, material_id, material_code, material_name, spec_model, unit, exchange_qty, exchange_reason
+        FROM pms_exchange_item WHERE exchange_id = #{exchangeId} AND del_flag = '0'
+    </select>
+
+    <insert id="insertExchangeItem" parameterType="PmsExchangeItem" useGeneratedKeys="true" keyProperty="itemId">
+        INSERT INTO pms_exchange_item (exchange_id, material_id, material_code, material_name, spec_model, unit, exchange_qty, exchange_reason)
+        VALUES (#{exchangeId}, #{materialId}, #{materialCode}, #{materialName}, #{specModel}, #{unit}, #{exchangeQty}, #{exchangeReason})
+    </insert>
+
+</mapper>

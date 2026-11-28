@@ -11,7 +11,7 @@
       </div>
       <div class="filter-bar">
         <div class="field">
-          <label>计划单号</label>
+          <label>预购单号</label>
           <div class="control">
             <el-input v-model="queryParams.planNo" placeholder="请输入" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
@@ -19,7 +19,7 @@
           </div>
         </div>
         <div class="field">
-          <label>计划标题</label>
+          <label>预购标题</label>
           <div class="control">
             <el-input v-model="queryParams.title" placeholder="请输入" clearable @keyup.enter="handleQuery" />
           </div>
@@ -33,7 +33,7 @@
           </div>
         </div>
         <div class="field">
-          <label>计划类型</label>
+          <label>预购类型</label>
           <div class="control is-select">
             <el-select v-model="queryParams.planType" placeholder="全部" clearable @change="handleQuery">
               <el-option v-for="dict in pms_plan_type" :key="dict.value" :label="dict.label" :value="dict.value" />
@@ -73,7 +73,7 @@
     </div>
 
     <!-- ===== Table Section ===== -->
-    <div class="surface">
+    <div class="surface list-surface">
       <!-- 状态标签栏 -->
       <div class="status-tabs">
         <div class="tabs-track">
@@ -122,22 +122,22 @@
         <el-table ref="tableRef" border v-loading="loading" :data="planList" @selection-change="handleSelectionChange" @header-dragend="onHeaderDragEnd" @sort-change="handleSortChange" class="app-table">
 <el-table-column type="selection" width="55" align="center" />
 <el-table-column type="index" label="序号" key="序号" :width="colWidth('序号', 85)" resizable align="center" />
-<el-table-column label="计划单号" prop="planNo" key="planNo" :width="colWidth('planNo', 180)" resizable sortable="custom" v-if="columns.planNo.visible" />
-          <el-table-column label="计划标题" prop="title" key="title" :min-width="colWidth('title', 240)" resizable show-overflow-tooltip v-if="columns.title.visible" />
-          <el-table-column label="计划类型" prop="planType" key="planType" :width="colWidth('planType', 120)" resizable align="center" v-if="columns.planType.visible">
+<el-table-column label="预购单号" prop="planNo" key="planNo" :width="colWidth('planNo', 180)" resizable sortable="custom" align="center" v-if="columns.planNo.visible" />
+          <el-table-column label="预购标题" prop="title" key="title" :min-width="colWidth('title', 240)" resizable show-overflow-tooltip align="center" v-if="columns.title.visible" />
+          <el-table-column label="预购类型" prop="planType" key="planType" :width="colWidth('planType', 120)" resizable align="center" v-if="columns.planType.visible">
             <template #default="scope"><span class="badge violet">{{ planTypeLabel(scope.row.planType) }}</span></template>
           </el-table-column>
           <el-table-column label="状态" prop="status" key="status" :width="colWidth('status', 120)" resizable align="center" sortable="custom" v-if="columns.status.visible">
             <template #default="scope"><span class="badge" :class="badgeClass(scope.row.status)"><span class="dot"></span>{{ statusLabel(scope.row.status) }}</span></template>
           </el-table-column>
-          <el-table-column label="预算金额" prop="budgetAmount" key="budgetAmount" :width="colWidth('budgetAmount', 130)" resizable align="right" sortable="custom" v-if="columns.budgetAmount.visible">
+          <el-table-column label="预算金额" prop="budgetAmount" key="budgetAmount" :width="colWidth('budgetAmount', 130)" resizable align="center" sortable="custom" v-if="columns.budgetAmount.visible">
             <template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.budgetAmount) }}</span></template>
           </el-table-column>
-          <el-table-column label="实际金额" prop="actualAmount" key="actualAmount" :width="colWidth('actualAmount', 130)" resizable align="right" v-if="columns.actualAmount.visible">
+          <el-table-column label="实际金额" prop="actualAmount" key="actualAmount" :width="colWidth('actualAmount', 130)" resizable align="center" v-if="columns.actualAmount.visible">
             <template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.actualAmount) }}</span></template>
           </el-table-column>
-          <el-table-column label="编制人" prop="plannerName" key="plannerName" :width="colWidth('plannerName', 120)" resizable v-if="columns.plannerName.visible" />
-          <el-table-column label="编制部门" prop="deptName" key="deptName" :width="colWidth('deptName', 140)" resizable show-overflow-tooltip v-if="columns.deptName.visible" />
+          <el-table-column label="编制人" prop="plannerName" key="plannerName" :width="colWidth('plannerName', 120)" resizable align="center" v-if="columns.plannerName.visible" />
+          <el-table-column label="编制部门" prop="deptName" key="deptName" :width="colWidth('deptName', 140)" resizable show-overflow-tooltip align="center" v-if="columns.deptName.visible" />
           <el-table-column label="开始日期" prop="startDate" key="startDate" :width="colWidth('startDate', 130)" resizable align="center" v-if="columns.startDate.visible" />
           <el-table-column label="结束日期" prop="endDate" key="endDate" :width="colWidth('endDate', 130)" resizable align="center" v-if="columns.endDate.visible" />
           <el-table-column label="创建时间" prop="createTime" key="createTime" :width="colWidth('createTime', 180)" resizable align="center" sortable="custom" v-if="columns.createTime.visible" />
@@ -156,7 +156,7 @@
       </div>
 
       <!-- Pagination -->
-      <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+      <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
     </div>
 
     <!-- 添加/修改对话框 -->
@@ -183,20 +183,20 @@
             <div class="rd-card-body" v-show="!collapsedCards.c1">
               <el-row :gutter="20">
                 <el-col :span="12">
-                  <el-form-item label="计划单号" prop="planNo">
+                  <el-form-item label="预购单号" prop="planNo">
                     <el-input v-model="form.planNo" placeholder="系统自动生成" disabled />
                   </el-form-item>
                 </el-col>
                 <el-col :span="12">
-                  <el-form-item label="计划标题" prop="title">
-                    <el-input v-model="form.title" placeholder="请输入计划标题" />
+                  <el-form-item label="预购标题" prop="title">
+                    <el-input v-model="form.title" placeholder="请输入预购标题" />
                   </el-form-item>
                 </el-col>
               </el-row>
               <el-row :gutter="20">
                 <el-col :span="12">
-                  <el-form-item label="计划类型" prop="planType">
-                    <el-select v-model="form.planType" placeholder="请选择计划类型" style="width: 100%">
+                  <el-form-item label="预购类型" prop="planType">
+                    <el-select v-model="form.planType" placeholder="请选择预购类型" style="width: 100%">
                       <el-option v-for="dict in pms_plan_type" :key="dict.value" :label="dict.label" :value="dict.value" />
                     </el-select>
                   </el-form-item>
@@ -242,7 +242,7 @@
           </section>
           <section class="rd-card">
             <div class="rd-card-header" @click="toggleCard('c2')">
-              <div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>计划明细</div>
+              <div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>预购明细</div>
               <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.c2 }" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
             </div>
             <div class="rd-card-body" v-show="!collapsedCards.c2">
@@ -254,7 +254,7 @@
                 <el-table-column label="物料" prop="materialId" min-width="200"><template #default="scope"><el-input :model-value="scope.row.materialCode ? scope.row.materialCode + ' - ' + scope.row.materialName : ''" readonly size="small" placeholder="请选择物料" style="width: 100%" @click="openMaterialPicker(scope.$index)"><template v-if="scope.row.materialCode" #append><el-button icon="CircleClose" size="small" @click.stop="clearMaterial(scope.$index)" /></template><template v-else #append><el-button icon="Search" size="small" @click="openMaterialPicker(scope.$index)" /></template></el-input></template></el-table-column>
                 <el-table-column label="规格型号" prop="specification" min-width="120"><template #default="scope"><span>{{ scope.row.specification }}</span></template></el-table-column>
                 <el-table-column label="单位" prop="unit" width="90"><template #default="scope"><el-select v-model="scope.row.unit" size="small" placeholder="单位" style="width: 100%"><el-option v-for="d in wms_unit" :key="d.value" :label="d.label" :value="d.value" /></el-select></template></el-table-column>
-                <el-table-column label="计划数量" prop="planQuantity" width="110"><template #default="scope"><el-input-number v-model="scope.row.planQuantity" :precision="2" :min="0" :controls="false" size="small" style="width: 90px" @change="calculateAmount(scope.row)" /></template></el-table-column>
+                <el-table-column label="预购数量" prop="planQuantity" width="110"><template #default="scope"><el-input-number v-model="scope.row.planQuantity" :precision="2" :min="0" :controls="false" size="small" style="width: 90px" @change="calculateAmount(scope.row)" /></template></el-table-column>
                 <el-table-column label="预算单价" prop="budgetPrice" width="110"><template #default="scope"><el-input-number v-model="scope.row.budgetPrice" :precision="2" :min="0" :controls="false" size="small" style="width: 90px" @change="calculateAmount(scope.row)" /></template></el-table-column>
                 <el-table-column label="预算金额" prop="budgetAmount" width="120" align="right"><template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.budgetAmount) }}</span></template></el-table-column>
                 <el-table-column label="需求日期" prop="requireDate" width="150"><template #default="scope"><el-date-picker v-model="scope.row.requireDate" type="date" placeholder="选择日期" value-format="YYYY-MM-DD" size="small" style="width: 100%" /></template></el-table-column>
@@ -262,7 +262,7 @@
                 <el-table-column label="操作" width="80" align="center"><template #default="scope"><el-button link type="danger" icon="Delete" size="small" @click="handleDeleteDetail(scope.$index)">删除</el-button></template></el-table-column>
               </el-table>
               <div class="detail-summary" v-if="form.detailList && form.detailList.length > 0">
-                <span>合计：计划数量 {{ totalQuantity }} | 预算金额 <span class="rd-amount">{{ formatMoney(totalBudgetAmount) }}</span></span>
+                <span>合计：预购数量 {{ totalQuantity }} | 预算金额 <span class="rd-amount">{{ formatMoney(totalBudgetAmount) }}</span></span>
               </div>
             </div>
           </section>
@@ -274,8 +274,8 @@
             <div class="rd-card-body" v-show="!collapsedCards.c0">
               <el-row :gutter="20">
                 <el-col :span="24">
-                  <el-form-item label="计划说明" prop="description">
-                    <el-input v-model="form.description" type="textarea" :rows="2" placeholder="请输入计划说明" />
+                  <el-form-item label="预购说明" prop="description">
+                    <el-input v-model="form.description" type="textarea" :rows="2" placeholder="请输入预购说明" />
                   </el-form-item>
                 </el-col>
               </el-row>
@@ -286,7 +286,7 @@
             <div class="rd-card-header" @click="toggleCard('c4')"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>审核记录</div><button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.c4 }" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button></div>
             <div class="rd-card-body" v-show="!collapsedCards.c4" style="display:block">
               <el-alert v-if="form.status === '6'" type="warning" :closable="false" show-icon class="reject-alert">
-                <template #title>该计划已被驳回，请根据审核意见修改后重新提交</template>
+                <template #title>该预购单已被驳回，请根据审核意见修改后重新提交</template>
               </el-alert>
               <div class="rd-timeline">
                 <div class="rd-timeline-item" v-for="log in form.auditLogList" :key="log.logId">
@@ -327,7 +327,7 @@
           <div class="rd-detail-header-icon">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11H7v6h2v-6zm4 0h-2v6h2v-6zm4 0h-2v6h2v-6zm2-9h-2v2H7V2H5v2H4a2 2 0 0 0-2 2v1a3 3 0 0 1 0 6v1a2 2 0 0 0 2 2h1v2h2v-2h8v2h2v-2h1a2 2 0 0 0 2-2v-1a3 3 0 0 1 0-6V6a2 2 0 0 0-2-2z"/></svg>
           </div>
-          <span class="rd-detail-header-title">采购计划详情</span>
+          <span class="rd-detail-header-title">预购单详情</span>
           <div class="rd-detail-header-sub" v-if="viewData.planNo">
             <div class="rd-detail-header-divider"></div>
             <span class="rd-detail-header-no">编号：{{ viewData.planNo }}</span>
@@ -342,9 +342,9 @@
           </div>
           <div class="rd-card-body" v-show="!collapsedCards.v1">
             <div class="rd-grid">
-              <div class="rd-item"><span class="rd-label">计划单号</span><div class="rd-value">{{ viewData.planNo || '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">计划标题</span><div class="rd-value">{{ viewData.title || '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">计划类型</span><div class="rd-value"><dict-tag :options="pms_plan_type" :value="viewData.planType" /></div></div>
+              <div class="rd-item"><span class="rd-label">预购单号</span><div class="rd-value">{{ viewData.planNo || '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">预购标题</span><div class="rd-value">{{ viewData.title || '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">预购类型</span><div class="rd-value"><dict-tag :options="pms_plan_type" :value="viewData.planType" /></div></div>
               <div class="rd-item"><span class="rd-label">状态</span><div class="rd-value"><dict-tag :options="pms_plan_status" :value="viewData.status" /></div></div>
               <div class="rd-item"><span class="rd-label">开始日期</span><div class="rd-value">{{ viewData.startDate || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">结束日期</span><div class="rd-value">{{ viewData.endDate || '-' }}</div></div>
@@ -357,7 +357,7 @@
         </section>
         <section class="rd-card">
           <div class="rd-card-header" @click="toggleCard('v2')">
-            <div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>计划明细</div>
+            <div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>预购明细</div>
             <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.v2 }" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
           </div>
           <div class="rd-card-body" v-show="!collapsedCards.v2">
@@ -367,7 +367,7 @@
               <el-table-column label="物料名称" prop="materialName" min-width="150" show-overflow-tooltip />
               <el-table-column label="规格型号" prop="specification" min-width="120" show-overflow-tooltip />
               <el-table-column label="单位" prop="unit" width="80" align="center"><template #default="scope"><dict-tag :options="wms_unit" :value="scope.row.unit" /></template></el-table-column>
-              <el-table-column label="计划数量" prop="planQuantity" width="110" align="right"><template #default="scope">{{ formatAmount(scope.row.planQuantity) }}</template></el-table-column>
+              <el-table-column label="预购数量" prop="planQuantity" width="110" align="right"><template #default="scope">{{ formatAmount(scope.row.planQuantity) }}</template></el-table-column>
               <el-table-column label="预算单价" prop="budgetPrice" width="110" align="right"><template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.budgetPrice) }}</span></template></el-table-column>
               <el-table-column label="预算金额" prop="budgetAmount" width="120" align="right"><template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.budgetAmount) }}</span></template></el-table-column>
               <el-table-column label="需求日期" prop="requireDate" width="120" align="center" />
@@ -382,7 +382,7 @@
           </div>
           <div class="rd-card-body" v-show="!collapsedCards.v3">
             <div class="rd-grid">
-              <div class="rd-item rd-item--full"><span class="rd-label">计划说明</span><div class="rd-value">{{ viewData.description || '-' }}</div></div>
+              <div class="rd-item rd-item--full"><span class="rd-label">预购说明</span><div class="rd-value">{{ viewData.description || '-' }}</div></div>
             </div>
           </div>
         </section>
@@ -423,7 +423,7 @@
       <template #header>
         <div class="rd-detail-header">
           <div class="rd-detail-header-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
-          <span class="rd-detail-header-title">采购计划审核</span>
+          <span class="rd-detail-header-title">预购单审核</span>
           <div class="rd-detail-header-sub" v-if="auditData.planNo">
             <div class="rd-detail-header-divider"></div>
             <span class="rd-detail-header-no">编号：{{ auditData.planNo }}</span>
@@ -433,12 +433,12 @@
       <div class="rd-page">
         <!-- 信息摘要 -->
         <section class="rd-card">
-          <div class="rd-card-header"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>计划信息</div></div>
+          <div class="rd-card-header"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>预购信息</div></div>
           <div class="rd-card-body" style="display:block">
             <div class="rd-grid">
-              <div class="rd-item"><span class="rd-label">计划单号</span><div class="rd-value">{{ auditData.planNo || '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">计划标题</span><div class="rd-value">{{ auditData.title || '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">计划类型</span><div class="rd-value"><dict-tag :options="pms_plan_type" :value="auditData.planType" /></div></div>
+              <div class="rd-item"><span class="rd-label">预购单号</span><div class="rd-value">{{ auditData.planNo || '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">预购标题</span><div class="rd-value">{{ auditData.title || '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">预购类型</span><div class="rd-value"><dict-tag :options="pms_plan_type" :value="auditData.planType" /></div></div>
               <div class="rd-item"><span class="rd-label">状态</span><div class="rd-value"><dict-tag :options="pms_plan_status" :value="auditData.status" /></div></div>
               <div class="rd-item"><span class="rd-label">开始日期</span><div class="rd-value">{{ auditData.startDate || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">结束日期</span><div class="rd-value">{{ auditData.endDate || '-' }}</div></div>
@@ -446,13 +446,13 @@
               <div class="rd-item"><span class="rd-label">实际金额</span><div class="rd-value rd-amount">{{ formatMoney(auditData.actualAmount) }}</div></div>
               <div class="rd-item"><span class="rd-label">编制人</span><div class="rd-value">{{ auditData.plannerName || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">编制部门</span><div class="rd-value">{{ auditData.deptName || '-' }}</div></div>
-              <div class="rd-item rd-item--full"><span class="rd-label">计划说明</span><div class="rd-value">{{ auditData.description || '-' }}</div></div>
+              <div class="rd-item rd-item--full"><span class="rd-label">预购说明</span><div class="rd-value">{{ auditData.description || '-' }}</div></div>
             </div>
           </div>
         </section>
-        <!-- 计划明细 -->
+        <!-- 预购明细 -->
         <section class="rd-card">
-          <div class="rd-card-header"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>计划明细</div></div>
+          <div class="rd-card-header"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>预购明细</div></div>
           <div class="rd-card-body" style="display:block">
             <el-table :data="auditData.detailList" border size="small">
               <el-table-column label="序号" type="index" key="序号" :width="colWidth('序号', 85)" align="center" resizable />
@@ -460,7 +460,7 @@
               <el-table-column label="物料名称" prop="materialName" min-width="150" show-overflow-tooltip />
               <el-table-column label="规格型号" prop="specification" min-width="120" show-overflow-tooltip />
               <el-table-column label="单位" prop="unit" width="80" align="center"><template #default="scope"><dict-tag :options="wms_unit" :value="scope.row.unit" /></template></el-table-column>
-              <el-table-column label="计划数量" prop="planQuantity" width="110" align="right"><template #default="scope">{{ formatAmount(scope.row.planQuantity) }}</template></el-table-column>
+              <el-table-column label="预购数量" prop="planQuantity" width="110" align="right"><template #default="scope">{{ formatAmount(scope.row.planQuantity) }}</template></el-table-column>
               <el-table-column label="预算单价" prop="budgetPrice" width="110" align="right"><template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.budgetPrice) }}</span></template></el-table-column>
               <el-table-column label="预算金额" prop="budgetAmount" width="120" align="right"><template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.budgetAmount) }}</span></template></el-table-column>
               <el-table-column label="需求日期" prop="requireDate" width="120" align="center" />
@@ -517,7 +517,7 @@
     <user-picker ref="userPickerRef" title="选择编制人" @confirm="onUserPickerConfirm" />
 
     <!-- 业务操作说明对话框 -->
-    <el-dialog v-model="showStatusHelp" title="采购计划业务操作说明" width="700px" append-to-body>
+    <el-dialog v-model="showStatusHelp" title="预购单业务操作说明" width="700px" append-to-body>
       <div class="status-help-content">
         <h4>一、状态流转图</h4>
         <div class="status-flow">
@@ -546,26 +546,26 @@
             <el-tag type="success">已审批</el-tag>
             <el-icon class="flow-arrow"><ArrowRight /></el-icon>
             <el-tag type="primary">生成采购申请</el-tag>
-            <el-tag size="small" type="info">自动带出计划明细</el-tag>
+            <el-tag size="small" type="info">自动带出预购明细</el-tag>
           </div>
         </div>
 
         <h4>二、各状态说明</h4>
         <el-descriptions :column="1" border>
           <el-descriptions-item label="草稿">
-            新建采购计划后的初始状态，可编辑、删除、提交审核
+            新建预购单后的初始状态，可编辑、删除、提交审核
           </el-descriptions-item>
           <el-descriptions-item label="待审核">
             提交审核后等待审批，可审核通过或驳回（驳回回退为草稿）
           </el-descriptions-item>
           <el-descriptions-item label="已审批">
-            审核通过，可生成采购申请。已审批的计划不可修改，可关闭
+            审核通过，可生成采购申请。已审批的预购单不可修改，可关闭
           </el-descriptions-item>
           <el-descriptions-item label="已关闭">
-            已审批的计划可手动关闭，关闭后不再允许生成采购申请
+            已审批的预购单可手动关闭，关闭后不再允许生成采购申请
           </el-descriptions-item>
           <el-descriptions-item label="已作废">
-            采购计划被作废，不再有效
+            预购单被作废，不再有效
           </el-descriptions-item>
         </el-descriptions>
 
@@ -575,7 +575,7 @@
             <div class="highlight-card highlight-success">
               <div class="highlight-card-title">生成采购申请</div>
               <div class="highlight-card-body">
-                已审批的计划可点击「生成采购申请」按钮，系统自动跳转到采购申请页面并<strong>自动带出计划明细</strong>，无需手动重新录入
+                已审批的预购单可点击「生成采购申请」按钮，系统自动跳转到采购申请页面并<strong>自动带出预购明细</strong>，无需手动重新录入
               </div>
             </div>
           </el-col>
@@ -583,7 +583,7 @@
             <div class="highlight-card highlight-primary">
               <div class="highlight-card-title">预算金额自动计算</div>
               <div class="highlight-card-body">
-                预算金额 = <strong>计划数量 × 预算单价</strong>，编辑明细行数量或单价后自动计算，总额自动汇总
+                预算金额 = <strong>预购数量 × 预算单价</strong>，编辑明细行数量或单价后自动计算，总额自动汇总
               </div>
             </div>
           </el-col>
@@ -593,7 +593,7 @@
             <div class="highlight-card highlight-danger">
               <div class="highlight-card-title">审核后不可修改</div>
               <div class="highlight-card-body">
-                采购计划审核通过后进入「已审批」状态，<strong>不可再修改计划内容</strong>，仅可关闭或生成采购申请
+                预购单审核通过后进入「已审批」状态，<strong>不可再修改预购内容</strong>，仅可关闭或生成采购申请
               </div>
             </div>
           </el-col>
@@ -610,10 +610,10 @@
         <h4>四、业务触发说明</h4>
         <el-timeline>
           <el-timeline-item type="primary" :hollow="true">
-            <strong>新建计划：</strong>填写计划标题、计划类型（年度/季度/月度/临时），选择物料并填写计划数量和预算单价后保存
+            <strong>新建预购单：</strong>填写预购标题、预购类型（年度/季度/月度/临时），选择物料并填写预购数量和预算单价后保存
           </el-timeline-item>
           <el-timeline-item type="warning" :hollow="true">
-            <strong>提交审核：</strong>点击「提交审核」按钮，采购计划进入「待审核」状态，等待审批
+            <strong>提交审核：</strong>点击「提交审核」按钮，预购单进入「待审核」状态，等待审批
           </el-timeline-item>
           <el-timeline-item type="success" :hollow="true">
             <strong>审核通过：</strong>审核通过后进入「已审批」状态，可点击「生成采购申请」按钮跳转采购申请页面并自动带出明细
@@ -622,7 +622,7 @@
             <strong>审核驳回：</strong>审核驳回后回退为「草稿」状态，可修改后重新提交审核
           </el-timeline-item>
           <el-timeline-item type="info" :hollow="true">
-            <strong>关闭计划：</strong>已审批的计划可手动关闭，关闭后不再允许生成采购申请
+            <strong>关闭预购单：</strong>已审批的预购单可手动关闭，关闭后不再允许生成采购申请
           </el-timeline-item>
         </el-timeline>
       </div>
@@ -654,9 +654,9 @@ const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResiz
 
 // 列显隐配置 - 从 localStorage 恢复保存的设置
 const defaultColumns = {
-  planNo: { label: '计划单号', visible: true },
-  title: { label: '计划标题', visible: true },
-  planType: { label: '计划类型', visible: true },
+  planNo: { label: '预购单号', visible: true },
+  title: { label: '预购标题', visible: true },
+  planType: { label: '预购类型', visible: true },
   status: { label: '状态', visible: true },
   budgetAmount: { label: '预算金额', visible: true },
   actualAmount: { label: '实际金额', visible: true },
@@ -789,8 +789,8 @@ const data = reactive({
     auditOpinion: null
   },
   rules: {
-    title: [{ required: true, message: "计划标题不能为空", trigger: "blur" }],
-    planType: [{ required: true, message: "计划类型不能为空", trigger: "change" }],
+    title: [{ required: true, message: "预购标题不能为空", trigger: "blur" }],
+    planType: [{ required: true, message: "预购类型不能为空", trigger: "change" }],
     startDate: [{ required: true, message: "开始日期不能为空", trigger: "change" }, { validator: (rule, value, callback) => { if (value && form.value.endDate && form.value.endDate <= value) { callback(new Error("结束日期不能早于或等于开始日期")); } else { callback(); } }, trigger: "change" }],
     endDate: [{ required: true, message: "结束日期不能为空", trigger: "change" }, { validator: (rule, value, callback) => { if (value && form.value.startDate && value <= form.value.startDate) { callback(new Error("结束日期不能早于或等于开始日期")); } else { callback(); } }, trigger: "change" }]
   },
@@ -817,7 +817,7 @@ const totalBudgetAmount = computed(() => {
   return form.value.detailList.reduce((sum, item) => sum + (Number(item.budgetAmount) || 0), 0);
 });
 
-/** 查询采购计划列表 */
+/** 查询预购单列表 */
 function getList() {
   loading.value = true;
   proxy.addDateRange(queryParams.value, dateRange.value, 'CreateTime');
@@ -906,7 +906,7 @@ async function handleAdd() {
   form.value.deptId = userRes.data.deptId;
   form.value.deptName = userRes.data.deptName;
   open.value = true;
-  title.value = "添加采购计划";
+  title.value = "添加预购单";
 }
 
 /** 修改按钮操作 */
@@ -919,7 +919,7 @@ async function handleUpdate(row) {
     form.value.detailList = [];
   }
   open.value = true;
-  title.value = "修改采购计划";
+  title.value = "修改预购单";
 }
 
 /** 查看按钮操作 */
@@ -957,7 +957,7 @@ function submitForm() {
 /** 删除按钮操作 */
 function handleDelete(row) {
   const planIds = row.planId ? [row.planId] : ids.value;
-  proxy.$modal.confirm('是否确认删除选中的采购计划？').then(function() {
+  proxy.$modal.confirm('是否确认删除选中的预购单？').then(function() {
     return delPlan(planIds);
   }).then(() => {
     getList(); loadStatusCounts();
@@ -982,7 +982,7 @@ function submitAudit(passed) {
     if (valid) {
       const status = passed ? '2' : '6';
       const actionText = passed ? '通过' : '驳回';
-      proxy.$modal.confirm(`确认${actionText}该采购计划？`).then(() => {
+      proxy.$modal.confirm(`确认${actionText}该预购单？`).then(() => {
         return auditPlan(auditForm.value.planId, status, auditForm.value.auditOpinion);
       }).then(() => {
         proxy.$modal.msgSuccess("审批成功");
@@ -995,7 +995,7 @@ function submitAudit(passed) {
 
 /** 关闭按钮操作 */
 function handleClose(row) {
-  proxy.$modal.confirm('是否确认关闭该采购计划？').then(function() {
+  proxy.$modal.confirm('是否确认关闭该预购单？').then(function() {
     return closePlan(row.planId);
   }).then(() => {
     getList(); loadStatusCounts();

@@ -89,7 +89,7 @@
     </el-row>
 
     <!-- ===== 明细表格 ===== -->
-    <div class="surface">
+    <div class="surface list-surface">
       <div class="toolbar">
         <div class="left">
           <span class="surface-title">产品统计明细</span>
@@ -138,7 +138,7 @@
           <el-table-column label="创建时间" prop="createTime" key="createTime" :width="colWidth('createTime', 170)" resizable align="center" v-if="columns.createTime.visible" />
         </el-table>
       </div>
-      <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+      <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
     </div>
   </div>
 </template>

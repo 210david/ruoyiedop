@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.wms.mapper.WmsPackageMapper">
+
+    <resultMap type="WmsPackage" id="WmsPackageResult">
+        <id property="packageId"     column="package_id"/>
+        <result property="packageCode"  column="package_code"/>
+        <result property="outboundNo"   column="outbound_no"/>
+        <result property="materialName" column="material_name"/>
+        <result property="batchNo"      column="batch_no"/>
+        <result property="packageSpec"  column="package_spec"/>
+        <result property="packageQty"   column="package_qty"/>
+        <result property="packageType"  column="package_type"/>
+        <result property="totalWeight"  column="total_weight"/>
+        <result property="packagePerson" column="package_person"/>
+        <result property="packageTime"  column="package_time"/>
+        <result property="delFlag"      column="del_flag"/>
+        <result property="createBy"     column="create_by"/>
+        <result property="createTime"   column="create_time"/>
+        <result property="updateBy"     column="update_by"/>
+        <result property="updateTime"   column="update_time"/>
+        <result property="remark"       column="remark"/>
+    </resultMap>
+
+    <sql id="selectPackageVo">
+        SELECT package_id, package_code, outbound_no, material_name, batch_no, package_spec, package_qty, package_type, total_weight, package_person, package_time, del_flag, create_by, create_time, update_by, update_time, remark
+        FROM wms_package
+    </sql>
+
+    <select id="selectPackageList" parameterType="WmsPackage" resultMap="WmsPackageResult">
+        <include refid="selectPackageVo"/>
+        <where>
+            del_flag = '0'
+            <if test="packageCode != null and packageCode != ''"> AND package_code LIKE CONCAT('%', #{packageCode}, '%')</if>
+            <if test="outboundNo != null and outboundNo != ''"> AND outbound_no LIKE CONCAT('%', #{outboundNo}, '%')</if>
+            <if test="materialName != null and materialName != ''"> AND material_name LIKE CONCAT('%', #{materialName}, '%')</if>
+            <if test="batchNo != null and batchNo != ''"> AND batch_no LIKE CONCAT('%', #{batchNo}, '%')</if>
+            <if test="packageType != null and packageType != ''"> AND package_type = #{packageType}</if>
+            <if test="packagePerson != null and packagePerson != ''"> AND package_person LIKE CONCAT('%', #{packagePerson}, '%')</if>
+            <if test="params.beginTime != null and params.beginTime != ''"> AND date(package_time) &gt;= #{params.beginTime}</if>
+            <if test="params.endTime != null and params.endTime != ''"> AND date(package_time) &lt;= #{params.endTime}</if>
+        </where>
+        ORDER BY package_id DESC
+    </select>
+
+    <select id="selectPackageById" parameterType="Long" resultMap="WmsPackageResult">
+        <include refid="selectPackageVo"/> WHERE package_id = #{packageId}
+    </select>
+
+    <insert id="insertPackage" parameterType="WmsPackage" useGeneratedKeys="true" keyProperty="packageId">
+        INSERT INTO wms_package (
+            package_code, outbound_no, material_name, batch_no, package_spec, package_qty,
+            package_type, total_weight, package_person, package_time, del_flag, create_by, create_time, remark
+        ) VALUES (
+            #{packageCode}, #{outboundNo}, #{materialName}, #{batchNo}, #{packageSpec}, #{packageQty},
+            #{packageType}, #{totalWeight}, #{packagePerson}, #{packageTime}, #{delFlag}, #{createBy}, sysdate(), #{remark}
+        )
+    </insert>
+
+    <update id="updatePackage" parameterType="WmsPackage">
+        UPDATE wms_package
+        <set>
+            <if test="packageCode != null and packageCode != ''">package_code = #{packageCode},</if>
+            <if test="outboundNo != null">outbound_no = #{outboundNo},</if>
+            <if test="materialName != null and materialName != ''">material_name = #{materialName},</if>
+            <if test="batchNo != null">batch_no = #{batchNo},</if>
+            <if test="packageSpec != null">package_spec = #{packageSpec},</if>
+            <if test="packageQty != null">package_qty = #{packageQty},</if>
+            <if test="packageType != null">package_type = #{packageType},</if>
+            <if test="totalWeight != null">total_weight = #{totalWeight},</if>
+            <if test="packagePerson != null">package_person = #{packagePerson},</if>
+            <if test="packageTime != null">package_time = #{packageTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        WHERE package_id = #{packageId}
+    </update>
+
+    <delete id="deletePackageByIds" parameterType="Long">
+        UPDATE wms_package SET del_flag = '2' WHERE package_id IN
+        <foreach item="packageId" collection="array" open="(" separator="," close=")">#{packageId}</foreach>
+    </delete>
+</mapper>

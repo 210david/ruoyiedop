@@ -65,7 +65,7 @@
     </el-row>
 
     <!-- 预警列表 -->
-    <el-table ref="tableRef" border v-loading="loading" :data="alertList" :row-class-name="rowClassName" @selection-change="handleSelectionChange" @header-dragend="onHeaderDragEnd">
+    <el-table ref="tableRef" border v-loading="loading" :data="alertList" class="list-table" :row-class-name="rowClassName" @selection-change="handleSelectionChange" @header-dragend="onHeaderDragEnd">
       <el-table-column type="selection" width="55" align="center" />
       <el-table-column type="index" label="序号" key="序号" :width="colWidth('序号', 85)" resizable align="center" />
       <el-table-column label="预警类型" prop="alertType" :width="colWidth('alertType', 110)" resizable align="center">
@@ -119,7 +119,7 @@
       </el-table-column>
     </el-table>
 
-    <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+    <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
   </div>
 </template>
 

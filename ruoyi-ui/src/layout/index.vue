@@ -80,11 +80,17 @@ function setLayout() {
   position: relative;
   height: 100%;
   width: 100%;
+  /* 工作区底色呼应登录页米色底纹 */
+  background: linear-gradient(180deg, #F7F4ED 0%, #F2EEE5 100%);
 
   &.mobile.openSidebar {
     position: fixed;
     top: 0;
   }
+}
+
+html.dark .app-wrapper {
+  background: var(--el-bg-color);
 }
 
 .main-container:has(.fixed-header) {

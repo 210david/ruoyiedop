@@ -8,17 +8,17 @@ $tiffany: #4AB7BD;
 $yellow: #FEC171;
 $panGreen: #30B08F;
 
-// 默认主题变量
-$menuText: #bfcbd9;
-$menuActiveText: #409eff;
-$menuBg: #1a1f2e;
-$menuHover: #263445;
+// 默认主题变量（与登录页品牌配色一致：深海军蓝 + 金色点缀）
+$menuText: rgba(255,255,255,.72);
+$menuActiveText: #E8B84B;
+$menuBg: #142C4E;
+$menuHover: #1E4270;
 
 // 浅色主题theme-light
 $menuLightBg: #ffffff;
-$menuLightHover: #f0f1f5;
-$menuLightText: #303133;
-$menuLightActiveText: #409EFF;
+$menuLightHover: #F5F1E8;
+$menuLightText: #1B2A3D;
+$menuLightActiveText: #1D3F6B;
 
 // 基础变量
 $base-sidebar-width: 200px;
@@ -26,13 +26,13 @@ $sideBarWidth: 200px;
 
 // 菜单暗色变量
 $base-menu-color: rgba(255,255,255,.65);
-$base-menu-color-active: #ffffff;
-$base-menu-background: #1a1f2e;
-$base-sub-menu-background: #141824;
+$base-menu-color-active: #E8B84B;
+$base-menu-background: #142C4E;
+$base-sub-menu-background: #0F2340;
 $base-sub-menu-hover: rgba(255,255,255,.06);
 
 // 组件变量
-$--color-primary: #409EFF;
+$--color-primary: #1D3F6B;
 $--color-success: #67C23A;
 $--color-warning: #E6A23C;
 $--color-danger: #F56C6C;
@@ -71,6 +71,8 @@ $--color-info: #909399;
   --sidebar-bg: #{$menuBg};
   --sidebar-text: #{$menuText};
   --menu-hover: #{$menuHover};
+  /* 菜单选中文字色：深色侧栏下统一用金色，避免深底配深字看不清 */
+  --menu-active-text: #{$menuActiveText};
   
   --navbar-bg: #ffffff;
   --navbar-text: #303133;

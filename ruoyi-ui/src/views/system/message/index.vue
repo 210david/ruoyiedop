@@ -168,7 +168,7 @@
         </div>
 
         <!-- Pagination -->
-        <div class="pager" v-show="total > 0">
+        <div class="pager">
           <pagination
             :total="total"
             v-model:page="queryParams.pageNum"
@@ -779,6 +779,21 @@ loadNotifySetting()
 /* ===== 右侧主区域 ===== */
 .sys-message-page .main { min-width: 0; }
 
+/* 主区域撑满剩余高度，消息列表自动拉伸，分页固定底部 */
+.sys-message-page { align-items: stretch; }
+.sys-message-page .main {
+  display: flex;
+  flex-direction: column;
+}
+.sys-message-page .msg-list { flex: 1; }
+.sys-message-page .pager {
+  margin-top: auto;
+  padding: 10px 16px;
+  background: #fff;
+  flex-shrink: 0;
+}
+.sys-message-page .pager .pagination-container { margin-top: 0; }
+
 /* ===== Toolbar ===== */
 .sys-message-page .main-toolbar {
   display: flex; align-items: center; justify-content: space-between;
@@ -1038,7 +1053,7 @@ loadNotifySetting()
 .sys-message-page .empty .empty-hint { font-size: 13px; color: var(--ink-500); }
 
 /* ===== Pagination ===== */
-.sys-message-page .pager { padding: 0 16px 14px; }
+.sys-message-page .pager { padding: 0 16px 14px; border-top: 1px solid var(--ink-200); padding-top: 10px; margin-top: auto; flex-shrink: 0; }
 .sys-message-page .pager :deep(.pagination-container) {
   display: flex; align-items: center; justify-content: flex-end;
   padding: 0; font-size: 13px; color: var(--ink-500); background: transparent;

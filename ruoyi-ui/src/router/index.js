@@ -144,6 +144,20 @@ export const constantRoutes = [
     meta: { title: '锁定屏幕' }
   },
   {
+    // 系统启用引导（所有登录用户可达：普通用户引导不依赖菜单授权）
+    path: '/system/setupGuide',
+    component: Layout,
+    hidden: true,
+    children: [
+      {
+        path: '',
+        component: () => import('@/views/system/setupGuide/index'),
+        name: 'SetupGuide',
+        meta: { title: '系统启用引导', icon: 'checkbox' }
+      }
+    ]
+  },
+  {
     path: '/user',
     component: Layout,
     hidden: true,

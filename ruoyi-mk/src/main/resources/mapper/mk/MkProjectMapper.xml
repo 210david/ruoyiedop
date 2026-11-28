@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mk.mapper.MkProjectMapper">
+
+    <resultMap type="MkProject" id="MkProjectResult">
+        <result property="projectId"      column="project_id"/>
+        <result property="projectNo"      column="project_no"/>
+        <result property="projectName"    column="project_name"/>
+        <result property="customerId"     column="customer_id"/>
+        <result property="customerName"   column="customer_name"/>
+        <result property="projectType"    column="project_type"/>
+        <result property="projectStatus"  column="project_status"/>
+        <result property="priority"       column="priority"/>
+        <result property="budgetAmount"   column="budget_amount"/>
+        <result property="beginDate"      column="begin_date"/>
+        <result property="endDate"        column="end_date"/>
+        <result property="content"        column="content"/>
+        <result property="goal"           column="goal"/>
+        <result property="userId"         column="user_id"/>
+        <result property="userName"       column="user_name"/>
+        <result property="deptId"         column="dept_id"/>
+        <result property="deptName"       column="dept_name"/>
+        <result property="delFlag"        column="del_flag"/>
+        <result property="createBy"       column="create_by"/>
+        <result property="createTime"     column="create_time"/>
+        <result property="updateBy"       column="update_by"/>
+        <result property="updateTime"     column="update_time"/>
+        <result property="remark"         column="remark"/>
+    </resultMap>
+
+    <sql id="selectProjectVo">
+        SELECT p.project_id, p.project_no, p.project_name, p.customer_id, p.customer_name,
+               p.project_type, p.project_status, p.priority, p.budget_amount, p.begin_date, p.end_date,
+               p.content, p.goal, p.user_id, p.dept_id, p.del_flag,
+               p.create_by, p.create_time, p.update_by, p.update_time, p.remark,
+               u.nick_name as user_name, d.dept_name as dept_name
+        FROM mk_project p
+        LEFT JOIN sys_user u ON p.user_id = u.user_id
+        LEFT JOIN sys_dept d ON p.dept_id = d.dept_id
+    </sql>
+
+    <select id="selectProjectList" parameterType="MkProject" resultMap="MkProjectResult">
+        <include refid="selectProjectVo"/>
+        <where>
+            p.del_flag = '0'
+            <if test="projectNo != null and projectNo != ''"> AND p.project_no LIKE CONCAT('%', #{projectNo}, '%')</if>
+            <if test="projectName != null and projectName != ''"> AND p.project_name LIKE CONCAT('%', #{projectName}, '%')</if>
+            <if test="customerId != null"> AND p.customer_id = #{customerId}</if>
+            <if test="customerName != null and customerName != ''"> AND p.customer_name LIKE CONCAT('%', #{customerName}, '%')</if>
+            <if test="projectType != null and projectType != ''"> AND p.project_type = #{projectType}</if>
+            <if test="projectStatus != null and projectStatus != ''"> AND p.project_status = #{projectStatus}</if>
+            <if test="priority != null and priority != ''"> AND p.priority = #{priority}</if>
+            <if test="userId != null"> AND p.user_id = #{userId}</if>
+            <if test="deptId != null"> AND p.dept_id = #{deptId}</if>
+            <if test="params.beginBeginDate != null and params.beginBeginDate != ''"> AND p.begin_date &gt;= #{params.beginBeginDate}</if>
+            <if test="params.endEndDate != null and params.endEndDate != ''"> AND p.begin_date &lt;= #{params.endEndDate}</if>
+        </where>
+        ORDER BY p.project_id DESC
+    </select>
+
+    <select id="selectProjectById" parameterType="Long" resultMap="MkProjectResult">
+        <include refid="selectProjectVo"/> WHERE p.project_id = #{projectId}
+    </select>
+
+    <insert id="insertProject" parameterType="MkProject" useGeneratedKeys="true" keyProperty="projectId">
+        INSERT INTO mk_project (project_no, project_name, customer_id, customer_name, project_type,
+            project_status, priority, budget_amount, begin_date, end_date, content, goal,
+            user_id, dept_id, create_by, create_time, remark)
+        VALUES (#{projectNo}, #{projectName}, #{customerId}, #{customerName}, #{projectType},
+            #{projectStatus}, #{priority}, #{budgetAmount}, #{beginDate}, #{endDate}, #{content}, #{goal},
+            #{userId}, #{deptId}, #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <update id="updateProject" parameterType="MkProject">
+        UPDATE mk_project
+        <set>
+            <if test="projectName != null and projectName != ''">project_name = #{projectName},</if>
+            <if test="customerId != null">customer_id = #{customerId},</if>
+            <if test="customerName != null">customer_name = #{customerName},</if>
+            <if test="projectType != null and projectType != ''">project_type = #{projectType},</if>
+            <if test="projectStatus != null and projectStatus != ''">project_status = #{projectStatus},</if>
+            <if test="priority != null and priority != ''">priority = #{priority},</if>
+            <if test="budgetAmount != null">budget_amount = #{budgetAmount},</if>
+            <if test="beginDate != null">begin_date = #{beginDate},</if>
+            <if test="endDate != null">end_date = #{endDate},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="goal != null">goal = #{goal},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="deptId != null">dept_id = #{deptId},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        WHERE project_id = #{projectId}
+    </update>
+
+    <update id="deleteProjectByIds" parameterType="Long">
+        UPDATE mk_project SET del_flag = '2' WHERE project_id IN
+        <foreach item="projectId" collection="array" open="(" separator="," close=")">#{projectId}</foreach>
+    </update>
+
+</mapper>

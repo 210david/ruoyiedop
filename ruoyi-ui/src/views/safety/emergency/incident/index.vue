@@ -57,7 +57,7 @@
     </div>
 
     <!-- ===== Table Section ===== -->
-    <div class="surface">
+    <div class="surface list-surface">
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['safety:emergency:incident:add']">新增</el-button>
@@ -108,7 +108,7 @@
         </el-table>
       </div>
 
-      <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+      <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
     </div>
 
     <el-dialog v-model="open" width="1080px" append-to-body draggable class="rd-dialog">
@@ -385,9 +385,9 @@ getList()
 .safety-incident-page .badge.amber { background:var(--amber-50); color:var(--amber-700); border-color:#fde68a; } .safety-incident-page .badge.amber .dot { background:var(--amber-500); }
 .safety-incident-page .badge.red { background:var(--red-50); color:var(--red-700); border-color:#fecaca; } .safety-incident-page .badge.red .dot { background:var(--red-500); }
 .safety-incident-page .badge.gray { background:var(--ink-100); color:var(--ink-500); border-color:var(--ink-200); } .safety-incident-page .badge.gray .dot { background:var(--ink-400); }
-..safety-incident-page .badge.blue { background:var(--blue-50); color:var(--blue-700); border-color:#bfdbfe; } ..safety-incident-page .badge.blue .dot { background:var(--blue-500); }
-..safety-incident-page .badge.green { background:var(--green-50); color:var(--green-700); border-color:#a7f3d0; } ..safety-incident-page .badge.green .dot { background:var(--green-500); }
-..safety-incident-page .badge.violet { background:var(--violet-50); color:var(--brand-700); border-color:var(--brand-200); }
+.safety-incident-page .badge.blue { background:var(--blue-50); color:var(--blue-700); border-color:#bfdbfe; } .safety-incident-page .badge.blue .dot { background:var(--blue-500); }
+.safety-incident-page .badge.green { background:var(--green-50); color:var(--green-700); border-color:#a7f3d0; } .safety-incident-page .badge.green .dot { background:var(--green-500); }
+.safety-incident-page .badge.violet { background:var(--violet-50); color:var(--brand-700); border-color:var(--brand-200); }
 .safety-incident-page .pagination-container { display:flex; align-items:center; justify-content:flex-end; padding:14px 20px; background:#fff; }
 .safety-incident-page .rd-form-tip { margin-left: 4px; color: #c0c4cc; font-size: 14px; cursor: help; }
 .safety-incident-page .rd-form-tip:hover { color: #909399; }

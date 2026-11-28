@@ -71,7 +71,7 @@
         </div>
 
         <!-- ===== Table Section ===== -->
-        <div class="surface">
+        <div class="surface list-surface">
           <!-- Status Tabs -->
           <div class="status-tabs">
             <div class="tabs-track">
@@ -215,7 +215,7 @@
         </div>
 
         <!-- ===== Table Section ===== -->
-        <div class="surface">
+        <div class="surface list-surface">
           <!-- Status Tabs -->
           <div class="status-tabs">
             <div class="tabs-track">

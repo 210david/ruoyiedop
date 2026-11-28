@@ -11,10 +11,12 @@ import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
 import useTagsViewStore from '@/store/modules/tagsView'
 import { hitShortcut } from '@/api/home'
+import { getSetupGuideStatus } from '@/api/system/setupGuide'
 
 NProgress.configure({ showSpinner: false })
 
 const whiteList = ['/login', '/register', '/apidoc', '/openapi-doc', '/h5/register/**', '/h5/signin']
+const SETUP_GUIDE_PATH = '/system/setupGuide'
 
 const isWhiteList = (path) => {
   return whiteList.some(pattern => isPathMatch(pattern, path))
@@ -45,6 +47,8 @@ router.beforeEach(async (to, from) => {
       try {
         // 拉取user_info信息
         await useUserStore().getInfo()
+        // 加载首页配置（系统名称/Logo），失败静默不影响登录
+        useSettingsStore().loadHomeConfig()
         isRelogin.show = false
         // 根据roles权限生成可访问的路由
         const accessRoutes = await usePermissionStore().generateRoutes()
@@ -59,6 +63,21 @@ router.beforeEach(async (to, from) => {
         await useUserStore().logOut()
         ElMessage.error(err)
         return { path: '/' }
+      }
+    }
+    // 系统启用引导：所有用户每次登录检测一次；未完成且开关开启时自动进入对应引导。
+    // 完全静默：接口未部署/失败均不影响正常使用
+    if (to.path !== SETUP_GUIDE_PATH && !useUserStore().setupGuideRedirected) {
+      useUserStore().setupGuideRedirected = true
+      try {
+        const res = await getSetupGuideStatus()
+        const data = res.data || {}
+        if (data.guideEnabled !== false && !data.completed) {
+          NProgress.done()
+          return { path: SETUP_GUIDE_PATH }
+        }
+      } catch (e) {
+        // 静默跳过
       }
     }
     return true

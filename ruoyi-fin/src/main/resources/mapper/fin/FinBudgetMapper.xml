@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.fin.mapper.FinBudgetMapper">
+
+    <resultMap id="FinBudgetResult" type="com.ruoyi.fin.domain.FinBudget">
+        <result property="budgetId"      column="budget_id"/>
+        <result property="companyId"     column="company_id"/>
+        <result property="period"        column="period"/>
+        <result property="subjectCode"   column="subject_code"/>
+        <result property="subjectName"   column="subject_name"/>
+        <result property="budgetAmount"  column="budget_amount"/>
+        <result property="usedAmount"    column="used_amount"/>
+        <result property="createBy"      column="create_by"/>
+        <result property="createTime"    column="create_time"/>
+        <result property="updateBy"      column="update_by"/>
+        <result property="updateTime"    column="update_time"/>
+        <result property="remark"        column="remark"/>
+    </resultMap>
+
+    <sql id="selectBudgetVo">
+        SELECT budget_id, company_id, period, subject_code, subject_name,
+               budget_amount, create_by, create_time, update_by, update_time, remark
+        FROM fin_budget
+    </sql>
+
+    <!--
+      执行数说明：LEFT JOIN 已审核/已记账凭证分录汇总（借方，科目编码前缀匹配
+      使下级科目执行数含在上级预算行中，与总账余额口径一致）。
+      金额可能为 NULL（无执行记录），由 IFNULL 兜底为 0。
+    -->
+    <select id="selectBudgetList" parameterType="com.ruoyi.fin.domain.FinBudget" resultMap="FinBudgetResult">
+        SELECT b.budget_id, b.company_id, b.period, b.subject_code, b.subject_name,
+               b.budget_amount,
+               IFNULL(SUM(CASE WHEN e.direction = 'DEBIT' THEN e.amount ELSE 0 END), 0) AS used_amount,
+               b.create_by, b.create_time, b.update_by, b.update_time, b.remark
+        FROM fin_budget b
+        LEFT JOIN fin_voucher_entry e
+            ON e.period = b.period
+            AND e.account_code LIKE CONCAT(b.subject_code, '%')
+            AND e.del_flag = '0'
+            AND EXISTS (
+                SELECT 1 FROM fin_voucher v
+                WHERE v.voucher_id = e.voucher_id
+                  AND v.status IN ('AUDITED', 'POSTED')
+                  AND v.del_flag = '0'
+            )
+        <where>
+            <if test="period != null and period != ''">
+                AND b.period = #{period}
+            </if>
+            <if test="subjectCode != null and subjectCode != ''">
+                AND b.subject_code LIKE CONCAT(#{subjectCode}, '%')
+            </if>
+            <if test="subjectName != null and subjectName != ''">
+                AND b.subject_name LIKE CONCAT('%', #{subjectName}, '%')
+            </if>
+        </where>
+        GROUP BY b.budget_id, b.company_id, b.period, b.subject_code, b.subject_name,
+                 b.budget_amount, b.create_by, b.create_time, b.update_by, b.update_time, b.remark
+        ORDER BY b.period DESC, b.subject_code ASC
+    </select>
+
+    <select id="selectBudgetById" parameterType="Long" resultMap="FinBudgetResult">
+        <include refid="selectBudgetVo"/>
+        WHERE budget_id = #{budgetId}
+    </select>
+
+    <select id="selectUsedAmount" parameterType="String" resultType="java.math.BigDecimal">
+        SELECT IFNULL(SUM(CASE WHEN e.direction = 'DEBIT' THEN e.amount ELSE 0 END), 0)
+        FROM fin_voucher_entry e
+        JOIN fin_voucher v ON v.voucher_id = e.voucher_id
+        WHERE e.period = #{period}
+          AND e.account_code LIKE CONCAT(#{subjectCode}, '%')
+          AND e.del_flag = '0'
+          AND v.status IN ('AUDITED', 'POSTED')
+          AND v.del_flag = '0'
+    </select>
+
+    <insert id="insertBudget" parameterType="com.ruoyi.fin.domain.FinBudget" useGeneratedKeys="true" keyProperty="budgetId">
+        INSERT INTO fin_budget (
+            company_id, period, subject_code, subject_name, budget_amount,
+            create_by, create_time, remark
+        ) VALUES (
+            #{companyId}, #{period}, #{subjectCode}, #{subjectName}, #{budgetAmount},
+            #{createBy}, sysdate(), #{remark}
+        )
+    </insert>
+
+    <update id="updateBudget" parameterType="com.ruoyi.fin.domain.FinBudget">
+        UPDATE fin_budget
+        <trim prefix="SET" suffixOverrides=",">
+            company_id     = #{companyId},
+            period         = #{period},
+            subject_code   = #{subjectCode},
+            subject_name   = #{subjectName},
+            budget_amount  = #{budgetAmount},
+            update_by      = #{updateBy},
+            update_time    = sysdate(),
+            remark         = #{remark},
+        </trim>
+        WHERE budget_id = #{budgetId}
+    </update>
+
+    <delete id="deleteBudgetById" parameterType="Long">
+        DELETE FROM fin_budget WHERE budget_id = #{budgetId}
+    </delete>
+
+    <delete id="deleteBudgetByIds" parameterType="String">
+        DELETE FROM fin_budget WHERE budget_id IN
+        <foreach collection="array" item="budgetId" open="(" separator="," close=")">
+            #{budgetId}
+        </foreach>
+    </delete>
+
+</mapper>

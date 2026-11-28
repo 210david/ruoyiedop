@@ -263,6 +263,13 @@
     border-color: var(--ink-200);
     .dot { background: var(--ink-400); }
   }
+
+  &.violet {
+    background: var(--violet-50);
+    color: var(--brand-700);
+    border-color: var(--brand-200);
+    .dot { background: var(--brand-500); }
+  }
 }
 
 .pagination-container {

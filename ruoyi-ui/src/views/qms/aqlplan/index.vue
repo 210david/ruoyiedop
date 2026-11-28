@@ -54,7 +54,7 @@
     </div>
 
     <!-- ===== Table Section ===== -->
-    <div class="surface">
+    <div class="surface list-surface">
       <div class="toolbar">
         <div class="left">
           <button type="button" class="btn-soft is-outline" @click="handleExport" v-hasPermi="['qms:aqlplan:export']">
@@ -108,7 +108,7 @@
           </el-table-column>
         </el-table>
       </div>
-      <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+      <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
     </div>
 
     <!-- ===== View Dialog ===== -->

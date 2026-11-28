@@ -10,7 +10,7 @@
             <el-icon v-else :size="18"><CircleClose /></el-icon>
           </div>
           <div class="status-text">
-            <div class="status-label">金蝶云星辰对接</div>
+            <div class="status-label">金蝶对接</div>
             <div class="status-value">
               <el-tag v-if="form.enabled" type="success" size="small" effect="dark">已启用</el-tag>
               <el-tag v-else type="info" size="small" effect="dark">未启用</el-tag>
@@ -70,7 +70,7 @@
 
             <el-form-item label="API 根地址">
               <el-input v-model="form.baseUrl" placeholder="http://api.kingdee.com/jdy/v2">
-                <template #prefix><el-icon><Globe /></el-icon></template>
+                <template #prefix><el-icon><Link /></el-icon></template>
               </el-input>
               <div class="form-tip">金蝶云星辰 API 根路径，标准版/专业版/旗舰版均为此值</div>
             </el-form-item>

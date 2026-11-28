@@ -86,7 +86,7 @@
          <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
       </el-row>
 
-      <el-table ref="tableRef" v-loading="loading" :data="dataList" @selection-change="handleSelectionChange" @header-dragend="onHeaderDragEnd" border>
+      <el-table ref="tableRef" v-loading="loading" :data="dataList" class="list-table" @selection-change="handleSelectionChange" @header-dragend="onHeaderDragEnd" border>
 <el-table-column type="selection" width="55" align="center" />
 <el-table-column type="index" label="序号" key="序号" :width="colWidth('序号', 85)" align="center" resizable />
 <el-table-column label="字典编码" align="center" prop="dictCode" :width="colWidth('dictCode', 120)" />
@@ -120,7 +120,7 @@
       </el-table>
 
       <pagination
-         v-show="total > 0"
+        
          :total="total"
          v-model:page="queryParams.pageNum"
          v-model:limit="queryParams.pageSize"

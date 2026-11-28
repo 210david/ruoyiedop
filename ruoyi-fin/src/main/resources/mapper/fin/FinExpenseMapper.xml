@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.fin.mapper.FinExpenseMapper">
+
+    <resultMap id="FinExpenseResult" type="com.ruoyi.fin.domain.FinExpense">
+        <result property="expenseId"   column="expense_id"/>
+        <result property="expenseNo"   column="expense_no"/>
+        <result property="expenseType" column="expense_type"/>
+        <result property="title"       column="title"/>
+        <result property="amount"      column="amount"/>
+        <result property="expenseDate" column="expense_date"/>
+        <result property="period"      column="period"/>
+        <result property="status"      column="status"/>
+        <result property="auditBy"     column="audit_by"/>
+        <result property="auditTime"   column="audit_time"/>
+        <result property="auditRemark" column="audit_remark"/>
+        <result property="delFlag"     column="del_flag"/>
+        <result property="createBy"    column="create_by"/>
+        <result property="createTime"  column="create_time"/>
+        <result property="updateBy"    column="update_by"/>
+        <result property="updateTime"  column="update_time"/>
+        <result property="remark"      column="remark"/>
+    </resultMap>
+
+    <sql id="selectExpenseVo">
+        SELECT expense_id, expense_no, expense_type, title, amount, expense_date, period,
+               status, audit_by, audit_time, audit_remark, del_flag,
+               create_by, create_time, update_by, update_time, remark
+        FROM fin_expense
+    </sql>
+
+    <select id="selectExpenseList" parameterType="com.ruoyi.fin.domain.FinExpense" resultMap="FinExpenseResult">
+        <include refid="selectExpenseVo"/>
+        <where>
+            del_flag = '0'
+            <if test="expenseNo != null and expenseNo != ''">
+                AND expense_no LIKE CONCAT('%', #{expenseNo}, '%')
+            </if>
+            <if test="expenseType != null and expenseType != ''">
+                AND expense_type = #{expenseType}
+            </if>
+            <if test="title != null and title != ''">
+                AND title LIKE CONCAT('%', #{title}, '%')
+            </if>
+            <if test="period != null and period != ''">
+                AND period = #{period}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="params.beginDate != null and params.beginDate != ''">
+                AND expense_date &gt;= #{params.beginDate}
+            </if>
+            <if test="params.endDate != null and params.endDate != ''">
+                AND expense_date &lt;= #{params.endDate}
+            </if>
+        </where>
+        ORDER BY expense_date DESC, expense_id DESC
+    </select>
+
+    <select id="selectExpenseById" parameterType="Long" resultMap="FinExpenseResult">
+        <include refid="selectExpenseVo"/>
+        WHERE expense_id = #{expenseId} AND del_flag = '0'
+    </select>
+
+    <select id="sumExpenseAmount" parameterType="com.ruoyi.fin.domain.FinExpense" resultType="java.math.BigDecimal">
+        SELECT IFNULL(SUM(amount), 0) FROM fin_expense
+        <where>
+            del_flag = '0'
+            <if test="expenseType != null and expenseType != ''">
+                AND expense_type = #{expenseType}
+            </if>
+            <if test="period != null and period != ''">
+                AND period = #{period}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="params.beginDate != null and params.beginDate != ''">
+                AND expense_date &gt;= #{params.beginDate}
+            </if>
+            <if test="params.endDate != null and params.endDate != ''">
+                AND expense_date &lt;= #{params.endDate}
+            </if>
+        </where>
+    </select>
+
+    <select id="statByStatus" parameterType="com.ruoyi.fin.domain.FinExpense" resultType="java.util.HashMap">
+        SELECT status, COUNT(*) AS cnt, IFNULL(SUM(amount), 0) AS amt
+        FROM fin_expense
+        <where>
+            del_flag = '0'
+            <if test="expenseType != null and expenseType != ''">
+                AND expense_type = #{expenseType}
+            </if>
+            <if test="period != null and period != ''">
+                AND period = #{period}
+            </if>
+            <if test="params.beginDate != null and params.beginDate != ''">
+                AND expense_date &gt;= #{params.beginDate}
+            </if>
+            <if test="params.endDate != null and params.endDate != ''">
+                AND expense_date &lt;= #{params.endDate}
+            </if>
+        </where>
+        GROUP BY status
+    </select>
+
+    <insert id="insertExpense" parameterType="com.ruoyi.fin.domain.FinExpense" useGeneratedKeys="true" keyProperty="expenseId">
+        INSERT INTO fin_expense (
+            expense_no, expense_type, title, amount, expense_date, period,
+            status, create_by, create_time, remark
+        ) VALUES (
+            #{expenseNo}, #{expenseType}, #{title}, #{amount}, #{expenseDate},
+            DATE_FORMAT(#{expenseDate}, '%Y%m'),
+            '0', #{createBy}, sysdate(), #{remark}
+        )
+    </insert>
+
+    <update id="updateExpense" parameterType="com.ruoyi.fin.domain.FinExpense">
+        UPDATE fin_expense
+        <trim prefix="SET" suffixOverrides=",">
+            expense_no   = #{expenseNo},
+            expense_type = #{expenseType},
+            title        = #{title},
+            amount       = #{amount},
+            expense_date = #{expenseDate},
+            period       = DATE_FORMAT(#{expenseDate}, '%Y%m'),
+            remark       = #{remark},
+            update_by    = #{updateBy},
+            update_time  = sysdate(),
+        </trim>
+        WHERE expense_id = #{expenseId} AND del_flag = '0'
+    </update>
+
+    <!-- 审核：通过置1，驳回置0（驳回归还草稿可修改） -->
+    <update id="auditExpense">
+        UPDATE fin_expense
+        SET status = #{auditStatus},
+            audit_by = #{auditBy},
+            audit_time = sysdate(),
+            audit_remark = #{auditRemark},
+            update_by = #{auditBy},
+            update_time = sysdate()
+        WHERE expense_id = #{expenseId} AND del_flag = '0' AND status = '0'
+    </update>
+
+    <update id="voidExpense">
+        UPDATE fin_expense SET status = '2', update_by = #{updateBy}, update_time = sysdate()
+        WHERE expense_id = #{expenseId} AND del_flag = '0'
+    </update>
+
+    <update id="deleteExpenseById" parameterType="Long">
+        UPDATE fin_expense SET del_flag = '2' WHERE expense_id = #{expenseId}
+    </update>
+
+    <update id="deleteExpenseByIds" parameterType="String">
+        UPDATE fin_expense SET del_flag = '2' WHERE expense_id IN
+        <foreach collection="array" item="expenseId" open="(" separator="," close=")">
+            #{expenseId}
+        </foreach>
+    </update>
+
+</mapper>

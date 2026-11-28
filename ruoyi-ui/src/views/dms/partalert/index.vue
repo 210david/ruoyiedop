@@ -83,7 +83,7 @@
     </div>
 
     <!-- ===== Table Section ===== -->
-    <div class="surface">
+    <div class="surface list-surface">
       <div class="toolbar">
         <div class="left">
           <button type="button" class="btn-soft is-outline" @click="handleExport" v-hasPermi="['dms:partalert:export']">
@@ -127,7 +127,7 @@
           <el-table-column label="供应商" prop="supplier" key="supplier" :min-width="colWidth('supplier', 120)" resizable show-overflow-tooltip v-if="columns.supplier.visible" />
         </el-table>
       </div>
-      <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+      <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
     </div>
   </div>
 </template>

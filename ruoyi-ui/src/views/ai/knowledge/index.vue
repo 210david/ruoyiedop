@@ -35,7 +35,7 @@
     </div>
 
     <!-- ===== List Card ===== -->
-    <div class="surface">
+    <div class="surface list-surface">
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="uploadOpen = true" v-hasPermi="['ai:knowledge:add']">上传文档</el-button>
@@ -91,7 +91,7 @@
         </el-table>
       </div>
       <div class="pagination-container">
-        <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum"
+        <pagination :total="total" v-model:page="queryParams.pageNum"
           v-model:limit="queryParams.pageSize" @pagination="getList" />
       </div>
     </div>

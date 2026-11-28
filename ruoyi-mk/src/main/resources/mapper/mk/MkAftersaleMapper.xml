@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mk.mapper.MkAftersaleMapper">
+
+    <resultMap type="MkAftersale" id="MkAftersaleResult">
+        <result property="aftersaleId"     column="aftersale_id"/>
+        <result property="aftersaleNo"     column="aftersale_no"/>
+        <result property="customerName"    column="customer_name"/>
+        <result property="orderNo"         column="order_no"/>
+        <result property="materialName"    column="material_name"/>
+        <result property="materialCode"    column="material_code"/>
+        <result property="batchNo"         column="batch_no"/>
+        <result property="aftersaleDate"   column="aftersale_date"/>
+        <result property="aftersaleType"   column="aftersale_type"/>
+        <result property="defectDesc"      column="defect_desc"/>
+        <result property="severity"        column="severity"/>
+        <result property="returnQty"       column="return_qty"/>
+        <result property="returnAmt"       column="return_amt"/>
+        <result property="claimAmt"        column="claim_amt"/>
+        <result property="handleDesc"      column="handle_desc"/>
+        <result property="handleResult"    column="handle_result"/>
+        <result property="aftersaleStatus" column="aftersale_status"/>
+        <result property="closeTime"       column="close_time"/>
+        <result property="delFlag"         column="del_flag"/>
+        <result property="deptId"          column="dept_id"/>
+        <result property="createBy"        column="create_by"/>
+        <result property="createTime"      column="create_time"/>
+        <result property="updateBy"        column="update_by"/>
+        <result property="updateTime"      column="update_time"/>
+        <result property="remark"          column="remark"/>
+    </resultMap>
+
+    <sql id="selectAftersaleVo">
+        SELECT a.aftersale_id, a.aftersale_no, a.customer_name, a.order_no, a.material_name, a.material_code,
+               a.batch_no, a.aftersale_date, a.aftersale_type, a.defect_desc, a.severity, a.return_qty,
+               a.return_amt, a.claim_amt, a.handle_desc, a.handle_result, a.aftersale_status, a.close_time,
+               a.del_flag, a.dept_id, a.create_by, a.create_time, a.update_by, a.update_time, a.remark
+        FROM mk_aftersale a
+    </sql>
+
+    <select id="selectAftersaleList" parameterType="MkAftersale" resultMap="MkAftersaleResult">
+        <include refid="selectAftersaleVo"/>
+        <where>
+            a.del_flag = '0'
+            <if test="aftersaleNo != null and aftersaleNo != ''"> AND a.aftersale_no LIKE CONCAT('%', #{aftersaleNo}, '%')</if>
+            <if test="customerName != null and customerName != ''"> AND a.customer_name LIKE CONCAT('%', #{customerName}, '%')</if>
+            <if test="orderNo != null and orderNo != ''"> AND a.order_no LIKE CONCAT('%', #{orderNo}, '%')</if>
+            <if test="materialName != null and materialName != ''"> AND a.material_name LIKE CONCAT('%', #{materialName}, '%')</if>
+            <if test="aftersaleType != null and aftersaleType != ''"> AND a.aftersale_type = #{aftersaleType}</if>
+            <if test="severity != null and severity != ''"> AND a.severity = #{severity}</if>
+            <if test="aftersaleStatus != null and aftersaleStatus != ''"> AND a.aftersale_status = #{aftersaleStatus}</if>
+        </where>
+        ORDER BY a.aftersale_id DESC
+    </select>
+
+    <select id="selectAftersaleById" parameterType="Long" resultMap="MkAftersaleResult">
+        <include refid="selectAftersaleVo"/> WHERE a.aftersale_id = #{aftersaleId}
+    </select>
+
+    <insert id="insertAftersale" parameterType="MkAftersale" useGeneratedKeys="true" keyProperty="aftersaleId">
+        INSERT INTO mk_aftersale (aftersale_no, customer_name, order_no, material_name, material_code, batch_no,
+            aftersale_date, aftersale_type, defect_desc, severity, return_qty, return_amt, claim_amt,
+            aftersale_status, dept_id, create_by, create_time, remark)
+        VALUES (#{aftersaleNo}, #{customerName}, #{orderNo}, #{materialName}, #{materialCode}, #{batchNo},
+            #{aftersaleDate}, #{aftersaleType}, #{defectDesc}, #{severity}, #{returnQty}, #{returnAmt}, #{claimAmt},
+            #{aftersaleStatus}, #{deptId}, #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <update id="updateAftersale" parameterType="MkAftersale">
+        UPDATE mk_aftersale
+        <set>
+            <if test="customerName != null">customer_name = #{customerName},</if>
+            <if test="orderNo != null">order_no = #{orderNo},</if>
+            <if test="materialName != null">material_name = #{materialName},</if>
+            <if test="materialCode != null">material_code = #{materialCode},</if>
+            <if test="batchNo != null">batch_no = #{batchNo},</if>
+            <if test="aftersaleDate != null">aftersale_date = #{aftersaleDate},</if>
+            <if test="aftersaleType != null and aftersaleType != ''">aftersale_type = #{aftersaleType},</if>
+            <if test="defectDesc != null">defect_desc = #{defectDesc},</if>
+            <if test="severity != null and severity != ''">severity = #{severity},</if>
+            <if test="returnQty != null">return_qty = #{returnQty},</if>
+            <if test="returnAmt != null">return_amt = #{returnAmt},</if>
+            <if test="claimAmt != null">claim_amt = #{claimAmt},</if>
+            <if test="handleDesc != null">handle_desc = #{handleDesc},</if>
+            <if test="handleResult != null and handleResult != ''">handle_result = #{handleResult},</if>
+            <if test="aftersaleStatus != null and aftersaleStatus != ''">aftersale_status = #{aftersaleStatus},</if>
+            <if test="closeTime != null">close_time = #{closeTime},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        WHERE aftersale_id = #{aftersaleId}
+    </update>
+
+    <update id="deleteAftersaleByIds" parameterType="Long">
+        UPDATE mk_aftersale SET del_flag = '2' WHERE aftersale_id IN
+        <foreach item="aftersaleId" collection="array" open="(" separator="," close=")">#{aftersaleId}</foreach>
+    </update>
+
+</mapper>

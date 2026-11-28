@@ -28,7 +28,7 @@
     </div>
 
     <!-- ===== 模块卡片列表 ===== -->
-    <div class="surface">
+    <div class="surface list-surface">
       <div class="toolbar">
         <div class="left">
           <span class="toolbar-title"><el-icon><Switch /></el-icon> 模块开关管理</span>
@@ -84,7 +84,7 @@
         </div>
       </div>
 
-      <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+      <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
     </div>
   </div>
 </template>

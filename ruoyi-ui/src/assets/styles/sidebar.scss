@@ -117,21 +117,39 @@
       box-shadow: 2px 0 8px rgba(0, 0, 0, 0.4);
       border-right: none;
 
+      // 深蓝底上激活菜单使用金色文字（呼应登录页金色点缀）
       .el-menu-item.is-active {
+        color: vars.$base-menu-color-active !important;
         position: relative;
 
         &::before {
           content: '';
           position: absolute;
           inset: 0;
-          background-color: var(--current-color-dark-bg, rgba(64, 158, 255, 0.2));
+          background-color: var(--current-color-dark-bg, rgba(232, 184, 75, 0.16));
           pointer-events: none;
           z-index: 1;
         }
       }
 
+      // 激活项左侧金色亮条
+      .el-menu-item.is-active::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 3px;
+        height: 22px;
+        border-radius: 0 3px 3px 0;
+        background: #E8B84B;
+        z-index: 2;
+      }
+
+      // 展开的父级目录标题：金色文字 + 淡金色底（深色背景下保证可读，与子菜单选中态呼应）
       .el-sub-menu.is-active > .el-sub-menu__title {
-        color: var(--current-color, #409eff) !important;
+        color: vars.$base-menu-color-active !important;
+        background-color: rgba(232, 184, 75, 0.10);
       }
 
       .el-menu-item:not(.is-active),
@@ -150,7 +168,7 @@
         }
 
         &:hover::before {
-          background-color: var(--current-color-dark-bg, rgba(64, 158, 255, 0.2));
+          background-color: rgba(255, 255, 255, 0.10);
         }
       }
     }
@@ -159,45 +177,81 @@
     &.theme-light {
       border-right: 1px solid #e8eaf0;
       box-shadow: none;
+      background: #fbfcfe;
 
       .el-menu-item,
       .el-sub-menu__title {
-        color: rgba(0, 0, 0, 0.65);
+        color: #475069;
+        margin: 3px 10px;
+        border-radius: 9px;
+        transition: all 0.22s ease;
       }
 
+      // 选中菜单：品牌色渐变胶囊 + 白字 + 左侧亮条 + 阴影
       .el-menu-item.is-active {
-        color: var(--current-color, #409eff) !important;
         position: relative;
+        color: #fff !important;
+        background: linear-gradient(120deg, var(--current-color, #409eff) 0%, var(--current-color, #409eff) 55%, color-mix(in srgb, var(--current-color, #409eff) 72%, #1e2a5e) 100%) !important;
+        box-shadow: 0 4px 12px -3px color-mix(in srgb, var(--current-color, #409eff) 55%, transparent);
+        font-weight: 600;
 
         &::before {
           content: '';
           position: absolute;
-          inset: 0;
-          background-color: var(--current-color-light, #ecf5ff);
-          pointer-events: none;
+          left: -10px;
+          top: 50%;
+          transform: translateY(-50%);
+          width: 4px;
+          height: 22px;
+          border-radius: 0 4px 4px 0;
+          background: var(--current-color, #409eff);
+          box-shadow: 0 0 6px color-mix(in srgb, var(--current-color, #409eff) 60%, transparent);
           z-index: 1;
+        }
+
+        .el-icon,
+        svg {
+          color: #fff !important;
         }
       }
 
+      // 展开的父级目录标题：加粗 + 品牌色
       .el-sub-menu.is-active > .el-sub-menu__title {
         color: var(--current-color, #409eff) !important;
+        font-weight: 600;
+        background: color-mix(in srgb, var(--current-color, #409eff) 8%, transparent);
       }
 
+      // 子菜单容器内缩进样式
+      .nest-menu .el-sub-menu > .el-sub-menu__title,
+      .el-sub-menu .el-menu-item {
+        background-color: transparent;
+        color: #5a6377;
+
+        &:hover {
+          background-color: color-mix(in srgb, var(--current-color, #409eff) 10%, transparent);
+          color: var(--current-color, #409eff);
+        }
+      }
+
+      // 悬停态：淡品牌色底
       .el-menu-item:not(.is-active):hover,
       .submenu-title-noDropdown:hover,
       .el-sub-menu__title:hover {
-        background-color: #f5f7fa;
-        color: rgba(0, 0, 0, 0.85) !important;
+        background-color: color-mix(in srgb, var(--current-color, #409eff) 10%, transparent);
+        color: var(--current-color, #409eff) !important;
       }
 
-      .nest-menu .el-sub-menu > .el-sub-menu__title,
-      .el-sub-menu .el-menu-item {
-        background-color: #fafafa;
-
-        &:hover {
-          background-color: #f0f5ff;
-        }
+      // 侧栏图标统一色
+      .el-menu-item:not(.is-active) .el-icon,
+      .el-sub-menu__title .el-icon {
+        color: #8a93a8;
       }
+      .el-menu-item.is-active .el-icon,
+      .el-sub-menu.is-active > .el-sub-menu__title .el-icon {
+        color: var(--current-color, #409eff) !important;
+      }
+
     }
   }
 

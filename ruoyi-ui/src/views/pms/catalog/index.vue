@@ -85,7 +85,7 @@
     </div>
 
     <!-- ===== Table Section ===== -->
-    <div class="surface">
+    <div class="surface list-surface">
       <!-- Toolbar -->
       <div class="toolbar">
         <div class="left">
@@ -140,7 +140,7 @@
       </div>
 
       <!-- Pagination -->
-      <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+      <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
     </div>
 
     <el-dialog v-model="open" width="860px" append-to-body draggable class="rd-dialog">

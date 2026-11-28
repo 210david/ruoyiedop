@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.oa.mapper.OaToolMapper">
+
+    <resultMap type="OaTool" id="OaToolResult">
+        <result property="toolId"    column="tool_id"/>
+        <result property="toolName"  column="tool_name"/>
+        <result property="category"  column="category"/>
+        <result property="toolUrl"   column="tool_url"/>
+        <result property="sortNo"    column="sort_no"/>
+        <result property="status"    column="status"/>
+        <result property="delFlag"   column="del_flag"/>
+        <result property="createBy"  column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy"  column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="remark"    column="remark"/>
+    </resultMap>
+
+    <sql id="selectOaToolVo">
+        SELECT tool_id, tool_name, category, tool_url, sort_no, status, del_flag,
+               create_by, create_time, update_by, update_time, remark
+        FROM biz_oa_tool
+    </sql>
+
+    <select id="selectOaToolList" parameterType="OaTool" resultMap="OaToolResult">
+        <include refid="selectOaToolVo"/>
+        <where>
+            del_flag = '0'
+            <if test="toolName != null and toolName != ''"> AND tool_name LIKE CONCAT('%', #{toolName}, '%')</if>
+            <if test="category != null and category != ''"> AND category = #{category}</if>
+            <if test="toolUrl != null and toolUrl != ''"> AND tool_url LIKE CONCAT('%', #{toolUrl}, '%')</if>
+            <if test="status != null and status != ''"> AND status = #{status}</if>
+        </where>
+        ORDER BY sort_no ASC, tool_id DESC
+    </select>
+
+    <select id="selectOaToolById" parameterType="Long" resultMap="OaToolResult">
+        <include refid="selectOaToolVo"/> WHERE tool_id = #{toolId}
+    </select>
+
+    <insert id="insertOaTool" parameterType="OaTool" useGeneratedKeys="true" keyProperty="toolId">
+        INSERT INTO biz_oa_tool (
+            tool_name, category, tool_url, sort_no, status, create_by, create_time, remark
+        ) VALUES (
+            #{toolName}, #{category}, #{toolUrl}, #{sortNo}, #{status}, #{createBy}, sysdate(), #{remark}
+        )
+    </insert>
+
+    <update id="updateOaTool" parameterType="OaTool">
+        UPDATE biz_oa_tool
+        <set>
+            <if test="toolName != null and toolName != ''">tool_name = #{toolName},</if>
+            <if test="category != null">category = #{category},</if>
+            <if test="toolUrl != null and toolUrl != ''">tool_url = #{toolUrl},</if>
+            <if test="sortNo != null">sort_no = #{sortNo},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        WHERE tool_id = #{toolId}
+    </update>
+
+    <delete id="deleteOaToolByIds" parameterType="Long">
+        UPDATE biz_oa_tool SET del_flag = '2' WHERE tool_id IN
+        <foreach item="toolId" collection="array" open="(" separator="," close=")">#{toolId}</foreach>
+    </delete>
+
+</mapper>

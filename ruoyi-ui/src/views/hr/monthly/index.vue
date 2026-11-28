@@ -53,7 +53,7 @@
     </div>
 
     <!-- 数据列表卡片 -->
-    <div class="surface">
+    <div class="surface list-surface">
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" @click="handleGenerate" v-hasPermi="['hr:monthly:generate']">
@@ -145,7 +145,7 @@
       <!-- AI 结果面板：独立于 pagination flex 行，避免挤压分页器 -->
       <AiResultPanel :visible="aiPanelVisible" :content="aiPanelText" :latency-ms="aiLatency" @close="aiPanelVisible = false" />
       <div class="pagination-container">
-      <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+      <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
       </div>
     </div>
 

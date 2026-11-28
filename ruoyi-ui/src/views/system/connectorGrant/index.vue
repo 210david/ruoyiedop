@@ -33,7 +33,7 @@
     </div>
 
     <!-- ===== Table Section ===== -->
-    <div class="surface">
+    <div class="surface list-surface">
       <div class="toolbar">
         <div class="left">
           <span class="toolbar-title">连接器授权管理</span>
@@ -83,7 +83,7 @@
       </div>
 
       <pagination
-        v-show="total > 0"
+       
         :total="total"
         v-model:page="queryParams.pageNum"
         v-model:limit="queryParams.pageSize"

@@ -69,7 +69,7 @@
     </div>
 
     <!-- ===== Table Section ===== -->
-    <div class="surface">
+    <div class="surface list-surface">
       <!-- Status Tabs -->
       <div class="status-tabs">
         <div class="tabs-track">
@@ -171,7 +171,7 @@
       </div>
 
       <!-- Pagination -->
-      <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+      <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
     </div>
 
     <el-dialog v-model="open" width="1032px" append-to-body draggable class="rd-dialog">

@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="app-container oa-list-page">
     <el-card shadow="never" class="schedule-card">
       <template #header>
         <div class="card-header">
@@ -83,7 +83,7 @@
             </template>
           </el-table-column>
         </el-table>
-        <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+        <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
       </div>
     </el-card>
 
@@ -521,5 +521,41 @@ getList();
   flex: 1;
   color: #c0c4cc;
   font-size: 13px;
+}
+
+/* 列表视图撑满剩余高度，分页固定卡片底部 */
+.schedule-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.schedule-card :deep(.el-card__body) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.schedule-card :deep(.el-card__body) > div[v-show] {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.schedule-card :deep(.el-table) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.schedule-card :deep(.el-table .el-table__inner-wrapper) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.schedule-card :deep(.el-table .el-table__body-wrapper) {
+  flex: 1;
+}
+.schedule-card :deep(.pagination-container) {
+  margin-top: 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--el-border-color-lighter);
+  flex-shrink: 0;
 }
 </style>

@@ -59,7 +59,7 @@
       </div>
     </div>
 
-    <div class="surface">
+    <div class="surface list-surface">
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['safety:materialRecord:add']">新增</el-button>
@@ -106,7 +106,7 @@
           </el-table-column>
         </el-table>
       </div>
-      <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+      <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
     </div>
 
     <el-dialog v-model="open" width="840px" append-to-body draggable class="rd-dialog">
@@ -361,9 +361,9 @@ getList()
 .safety-record-page .badge.amber { background:var(--amber-50); color:var(--amber-700); border-color:#fde68a; } .safety-record-page .badge.amber .dot { background:var(--amber-500); }
 .safety-record-page .badge.blue { background:var(--blue-50); color:var(--blue-700); border-color:#bfdbfe; } .safety-record-page .badge.blue .dot { background:var(--blue-500); }
 .safety-record-page .badge.gray { background:var(--ink-100); color:var(--ink-500); border-color:var(--ink-200); } .safety-record-page .badge.gray .dot { background:var(--ink-400); }
-..safety-record-page .badge.green { background:var(--green-50); color:var(--green-700); border-color:#a7f3d0; } ..safety-record-page .badge.green .dot { background:var(--green-500); }
-..safety-record-page .badge.red { background:var(--red-50); color:var(--red-700); border-color:#fecaca; } ..safety-record-page .badge.red .dot { background:var(--red-500); }
-..safety-record-page .badge.violet { background:var(--violet-50); color:var(--brand-700); border-color:var(--brand-200); }
+.safety-record-page .badge.green { background:var(--green-50); color:var(--green-700); border-color:#a7f3d0; } .safety-record-page .badge.green .dot { background:var(--green-500); }
+.safety-record-page .badge.red { background:var(--red-50); color:var(--red-700); border-color:#fecaca; } .safety-record-page .badge.red .dot { background:var(--red-500); }
+.safety-record-page .badge.violet { background:var(--violet-50); color:var(--brand-700); border-color:var(--brand-200); }
 .safety-record-page .pagination-container { display:flex; align-items:center; justify-content:flex-end; padding:14px 20px; background:#fff; }
 @media (max-width:1100px) { .safety-record-page .filter-card .filter-bar { grid-template-columns:repeat(2,1fr); } }
 @media (max-width:720px) { .safety-record-page .filter-card .filter-bar { grid-template-columns:1fr; } }

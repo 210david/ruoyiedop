@@ -41,7 +41,7 @@
     </div>
 
     <!-- 数据列表卡片 -->
-    <div class="surface">
+    <div class="surface list-surface">
       <div class="toolbar">
         <div class="left">
           <el-alert type="info" :closable="false" show-icon style="padding:6px 12px"
@@ -81,7 +81,7 @@
         </el-table>
       </div>
       <div class="pagination-container">
-        <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+        <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
       </div>
     </div>
 

@@ -110,7 +110,7 @@
           </div>
         </div>
 
-        <div class="surface">
+        <div class="surface list-surface">
           <div class="toolbar">
             <div class="left">
               <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['safety:exam:question:add']">新增</el-button>
@@ -167,7 +167,7 @@
             </el-table>
           </div>
 
-          <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+          <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
         </div>
       </div>
     </div>

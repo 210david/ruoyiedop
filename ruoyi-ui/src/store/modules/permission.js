@@ -95,6 +95,15 @@ function filterAsyncRouter(asyncRouterMap, lastRouter = false, type = false) {
     if (type && route.children) {
       route.children = filterChildren(route.children)
     }
+    // 菜单query参数解析（如 inspType=OQC），转为路由query对象供页面预置筛选
+    if (typeof route.query === 'string' && route.query) {
+      const queryObj = {}
+      route.query.split('&').forEach(pair => {
+        const idx = pair.indexOf('=')
+        if (idx > 0) queryObj[pair.slice(0, idx)] = decodeURIComponent(pair.slice(idx + 1))
+      })
+      route.query = queryObj
+    }
     if (route.component) {
       // Layout ParentView 组件特殊处理
       if (route.component === 'Layout') {

@@ -52,7 +52,7 @@
     </div>
 
     <!-- ===== Table Section ===== -->
-    <div class="surface">
+    <div class="surface list-surface">
       <div class="toolbar">
         <div class="left">
           <button type="button" class="btn-soft is-danger-outline" :disabled="!selectedIds.length" @click="handleDelete()" v-hasPermi="['qms:sqmPushLog:remove']">
@@ -93,7 +93,7 @@
           <el-table-column label="失败原因" prop="errorMsg" key="errorMsg" :min-width="colWidth('errorMsg', 200)" resizable show-overflow-tooltip v-if="columns.errorMsg.visible" />
         </el-table>
       </div>
-      <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+      <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
     </div>
   </div>
 </template>

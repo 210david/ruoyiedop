@@ -70,7 +70,7 @@
     </div>
 
     <!-- ===== 表格区 ===== -->
-    <div class="surface">
+    <div class="surface list-surface">
       <!-- 类型 Tabs -->
       <div class="status-tabs">
         <div class="tabs-track">
@@ -162,7 +162,7 @@
       </div>
 
       <!-- 分页 -->
-      <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+      <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
     </div>
 
     <!-- 新增/修改对话框 -->

@@ -65,7 +65,7 @@
     </div>
 
     <!-- ===== Table Section ===== -->
-    <div class="surface">
+    <div class="surface list-surface">
       <!-- Status Tabs + Tip Pill -->
       <div class="status-tabs">
         <div class="tabs-track">
@@ -108,18 +108,18 @@
         <el-table ref="tableRef" border v-loading="loading" :data="list" @selection-change="handleSelectionChange" @header-dragend="onHeaderDragEnd" class="app-table">
 <el-table-column type="selection" width="55" align="center" />
 <el-table-column type="index" label="序号" key="序号" :width="colWidth('序号', 85)" align="center" resizable />
-<el-table-column label="任务编号" prop="taskNo" key="taskNo" :width="colWidth('taskNo', 150)" resizable show-overflow-tooltip v-if="columns.taskNo.visible" />          <el-table-column label="检验类型" prop="taskType" key="taskType" :width="colWidth('taskType', 100)" resizable align="center" v-if="columns.taskType.visible">
+<el-table-column label="任务编号" prop="taskNo" key="taskNo" :width="colWidth('taskNo', 150)" resizable show-overflow-tooltip align="center" v-if="columns.taskNo.visible" />          <el-table-column label="检验类型" prop="taskType" key="taskType" :width="colWidth('taskType', 100)" resizable align="center" v-if="columns.taskType.visible">
             <template #header><span>检验类型</span><el-tooltip content="检验类型包括IQC（来料检验）、IPQC（过程检验）、FQC（成品检验）、OQC（出货检验）等" placement="top"><el-icon class="rd-form-tip"><QuestionFilled /></el-icon></el-tooltip></template>
             <template #default="scope"><span class="badge violet">{{ inspTypeLabel(scope.row.taskType) }}</span></template>
           </el-table-column>
           <el-table-column label="来源类型" prop="sourceType" key="sourceType" :width="colWidth('sourceType', 100)" resizable align="center" v-if="columns.sourceType.visible">
-            <template #default="scope"><dict-tag :options="qms_source_type" :value="scope.row.sourceType" /></template>
+            <template #default="scope"><span class="badge violet">{{ sourceTypeLabel(scope.row.sourceType) }}</span></template>
           </el-table-column>
-          <el-table-column label="来源单号" prop="sourceNo" key="sourceNo" :width="colWidth('sourceNo', 150)" resizable show-overflow-tooltip v-if="columns.sourceNo.visible" />
-          <el-table-column label="物料编码" prop="materialCode" key="materialCode" :width="colWidth('materialCode', 140)" resizable show-overflow-tooltip v-if="columns.materialCode.visible" />
-          <el-table-column label="物料名称" prop="materialName" key="materialName" :min-width="colWidth('materialName', 180)" resizable show-overflow-tooltip v-if="columns.materialName.visible" />
+          <el-table-column label="来源单号" prop="sourceNo" key="sourceNo" :width="colWidth('sourceNo', 150)" resizable show-overflow-tooltip align="center" v-if="columns.sourceNo.visible" />
+          <el-table-column label="物料编码" prop="materialCode" key="materialCode" :width="colWidth('materialCode', 140)" resizable show-overflow-tooltip align="center" v-if="columns.materialCode.visible" />
+          <el-table-column label="物料名称" prop="materialName" key="materialName" :min-width="colWidth('materialName', 180)" resizable show-overflow-tooltip align="center" v-if="columns.materialName.visible" />
           <el-table-column label="供应商" prop="supplierName" key="supplierName" :min-width="colWidth('supplierName', 140)" resizable show-overflow-tooltip v-if="columns.supplierName.visible" />
-          <el-table-column label="批次号" prop="batchNo" key="batchNo" :width="colWidth('batchNo', 120)" resizable show-overflow-tooltip v-if="columns.batchNo.visible" />
+          <el-table-column label="批次号" prop="batchNo" key="batchNo" :width="colWidth('batchNo', 120)" resizable show-overflow-tooltip align="center" v-if="columns.batchNo.visible" />
           <el-table-column label="送检数量" prop="inspectQty" key="inspectQty" :width="colWidth('inspectQty', 100)" resizable align="center" v-if="columns.inspectQty.visible" />
           <el-table-column label="AQL等级" prop="aqlLevel" key="aqlLevel" :width="colWidth('aqlLevel', 90)" resizable align="center" v-if="columns.aqlLevel.visible">
             <template #default="scope">{{ scope.row.aqlLevel != null ? scope.row.aqlLevel + '%' : '-' }}</template>
@@ -144,7 +144,7 @@
             </template>
           </el-table-column>
           <el-table-column label="缺陷等级" prop="defectLevel" key="defectLevel" :width="colWidth('defectLevel', 100)" resizable align="center" v-if="columns.defectLevel.visible">
-            <template #default="scope"><dict-tag :options="qms_defect_level" :value="scope.row.defectLevel" /></template>
+            <template #default="scope"><span class="badge blue">{{ defectLevelLabel(scope.row.defectLevel) }}</span></template>
           </el-table-column>
           <el-table-column label="检验员" prop="inspectorName" key="inspectorName" :width="colWidth('inspectorName', 100)" resizable align="center" v-if="columns.inspectorName.visible" />
           <el-table-column label="检验时间" prop="inspectTime" key="inspectTime" :width="colWidth('inspectTime', 160)" resizable align="center" v-if="columns.inspectTime.visible" />
@@ -168,7 +168,7 @@
           </el-table-column>
         </el-table>
       </div>
-      <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+      <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
     </div>
 
     <!-- Add/Edit Dialog -->
@@ -630,6 +630,7 @@
 import { listTask, getTask, addTask, updateTask, delTask, saveInspectResult, saveInspectDraft, createRecheckTask, voidTask, startInspect, getStatusCounts } from '@/api/qms/task'
 import { listInspCert, requiredCertTypes, addInspCert, delInspCert } from '@/api/food/inspcert'
 import { getToken } from '@/utils/auth'
+import { useRoute } from 'vue-router'
 import { listGauge, getGauge } from '@/api/qms/gauge'
 import { listDefect } from '@/api/qms/defect'
 import { listStd } from '@/api/qms/std'
@@ -746,6 +747,8 @@ function inspTypeLabel(val) { const item = qms_insp_type.value.find(d => d.value
 function taskStatusLabel(val) { const item = qms_task_status.value.find(d => d.value == val); return item ? item.label : '-' }
 function taskBadgeClass(val) { if (val == '0') return 'gray'; if (val == '1') return 'orange'; if (val == '2') return 'green'; if (val == '3') return 'red'; return 'gray' }
 function inspResultLabel(val) { const item = qms_insp_result.value.find(d => d.value == val); return item ? item.label : '-' }
+function sourceTypeLabel(val) { const item = qms_source_type.value.find(d => d.value == val); return item ? item.label : '-' }
+function defectLevelLabel(val) { const item = qms_defect_level.value.find(d => d.value == val); return item ? item.label : '-' }
 
 function loadStatusCounts() {
   getStatusCounts().then(res => {
@@ -1048,6 +1051,11 @@ function cancel() { open.value = false; reset() }
 
 loadDefectOptions()
 loadStdOptions()
+// 路由query携带inspType时（如仓储物流-出库质检入口），预置检验类型筛选
+const route = useRoute()
+if (route.query.inspType) {
+  queryParams.value.taskType = String(route.query.inspType)
+}
 getList()
 onActivated(() => { getList() })
 </script>
@@ -1107,6 +1115,8 @@ onActivated(() => { getList() })
 .qms-task-page .badge.orange { background:#fffbeb; color:#b45309; border-color:#fde68a; }
 .qms-task-page .badge.orange .dot { background:#f59e0b; }
 .qms-task-page .badge.violet { background:var(--violet-50); color:var(--brand-700); border-color:var(--brand-200); }
+.qms-task-page .badge.blue { background:var(--blue-50); color:var(--blue-700); border-color:#bfdbfe; }
+.qms-task-page .badge.blue .dot { background:var(--blue-500); }
 .qms-task-page .pagination-container { display:flex; align-items:center; justify-content:flex-end; padding:14px 20px; font-size:14px; color:var(--ink-500); background:#fff; }
 @media (max-width:1100px) { .qms-task-page .filter-card .filter-bar { grid-template-columns:repeat(2,1fr); } }
 @media (max-width:720px) { .qms-task-page .filter-card .filter-bar { grid-template-columns:1fr; } }

@@ -51,13 +51,13 @@ public class PmsPurchasePlanController extends BaseController
      * 导出采购计划列表
      */
     @PreAuthorize("@ss.hasPermi('pms:plan:export')")
-    @Log(title = "采购计划", businessType = BusinessType.EXPORT)
+    @Log(title = "预购单", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
     public void export(HttpServletResponse response, PmsPurchasePlan pmsPurchasePlan)
     {
         List<PmsPurchasePlan> list = pmsPurchasePlanService.selectPmsPurchasePlanList(pmsPurchasePlan);
         ExcelUtil<PmsPurchasePlan> util = new ExcelUtil<PmsPurchasePlan>(PmsPurchasePlan.class);
-        util.exportExcel(response, list, "采购计划数据");
+        util.exportExcel(response, list, "预购单数据");
     }
 
     /**
@@ -74,7 +74,7 @@ public class PmsPurchasePlanController extends BaseController
      * 新增采购计划
      */
     @PreAuthorize("@ss.hasPermi('pms:plan:add')")
-    @Log(title = "采购计划", businessType = BusinessType.INSERT)
+    @Log(title = "预购单", businessType = BusinessType.INSERT)
     @PostMapping
     public AjaxResult add(@RequestBody PmsPurchasePlan pmsPurchasePlan)
     {
@@ -85,7 +85,7 @@ public class PmsPurchasePlanController extends BaseController
      * 修改采购计划
      */
     @PreAuthorize("@ss.hasPermi('pms:plan:edit')")
-    @Log(title = "采购计划", businessType = BusinessType.UPDATE)
+    @Log(title = "预购单", businessType = BusinessType.UPDATE)
     @PutMapping
     public AjaxResult edit(@RequestBody PmsPurchasePlan pmsPurchasePlan)
     {
@@ -96,7 +96,7 @@ public class PmsPurchasePlanController extends BaseController
      * 删除采购计划
      */
     @PreAuthorize("@ss.hasPermi('pms:plan:remove')")
-    @Log(title = "采购计划", businessType = BusinessType.DELETE)
+    @Log(title = "预购单", businessType = BusinessType.DELETE)
     @DeleteMapping("/{planIds}")
     public AjaxResult remove(@PathVariable Long[] planIds)
     {
@@ -107,7 +107,7 @@ public class PmsPurchasePlanController extends BaseController
      * 审核采购计划
      */
     @PreAuthorize("@ss.hasPermi('pms:plan:audit')")
-    @Log(title = "采购计划", businessType = BusinessType.UPDATE)
+    @Log(title = "预购单", businessType = BusinessType.UPDATE)
     @PutMapping("/audit/{planId}")
     public AjaxResult audit(@PathVariable Long planId, @RequestParam String status,
             @RequestParam(required = false) String auditOpinion)
@@ -119,7 +119,7 @@ public class PmsPurchasePlanController extends BaseController
      * 关闭采购计划
      */
     @PreAuthorize("@ss.hasPermi('pms:plan:edit')")
-    @Log(title = "采购计划", businessType = BusinessType.UPDATE)
+    @Log(title = "预购单", businessType = BusinessType.UPDATE)
     @PutMapping("/close/{planId}")
     public AjaxResult close(@PathVariable Long planId)
     {

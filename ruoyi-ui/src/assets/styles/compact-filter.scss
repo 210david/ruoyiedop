@@ -1,0 +1,105 @@
+/* ============================================================
+ * 紧凑筛选栏：字段名内嵌显示在输入框内（空值时作为占位提示）
+ * 作用范围：所有列表页筛选区（body .filter-bar 内的 .field）
+ * 原理：
+ *  - .field 改为单行布局，控件占满整行，省出 label 一行的高度；
+ *  - 空值时（input:placeholder-shown / el-select 占位透明态 / range 编辑器占位），
+ *    真实 label 以绝对定位覆盖在控件内部左侧，视觉上等同于"内嵌字段名"；
+ *  - 有值后 label 自动隐藏，不遮挡输入内容；
+ *  - 浏览器不支持 :has() 时退回原"标签在上"布局（@supports 兜底）。
+ * 说明：不改任何页面模板与交互逻辑，仅全局样式覆盖。
+ * ============================================================ */
+
+@supports selector(:has(*)) {
+  /* --- 单行布局：控件占满一行 --- */
+  body .filter-bar .field.field {
+    flex-direction: row;
+    gap: 0;
+    position: relative;
+  }
+
+  body .filter-bar .field.field > .control {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+  }
+
+  /* --- label 默认隐藏，仅在"控件为空"时以内嵌形式浮现 --- */
+  body .filter-bar .field.field > label {
+    display: none;
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    height: auto;
+    margin: 0;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--ink-400, #94a3b8);
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+    z-index: 2;
+  }
+
+  /* 带前缀图标（Search 等）的字段：label 右移避开图标 */
+  body .filter-bar .field.field:has(> .control .el-input__prefix) > label,
+  body .filter-bar .field.field:has(> .control .el-select__prefix) > label,
+  body .filter-bar .field.field:has(> .control .el-date-editor .el-range__icon) > label {
+    left: 36px;
+  }
+
+  /* --- 显示条件 1：普通输入框 / 只读选择框为空（placeholder 可见） --- */
+  body .filter-bar .field.field:has(> .control input:placeholder-shown) > label {
+    display: block;
+  }
+
+  /* --- 显示条件 2：el-select 未选择（占位符处于透明态） --- */
+  body .filter-bar .field.field:has(> .control .el-select__placeholder.is-transparent) > label {
+    display: block;
+  }
+
+  /* --- 显示条件 3：日期范围编辑器为空（range input 占位可见） --- */
+  body .filter-bar .field.field:has(> .control .el-range-input:placeholder-shown) > label {
+    display: block;
+  }
+
+  /* focus 时保持显示，与占位提示行为一致 */
+  body .filter-bar .field.field:has(> .control input:placeholder-shown):focus-within > label,
+  body .filter-bar .field.field:has(> .control .el-select__placeholder.is-transparent):focus-within > label {
+    display: block;
+  }
+
+  /* --- 隐藏组件自身占位文字，避免与内嵌字段名重叠 ---
+     注意：必须与 label 的显示条件保持一致，否则会在 label 隐藏时误伤原生 placeholder */
+
+  /* input / 只读选择框为空时隐藏原生 placeholder 文字 */
+  body .filter-bar .field.field:has(> .control input:placeholder-shown) > .control input::placeholder {
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+  }
+
+  /* el-select 未选择时隐藏其占位文字 */
+  body .filter-bar .field.field:has(> .control .el-select__placeholder.is-transparent) .el-select__placeholder {
+    color: transparent !important;
+  }
+
+  /* 日期范围编辑器为空时隐藏"开始日期/结束日期"占位，仅显示字段名 */
+  body .filter-bar .field.field:has(> .control .el-range-input:placeholder-shown) .el-range-input::placeholder {
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+  }
+
+  /* 日期范围编辑器为空时隐藏分隔符"至"，避免与内嵌字段名叠加 */
+  body .filter-bar .field.field:has(> .control .el-range-input:placeholder-shown) .el-range-separator {
+    visibility: hidden;
+  }
+
+  /* 无法判断空值的自定义控件（无标准 input）不显示内嵌字段名，避免重叠 */
+}
+
+/* ============================================================
+ * 兜底：浏览器不支持 :has() 时不做任何覆盖，
+ * 保持各页面/公共 SCSS 中原有的"标签在上"布局。
+ * ============================================================ */

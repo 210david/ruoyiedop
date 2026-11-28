@@ -78,7 +78,7 @@
     </div>
 
     <!-- ===== Table Section ===== -->
-    <div class="surface">
+    <div class="surface list-surface">
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['hr:training:cert:add']">新增</el-button>
@@ -128,7 +128,7 @@
         </el-table>
       </div>
 
-      <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+      <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
     </div>
 
     <el-dialog v-model="open" width="840px" append-to-body draggable class="rd-dialog">
@@ -443,9 +443,9 @@ getList()
 .hr-training-cert-page .badge.green { background:var(--green-50); color:var(--green-700); border-color:#a7f3d0; } .hr-training-cert-page .badge.green .dot { background:var(--green-500); }
 .hr-training-cert-page .badge.red { background:var(--red-50); color:var(--red-700); border-color:#fecaca; } .hr-training-cert-page .badge.red .dot { background:var(--red-500); }
 .hr-training-cert-page .badge.violet { background:var(--violet-50); color:var(--brand-700); border-color:var(--brand-200); }
-..hr-training-cert-page .badge.amber { background:var(--amber-50); color:var(--amber-700); border-color:#fde68a; } ..hr-training-cert-page .badge.amber .dot { background:var(--amber-500); }
-..hr-training-cert-page .badge.blue { background:var(--blue-50); color:var(--blue-700); border-color:#bfdbfe; } ..hr-training-cert-page .badge.blue .dot { background:var(--blue-500); }
-..hr-training-cert-page .badge.gray { background:var(--ink-100); color:var(--ink-500); border-color:var(--ink-200); } ..hr-training-cert-page .badge.gray .dot { background:var(--ink-400); }
+.hr-training-cert-page .badge.amber { background:var(--amber-50); color:var(--amber-700); border-color:#fde68a; } .hr-training-cert-page .badge.amber .dot { background:var(--amber-500); }
+.hr-training-cert-page .badge.blue { background:var(--blue-50); color:var(--blue-700); border-color:#bfdbfe; } .hr-training-cert-page .badge.blue .dot { background:var(--blue-500); }
+.hr-training-cert-page .badge.gray { background:var(--ink-100); color:var(--ink-500); border-color:var(--ink-200); } .hr-training-cert-page .badge.gray .dot { background:var(--ink-400); }
 .hr-training-cert-page .expiring-soon { color: var(--amber-700); font-weight: 600; }
 .hr-training-cert-page .pagination-container { display:flex; align-items:center; justify-content:flex-end; padding:14px 20px; background:#fff; }
 @media (max-width:1100px) { .hr-training-cert-page .filter-card .filter-bar { grid-template-columns:repeat(2,1fr); } }

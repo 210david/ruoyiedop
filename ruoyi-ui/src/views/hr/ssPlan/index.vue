@@ -29,7 +29,7 @@
       </div>
     </div>
 
-    <div class="surface">
+    <div class="surface list-surface">
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['hr:ssPlan:add']">新增</el-button>
@@ -79,7 +79,7 @@
           </el-table-column>
         </el-table>
       </div>
-      <div class="pagination-container"><pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" /></div>
+      <div class="pagination-container"><pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" /></div>
     </div>
 
     <el-dialog v-model="open" width="912px" append-to-body draggable class="rd-dialog">

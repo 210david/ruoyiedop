@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mk.mapper.MkExchangeMapper">
+
+    <resultMap type="MkExchange" id="MkExchangeResult">
+        <result property="exchangeId"     column="exchange_id"/>
+        <result property="exchangeNo"     column="exchange_no"/>
+        <result property="orderId"        column="order_id"/>
+        <result property="orderNo"        column="order_no"/>
+        <result property="customerId"     column="customer_id"/>
+        <result property="customerName"   column="customer_name"/>
+        <result property="totalQty"       column="total_qty"/>
+        <result property="exchangeReason" column="exchange_reason"/>
+        <result property="exchangeStatus" column="exchange_status"/>
+        <result property="approveOpinion" column="approve_opinion"/>
+        <result property="approveBy"      column="approve_by"/>
+        <result property="approveTime"    column="approve_time"/>
+        <result property="finishDate"     column="finish_date"/>
+        <result property="delFlag"        column="del_flag"/>
+        <result property="createBy"       column="create_by"/>
+        <result property="createTime"     column="create_time"/>
+        <result property="updateBy"       column="update_by"/>
+        <result property="updateTime"     column="update_time"/>
+        <result property="remark"         column="remark"/>
+    </resultMap>
+
+    <resultMap type="MkExchangeItem" id="MkExchangeItemResult">
+        <result property="itemId"         column="item_id"/>
+        <result property="exchangeId"     column="exchange_id"/>
+        <result property="orderItemId"    column="order_item_id"/>
+        <result property="productName"    column="product_name"/>
+        <result property="productSpec"    column="product_spec"/>
+        <result property="unit"           column="unit"/>
+        <result property="orderQty"       column="order_qty"/>
+        <result property="exchangeQty"    column="exchange_qty"/>
+        <result property="exchangeReason" column="exchange_reason"/>
+    </resultMap>
+
+    <sql id="selectExchangeVo">
+        SELECT e.exchange_id, e.exchange_no, e.order_id, e.order_no, e.customer_id, e.customer_name,
+               e.total_qty, e.exchange_reason, e.exchange_status, e.approve_opinion, e.approve_by,
+               e.approve_time, e.finish_date, e.del_flag, e.create_by, e.create_time, e.update_by,
+               e.update_time, e.remark
+        FROM mk_exchange e
+    </sql>
+
+    <select id="selectExchangeList" parameterType="MkExchange" resultMap="MkExchangeResult">
+        <include refid="selectExchangeVo"/>
+        <where>
+            e.del_flag = '0'
+            <if test="exchangeNo != null and exchangeNo != ''"> AND e.exchange_no LIKE CONCAT('%', #{exchangeNo}, '%')</if>
+            <if test="orderId != null"> AND e.order_id = #{orderId}</if>
+            <if test="orderNo != null and orderNo != ''"> AND e.order_no LIKE CONCAT('%', #{orderNo}, '%')</if>
+            <if test="customerId != null"> AND e.customer_id = #{customerId}</if>
+            <if test="customerName != null and customerName != ''"> AND e.customer_name LIKE CONCAT('%', #{customerName}, '%')</if>
+            <if test="exchangeStatus != null and exchangeStatus != ''"> AND e.exchange_status = #{exchangeStatus}</if>
+            <if test="approveBy != null and approveBy != ''"> AND e.approve_by LIKE CONCAT('%', #{approveBy}, '%')</if>
+            <if test="params.beginCreateTime != null and params.beginCreateTime != ''"> AND e.create_time &gt;= #{params.beginCreateTime}</if>
+            <if test="params.endCreateTime != null and params.endCreateTime != ''"> AND e.create_time &lt;= #{params.endCreateTime}</if>
+        </where>
+        ORDER BY e.exchange_id DESC
+    </select>
+
+    <select id="selectExchangeById" parameterType="Long" resultMap="MkExchangeResult">
+        <include refid="selectExchangeVo"/> WHERE e.exchange_id = #{exchangeId}
+    </select>
+
+    <insert id="insertExchange" parameterType="MkExchange" useGeneratedKeys="true" keyProperty="exchangeId">
+        INSERT INTO mk_exchange (exchange_no, order_id, order_no, customer_id, customer_name, total_qty,
+            exchange_reason, exchange_status, create_by, create_time, remark)
+        VALUES (#{exchangeNo}, #{orderId}, #{orderNo}, #{customerId}, #{customerName}, #{totalQty},
+            #{exchangeReason}, #{exchangeStatus}, #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <update id="updateExchange" parameterType="MkExchange">
+        UPDATE mk_exchange
+        <set>
+            <if test="orderId != null">order_id = #{orderId},</if>
+            <if test="orderNo != null">order_no = #{orderNo},</if>
+            <if test="customerId != null">customer_id = #{customerId},</if>
+            <if test="customerName != null">customer_name = #{customerName},</if>
+            <if test="totalQty != null">total_qty = #{totalQty},</if>
+            <if test="exchangeReason != null and exchangeReason != ''">exchange_reason = #{exchangeReason},</if>
+            <if test="exchangeStatus != null and exchangeStatus != ''">exchange_status = #{exchangeStatus},</if>
+            <if test="approveOpinion != null">approve_opinion = #{approveOpinion},</if>
+            <if test="approveBy != null">approve_by = #{approveBy},</if>
+            <if test="approveTime != null">approve_time = #{approveTime},</if>
+            <if test="finishDate != null">finish_date = #{finishDate},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        WHERE exchange_id = #{exchangeId}
+    </update>
+
+    <update id="deleteExchangeByIds" parameterType="Long">
+        UPDATE mk_exchange SET del_flag = '2' WHERE exchange_id IN
+        <foreach item="exchangeId" collection="array" open="(" separator="," close=")">#{exchangeId}</foreach>
+    </update>
+
+    <select id="selectExchangeItems" parameterType="Long" resultMap="MkExchangeItemResult">
+        SELECT item_id, exchange_id, order_item_id, product_name, product_spec, unit, order_qty, exchange_qty, exchange_reason
+        FROM mk_exchange_item WHERE exchange_id = #{exchangeId} AND del_flag = '0'
+    </select>
+
+    <insert id="insertExchangeItem" parameterType="MkExchangeItem" useGeneratedKeys="true" keyProperty="itemId">
+        INSERT INTO mk_exchange_item (exchange_id, order_item_id, product_name, product_spec, unit, order_qty, exchange_qty, exchange_reason)
+        VALUES (#{exchangeId}, #{orderItemId}, #{productName}, #{productSpec}, #{unit}, #{orderQty}, #{exchangeQty}, #{exchangeReason})
+    </insert>
+
+</mapper>
