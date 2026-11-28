@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.mk.domain.MkOrder;
+import com.ruoyi.mk.domain.MkOrderItem;
 import com.ruoyi.mk.domain.MkOrderReturn;
 import com.ruoyi.mk.domain.MkOrderReturnApproveLog;
 import com.ruoyi.mk.domain.MkOrderReturnItem;
@@ -108,7 +109,7 @@ public class MkOrderReturnServiceImpl implements IMkOrderReturnService
         {
             MkOrder orderUpdate = new MkOrder();
             orderUpdate.setOrderId(orderReturn.getOrderId());
-            orderUpdate.setOrderStatus("6");
+            orderUpdate.setOrderStatus("7"); // 退货中（6=已作废专用，避免语义冲突）
             orderUpdate.setUpdateBy(SecurityUtils.getUsername());
             mkOrderMapper.updateOrder(orderUpdate);
         }
@@ -198,7 +199,7 @@ public class MkOrderReturnServiceImpl implements IMkOrderReturnService
         {
             MkOrder orderUpdate = new MkOrder();
             orderUpdate.setOrderId(orderReturn.getOrderId());
-            orderUpdate.setOrderStatus("6");
+            orderUpdate.setOrderStatus("7"); // 退货中（6=已作废专用，避免语义冲突）
             orderUpdate.setUpdateBy(SecurityUtils.getUsername());
             mkOrderMapper.updateOrder(orderUpdate);
         }
@@ -241,8 +242,18 @@ public class MkOrderReturnServiceImpl implements IMkOrderReturnService
             MkOrder order = mkOrderMapper.selectOrderById(orderReturn.getOrderId());
             if (order != null)
             {
-                // 根据完成时间判断原状态：有完成时间为已完成(4)，否则为已签收(3)
-                String originalStatus = order.getFinishTime() != null ? "4" : "3";
+                // 按明细出库实况恢复原状态：全部出库=4、部分出库=3、未出库=2
+                java.util.List<MkOrderItem> items = mkOrderMapper.selectOrderItems(orderReturn.getOrderId());
+                boolean anyShipped = false;
+                boolean allShipped = !items.isEmpty();
+                for (MkOrderItem it : items)
+                {
+                    java.math.BigDecimal shipped = it.getShippedQty() == null ? java.math.BigDecimal.ZERO : it.getShippedQty();
+                    java.math.BigDecimal qty = it.getQuantity() == null ? java.math.BigDecimal.ZERO : it.getQuantity();
+                    if (shipped.compareTo(java.math.BigDecimal.ZERO) > 0) { anyShipped = true; }
+                    if (shipped.compareTo(qty) < 0) { allShipped = false; }
+                }
+                String originalStatus = allShipped ? "4" : (anyShipped ? "3" : "2");
                 MkOrder orderUpdate = new MkOrder();
                 orderUpdate.setOrderId(orderReturn.getOrderId());
                 orderUpdate.setOrderStatus(originalStatus);
@@ -281,7 +292,7 @@ public class MkOrderReturnServiceImpl implements IMkOrderReturnService
         // 更新订单状态为已退货
         MkOrder orderUpdate = new MkOrder();
         orderUpdate.setOrderId(orderReturn.getOrderId());
-        orderUpdate.setOrderStatus("7");
+        orderUpdate.setOrderStatus("8"); // 已退货（退款完成）
         orderUpdate.setUpdateBy(SecurityUtils.getUsername());
         mkOrderMapper.updateOrder(orderUpdate);
         return mkOrderReturnMapper.updateReturn(orderReturn);

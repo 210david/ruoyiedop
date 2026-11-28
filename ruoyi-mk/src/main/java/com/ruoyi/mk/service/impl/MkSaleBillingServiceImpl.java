@@ -293,6 +293,11 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
         MkOrder orderUpdate = new MkOrder();
         orderUpdate.setOrderId(orderId);
         orderUpdate.setOrderStatus(newStatus);
+        if ("4".equals(newStatus))
+        {
+            // 全部出库完成：补写完成时间（退货驳回恢复状态依赖明细实况，但保持时间语义一致）
+            orderUpdate.setFinishTime(new java.util.Date());
+        }
         mkOrderMapper.updateOrder(orderUpdate);
 
         // 自动在发货管理建档，带入出库单号
