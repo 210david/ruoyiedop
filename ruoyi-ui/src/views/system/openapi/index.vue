@@ -7,15 +7,13 @@
       </div>
       <div class="filter-bar">
         <div class="field">
-          <label>应用名称</label>
           <div class="control">
-            <el-input v-model="queryParams.appName" placeholder="请输入" clearable @keyup.enter="handleQuery" />
+            <el-input v-model="queryParams.appName" placeholder="应用名称" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
         <div class="field">
-          <label>状态</label>
           <div class="control is-select">
-            <el-select v-model="queryParams.status" placeholder="全部" clearable @change="handleQuery">
+            <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleQuery">
               <el-option label="正常" value="0" />
               <el-option label="停用" value="1" />
             </el-select>

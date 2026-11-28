@@ -11,42 +11,36 @@
       </div>
       <div class="filter-bar">
         <div class="field">
-          <label>文档编号</label>
           <div class="control">
-            <el-input v-model="queryParams.docNo" placeholder="请输入" clearable @keyup.enter="handleQuery">
+            <el-input v-model="queryParams.docNo" placeholder="文档编号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
         <div class="field">
-          <label>标题</label>
           <div class="control">
-            <el-input v-model="queryParams.docTitle" placeholder="请输入" clearable @keyup.enter="handleQuery" />
+            <el-input v-model="queryParams.docTitle" placeholder="标题" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
         <div class="field">
-          <label>分类</label>
           <div class="control is-select">
-            <el-select v-model="queryParams.docCategory" placeholder="全部" clearable @change="handleQuery">
+            <el-select v-model="queryParams.docCategory" placeholder="分类" clearable @change="handleQuery">
               <el-option v-for="d in categoryOptions" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
         <div class="field">
-          <label>状态</label>
           <div class="control is-select">
-            <el-select v-model="queryParams.docStatus" placeholder="全部" clearable @change="handleQuery">
+            <el-select v-model="queryParams.docStatus" placeholder="状态" clearable @change="handleQuery">
               <el-option v-for="d in statusOptions" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
         <div class="field" v-show="showAdvanced">
-          <label>备注</label>
-          <div class="control"><el-input v-model="queryParams.remark" placeholder="请输入" clearable @keyup.enter="handleQuery" /></div>
+          <div class="control"><el-input v-model="queryParams.remark" placeholder="备注" clearable @keyup.enter="handleQuery" /></div>
         </div>
         <div class="field" v-show="showAdvanced">
-          <label>创建时间</label>
-          <div class="control"><el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" style="width: 100%" /></div>
+          <div class="control"><el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="创建时间起" end-placeholder="创建时间止" value-format="YYYY-MM-DD" style="width: 100%" /></div>
         </div>
       </div>
       <div class="filter-actions">

@@ -12,50 +12,44 @@
       </div>
       <div class="filter-bar">
         <div class="field">
-          <label>订单编号</label>
           <div class="control">
-            <el-input v-model="queryParams.orderNo" placeholder="请输入" clearable @keyup.enter="handleQuery">
+            <el-input v-model="queryParams.orderNo" placeholder="订单编号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
         <div class="field">
-          <label>客户名称</label>
           <div class="control">
-            <el-input v-model="queryParams.customerName" placeholder="请输入" clearable @keyup.enter="handleQuery">
+            <el-input v-model="queryParams.customerName" placeholder="客户名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
         <div class="field">
-          <label>订单状态</label>
           <div class="control is-select">
-            <el-select v-model="queryParams.orderStatus" placeholder="全部" clearable @change="handleQuery">
+            <el-select v-model="queryParams.orderStatus" placeholder="订单状态" clearable @change="handleQuery">
               <template #prefix><el-icon><Filter /></el-icon></template>
               <el-option v-for="d in orderStatusOptions" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
         <div class="field">
-          <label>合同编号</label>
           <div class="control">
-            <el-input v-model="queryParams.contractNo" placeholder="请输入" clearable @keyup.enter="handleQuery">
+            <el-input v-model="queryParams.contractNo" placeholder="合同编号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
         <div class="field" v-show="showAdvanced">
-          <label>负责人</label>
           <div class="control">
-            <el-input v-model="queryParams.userName" placeholder="请输入" clearable @keyup.enter="handleQuery">
+            <el-input v-model="queryParams.userName" placeholder="负责人" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
         <div class="field" v-show="showAdvanced">
-          <label>创建时间</label>
           <div class="control">
-            <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" style="width: 100%" />
+            <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="创建时间起" end-placeholder="创建时间止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
       </div>
@@ -1164,14 +1158,14 @@ const collapsedCards = reactive({ basic: false, owner: false, items: false, othe
 const showStatusHelp = ref(false)
 const showAdvanced = ref(false)
 const activeStatusTab = ref('all')
-const statusCounts = ref({ all: 0, '0': 0, '1': 0, '2': 0, '3': 0, '4': 0, '5': 0, '6': 0, '7': 0 })
+const statusCounts = ref({ all: 0, '0': 0, '1': 0, '2': 0, '3': 0, '4': 0, '5': 0, '6': 0, '7': 0, '8': 0 })
 const orderStatusOptions = computed(() => marketing_order_status.value)
 const statusTabList = computed(() => marketing_order_status.value)
 function loadStatusCounts() {
   // 基于当前筛选条件（剔除状态与分页）拉取全量数据统计，避免仅统计当前页
   const query = { ...queryParams.value, pageNum: 1, pageSize: 9999, orderStatus: undefined, params: { ...queryParams.value.params } }
   listOrder(query).then(res => {
-    const counts = { all: 0, '0': 0, '1': 0, '2': 0, '3': 0, '4': 0, '5': 0, '6': 0, '7': 0 }
+    const counts = { all: 0, '0': 0, '1': 0, '2': 0, '3': 0, '4': 0, '5': 0, '6': 0, '7': 0, '8': 0 }
     const rows = res.rows || []
     rows.forEach(row => {
       const s = row.orderStatus
@@ -1182,7 +1176,7 @@ function loadStatusCounts() {
   }).catch(() => { statusCounts.value = { all: 0 } })
 }
 function handleStatusTabClick(status) { activeStatusTab.value = status; queryParams.value.orderStatus = status === 'all' ? undefined : status; handleQuery() }
-function badgeClass(status) { const map = { '0': 'amber', '1': 'blue', '2': 'green', '3': 'violet', '4': 'green', '5': 'red', '6': 'gray', '7': 'red' }; return map[status] || 'gray' }
+function badgeClass(status) { const map = { '0': 'amber', '1': 'blue', '2': 'green', '3': 'violet', '4': 'green', '5': 'red', '6': 'gray', '7': 'amber', '8': 'red' }; return map[status] || 'gray' }
 function statusLabel(status) { const item = marketing_order_status.value.find(d => d.value == status); return item ? item.label : '-' }
 function statusTabClass(value) { const map = { '0': 'tab-draft', '1': 'tab-audit', '2': 'tab-approved', '3': 'tab-partial', '4': 'tab-done', '5': 'tab-reject', '6': 'tab-void', '7': 'tab-returned' }; return map[value] || '' }
 function toggleCard(name) { collapsedCards[name] = !collapsedCards[name] }

@@ -8,7 +8,7 @@
 
       <!-- 筛选 -->
       <div class="filter-bar">
-        <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" style="width:280px" @change="loadFlow" />
+        <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="日期起" end-placeholder="日期止" value-format="YYYY-MM-DD" style="width:280px" @change="loadFlow" />
         <el-select v-model="queryParams.billType" placeholder="单据类型" clearable style="width:140px" @change="loadFlow">
           <el-option label="销货清单" value="sale" /><el-option label="销售退货" value="sale_return" />
           <el-option label="销售换货" value="sale_exchange" />

@@ -12,50 +12,44 @@
       </div>
       <div class="filter-bar">
         <div class="field">
-          <label>换货单号</label>
           <div class="control">
-            <el-input v-model="queryParams.exchangeNo" placeholder="请输入" clearable @keyup.enter="handleQuery">
+            <el-input v-model="queryParams.exchangeNo" placeholder="换货单号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
         <div class="field">
-          <label>客户名称</label>
           <div class="control">
-            <el-input v-model="queryParams.customerName" placeholder="请输入" clearable @keyup.enter="handleQuery">
+            <el-input v-model="queryParams.customerName" placeholder="客户名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
         <div class="field">
-          <label>关联订单</label>
           <div class="control">
-            <el-input v-model="queryParams.orderNo" placeholder="请输入" clearable @keyup.enter="handleQuery">
+            <el-input v-model="queryParams.orderNo" placeholder="关联订单" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
         <div class="field">
-          <label>状态</label>
           <div class="control is-select">
-            <el-select v-model="queryParams.status" placeholder="全部" clearable @change="onQueryStatusChange">
+            <el-select v-model="queryParams.status" placeholder="状态" clearable @change="onQueryStatusChange">
               <template #prefix><el-icon><Filter /></el-icon></template>
               <el-option v-for="s in statusTabList" :key="s.value" :label="s.label" :value="s.value" />
             </el-select>
           </div>
         </div>
         <div class="field" v-show="showAdvanced">
-          <label>审批人</label>
           <div class="control">
-            <el-input v-model="queryParams.approveBy" placeholder="请输入" clearable @keyup.enter="handleQuery">
+            <el-input v-model="queryParams.approveBy" placeholder="审批人" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
         <div class="field" v-show="showAdvanced">
-          <label>创建时间</label>
           <div class="control">
-            <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" style="width: 100%" @change="handleQuery" />
+            <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="创建时间起" end-placeholder="创建时间止" value-format="YYYY-MM-DD" style="width: 100%" @change="handleQuery" />
           </div>
         </div>
       </div>

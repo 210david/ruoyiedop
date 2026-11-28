@@ -9,25 +9,22 @@
             </div>
             <div class="filter-bar">
               <div class="field">
-                <label>账户编码</label>
                 <div class="control">
-                  <el-input v-model="accQuery.accountCode" placeholder="请输入账户编码" clearable @keyup.enter="handleAccSearch">
+                  <el-input v-model="accQuery.accountCode" placeholder="账户编码" clearable @keyup.enter="handleAccSearch">
                     <template #prefix><el-icon><Search /></el-icon></template>
                   </el-input>
                 </div>
               </div>
               <div class="field">
-                <label>账户名称</label>
                 <div class="control">
-                  <el-input v-model="accQuery.accountName" placeholder="请输入账户名称" clearable @keyup.enter="handleAccSearch">
+                  <el-input v-model="accQuery.accountName" placeholder="账户名称" clearable @keyup.enter="handleAccSearch">
                     <template #prefix><el-icon><Search /></el-icon></template>
                   </el-input>
                 </div>
               </div>
               <div class="field">
-                <label>账户类型</label>
                 <div class="control is-select">
-                  <el-select v-model="accQuery.accountType" placeholder="全部" clearable @change="handleAccSearch">
+                  <el-select v-model="accQuery.accountType" placeholder="账户类型" clearable @change="handleAccSearch">
                     <template #prefix><el-icon><Filter /></el-icon></template>
                     <el-option label="银行账户" value="BANK" />
                     <el-option label="现金" value="CASH" />
@@ -129,17 +126,15 @@
             </div>
             <div class="filter-bar">
               <div class="field">
-                <label>流水单号</label>
                 <div class="control">
-                  <el-input v-model="flowQuery.flowNo" placeholder="请输入流水单号" clearable @keyup.enter="handleFlowSearch">
+                  <el-input v-model="flowQuery.flowNo" placeholder="流水单号" clearable @keyup.enter="handleFlowSearch">
                     <template #prefix><el-icon><Search /></el-icon></template>
                   </el-input>
                 </div>
               </div>
               <div class="field">
-                <label>资金账户</label>
                 <div class="control is-select">
-                  <el-select v-model="flowQuery.accountId" placeholder="全部账户" clearable @change="handleFlowSearch">
+                  <el-select v-model="flowQuery.accountId" placeholder="资金账户" clearable @change="handleFlowSearch">
                     <template #prefix><el-icon><Filter /></el-icon></template>
                     <el-option v-for="a in accountList" :key="a.accountId"
                                :label="`${a.accountName}（${formatAmount(a.currentBalance)}）`"
@@ -148,9 +143,8 @@
                 </div>
               </div>
               <div class="field">
-                <label>业务类型</label>
                 <div class="control is-select">
-                  <el-select v-model="flowQuery.bizType" placeholder="全部" clearable @change="handleFlowSearch">
+                  <el-select v-model="flowQuery.bizType" placeholder="业务类型" clearable @change="handleFlowSearch">
                     <template #prefix><el-icon><Filter /></el-icon></template>
                     <el-option label="收款" value="IN" />
                     <el-option label="付款" value="OUT" />
@@ -161,10 +155,9 @@
                 </div>
               </div>
               <div class="field">
-                <label>流水日期</label>
                 <div class="control">
                   <el-date-picker v-model="flowDateRange" type="daterange" range-separator="-"
-                                  start-placeholder="开始日期" end-placeholder="结束日期"
+                                  start-placeholder="流水日期起" end-placeholder="流水日期止"
                                   value-format="YYYY-MM-DD" />
                 </div>
               </div>
@@ -1241,7 +1234,7 @@ getFlowList()
   --danger-color: #f56c6c;
   --shadow-card: 0 1px 4px rgba(0, 21, 41, 0.08);
 
-  padding: 16px;
+  padding: 3px;
   background: var(--page-bg);
   min-height: calc(100vh - 84px);
 }

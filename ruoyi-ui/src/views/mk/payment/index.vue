@@ -51,34 +51,30 @@
       </div>
       <div class="filter-bar">
         <div class="field">
-          <label>合同编号</label>
           <div class="control">
-            <el-input v-model="queryParams.contractNo" placeholder="请输入" clearable @keyup.enter="handleQuery">
+            <el-input v-model="queryParams.contractNo" placeholder="合同编号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
         <div class="field">
-          <label>客户名称</label>
           <div class="control">
-            <el-input v-model="queryParams.customerName" placeholder="请输入" clearable @keyup.enter="handleQuery">
+            <el-input v-model="queryParams.customerName" placeholder="客户名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
         <div class="field">
-          <label>回款状态</label>
           <div class="control is-select">
-            <el-select v-model="queryParams.paymentStatus" placeholder="全部" clearable @change="handleQuery">
+            <el-select v-model="queryParams.paymentStatus" placeholder="回款状态" clearable @change="handleQuery">
               <template #prefix><el-icon><Filter /></el-icon></template>
               <el-option v-for="d in marketing_payment_status" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
         <div class="field">
-          <label>逾期</label>
           <div class="control is-select">
-            <el-select v-model="queryParams.overdueFlag" placeholder="全部" clearable @change="handleQuery">
+            <el-select v-model="queryParams.overdueFlag" placeholder="逾期" clearable @change="handleQuery">
               <template #prefix><el-icon><Filter /></el-icon></template>
               <el-option label="未逾期" value="0" />
               <el-option label="已逾期" value="1" />
@@ -86,18 +82,16 @@
           </div>
         </div>
         <div class="field" v-show="showAdvanced">
-          <label>回款方式</label>
           <div class="control is-select">
-            <el-select v-model="queryParams.paymentMethod" placeholder="全部" clearable @change="handleQuery">
+            <el-select v-model="queryParams.paymentMethod" placeholder="回款方式" clearable @change="handleQuery">
               <template #prefix><el-icon><Filter /></el-icon></template>
               <el-option v-for="d in marketing_payment_method" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
         <div class="field" v-show="showAdvanced">
-          <label>计划回款日期</label>
           <div class="control">
-            <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" style="width: 100%" />
+            <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="计划回款日期起" end-placeholder="计划回款日期止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
       </div>
