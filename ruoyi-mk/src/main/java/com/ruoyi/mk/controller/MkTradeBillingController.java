@@ -9,9 +9,9 @@ import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.mk.domain.billing.ExchangeRefundRequest;
 import com.ruoyi.mk.domain.billing.PurchaseBillingRequest;
 import com.ruoyi.mk.domain.billing.SaleExchangeRequest;
-import com.ruoyi.mk.domain.billing.SaleReturnRequest;
 import com.ruoyi.mk.service.IMkTradeBillingService;
 
 /**
@@ -25,15 +25,6 @@ public class MkTradeBillingController extends BaseController
 {
     @Autowired
     private IMkTradeBillingService tradeService;
-
-    /** 销售退货：录单即入库 */
-    @PreAuthorize("@ss.hasPermi('mk:returnOrder:add') or @ss.hasPermi('mk:order:add')")
-    @Log(title = "销售退货开单", businessType = BusinessType.INSERT)
-    @PostMapping("/saleReturn")
-    public AjaxResult saleReturn(@RequestBody SaleReturnRequest request)
-    {
-        return success(tradeService.createSaleReturn(request));
-    }
 
     /** 已通过退货单一键入库（列表操作） */
     @PreAuthorize("@ss.hasPermi('marketing:return:approve') or @ss.hasPermi('mk:returnOrder:add')")
@@ -123,6 +114,15 @@ public class MkTradeBillingController extends BaseController
         return success(tradeService.postExchange(exchangeId));
     }
 
+    /** 换货差额退款（列表操作）：已完成且差额为应付的换货单 */
+    @PreAuthorize("@ss.hasPermi('marketing:exchange:approve') or @ss.hasPermi('marketing:payment:edit')")
+    @Log(title = "销售换货差额退款", businessType = BusinessType.UPDATE)
+    @PostMapping("/saleExchange/refund")
+    public AjaxResult refundExchange(@RequestBody ExchangeRefundRequest request)
+    {
+        return toAjax(tradeService.refundExchange(request));
+    }
+
     /** 删除换货草稿（草稿/已驳回可删） */
     @PreAuthorize("@ss.hasPermi('mk:order:add')")
     @Log(title = "销售换货草稿删除", businessType = BusinessType.DELETE)
@@ -130,6 +130,16 @@ public class MkTradeBillingController extends BaseController
     public AjaxResult deleteExchangeDraft(@PathVariable Long exchangeId)
     {
         return toAjax(tradeService.deleteExchangeDraft(exchangeId));
+    }
+
+    /** 作废换货单（已退款禁止；已完成需反向过账回滚库存与差额） */
+    @PreAuthorize("@ss.hasPermi('marketing:exchange:approve')")
+    @Log(title = "销售换货作废", businessType = BusinessType.UPDATE)
+    @PostMapping("/saleExchange/void/{exchangeId}")
+    public AjaxResult voidExchange(@PathVariable Long exchangeId,
+                                   @RequestParam(required = false) String voidReason)
+    {
+        return toAjax(tradeService.voidExchange(exchangeId, voidReason));
     }
 
     /** 进货开单：保存即入库并回写最新进价 */

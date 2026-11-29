@@ -31,6 +31,9 @@ public class MkPricePolicyServiceImpl implements IMkPricePolicyService
     private MkCustomerMapper mkCustomerMapper;
 
     @Autowired
+    private com.ruoyi.mk.mapper.MkCustomerPriceMapper mkCustomerPriceMapper;
+
+    @Autowired
     private IMkNumberRuleService mkNumberRuleService;
 
     @Override
@@ -50,6 +53,7 @@ public class MkPricePolicyServiceImpl implements IMkPricePolicyService
     public int insertPolicy(MkPricePolicy policy)
     {
         validatePolicy(policy);
+        checkDuplicate(policy, null);
         if (StringUtils.isEmpty(policy.getPolicyNo()))
         {
             policy.setPolicyNo(mkNumberRuleService.generateNumber("mk_price_policy"));
@@ -72,6 +76,7 @@ public class MkPricePolicyServiceImpl implements IMkPricePolicyService
     public int updatePolicy(MkPricePolicy policy)
     {
         validatePolicy(policy);
+        checkDuplicate(policy, policy.getPolicyId());
         // 名称已从界面移除，更新时统一按最新的 价格类型+客户/等级+商品 重新生成，避免旧名与新配置不一致
         policy.setPolicyName(buildPolicyName(policy));
         policy.setUpdateBy(com.ruoyi.common.utils.SecurityUtils.getUsername());
@@ -122,6 +127,30 @@ public class MkPricePolicyServiceImpl implements IMkPricePolicyService
         // 去掉末尾多余的分隔符，并限制长度
         result = result.replaceAll("-+$", "");
         return result.length() > 100 ? result.substring(0, 100) : result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int changePriceLock(Long policyId, String priceLocked)
+    {
+        if (!"0".equals(priceLocked) && !"1".equals(priceLocked))
+        {
+            throw new ServiceException("锁定状态不合法");
+        }
+        MkPricePolicy policy = mkPricePolicyMapper.selectPolicyById(policyId);
+        if (policy == null)
+        {
+            throw new ServiceException("价格政策不存在");
+        }
+        if (!"4".equals(policy.getPriceType()) || policy.getCustomerId() == null)
+        {
+            throw new ServiceException("仅客户商品价目价支持价格锁定");
+        }
+        String operName = com.ruoyi.common.utils.SecurityUtils.getUsername();
+        int rows = mkPricePolicyMapper.updatePriceLock(policyId, priceLocked, operName);
+        // 同步客户商品价格旧表，保持两个页面的锁定状态一致
+        mkCustomerPriceMapper.updatePriceLockByCustomerMaterial(policy.getCustomerId(), policy.getMaterialId(), priceLocked, operName);
+        return rows;
     }
 
     @Override
@@ -205,6 +234,12 @@ public class MkPricePolicyServiceImpl implements IMkPricePolicyService
     }
 
     @Override
+    public MkPricePolicy selectCustomerPolicyByMaterial(Long customerId, Long materialId)
+    {
+        return mkPricePolicyMapper.selectCustomerPolicyByMaterial(customerId, materialId);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public Long syncType4Price(Long customerId, Long materialId, java.math.BigDecimal unitPrice,
                                String priceLocked, String status, String delFlag, String operName)
@@ -238,6 +273,32 @@ public class MkPricePolicyServiceImpl implements IMkPricePolicyService
         p.setRemark("阶段2切流同步创建");
         mkPricePolicyMapper.insertType4Policy(p);
         return p.getPolicyId();
+    }
+
+    /**
+     * 唯一性校验：一个客户（等级/经销层级）+ 一个商品只能维护一条价格政策
+     */
+    private void checkDuplicate(MkPricePolicy policy, Long excludeId)
+    {
+        MkPricePolicy exist = mkPricePolicyMapper.selectDuplicatePolicy(policy.getPriceType(), policy.getCustomerId(),
+                policy.getCustomerLevel(), policy.getMaterialId(), excludeId);
+        if (exist != null)
+        {
+            String target;
+            if ("1".equals(policy.getPriceType()))
+            {
+                target = "该客户";
+            }
+            else if ("3".equals(policy.getPriceType()))
+            {
+                target = "该经销层级";
+            }
+            else
+            {
+                target = "该客户等级";
+            }
+            throw new ServiceException(target + "与商品已存在价格政策（编号 " + exist.getPolicyNo() + "），同一对象同一商品只能维护一条价格");
+        }
     }
 
     private void validatePolicy(MkPricePolicy policy)

@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import org.apache.ibatis.annotations.Param;
-import com.ruoyi.mk.domain.billing.SaleReturnRequest;
+
 import com.ruoyi.mk.domain.billing.SaleExchangeRequest;
 import com.ruoyi.mk.domain.billing.PurchaseBillingRequest;
 
@@ -48,18 +48,6 @@ public interface MkTradeBillingMapper
     /** 回写商品最新进价 */
     int updateMaterialCostPrice(@Param("materialId") Long materialId, @Param("costPrice") BigDecimal costPrice, @Param("operName") String operName);
 
-    // ===== 销售退货 =====
-    int insertSaleReturn(SaleReturnRequest req);
-    Long selectSaleReturnIdByNo(@Param("returnNo") String returnNo);
-    int insertSaleReturnItem(@Param("returnId") Long returnId, @Param("materialId") Long materialId,
-                             @Param("quantity") Integer quantity, @Param("unitPrice") BigDecimal unitPrice,
-                             @Param("subtotal") BigDecimal subtotal, @Param("isFee") String isFee, @Param("feeName") String feeName);
-
-    /** 一步式退货同步写入退货管理列表（mk_order_return），便于列表查看与后续退款 */
-    int insertOrderReturnForBilling(@Param("param") Map<String, Object> param);
-    Long selectOrderReturnIdByNo(@Param("returnNo") String returnNo);
-    int insertOrderReturnItemForBilling(@Param("param") Map<String, Object> param);
-
     /** 退货单入库明细：关联订单明细取商品ID与名称，含明细ID与已入库数量 */
     List<Map<String, Object>> selectReturnStockInItems(@Param("returnId") Long returnId);
 
@@ -71,6 +59,27 @@ public interface MkTradeBillingMapper
 
     /** 出入库日志重复校验 */
     int countStockLog(@Param("refOrderNo") String refOrderNo, @Param("changeType") String changeType);
+
+    /** 订单某商品的可换数量（已发货 - 已退货 - 已换回） */
+    java.math.BigDecimal selectOrderReturnableQty(@Param("orderNo") String orderNo, @Param("materialId") Long materialId);
+
+    // ===== 一步式退货入库单（同步生成 WMS 入库单） =====
+    int insertInboundOrder(@Param("orderNo") String orderNo, @Param("orderType") String orderType,
+                           @Param("warehouseId") Long warehouseId, @Param("totalQty") BigDecimal totalQty,
+                           @Param("totalAmount") BigDecimal totalAmount, @Param("operName") String operName,
+                           @Param("remark") String remark);
+    Long selectInboundOrderIdByNo(@Param("orderNo") String orderNo);
+    int insertInboundOrderDetail(@Param("orderId") Long orderId, @Param("materialId") Long materialId,
+                                 @Param("qty") BigDecimal qty, @Param("unitPrice") BigDecimal unitPrice,
+                                 @Param("operName") String operName);
+
+    // ===== 销售换货出入库单（同步生成 WMS 出/入库单） =====
+    int insertExchangeOutboundOrder(@Param("orderNo") String orderNo, @Param("warehouseId") Long warehouseId,
+                                    @Param("totalQty") BigDecimal totalQty, @Param("operName") String operName,
+                                    @Param("remark") String remark);
+    Long selectExchangeOutboundOrderIdByNo(@Param("orderNo") String orderNo);
+    int insertExchangeOutboundOrderDetail(@Param("orderId") Long orderId, @Param("materialId") Long materialId,
+                                          @Param("qty") BigDecimal qty, @Param("operName") String operName);
 
     // ===== 销售换货 =====
     int insertSaleExchange(SaleExchangeRequest req);
@@ -103,6 +112,15 @@ public interface MkTradeBillingMapper
     Map<String, Object> selectSaleExchangeForSubmit(@Param("exchangeId") Long exchangeId);
     /** 一键出入库后标记已过账 */
     int markExchangePosted(@Param("exchangeId") Long exchangeId, @Param("operName") String operName);
+    /** 换货差额退款：累加已退金额 */
+    int addExchangeRefund(@Param("exchangeId") Long exchangeId, @Param("amount") BigDecimal amount,
+                          @Param("refundDate") java.util.Date refundDate, @Param("operName") String operName);
+    /** 订单下有效换货单号（审批通过/已完成且未冲红），用于冲红前拦截 */
+    List<String> selectActiveExchangeNosByOrderId(@Param("orderId") Long orderId);
+
+    /** 作废换货单：状态置 9（已作废），记录作废原因 */
+    int markExchangeVoid(@Param("exchangeId") Long exchangeId, @Param("operName") String operName,
+                         @Param("reason") String reason);
 
     // ===== 进货 =====
     int insertPurchaseBilling(PurchaseBillingRequest req);

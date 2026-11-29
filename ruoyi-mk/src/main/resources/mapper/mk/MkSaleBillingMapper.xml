@@ -38,7 +38,7 @@
     <!-- 负库存政策：无空批次行时插入负数库存行（qty 为负，表示欠货） -->
     <insert id="insertNegativeStock">
         INSERT INTO wms_inventory (material_id, warehouse_id, location_id, batch_no, qty, lock_qty, del_flag, create_by, create_time, update_by, update_time)
-        VALUES (#{materialId}, #{warehouseId}, NULL, '', -#{qty}, 0, '0', #{operName}, NOW(), #{operName}, NOW())
+        VALUES (#{materialId}, #{warehouseId}, 0, '', -#{qty}, 0, '0', #{operName}, NOW(), #{operName}, NOW())
     </insert>
 
     <insert id="insertOutboundDone">
@@ -154,7 +154,7 @@
     <!-- 库存回补：批次行不存在时插入正数行 -->
     <insert id="insertRestoreStockRow">
         INSERT INTO wms_inventory (material_id, warehouse_id, location_id, batch_no, qty, lock_qty, del_flag, create_by, create_time, update_by, update_time)
-        VALUES (#{materialId}, #{warehouseId}, NULL, #{batchNo}, #{qty}, 0, '0', #{operName}, NOW(), #{operName}, NOW())
+        VALUES (#{materialId}, #{warehouseId}, 0, #{batchNo}, #{qty}, 0, '0', #{operName}, NOW(), #{operName}, NOW())
     </insert>
 
     <!-- 库存流水（冲红回补，change_type='red_reverse'，正向数量） -->

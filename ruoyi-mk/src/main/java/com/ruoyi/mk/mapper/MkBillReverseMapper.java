@@ -24,6 +24,9 @@ public interface MkBillReverseMapper
     /** 原单打"已冲红"标记（各单据 is_reversed 字段） */
     int markOrigReversed(@Param("bizType") String bizType, @Param("origNo") String origNo);
 
+    /** 按换货单号查关联订单ID（冲红后重算换货差额用） */
+    Long selectExchangeOrderIdByNo(@Param("exchangeNo") String exchangeNo);
+
     // ===== 销货冲红：负数出库单 + 库存回补 =====
     /** 查原销货出库单明细（含批次） */
     List<Map<String, Object>> selectOutboundDetails(@Param("orderNo") String orderNo);
@@ -67,4 +70,31 @@ public interface MkBillReverseMapper
     void insertApNegative(@Param("supplierId") Long supplierId, @Param("refType") String refType,
                           @Param("refNo") String refNo, @Param("amount") java.math.BigDecimal amount,
                           @Param("remark") String remark, @Param("operName") String operName);
+
+    // ===== 冲红红字出入库单（退货/换货/进货业务单据镜像） =====
+    /** 按备注前缀查原入库单（未红冲） */
+    List<Map<String, Object>> selectInboundOrdersByRemark(@Param("remarkPrefix") String remarkPrefix);
+
+    /** 以原入库单为模板生成红字入库单（数量/金额取负） */
+    int insertInboundReverse(@Param("origOrderNo") String origOrderNo, @Param("operName") String operName,
+                             @Param("remark") String remark);
+
+    Long selectInboundIdByNo(@Param("orderNo") String orderNo);
+
+    int insertInboundReverseDetails(@Param("origOrderId") Long origOrderId, @Param("redOrderId") Long redOrderId,
+                                    @Param("operName") String operName);
+
+    int markInboundReversed(@Param("orderNo") String orderNo);
+
+    /** 按备注前缀查原出库单（未红冲） */
+    List<Map<String, Object>> selectOutboundOrdersByRemark(@Param("remarkPrefix") String remarkPrefix);
+
+    /** 以原出库单为模板生成红字出库单（数量取负） */
+    int insertOutboundReverseByOrder(@Param("origOrderNo") String origOrderNo, @Param("operName") String operName,
+                                     @Param("remark") String remark);
+
+    int insertOutboundReverseDetailsByOrder(@Param("origOrderId") Long origOrderId, @Param("redOrderId") Long redOrderId,
+                                            @Param("operName") String operName);
+
+    int markOutboundReversed(@Param("orderNo") String orderNo);
 }

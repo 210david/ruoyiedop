@@ -3,7 +3,7 @@
     <el-card shadow="never">
       <template #header>
         <div class="panel-header"><span>经营流水报表</span>
-          <span class="tip">销售过程流水时间轴查看；点客户名下钻客户对账单</span></div>
+          <span class="tip">销售过程流水时间轴查看；点单据编号打开原单，点客户名下钻该客户期间对账单</span></div>
       </template>
 
       <!-- 筛选 -->
@@ -26,18 +26,30 @@
 
       <!-- 第一层：流水总览 -->
       <el-table v-loading="loading" :data="flowRows" border stripe max-height="520">
-        <el-table-column prop="billDate" label="日期" width="160" align="center" />
+        <el-table-column label="日期" width="160" align="center">
+          <template #default="s">{{ fmtDate(s.row.billDate) }}</template>
+        </el-table-column>
         <el-table-column label="单据类型" width="130" align="center">
           <template #default="scope">
             <el-tag :type="typeTag(scope.row)" size="small">{{ scope.row.billType }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="billNo" label="单据编号" width="190"><template #default="s"><span class="mono">{{ s.row.billNo }}</span></template></el-table-column>
+        <el-table-column prop="billNo" label="单据编号" width="190">
+          <template #default="s">
+            <el-button v-if="billRoute(s.row)" link type="primary" class="drill-link" :title="'查看原单：' + s.row.targetNo" @click="drillBill(s.row)">
+              <span class="mono">{{ s.row.billNo }}</span>
+            </el-button>
+            <span v-else class="mono">{{ s.row.billNo }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="客户名称" min-width="200">
           <template #default="s">
-            <el-button v-if="s.row.partnerId" link type="primary" @click="drillCustomer(s.row)">{{ s.row.partnerName }}</el-button>
+            <el-button v-if="s.row.partnerId" link type="primary" class="drill-link" title="查看该客户期间对账单" @click="drillCustomer(s.row)">{{ s.row.partnerName }}</el-button>
             <span v-else>{{ s.row.partnerName }}</span>
           </template>
+        </el-table-column>
+        <el-table-column label="商品" min-width="260" show-overflow-tooltip>
+          <template #default="s">{{ s.row.goods || '-' }}</template>
         </el-table-column>
         <el-table-column label="金额" width="130" align="right">
           <template #default="s">
@@ -61,6 +73,8 @@
           <div class="rd-detail-header-sub">
             <span class="rd-detail-header-divider"></span>
             <span class="rd-detail-header-no">{{ drillName }}</span>
+            <span class="rd-detail-header-divider"></span>
+            <span class="rd-detail-header-no">{{ drillPeriod }}</span>
           </div>
         </div>
       </template>
@@ -79,12 +93,17 @@
               <div class="stat-value stat-danger">￥{{ fmt(custSummary.returnAmount) }}</div>
             </div>
             <div class="stat-item">
-              <div class="stat-label">净销售额</div>
-              <div class="stat-value stat-success">￥{{ fmt(Number(custSummary.salesAmount || 0) - Number(custSummary.returnAmount || 0)) }}</div>
+              <div class="stat-label">换货差额</div>
+              <div class="stat-value" :class="Number(custSummary.exchangeAmount || 0) < 0 ? 'stat-danger' : 'stat-warn'">￥{{ fmt(custSummary.exchangeAmount) }}</div>
+              <div class="stat-sub">正数应收 · 负数应退</div>
             </div>
             <div class="stat-item">
-              <div class="stat-label">销货笔数</div>
-              <div class="stat-value">{{ custSummary.billCount }}</div>
+              <div class="stat-label">净销售额</div>
+              <div class="stat-value stat-success">￥{{ fmt(Number(custSummary.salesAmount || 0) - Number(custSummary.returnAmount || 0) + Number(custSummary.exchangeAmount || 0)) }}</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">单据笔数</div>
+              <div class="stat-value">{{ custSummary.billCount }}<span class="stat-sub-inline">其中换货 {{ custSummary.exchangeCount }} 笔</span></div>
             </div>
           </div>
         </div>
@@ -92,13 +111,25 @@
       <div class="rd-card">
         <div class="rd-card-header">
           <div class="rd-card-title"><span class="rd-card-title-bar"></span>流水明细</div>
-          <div class="rd-card-actions"><span class="rd-count-tip">共 {{ custFlowRows.length }} 笔</span></div>
+          <div class="rd-card-actions"><span class="rd-count-tip">该客户在此期间共 {{ custFlowRows.length }} 笔往来</span></div>
         </div>
         <div class="rd-card-body">
-          <el-table :data="custFlowRows" border max-height="420" class="app-table">
-            <el-table-column prop="billDate" label="日期" min-width="160" align="center" />
+          <el-table :data="custFlowRows" border max-height="420" class="app-table" :row-class-name="custRowClass">
+            <el-table-column label="日期" min-width="160" align="center">
+              <template #default="s">{{ fmtDate(s.row.billDate) }}</template>
+            </el-table-column>
             <el-table-column prop="billType" label="类型" min-width="110" align="center" />
-            <el-table-column prop="billNo" label="单据编号" min-width="200"><template #default="s"><span class="mono">{{ s.row.billNo }}</span></template></el-table-column>
+            <el-table-column prop="billNo" label="单据编号" min-width="200">
+              <template #default="s">
+                <el-button v-if="billRoute(s.row)" link type="primary" class="drill-link" @click="drillBill(s.row)">
+                  <span class="mono">{{ s.row.billNo }}</span>
+                </el-button>
+                <span v-else class="mono">{{ s.row.billNo }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="商品" min-width="220" show-overflow-tooltip>
+              <template #default="s">{{ s.row.goods || '-' }}</template>
+            </el-table-column>
             <el-table-column label="金额" min-width="130" align="right">
               <template #default="s"><b :style="{ color: Number(s.row.amount) < 0 ? '#c0392b' : '#1a1a2e' }">{{ fmt(s.row.amount) }}</b></template>
             </el-table-column>
@@ -119,6 +150,9 @@
 <script setup name="MkBillFlow">
 import { flowList, customerFlow } from '@/api/mk/billFlow'
 
+const router = useRouter()
+const route = useRoute()
+
 const loading = ref(false)
 const flowRows = ref([])
 const dateRange = ref([])
@@ -127,8 +161,30 @@ const queryParams = reactive({ billType: undefined, keyword: undefined })
 
 const custOpen = ref(false); const custFlowRows = ref([]); const custSummary = ref(null)
 const drillName = ref(''); const drillCustomerId = ref(null)
+const drillPeriod = ref(''); const drillBillNo = ref('')
+
+// 单据下钻目标页面（按 No 查询并自动打开详情）
+const BILL_ROUTE = {
+  order: { path: '/mk/order-execution/order', key: 'orderNo' },
+  return: { path: '/mk/order-execution/return', key: 'returnNo' },
+  exchange: { path: '/mk/order-execution/saleExchangeBilling', key: 'exchangeNo' },
+  outbound: { path: '/wms/outbound/order', key: 'orderNo' }
+}
+function billRoute(row) {
+  const cfg = BILL_ROUTE[row.targetType]
+  return cfg && row.targetNo ? cfg : null
+}
+function drillBill(row) {
+  const cfg = billRoute(row)
+  if (!cfg) { return }
+  router.push({ path: cfg.path, query: { [cfg.key]: row.targetNo } })
+}
+function custRowClass({ row }) {
+  return drillBillNo.value && row.billNo === drillBillNo.value ? 'row-source' : ''
+}
 
 function fmt(v) { return v != null ? Number(v).toFixed(2) : '0.00' }
+function fmtDate(v) { return v ? String(v).replace('T', ' ').slice(0, 19) : '-' }
 function typeTag(row) {
   const map = { 'sale': 'success', 'sale_return': 'warning', 'sale_exchange': 'primary', 'reverse': 'danger' }
   return map[row.bizGroup] || 'info'
@@ -146,26 +202,35 @@ function drillCustomer(row) {
   if (!row.partnerId) { return }
   drillName.value = row.partnerName
   drillCustomerId.value = row.partnerId
+  drillBillNo.value = row.billNo
+  drillPeriod.value = (dateRange.value && dateRange.value.length === 2)
+    ? dateRange.value[0] + ' 至 ' + dateRange.value[1]
+    : '全部期间'
   const q = {}
   if (dateRange.value && dateRange.value.length === 2) { q.beginDate = dateRange.value[0]; q.endDate = dateRange.value[1] }
   customerFlow(row.partnerId, q).then(res => {
     custFlowRows.value = (res.data.flow || [])
     custSummary.value = res.data.summary
     custOpen.value = true
-  })
+  }).catch(() => {})
 }
 
 function printStatement() {
   const rows = custFlowRows.value.map(r =>
-    '<tr><td>' + r.billDate + '</td><td>' + r.billType + '</td><td>' + r.billNo + '</td><td style="text-align:right">' + fmt(r.amount) + '</td></tr>').join('')
+    '<tr><td>' + fmtDate(r.billDate) + '</td><td>' + r.billType + '</td><td>' + r.billNo + '</td><td style="text-align:right">' + fmt(r.amount) + '</td></tr>').join('')
   const s = custSummary.value || {}
   const w = window.open('', '_blank')
-  w.document.write('<html><head><title>客户对账单</title><style>body{font-family:"Microsoft YaHei",sans-serif;padding:24px}h2{text-align:center}.sum{font-size:14px;margin-bottom:12px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #444;padding:5px 8px}th{background:#f0f0f0}</style></head><body><h2>客户对账单 —— ' + drillName.value + '</h2><div class="sum">期间销售额：¥' + fmt(s.salesAmount) + '　退货额：¥' + fmt(s.returnAmount) + '　净销售额：¥' + fmt(Number(s.salesAmount || 0) - Number(s.returnAmount || 0)) + '</div><table><tr><th>日期</th><th>类型</th><th>单据编号</th><th>金额</th></tr>' + rows + '</table></body></html>')
+  w.document.write('<html><head><title>客户对账单</title><style>body{font-family:"Microsoft YaHei",sans-serif;padding:24px}h2{text-align:center}.sum{font-size:14px;margin-bottom:12px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #444;padding:5px 8px}th{background:#f0f0f0}</style></head><body><h2>客户对账单 —— ' + drillName.value + '</h2><div class="sum">期间销售额：¥' + fmt(s.salesAmount) + '　退货额：¥' + fmt(s.returnAmount) + '　换货差额：¥' + fmt(s.exchangeAmount) + '（正数应收、负数应退）　净销售额：¥' + fmt(Number(s.salesAmount || 0) - Number(s.returnAmount || 0) + Number(s.exchangeAmount || 0)) + '　单据笔数：' + (s.billCount || 0) + '（含换货 ' + (s.exchangeCount || 0) + ' 笔）</div><table><tr><th>日期</th><th>类型</th><th>单据编号</th><th>金额</th></tr>' + rows + '</table></body></html>')
   w.document.close()
   w.print()
 }
 
 function resetQuery() { queryParams.billType = undefined; queryParams.keyword = undefined; dateRange.value = []; loadFlow() }
+
+// 支持从库存流水/其他页面按单号跳转：自动带入关键字查询
+const incomingNo = route.query.reverseNo || route.query.billNo
+if (incomingNo) { queryParams.keyword = String(incomingNo) }
+
 loadFlow()
 </script>
 
@@ -174,6 +239,8 @@ loadFlow()
 .tip { font-size: 12px; color: #999; font-weight: normal; }
 .filter-bar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
 .mono { font-family: Consolas, monospace; }
+.drill-link { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+:deep(.row-source) td { background: #fff7e6 !important; }
 
 /* 弹窗汇总统计卡片 */
 .stat-row { display: flex; gap: 12px; flex-wrap: wrap; }
@@ -182,6 +249,9 @@ loadFlow()
 .stat-value { font-size: 20px; font-weight: 700; color: #1f4e79; font-family: Consolas, monospace; }
 .stat-danger { color: #c0392b; }
 .stat-success { color: #2e8b57; }
+.stat-warn { color: #d97706; }
+.stat-sub { font-size: 11px; color: #9ca3af; margin-top: 4px; }
+.stat-sub-inline { font-size: 12px; font-weight: 400; color: #6b7280; margin-left: 6px; }
 
 /* 弹窗卡片标题竖条与底部按钮 */
 .rd-card-title-bar { display: inline-block; width: 4px; height: 16px; border-radius: 2px; background: #1f4e79; }

@@ -12,6 +12,7 @@ import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.mk.domain.billing.BillReverseRequest;
 import com.ruoyi.mk.mapper.MkBillReverseMapper;
+import com.ruoyi.mk.mapper.MkPaymentPlanMapper;
 import com.ruoyi.mk.service.IMkBillReverseService;
 import com.ruoyi.mk.service.IMkNumberRuleService;
 
@@ -28,6 +29,9 @@ public class MkBillReverseServiceImpl implements IMkBillReverseService
 {
     @Autowired
     private MkBillReverseMapper reverseMapper;
+
+    @Autowired
+    private MkPaymentPlanMapper mkPaymentPlanMapper;
 
     @Autowired
     private IMkNumberRuleService numberRuleService;
@@ -77,6 +81,17 @@ public class MkBillReverseServiceImpl implements IMkBillReverseService
 
         reverseMapper.insertReverse(reverseNo, request.getBizType(), request.getOrigNo(), amount, request.getReverseReason(), operName);
         reverseMapper.markOrigReversed(request.getBizType(), request.getOrigNo());
+
+        // 换货冲红后重算订单换货差额，冲红的差额不再计入应收
+        if ("sale_exchange".equals(request.getBizType()))
+        {
+            Long orderId = reverseMapper.selectExchangeOrderIdByNo(request.getOrigNo());
+            if (orderId != null)
+            {
+                mkPaymentPlanMapper.syncExchangeDiffByOrderId(orderId);
+                mkPaymentPlanMapper.refreshPaymentStatusByOrderId(orderId);
+            }
+        }
 
         Map<String, Object> r = new HashMap<>();
         r.put("reverseNo", reverseNo);
@@ -134,10 +149,11 @@ public class MkBillReverseServiceImpl implements IMkBillReverseService
                 reverseMapper.insertInventoryLog(materialId, warehouseId, "", qty.negate(), reverseNo, operName, "reverse_out", "退货冲红库存回退");
             }
         }
+        createInboundReverseDocs("销售退货入库，关联退货单：" + String.valueOf(orig.get("origNo")), reverseNo, operName);
         return orig.get("amount") != null ? new BigDecimal(String.valueOf(orig.get("amount"))) : BigDecimal.ZERO;
     }
 
-    /** 换货冲红：换出回补、换入退回 */
+    /** 换货冲红：换回退回、换发回补 */
     private BigDecimal reverseSaleExchange(Map<String, Object> orig, String reverseNo, String operName)
     {
         Long outWh = Long.valueOf(String.valueOf(orig.get("outWarehouseId")));
@@ -149,19 +165,22 @@ public class MkBillReverseServiceImpl implements IMkBillReverseService
             BigDecimal qty = new BigDecimal(String.valueOf(it.get("quantity")));
             if ("0".equals(String.valueOf(it.get("direction"))))
             {
-                // 换出冲红 = 加回换出仓
-                int updated = reverseMapper.reverseStock(materialId, outWh, "", qty, operName);
-                if (updated < 1) { reverseMapper.reverseStockInsert(materialId, outWh, "", qty, operName); }
-                reverseMapper.insertInventoryLog(materialId, outWh, "", qty, reverseNo, operName, "reverse_in", "换货冲红换出回补");
+                // 换回冲红 = 从换回仓扣回（原为退回入库）
+                int updated = reverseMapper.reverseStock(materialId, outWh, "", qty.negate(), operName);
+                if (updated < 1) { reverseMapper.reverseStockInsert(materialId, outWh, "", qty.negate(), operName); }
+                reverseMapper.insertInventoryLog(materialId, outWh, "", qty.negate(), reverseNo, operName, "reverse_out", "换货冲红换回退回");
             }
             else
             {
-                // 换入冲红 = 从换入仓扣回
-                int updated = reverseMapper.reverseStock(materialId, inWh, "", qty.negate(), operName);
-                if (updated < 1) { reverseMapper.reverseStockInsert(materialId, inWh, "", qty.negate(), operName); }
-                reverseMapper.insertInventoryLog(materialId, inWh, "", qty.negate(), reverseNo, operName, "reverse_out", "换货冲红换入退回");
+                // 换发冲红 = 加回换发仓（原为发给客户出库）
+                int updated = reverseMapper.reverseStock(materialId, inWh, "", qty, operName);
+                if (updated < 1) { reverseMapper.reverseStockInsert(materialId, inWh, "", qty, operName); }
+                reverseMapper.insertInventoryLog(materialId, inWh, "", qty, reverseNo, operName, "reverse_in", "换货冲红换发回补");
             }
         }
+        String exchangeNo = String.valueOf(orig.get("origNo"));
+        createInboundReverseDocs("销售换货换回入库，关联换货单：" + exchangeNo, reverseNo, operName);
+        createOutboundReverseDocs("销售换货换发出库，关联换货单：" + exchangeNo, reverseNo, operName);
         return orig.get("amount") != null ? new BigDecimal(String.valueOf(orig.get("amount"))) : BigDecimal.ZERO;
     }
 
@@ -181,6 +200,7 @@ public class MkBillReverseServiceImpl implements IMkBillReverseService
             }
             reverseMapper.insertInventoryLog(materialId, warehouseId, "", qty.negate(), reverseNo, operName, "reverse_out", "进货冲红入库回退");
         }
+        createInboundReverseDocs("进货开单入库，关联进货单：" + String.valueOf(orig.get("origNo")), reverseNo, operName);
         BigDecimal total = orig.get("amount") != null ? new BigDecimal(String.valueOf(orig.get("amount"))) : BigDecimal.ZERO;
         if (orig.get("supplierId") != null)
         {
@@ -188,5 +208,43 @@ public class MkBillReverseServiceImpl implements IMkBillReverseService
             reverseMapper.insertApNegative(supplierId, "purchase_reverse", String.valueOf(orig.get("origNo")), total.negate(), "进货冲红应付冲减", operName);
         }
         return total;
+    }
+
+    /** 冲红联动：按原入库单生成红字入库单（负数镜像），并标记原单已冲红 */
+    private void createInboundReverseDocs(String remarkPrefix, String reverseNo, String operName)
+    {
+        for (Map<String, Object> orig : reverseMapper.selectInboundOrdersByRemark(remarkPrefix))
+        {
+            String origNo = String.valueOf(orig.get("orderNo"));
+            String redNo = origNo + "-R";
+            reverseMapper.insertInboundReverse(origNo, operName,
+                    "【红字反冲】原单号：" + origNo + "；冲红单：" + reverseNo);
+            Long redId = reverseMapper.selectInboundIdByNo(redNo);
+            if (redId != null)
+            {
+                reverseMapper.insertInboundReverseDetails(
+                        Long.valueOf(String.valueOf(orig.get("orderId"))), redId, operName);
+            }
+            reverseMapper.markInboundReversed(origNo);
+        }
+    }
+
+    /** 冲红联动：按原出库单生成红字出库单（负数镜像），并标记原单已冲红 */
+    private void createOutboundReverseDocs(String remarkPrefix, String reverseNo, String operName)
+    {
+        for (Map<String, Object> orig : reverseMapper.selectOutboundOrdersByRemark(remarkPrefix))
+        {
+            String origNo = String.valueOf(orig.get("orderNo"));
+            String redNo = origNo + "-R";
+            reverseMapper.insertOutboundReverseByOrder(origNo, operName,
+                    "【红字反冲】原单号：" + origNo + "；冲红单：" + reverseNo);
+            Long redId = reverseMapper.selectOutboundIdByNo(redNo);
+            if (redId != null)
+            {
+                reverseMapper.insertOutboundReverseDetailsByOrder(
+                        Long.valueOf(String.valueOf(orig.get("orderId"))), redId, operName);
+            }
+            reverseMapper.markOutboundReversed(origNo);
+        }
     }
 }

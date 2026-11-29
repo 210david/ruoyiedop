@@ -39,3 +39,8 @@ export function approveReturn(returnId, approved, opinion) {
 export function refundReturn(returnId, refundAmount, refundDate) {
   return request({ url: '/mk/return/refund/' + returnId, method: 'put', params: { refundAmount, refundDate } })
 }
+
+// 作废退货单（已退款/已入库/部分入库禁止作废）
+export function voidReturn(returnId, voidReason) {
+  return request({ url: '/mk/return/void/' + returnId, method: 'put', params: { voidReason } })
+}

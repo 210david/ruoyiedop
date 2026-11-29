@@ -90,10 +90,10 @@ public class MkCustomerPriceController extends BaseController
     /** 价格变更日志（可按客户/商品/类型过滤；价格政策页按行查看，随政策查询权限开放） */
     @PreAuthorize("@ss.hasAnyPermi('mk:customerPrice:list,marketing:price:query')")
     @GetMapping("/log/list")
-    public AjaxResult logList(MkPriceLog log)
+    public com.ruoyi.common.core.page.TableDataInfo logList(MkPriceLog log)
     {
         startPage();
-        return success(priceLogMapperProxyList(log));
+        return getDataTable(priceLogMapper.selectLogList(log));
     }
 
     /** 单据取价（开单/退货/换货前端带价用） */
@@ -167,9 +167,4 @@ public class MkCustomerPriceController extends BaseController
 
     @Autowired
     private com.ruoyi.mk.mapper.MkPriceLogMapper priceLogMapper;
-
-    private Object priceLogMapperProxyList(MkPriceLog log)
-    {
-        return priceLogMapper.selectLogList(log);
-    }
 }

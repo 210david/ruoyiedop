@@ -19,6 +19,9 @@ public interface IMkPricePolicyService
 
     public int updatePolicy(MkPricePolicy policy);
 
+    /** 价格锁定开关：锁定后单据回写不再覆盖该客户+商品的政策价 */
+    public int changePriceLock(Long policyId, String priceLocked);
+
     public int deletePolicyByIds(Long[] policyIds);
 
     /**
@@ -30,6 +33,9 @@ public interface IMkPricePolicyService
 
     /** 价格同步：取 type4 政策（含已删除），供客户商品价格页写操作同步使用 */
     public MkPricePolicy selectType4ForSync(Long customerId, Long materialId);
+
+    /** 导入/客户价格维护校验：同一客户+商品是否已存在客户专价政策 */
+    public MkPricePolicy selectCustomerPolicyByMaterial(Long customerId, Long materialId);
 
     /**
      * 价格同步：新增/更新 type4 政策（客户商品价目价），返回政策ID

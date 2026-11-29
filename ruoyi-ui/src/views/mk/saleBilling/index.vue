@@ -123,7 +123,7 @@
           </tbody>
           <tfoot><tr><td colspan="7">小计：{{ fmt(printData.totalAmount) }}　　总计大写：{{ toChineseNumber(printData.totalAmount) }}</td></tr></tfoot>
         </table>
-        <div class="bill-footer">制单人：{{ printData.operName }}　　业务员：　　收货人签字：＿＿＿＿＿＿　　打印日期：{{ printData.date }}</div>
+        <div class="bill-footer">制单人：{{ printData.operName }}　　业务员：{{ printData.businessName || '—' }}　　收货人签字：{{ printData.receiverName ? printData.receiverName + '　' : '' }}＿＿＿＿＿＿　　打印日期：{{ printData.date }}</div>
       </div>
       <template #footer>
         <el-button type="primary" @click="doPrint">打 印</el-button>
@@ -136,6 +136,7 @@
 <script setup name="MkSaleBilling">
 import { createBilling, getDefaultPrice, listProductMaterials, listWarehouses } from '@/api/mk/saleBilling'
 import { listCustomer } from '@/api/mk/customer'
+import { listShipment } from '@/api/mk/shipment'
 
 const { proxy } = getCurrentInstance()
 const { wms_unit } = proxy.useDict('wms_unit')
@@ -284,9 +285,19 @@ function printBill() {
     customerName: cust ? cust.customerName : '',
     items: form.items,
     totalAmount: lastResult.value.totalAmount,
-    operName: proxy.$store.state.user.name || ''
+    operName: proxy.$store.state.user.name || '',
+    // 业务员取客户的销售负责人
+    businessName: cust ? (cust.userName || '') : '',
+    // 收货人签字取发货单的收货人
+    receiverName: ''
   }
   printOpen.value = true
+  if (lastResult.value.orderId) {
+    listShipment({ pageNum: 1, pageSize: 1, orderId: lastResult.value.orderId }).then(res => {
+      const s = (res.rows || [])[0]
+      printData.value.receiverName = s && s.receiverName ? s.receiverName : ''
+    }).catch(() => {})
+  }
 }
 
 function doPrint() {

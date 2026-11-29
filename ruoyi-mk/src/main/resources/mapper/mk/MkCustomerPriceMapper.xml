@@ -81,6 +81,11 @@
         WHERE price_id = #{priceId}
     </update>
 
+    <update id="updatePriceLockByCustomerMaterial">
+        UPDATE mk_customer_price SET price_locked = #{priceLocked}, update_by = #{updateBy}, update_time = sysdate()
+        WHERE customer_id = #{customerId} AND material_id = #{materialId}
+    </update>
+
     <delete id="deletePriceByIds">
         UPDATE mk_customer_price SET del_flag = '2' WHERE price_id IN
         <foreach item="priceId" collection="priceIds" open="(" separator="," close=")">#{priceId}</foreach>

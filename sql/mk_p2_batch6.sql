@@ -284,6 +284,9 @@ INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component,
 SELECT 907151,'返利结算',9062210,3,'settle','mk/rebate/settle/index',1,0,'C','0','0','marketing:rebate:list','money','admin',NOW(),'由返利管理页签拆分'
 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id=907151);
 
+-- 幂等修正：返利结算菜单图标统一为小写 money（大小写不符会导致前端 SVG 图标不显示）
+UPDATE sys_menu SET icon='money' WHERE menu_id=907151 AND (icon IS NULL OR icon<>'money');
+
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT t.* FROM (
   SELECT 9062222 AS menu_id,'返利查询' AS menu_name,9062221 AS parent_id,1 AS order_num,'' AS path,'' AS component,1 AS is_frame,0 AS is_cache,'F' AS menu_type,'0' AS visible,'0' AS status,'marketing:rebate:query' AS perms,'#' AS icon,'admin' AS create_by,NOW() AS create_time,'' AS remark UNION ALL

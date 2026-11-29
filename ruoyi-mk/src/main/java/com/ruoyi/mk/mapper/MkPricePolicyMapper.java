@@ -15,6 +15,17 @@ public interface MkPricePolicyMapper
 
     public MkPricePolicy selectPolicyById(Long policyId);
 
+    /** 唯一性校验：同一客户/等级 + 同一商品是否已存在政策（excludeId 排除自身） */
+    public MkPricePolicy selectDuplicatePolicy(@Param("priceType") String priceType,
+                                               @Param("customerId") Long customerId,
+                                               @Param("customerLevel") String customerLevel,
+                                               @Param("materialId") Long materialId,
+                                               @Param("excludeId") Long excludeId);
+
+    /** 导入/客户价格维护校验：同一客户+商品是否已存在客户专价政策 */
+    public MkPricePolicy selectCustomerPolicyByMaterial(@Param("customerId") Long customerId,
+                                                        @Param("materialId") Long materialId);
+
     /** 取价：客户专价（启用+在有效期，取最新一条） */
     public MkPricePolicy selectCustomerPrice(@Param("customerId") Long customerId, @Param("materialId") Long materialId);
 
@@ -39,6 +50,9 @@ public interface MkPricePolicyMapper
     public int insertPolicy(MkPricePolicy policy);
 
     public int updatePolicy(MkPricePolicy policy);
+
+    /** 仅更新价格锁定开关 */
+    public int updatePriceLock(@Param("policyId") Long policyId, @Param("priceLocked") String priceLocked, @Param("updateBy") String updateBy);
 
     public int deletePolicyByIds(Long[] policyIds);
 }

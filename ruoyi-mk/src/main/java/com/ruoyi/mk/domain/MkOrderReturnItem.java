@@ -22,6 +22,19 @@ public class MkOrderReturnItem extends BaseEntity
     /** 订单明细ID */
     private Long orderItemId;
 
+    /** 物料ID（换发商品退货时订单明细为空，用物料ID核销） */
+    private Long materialId;
+
+    public Long getMaterialId()
+    {
+        return materialId;
+    }
+
+    public void setMaterialId(Long materialId)
+    {
+        this.materialId = materialId;
+    }
+
     /** 商品名称（冗余） */
     @Excel(name = "商品名称")
     private String productName;

@@ -33,14 +33,13 @@
 
     <!-- 付款流水 -->
     <select id="selectPaymentList" resultType="java.util.HashMap">
-        SELECT payment_id AS paymentId, payment_no AS paymentNo, supplier_id AS supplierId,
-               s.supplier_name AS supplierName, pay_amount AS payAmount, pay_account AS payAccount,
-               status, create_by AS createBy, create_time AS createTime, remark
+        SELECT p.payment_id AS paymentId, p.payment_no AS paymentNo, p.supplier_id AS supplierId,
+               s.supplier_name AS supplierName, p.pay_amount AS payAmount, p.pay_account AS payAccount,
+               p.status, p.create_by AS createBy, p.create_time AS createTime, p.remark
         FROM mk_supplier_payment p
         LEFT JOIN wms_supplier s ON s.supplier_id = p.supplier_id
         <where>
-            p.del_flag = '0'
-            <if test="supplierId != null"> AND p.supplier_id = #{supplierId}</if>
+            <if test="supplierId != null"> p.supplier_id = #{supplierId}</if>
         </where>
         ORDER BY p.payment_id DESC
     </select>
@@ -58,44 +57,9 @@
         LIMIT 500
     </select>
 
-    <select id="selectApById" parameterType="Long" resultType="java.util.HashMap">
-        SELECT ap_id AS apId, supplier_id AS supplierId, ref_type AS refType, ref_no AS refNo,
-               amount, paid_amount AS paidAmount, (amount - paid_amount) AS unpaidAmount
-        FROM mk_supplier_ap WHERE ap_id = #{apId}
-    </select>
-
     <insert id="insertAp">
         INSERT INTO mk_supplier_ap (supplier_id, ref_type, ref_no, amount, remark, create_by, create_time)
         VALUES (#{supplierId}, #{refType}, #{refNo}, #{amount}, #{remark}, #{operName}, NOW())
     </insert>
-
-    <insert id="insertPayment" useGeneratedKeys="true" keyProperty="paymentNo">
-        INSERT INTO mk_supplier_payment (payment_no, supplier_id, pay_amount, pay_account, status, is_reversed, remark, create_by, create_time)
-        VALUES (#{paymentNo}, #{supplierId}, #{payAmount}, #{payAccount}, '1', '0', #{remark}, #{operName}, NOW())
-    </insert>
-
-    <select id="selectPaymentIdByNo" parameterType="String" resultType="java.lang.Long">
-        SELECT payment_id FROM mk_supplier_payment WHERE payment_no = #{paymentNo} LIMIT 1
-    </select>
-
-    <insert id="insertPaymentItem">
-        INSERT INTO mk_supplier_payment_item (payment_id, ap_id, write_off_amt)
-        VALUES (#{paymentId}, #{apId}, #{writeOffAmt})
-    </insert>
-
-    <update id="addPaidAmount">
-        UPDATE mk_supplier_ap
-        SET paid_amount = paid_amount + #{writeOffAmt}
-        WHERE ap_id = #{apId} AND (amount - paid_amount) >= #{writeOffAmt}
-    </update>
-
-    <!-- 未付清的进货单 -->
-    <select id="selectUnpaidPurchases" resultType="java.util.HashMap">
-        SELECT a.ap_id AS apId, a.ref_no AS refNo, a.amount AS amount, a.paid_amount AS paidAmount,
-               (a.amount - a.paid_amount) AS unpaidAmount, a.create_time AS createTime
-        FROM mk_supplier_ap a
-        WHERE a.supplier_id = #{supplierId} AND a.ref_type = 'purchase' AND (a.amount - a.paid_amount) > 0
-        ORDER BY a.ap_id
-    </select>
 
 </mapper>

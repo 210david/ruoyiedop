@@ -178,27 +178,25 @@
             <template #default="scope"><dict-tag v-if="scope.row.customerLevel" :options="scope.row.priceType === '3' ? mk_dealer_level : marketing_customer_level" :value="scope.row.customerLevel" /><span v-else class="text-muted">—</span></template>
           </el-table-column>
           <el-table-column label="商品名称" prop="materialName" key="materialName" :min-width="colWidth('materialName', 150)" resizable show-overflow-tooltip v-if="columns.materialName.visible" />
-          <el-table-column label="政策单价" prop="unitPrice" key="unitPrice" :width="colWidth('unitPrice', 110)" resizable align="center" v-if="columns.unitPrice.visible">
-            <template #default="scope"><span class="mono">{{ scope.row.unitPrice }}</span></template>
+          <el-table-column label="商品编号" prop="materialCode" key="materialCode" :width="colWidth('materialCode', 130)" resizable show-overflow-tooltip v-if="columns.materialCode.visible">
+            <template #default="scope"><span class="mono">{{ scope.row.materialCode || '—' }}</span></template>
           </el-table-column>
-          <!-- ===== 客户价格融合列（始终显示，数据按行所属客户+商品取价目/商品档案） ===== -->
-          <el-table-column label="最新进价" prop="costPrice" key="costPrice" :width="colWidth('costPrice', 90)" resizable align="right" v-if="columns.costPrice.visible">
-            <template #default="scope">{{ scope.row.costPrice != null ? scope.row.costPrice : '—' }}</template>
+          <el-table-column label="规格型号" prop="specModel" key="specModel" :width="colWidth('specModel', 130)" resizable show-overflow-tooltip v-if="columns.specModel.visible">
+            <template #default="scope">{{ scope.row.specModel || '—' }}</template>
           </el-table-column>
-          <el-table-column label="默认售价" prop="defaultPrice" key="defaultPrice" :width="colWidth('defaultPrice', 140)" resizable align="center" v-if="columns.defaultPrice.visible">
+          <el-table-column label="单位" prop="unit" key="unit" :width="colWidth('unit', 80)" resizable align="center" v-if="columns.unit.visible">
+            <template #default="scope"><dict-tag v-if="scope.row.unit" :options="wms_unit" :value="scope.row.unit" /><span v-else class="text-muted">—</span></template>
+          </el-table-column>
+          <el-table-column label="政策单价" prop="unitPrice" key="unitPrice" :width="colWidth('unitPrice', 120)" resizable align="center" v-if="columns.unitPrice.visible">
+            <template #default="scope"><span class="mono current-price">{{ scope.row.unitPrice }}</span></template>
+          </el-table-column>
+          <el-table-column label="价格锁定" prop="priceLocked" key="priceLocked" :width="colWidth('priceLocked', 100)" resizable align="center" v-if="columns.priceLocked.visible">
             <template #default="scope">
-              <el-input-number v-if="scope.row.customerId" v-model="scope.row.defaultPrice" :min="0" :precision="2" :controls="false" size="small" style="width:110px" placeholder="未设价" @change="saveRowPrice(scope.row)" />
+              <el-switch v-if="scope.row.priceType === '4' && scope.row.customerId" v-model="scope.row.priceLocked"
+                active-value="1" inactive-value="0" @change="handleLockChange(scope.row)"
+                v-hasPermi="['marketing:price:edit']" />
               <span v-else class="text-muted">—</span>
             </template>
-          </el-table-column>
-          <el-table-column label="价格锁定" prop="priceLocked" key="priceLocked" :width="colWidth('priceLocked', 85)" resizable align="center" v-if="columns.priceLocked.visible">
-            <template #default="scope">
-              <el-switch v-if="scope.row.customerId" v-model="scope.row.customerPriceLocked" active-value="1" inactive-value="0" @change="saveRowPrice(scope.row)" />
-              <span v-else class="text-muted">—</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="当前生效价" prop="currentPrice" key="currentPrice" :width="colWidth('currentPrice', 100)" resizable align="center" v-if="columns.currentPrice.visible">
-            <template #default="scope"><span class="mono current-price">{{ effectivePrice(scope.row) != null ? effectivePrice(scope.row) : '未设价' }}</span></template>
           </el-table-column>
           <el-table-column label="生效日期" prop="startDate" key="startDate" :width="colWidth('startDate', 110)" resizable align="center" v-if="columns.startDate.visible">
             <template #default="scope">{{ scope.row.startDate || '—' }}</template>
@@ -316,29 +314,20 @@
               </el-row>
               <el-row :gutter="20">
                 <el-col :span="8">
-                  <el-form-item label="最新进价">
-                    <el-input :model-value="form.costPrice != null ? String(form.costPrice) : ''" disabled placeholder="—" />
+                  <el-form-item label="商品编号">
+                    <el-input :model-value="form.materialCode" disabled placeholder="—" />
                   </el-form-item>
                 </el-col>
                 <el-col :span="8">
-                  <el-form-item label="默认售价" prop="defaultPrice">
-                    <el-input-number v-model="form.defaultPrice" :min="0" :precision="2" :controls="false" style="width:100%" :disabled="!form.customerId" placeholder="未设价" />
+                  <el-form-item label="规格型号">
+                    <el-input :model-value="form.specModel" disabled placeholder="—" />
                   </el-form-item>
                 </el-col>
                 <el-col :span="8">
-                  <el-form-item label="价格锁定" prop="customerPriceLocked">
-                    <el-switch v-model="form.customerPriceLocked" active-value="1" inactive-value="0" :disabled="!form.customerId" />
+                  <el-form-item label="单位">
+                    <dict-tag v-if="form.unit" :options="wms_unit" :value="form.unit" />
+                    <span v-else class="text-muted">—</span>
                   </el-form-item>
-                </el-col>
-              </el-row>
-              <el-row :gutter="20">
-                <el-col :span="8">
-                  <el-form-item label="当前生效价">
-                    <span class="mono current-price">{{ formEffectivePrice != null ? formEffectivePrice : '未设价' }}</span>
-                  </el-form-item>
-                </el-col>
-                <el-col :span="16">
-                  <div class="form-help">默认售价、价格锁定按“客户+商品”保存到客户商品价目；等级价、经销商供货价无客户维度，不支持维护。</div>
                 </el-col>
               </el-row>
             </div>
@@ -461,6 +450,9 @@
             <div class="rd-grid">
               <div class="rd-item"><span class="rd-label">政策单价</span><div class="rd-value"><span class="mono" style="font-size:14px;font-weight:700;color:#dc2626;">￥{{ viewForm.unitPrice }}</span></div></div>
               <div class="rd-item"><span class="rd-label">商品名称</span><div class="rd-value">{{ viewForm.materialName || '—' }}</div></div>
+              <div class="rd-item"><span class="rd-label">商品编号</span><div class="rd-value"><span class="mono">{{ viewForm.materialCode || '—' }}</span></div></div>
+              <div class="rd-item"><span class="rd-label">规格型号</span><div class="rd-value">{{ viewForm.specModel || '—' }}</div></div>
+              <div class="rd-item"><span class="rd-label">单位</span><div class="rd-value"><dict-tag v-if="viewForm.unit" :options="wms_unit" :value="viewForm.unit" /><span v-else>—</span></div></div>
             </div>
           </div>
         </section>
@@ -532,9 +524,8 @@
 </template>
 
 <script setup name="MkPricePolicy">
-import { listPolicy, getPolicy, addPolicy, updatePolicy, delPolicy } from "@/api/mk/pricePolicy"
+import { listPolicy, getPolicy, addPolicy, updatePolicy, delPolicy, changePriceLock } from "@/api/mk/pricePolicy"
 import { listCustomer } from "@/api/mk/customer"
-import { batchSavePrices } from '@/api/mk/customerPrice'
 import { customerCategoryTree } from "@/api/wms/goodsCategory"
 import CustomerPricePanel from './components/CustomerPricePanel.vue'
 import CustomerPicker from '@/components/CustomerPicker/index.vue'
@@ -619,36 +610,9 @@ function clearCustomerFilter() {
   handleQuery()
 }
 
-// ==================== 客户价格融合（列表联查商品进价与客户价目，未选客户同样展示） ====================
+// ==================== 客户价格工具 ====================
 const priceToolsRef = ref(null)
 
-/** 当前生效价：启用且在有效期内的政策单价优先，否则回落该客户商品默认售价 */
-function effectivePrice(row) {
-  const today = proxy.parseTime(new Date(), '{y}-{m}-{d}')
-  const s = row.startDate || ''
-  const e = row.endDate || ''
-  const inRange = (!s || s <= today) && (!e || e >= today)
-  if (row.status === '0' && inRange && row.unitPrice != null) return row.unitPrice
-  return row.defaultPrice != null ? row.defaultPrice : null
-}
-/** 行内保存客户默认售价/锁定（复用客户价目批量保存接口，按行所属客户） */
-function saveRowPrice(row) {
-  const customerId = row.customerId || (currentCustomer.value && currentCustomer.value.customerId)
-  if (!customerId) return
-  if (row.defaultPrice == null) {
-    if ((row.customerPriceLocked || '0') === '1') proxy.$modal.msgWarning('请先填写默认售价再锁定价格')
-    return
-  }
-  batchSavePrices(customerId, [{
-    materialId: row.materialId,
-    defaultPrice: row.defaultPrice,
-    effectiveDate: null,
-    priceLocked: row.customerPriceLocked || '0'
-  }]).then(() => {
-    proxy.$modal.msgSuccess('价格已保存')
-    getList()
-  })
-}
 /** 打开单条政策的价格变更日志（客户×商品维度） */
 function openRowLog(row) {
   if (!row.customerId) {
@@ -658,7 +622,7 @@ function openRowLog(row) {
   priceToolsRef.value && priceToolsRef.value.openLog(row)
 }
 const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('pricePolicy_index')
-const { mk_price_type, marketing_customer_level, mk_dealer_level } = proxy.useDict("mk_price_type", "marketing_customer_level", "mk_dealer_level")
+const { mk_price_type, marketing_customer_level, mk_dealer_level, wms_unit } = proxy.useDict("mk_price_type", "marketing_customer_level", "mk_dealer_level", "wms_unit")
 
 // 列显隐配置
 const defaultColumns = {
@@ -667,11 +631,11 @@ const defaultColumns = {
   customerName: { label: '客户名称', visible: true },
   customerLevel: { label: '客户等级', visible: true },
   materialName: { label: '商品名称', visible: true },
+  materialCode: { label: '商品编号', visible: true },
+  specModel: { label: '规格型号', visible: true },
+  unit: { label: '单位', visible: true },
   unitPrice: { label: '政策单价', visible: true },
-  costPrice: { label: '最新进价', visible: true },
-  defaultPrice: { label: '默认售价', visible: true },
   priceLocked: { label: '价格锁定', visible: true },
-  currentPrice: { label: '当前生效价', visible: true },
   startDate: { label: '生效日期', visible: true },
   endDate: { label: '失效日期', visible: true },
   status: { label: '状态', visible: true }
@@ -798,7 +762,7 @@ function handleSelectionChange(selection) {
 
 /** 表单重置 */
 function reset() {
-  form.value = { policyId: null, policyNo: undefined, policyName: undefined, priceType: '1', customerId: null, customerName: undefined, customerLevel: undefined, materialId: null, materialName: undefined, costPrice: undefined, unitPrice: undefined, defaultPrice: undefined, customerPriceLocked: '0', startDate: undefined, endDate: undefined, status: '0', remark: undefined }
+  form.value = { policyId: null, policyNo: undefined, policyName: undefined, priceType: '1', customerId: null, customerName: undefined, customerLevel: undefined, materialId: null, materialName: undefined, materialCode: undefined, specModel: undefined, unit: undefined, unitPrice: undefined, startDate: undefined, endDate: undefined, status: '0', remark: undefined }
   proxy.resetForm("policyRef")}
 
 function handleAdd() {
@@ -829,24 +793,11 @@ function onPriceTypeChange(v) {
   } else if (v === '2') {
     form.value.customerId = null
     form.value.customerName = undefined
-    form.value.defaultPrice = undefined
-    form.value.customerPriceLocked = '0'
   } else if (v === '3') {
     form.value.customerId = null
     form.value.customerName = undefined
-    form.value.defaultPrice = undefined
-    form.value.customerPriceLocked = '0'
   }
 }
-
-/** 表单当前生效价（与列表展示口径一致） */
-const formEffectivePrice = computed(() => {
-  const f = form.value
-  const today = proxy.parseTime(new Date(), '{y}-{m}-{d}')
-  const inRange = (!f.startDate || f.startDate <= today) && (!f.endDate || f.endDate >= today)
-  if (f.status === '0' && inRange && f.unitPrice != null) return f.unitPrice
-  return f.defaultPrice != null ? f.defaultPrice : null
-})
 
 /** 客户选择 */
 function openCustomerPicker() { customerPickerRef.value.open(form.value.customerId || undefined) }
@@ -858,11 +809,13 @@ function onCustomerPickerConfirm(customer) {
 
 /** 商品选择 */
 function openMaterialPicker() { materialPickerRef.value.open(form.value.materialId || undefined) }
-function clearMaterial() { form.value.materialId = null; form.value.materialName = undefined; form.value.costPrice = undefined }
+function clearMaterial() { form.value.materialId = null; form.value.materialName = undefined; form.value.materialCode = undefined; form.value.specModel = undefined; form.value.unit = undefined }
 function onMaterialPickerConfirm(material) {
   form.value.materialId = material.materialId
   form.value.materialName = material.materialName
-  form.value.costPrice = material.costPrice
+  form.value.materialCode = material.materialCode
+  form.value.specModel = material.specModel
+  form.value.unit = material.unit
 }
 
 function submitForm() {
@@ -888,31 +841,15 @@ function submitForm() {
         proxy.$modal.msgWarning("失效日期不能早于生效日期")
         return
       }
-      if (form.value.customerId && form.value.defaultPrice == null && (form.value.customerPriceLocked || '0') === '1') {
-        proxy.$modal.msgWarning("请先填写默认售价再锁定价格")
-        return
-      }
       const isUpdate = form.value.policyId != null
       const req = isUpdate ? updatePolicy(form.value) : addPolicy(form.value)
-      req.then(() => syncFormCustomerPrice()).then(() => {
+      req.then(() => {
         proxy.$modal.msgSuccess(isUpdate ? "修改成功" : "新增成功")
         open.value = false
         getList()
       }).catch(() => {})
     }
   })
-}
-
-/** 保存表单中的客户默认售价/锁定到客户商品价目（仅客户维度） */
-function syncFormCustomerPrice() {
-  const f = form.value
-  if (!f.customerId || !f.materialId || f.defaultPrice == null) return Promise.resolve()
-  return batchSavePrices(f.customerId, [{
-    materialId: f.materialId,
-    defaultPrice: f.defaultPrice,
-    effectiveDate: null,
-    priceLocked: f.customerPriceLocked || '0'
-  }])
 }
 
 function handleDelete(row) {
@@ -929,6 +866,16 @@ function handleDelete(row) {
 
 function handleExport() {
   proxy.download("mk/pricePolicy/export", { ...queryParams.value }, `pricePolicy_${new Date().getTime()}.xlsx`)
+}
+
+/** 价格锁定开关：锁定后单据回写不再覆盖该客户+商品的政策价 */
+function handleLockChange(row) {
+  const target = row.priceLocked
+  changePriceLock(row.policyId, target).then(() => {
+    proxy.$modal.msgSuccess(target === '1' ? '已锁定价格，单据改价不再回写' : '已取消价格锁定')
+  }).catch(() => {
+    row.priceLocked = target === '1' ? '0' : '1'
+  })
 }
 
 /** 工具函数 */
@@ -982,10 +929,8 @@ onMounted(() => {
 .cust-panel .tree-icon.lv2 { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
 .cust-panel .tree-node-name { flex: 1; min-width: 0; font-size: 13px; color: #303133; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mono { font-family: "JetBrains Mono", Consolas, monospace; font-size: 12px; }
-/* 当前生效价 */
+/* 政策单价 */
 .current-price { color: #1f4e79; font-weight: 600; }
-/* 表单说明文字 */
-.form-help { width: 100%; color: var(--ink-500); font-size: 12px; line-height: 1.6; padding-top: 6px; }
 /* 详情弹窗（append-to-body，不适用 .mk-list-page 容器作用域）状态徽章 */
 .view-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; line-height: 1; border: 1px solid transparent; }
 .view-badge .dot { width: 6px; height: 6px; border-radius: 50%; }

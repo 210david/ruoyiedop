@@ -2,29 +2,49 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.mk.mapper.MkBillFlowMapper">
 
-    <!-- 经营流水总览：五类单据 UNION，冲红单以负数金额显示 -->
+    <!-- 数量展示：去掉小数末尾多余的 0 -->
+    <sql id="qtyText">TRIM(TRAILING '.' FROM TRIM(TRAILING '0' FROM CAST(IFNULL(${qtyCol}, 0) AS CHAR))) COLLATE utf8mb4_general_ci</sql>
+
+    <!-- 经营流水总览：五类单据 UNION，冲红单以负数金额显示；商品摘要取自各单据明细 -->
     <select id="selectFlowList" resultType="java.util.HashMap">
         SELECT * FROM (
             SELECT o.create_time AS billDate, '销货清单' AS billType, o.order_no AS billNo,
-                   c.customer_name AS partnerName, o.order_amount AS amount, o.order_status AS status,
-                   o.create_by AS operName, 'sale' AS bizGroup, o.customer_id AS partnerId
+                   c.customer_name AS partnerName,
+                   (SELECT GROUP_CONCAT(CONCAT(IFNULL(i.product_name, ''), '×', <include refid="qtyText"><property name="qtyCol" value="i.quantity"/></include>) ORDER BY i.line_no SEPARATOR '；')
+                    FROM mk_order_item i WHERE i.order_id = o.order_id) AS goods,
+                   o.order_amount AS amount, o.order_status AS status,
+                   IFNULL(NULLIF(o.create_by, ''), o.audit_by) AS operName, 'sale' AS bizGroup, o.customer_id AS partnerId,
+                   'order' AS targetType, o.order_no AS targetNo
             FROM mk_order o LEFT JOIN mk_customer c ON c.customer_id = o.customer_id
-            WHERE o.del_flag = '0'
+            WHERE o.del_flag = '0' AND o.order_status IN ('2', '3', '4', '7', '8')
             UNION ALL
-            SELECT r.create_time, '销售退货', r.return_no, c.customer_name, -r.return_amount, r.status, r.create_by, 'sale_return', r.customer_id
-            FROM mk_sale_return r LEFT JOIN mk_customer c ON c.customer_id = r.customer_id
-            WHERE r.del_flag = '0'
+            SELECT r.create_time, '销售退货', r.return_no, IFNULL(c.customer_name, r.customer_name),
+                   (SELECT GROUP_CONCAT(CONCAT(IFNULL(ri.product_name, ''), '×', <include refid="qtyText"><property name="qtyCol" value="ri.return_qty"/></include>) ORDER BY ri.item_id SEPARATOR '；')
+                    FROM mk_order_return_item ri WHERE ri.return_id = r.return_id AND ri.del_flag = '0'),
+                   -r.return_amount, r.return_status, IFNULL(NULLIF(r.create_by, ''), r.approve_by), 'sale_return', r.customer_id,
+                   'return', r.return_no
+            FROM mk_order_return r LEFT JOIN mk_customer c ON c.customer_id = r.customer_id
+            WHERE r.del_flag = '0' AND r.return_status IN ('1', '3', '5', '6')
             UNION ALL
-            SELECT e.create_time, '销售换货', e.exchange_no, c.customer_name, e.diff_amount, e.status, e.create_by, 'sale_exchange', e.customer_id
+            SELECT e.create_time, '销售换货', e.exchange_no, c.customer_name,
+                   (SELECT GROUP_CONCAT(CONCAT(IFNULL(m.material_name, ''), '×', <include refid="qtyText"><property name="qtyCol" value="ei.quantity"/></include>) ORDER BY ei.item_id SEPARATOR '；')
+                    FROM mk_sale_exchange_item ei LEFT JOIN wms_material m ON m.material_id = ei.material_id
+                    WHERE ei.exchange_id = e.exchange_id),
+                   e.diff_amount, e.status, IFNULL(NULLIF(e.create_by, ''), e.approve_by), 'sale_exchange', e.customer_id,
+                   'exchange', e.exchange_no
             FROM mk_sale_exchange e LEFT JOIN mk_customer c ON c.customer_id = e.customer_id
             WHERE e.del_flag = '0'
             UNION ALL
-            SELECT v.create_time, CASE v.biz_type WHEN 'sale_billing' THEN '销货冲红' WHEN 'sale_return' THEN '退货冲红' WHEN 'sale_exchange' THEN '换货冲红' ELSE '冲红' END, v.reverse_no, v.orig_no, -v.reverse_amount, v.status, v.create_by, 'reverse', NULL
+            SELECT v.create_time, CASE v.biz_type WHEN 'sale_billing' THEN '销货冲红' WHEN 'sale_return' THEN '退货冲红' WHEN 'sale_exchange' THEN '换货冲红' ELSE '冲红' END, v.reverse_no, v.orig_no, NULL, -v.reverse_amount, v.status, v.create_by, 'reverse', NULL,
+                   CASE v.biz_type WHEN 'sale_billing' THEN 'order' WHEN 'sale_return' THEN 'return' WHEN 'sale_exchange' THEN 'exchange' ELSE '' END, v.orig_no
             FROM mk_bill_reverse v
             WHERE v.status = '1' AND v.biz_type IN ('sale_billing', 'sale_return', 'sale_exchange')
             <!-- 销售开单 HC 冲红（红字反冲出库单）：金额=出库明细数量×订单明细单价 取负 -->
             UNION ALL
             SELECT o.create_time, '销货冲红', o.order_no, c.customer_name,
+                   (SELECT GROUP_CONCAT(CONCAT(IFNULL(od.material_name, ''), '×', <include refid="qtyText"><property name="qtyCol" value="od.plan_qty"/></include>) ORDER BY od.detail_id SEPARATOR '；')
+                    FROM wms_outbound_order_detail od
+                    WHERE od.order_id = o.order_id AND od.del_flag = '0'),
                    -(SELECT IFNULL(SUM(d.plan_qty * IFNULL(oi.unit_price, 0)), 0)
                      FROM wms_outbound_order_detail d
                      LEFT JOIN mk_order_item oi ON oi.material_id = d.material_id
@@ -36,13 +56,31 @@
                    (SELECT mo.customer_id FROM mk_order mo
                     JOIN mk_shipment s2 ON s2.order_id = mo.order_id
                     JOIN wms_outbound_order orig2 ON orig2.order_id = s2.outbound_order_id
-                    WHERE orig2.order_no = o.red_ref_no LIMIT 1)
+                    WHERE orig2.order_no = o.red_ref_no LIMIT 1),
+                   'outbound', o.order_no
             FROM wms_outbound_order o
             LEFT JOIN mk_customer c ON c.customer_id = (SELECT mo2.customer_id FROM mk_order mo2
                 JOIN mk_shipment s3 ON s3.order_id = mo2.order_id
                 JOIN wms_outbound_order orig3 ON orig3.order_id = s3.outbound_order_id
                 WHERE orig3.order_no = o.red_ref_no LIMIT 1)
             WHERE o.red_flag = '1' AND o.del_flag = '0'
+              <!-- 仅统计发货运单的红字出库（销货冲红），排除换货等业务反冲的红字出库 -->
+              AND EXISTS (SELECT 1 FROM mk_shipment rs
+                          JOIN wms_outbound_order ro ON ro.order_id = rs.outbound_order_id
+                          WHERE ro.order_no = o.red_ref_no AND ro.del_flag = '0')
+              <!-- 仅在该订单仍处于“已冲红未重新出库”状态时展示冲红行；重新出库后隐藏，避免与销货行重复冲减 -->
+              AND EXISTS (SELECT 1 FROM mk_order hmo
+                          WHERE hmo.del_flag = '0' AND hmo.order_status IN ('2', '3', '4', '7', '8')
+                            AND hmo.order_id = (SELECT hs.order_id FROM mk_shipment hs
+                                JOIN wms_outbound_order hro2 ON hro2.order_id = hs.outbound_order_id
+                                WHERE hro2.order_no = o.red_ref_no LIMIT 1))
+              AND NOT EXISTS (SELECT 1 FROM mk_shipment hvs
+                              JOIN wms_outbound_order hvo ON hvo.order_id = hvs.outbound_order_id
+                              WHERE hvs.del_flag = '0' AND hvo.del_flag = '0'
+                                AND hvo.red_flag = '0' AND hvo.red_ref_no IS NULL
+                                AND hvs.order_id = (SELECT hs2.order_id FROM mk_shipment hs2
+                                    JOIN wms_outbound_order hro3 ON hro3.order_id = hs2.outbound_order_id
+                                    WHERE hro3.order_no = o.red_ref_no LIMIT 1))
         ) t
         <where>
             <if test="beginDate != null and beginDate != ''"> AND t.billDate &gt;= #{beginDate}</if>
@@ -60,17 +98,35 @@
     <!-- 某客户流水 -->
     <select id="selectCustomerFlow" resultType="java.util.HashMap">
         SELECT * FROM (
-            SELECT o.create_time AS billDate, '销货清单' AS billType, o.order_no AS billNo, o.order_amount AS amount, o.order_status AS status, o.create_by AS operName
+            SELECT o.create_time AS billDate, '销货清单' AS billType, o.order_no AS billNo,
+                   (SELECT GROUP_CONCAT(CONCAT(IFNULL(i.product_name, ''), '×', <include refid="qtyText"><property name="qtyCol" value="i.quantity"/></include>) ORDER BY i.line_no SEPARATOR '；')
+                    FROM mk_order_item i WHERE i.order_id = o.order_id) AS goods,
+                   o.order_amount AS amount, o.order_status AS status, IFNULL(NULLIF(o.create_by, ''), o.audit_by) AS operName,
+                   'order' AS targetType, o.order_no AS targetNo
             FROM mk_order o WHERE o.del_flag = '0' AND o.customer_id = #{customerId}
+              AND o.order_status IN ('2', '3', '4', '7', '8')
             UNION ALL
-            SELECT r.create_time, '销售退货', r.return_no, -r.return_amount, r.status, r.create_by
-            FROM mk_sale_return r WHERE r.del_flag = '0' AND r.customer_id = #{customerId}
+            SELECT r.create_time, '销售退货', r.return_no,
+                   (SELECT GROUP_CONCAT(CONCAT(IFNULL(ri.product_name, ''), '×', <include refid="qtyText"><property name="qtyCol" value="ri.return_qty"/></include>) ORDER BY ri.item_id SEPARATOR '；')
+                    FROM mk_order_return_item ri WHERE ri.return_id = r.return_id AND ri.del_flag = '0'),
+                   -r.return_amount, r.return_status, IFNULL(NULLIF(r.create_by, ''), r.approve_by),
+                   'return', r.return_no
+            FROM mk_order_return r WHERE r.del_flag = '0' AND r.customer_id = #{customerId}
+              AND r.return_status IN ('1', '3', '5', '6')
             UNION ALL
-            SELECT e.create_time, '销售换货', e.exchange_no, e.diff_amount, e.status, e.create_by
+            SELECT e.create_time, '销售换货', e.exchange_no,
+                   (SELECT GROUP_CONCAT(CONCAT(IFNULL(m.material_name, ''), '×', <include refid="qtyText"><property name="qtyCol" value="ei.quantity"/></include>) ORDER BY ei.item_id SEPARATOR '；')
+                    FROM mk_sale_exchange_item ei LEFT JOIN wms_material m ON m.material_id = ei.material_id
+                    WHERE ei.exchange_id = e.exchange_id),
+                   e.diff_amount, e.status, IFNULL(NULLIF(e.create_by, ''), e.approve_by),
+                   'exchange', e.exchange_no
             FROM mk_sale_exchange e WHERE e.del_flag = '0' AND e.customer_id = #{customerId}
             <!-- 销售开单 HC 冲红行（该客户） -->
             UNION ALL
             SELECT o.create_time, '销货冲红', o.order_no,
+                   (SELECT GROUP_CONCAT(CONCAT(IFNULL(od.material_name, ''), '×', <include refid="qtyText"><property name="qtyCol" value="od.plan_qty"/></include>) ORDER BY od.detail_id SEPARATOR '；')
+                    FROM wms_outbound_order_detail od
+                    WHERE od.order_id = o.order_id AND od.del_flag = '0'),
                    -(SELECT IFNULL(SUM(d.plan_qty * IFNULL(oi.unit_price, 0)), 0)
                      FROM wms_outbound_order_detail d
                      LEFT JOIN mk_order_item oi ON oi.material_id = d.material_id
@@ -78,13 +134,23 @@
                              JOIN wms_outbound_order orig ON orig.order_id = s.outbound_order_id
                              WHERE orig.order_no = o.red_ref_no LIMIT 1)
                      WHERE d.order_id = o.order_id AND d.del_flag = '0'),
-                   '1', o.create_by
+                   '1', o.create_by,
+                   'outbound', o.order_no
             FROM wms_outbound_order o
             WHERE o.red_flag = '1' AND o.del_flag = '0'
               AND EXISTS (SELECT 1 FROM mk_order mo
                   JOIN mk_shipment s4 ON s4.order_id = mo.order_id
                   JOIN wms_outbound_order orig4 ON orig4.order_id = s4.outbound_order_id
-                  WHERE orig4.order_no = o.red_ref_no AND mo.customer_id = #{customerId})
+                  WHERE orig4.order_no = o.red_ref_no AND mo.customer_id = #{customerId}
+                    AND mo.del_flag = '0' AND mo.order_status IN ('2', '3', '4', '7', '8'))
+              <!-- 重新出库后隐藏历史冲红行，避免与销货行重复冲减 -->
+              AND NOT EXISTS (SELECT 1 FROM mk_shipment cvs
+                              JOIN wms_outbound_order cvo ON cvo.order_id = cvs.outbound_order_id
+                              WHERE cvs.del_flag = '0' AND cvo.del_flag = '0'
+                                AND cvo.red_flag = '0' AND cvo.red_ref_no IS NULL
+                                AND cvs.order_id = (SELECT cs.order_id FROM mk_shipment cs
+                                    JOIN wms_outbound_order cro ON cro.order_id = cs.outbound_order_id
+                                    WHERE cro.order_no = o.red_ref_no LIMIT 1))
         ) t
         <where>
             <if test="beginDate != null and beginDate != ''"> AND t.billDate &gt;= #{beginDate}</if>
@@ -117,11 +183,21 @@
               <if test="beginDate != null and beginDate != ''"> AND create_time &gt;= #{beginDate}</if>
               <if test="endDate != null and endDate != ''"> AND create_time &lt;= CONCAT(#{endDate},' 23:59:59')</if>
             ) AS salesAmount,
-            (SELECT IFNULL(SUM(return_amount),0) FROM mk_sale_return r WHERE del_flag='0' AND customer_id=#{customerId}
+            (SELECT IFNULL(SUM(return_amount),0) FROM mk_order_return r WHERE del_flag='0' AND customer_id=#{customerId}
               AND NOT EXISTS (SELECT 1 FROM mk_bill_reverse v WHERE v.status='1' AND v.biz_type='sale_return' AND v.orig_no = r.return_no)
               <if test="beginDate != null and beginDate != ''"> AND create_time &gt;= #{beginDate}</if>
               <if test="endDate != null and endDate != ''"> AND create_time &lt;= CONCAT(#{endDate},' 23:59:59')</if>
             ) AS returnAmount,
+            (SELECT IFNULL(SUM(diff_amount),0) FROM mk_sale_exchange e WHERE e.del_flag='0' AND e.customer_id=#{customerId}
+              AND NOT EXISTS (SELECT 1 FROM mk_bill_reverse v WHERE v.status='1' AND v.biz_type='sale_exchange' AND v.orig_no = e.exchange_no)
+              <if test="beginDate != null and beginDate != ''"> AND e.create_time &gt;= #{beginDate}</if>
+              <if test="endDate != null and endDate != ''"> AND e.create_time &lt;= CONCAT(#{endDate},' 23:59:59')</if>
+            ) AS exchangeAmount,
+            (SELECT COUNT(*) FROM mk_sale_exchange e WHERE e.del_flag='0' AND e.customer_id=#{customerId}
+              AND NOT EXISTS (SELECT 1 FROM mk_bill_reverse v WHERE v.status='1' AND v.biz_type='sale_exchange' AND v.orig_no = e.exchange_no)
+              <if test="beginDate != null and beginDate != ''"> AND e.create_time &gt;= #{beginDate}</if>
+              <if test="endDate != null and endDate != ''"> AND e.create_time &lt;= CONCAT(#{endDate},' 23:59:59')</if>
+            ) AS exchangeCount,
             (SELECT COUNT(*) FROM mk_order o WHERE del_flag='0' AND customer_id=#{customerId}
               AND NOT EXISTS (SELECT 1 FROM mk_bill_reverse v WHERE v.status='1' AND v.biz_type='sale_billing' AND v.orig_no = o.order_no)
               <include refid="excludeRedReversedOrder"><property name="orderAlias" value="o"/></include>

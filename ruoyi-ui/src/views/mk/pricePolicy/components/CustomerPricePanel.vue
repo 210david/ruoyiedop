@@ -13,44 +13,85 @@
     />
 
     <!-- ===== 价格变更日志对话框（按单条政策的客户×商品查询价格变动轨迹） ===== -->
-    <el-dialog v-model="logOpen" title="价格变更日志" width="880px" append-to-body>
-      <div class="log-context" v-if="logFilter.customerName || logFilter.materialName">
-        <el-tag v-if="logFilter.customerName" size="small" effect="plain" type="primary">{{ logFilter.customerName }}</el-tag>
-        <el-tag v-if="logFilter.materialName" size="small" effect="plain">{{ logFilter.materialName }}</el-tag>
-      </div>
-      <div class="pg-tipbar" style="margin-bottom:10px;">
-        <el-input v-model="logQuery.orderNo" placeholder="单据编号" clearable style="width:170px" @keyup.enter="loadLogs" @clear="loadLogs" />
-        <el-select v-model="logQuery.changeType" placeholder="全部类型" clearable style="width:130px" @change="loadLogs">
-          <el-option label="手工维护" value="manual" />
-          <el-option label="开单回写" value="order_writeback" />
-        </el-select>
-        <el-button type="primary" size="small" @click="loadLogs">查询</el-button>
-      </div>
-      <el-table v-loading="logLoading" :data="logList" border stripe max-height="420" size="small">
-        <el-table-column type="index" label="#" width="50" align="center" />
-        <el-table-column prop="customerName" label="客户" min-width="140" show-overflow-tooltip />
-        <el-table-column prop="materialName" label="商品" min-width="150" show-overflow-tooltip />
-        <el-table-column label="原价" width="85" align="right">
-          <template #default="scope"><span v-if="scope.row.oldPrice != null">{{ scope.row.oldPrice }}</span><span v-else style="color:#c0c4cc">新增</span></template>
-        </el-table-column>
-        <el-table-column label="新价" width="85" align="right">
-          <template #default="scope"><span style="color:#1f4e79;font-weight:bold;">{{ scope.row.newPrice }}</span></template>
-        </el-table-column>
-        <el-table-column label="变更类型" width="95" align="center">
-          <template #default="scope">
-            <el-tag v-if="scope.row.changeType === 'manual'" size="small" type="info">手工维护</el-tag>
-            <el-tag v-else-if="scope.row.changeType === 'order_writeback'" size="small" type="warning">开单回写</el-tag>
-            <el-tag v-else size="small">{{ scope.row.changeType }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="orderNo" label="关联单据" width="125" show-overflow-tooltip>
-          <template #default="scope">{{ scope.row.orderNo || '—' }}</template>
-        </el-table-column>
-        <el-table-column prop="createBy" label="操作人" width="95" show-overflow-tooltip />
-        <el-table-column prop="createTime" label="变更时间" width="155" align="center">
-          <template #default="scope">{{ parseTime(scope.row.createTime) }}</template>
-        </el-table-column>
-      </el-table>
+    <el-dialog v-model="logOpen" width="1164px" append-to-body draggable class="rd-dialog">
+      <template #header>
+        <div class="rd-detail-header">
+          <div class="rd-detail-header-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/>
+            </svg>
+          </div>
+          <span class="rd-detail-header-title">价格变更日志</span>
+          <div class="rd-detail-header-sub" v-if="logFilter.customerName || logFilter.materialName">
+            <div class="rd-detail-header-divider"></div>
+            <span class="rd-detail-header-no" v-if="logFilter.customerName">客户：{{ logFilter.customerName }}</span>
+            <div class="rd-detail-header-divider" v-if="logFilter.customerName && logFilter.materialName"></div>
+            <span class="rd-detail-header-no" v-if="logFilter.materialName">商品：{{ logFilter.materialName }}</span>
+          </div>
+        </div>
+      </template>
+
+      <!-- 查询条件 -->
+      <section class="rd-card log-filter-card">
+        <div class="rd-card-body">
+          <div class="log-filter-bar">
+            <el-input v-model="logQuery.orderNo" placeholder="单据编号" clearable @keyup.enter="loadLogs" @clear="loadLogs">
+              <template #prefix><el-icon><Search /></el-icon></template>
+            </el-input>
+            <el-select v-model="logQuery.changeType" placeholder="全部类型" clearable @change="loadLogs">
+              <el-option label="手工维护" value="manual" />
+              <el-option label="开单回写" value="order_writeback" />
+            </el-select>
+            <el-button type="primary" icon="Search" @click="loadLogs">查询</el-button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 变更记录 -->
+      <section class="rd-card">
+        <div class="rd-card-header">
+          <div class="rd-card-title">
+            <span class="rd-card-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+                <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+              </svg>
+            </span>变更记录
+          </div>
+          <div class="rd-card-actions"><span class="log-count-tip">共 {{ logList.length }} 条</span></div>
+        </div>
+        <div class="rd-card-body log-table-body">
+          <el-table v-loading="logLoading" :data="logList" border class="app-table" max-height="400">
+            <el-table-column type="index" label="#" width="56" align="center" />
+            <el-table-column prop="customerName" label="客户" min-width="150" show-overflow-tooltip />
+            <el-table-column prop="materialName" label="商品" min-width="160" show-overflow-tooltip />
+            <el-table-column label="原价" width="100" align="right">
+              <template #default="scope">
+                <span v-if="scope.row.oldPrice != null" class="log-price-old">￥{{ formatAmount(scope.row.oldPrice) }}</span>
+                <span v-else class="log-price-new-tag">新增</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="新价" width="100" align="right">
+              <template #default="scope"><span class="log-price-new">￥{{ formatAmount(scope.row.newPrice) }}</span></template>
+            </el-table-column>
+            <el-table-column label="变更类型" width="100" align="center">
+              <template #default="scope">
+                <el-tag v-if="scope.row.changeType === 'manual'" size="small" type="info">手工维护</el-tag>
+                <el-tag v-else-if="scope.row.changeType === 'order_writeback'" size="small" type="warning">开单回写</el-tag>
+                <el-tag v-else size="small">{{ scope.row.changeType }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="orderNo" label="关联单据" min-width="150" show-overflow-tooltip>
+              <template #default="scope"><span class="mono">{{ scope.row.orderNo || '—' }}</span></template>
+            </el-table-column>
+            <el-table-column prop="createBy" label="操作人" width="100" show-overflow-tooltip />
+            <el-table-column prop="createTime" label="变更时间" width="165" align="center">
+              <template #default="scope">{{ parseTime(scope.row.createTime) }}</template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </section>
+
       <template #footer>
         <el-button @click="logOpen = false">关 闭</el-button>
       </template>
@@ -60,6 +101,7 @@
 
 <script setup name="CustomerPricePanel">
 import { listPriceLog } from '@/api/mk/customerPrice'
+import { formatAmount } from '@/composables/useDetailCard'
 import ExcelImportDialog from '@/components/ExcelImportDialog'
 
 defineProps({ customer: { type: Object, default: null } })
@@ -120,6 +162,15 @@ function loadLogs() {
 </script>
 
 <style scoped>
-.pg-tipbar { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-.log-context { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+/* 查询条件卡片：压缩内边距，与记录卡片保持间距 */
+.log-filter-card { margin-bottom: 8px; }
+.log-filter-card .rd-card-body { padding: 12px 16px; }
+.log-filter-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.log-filter-bar .el-input { width: 220px; }
+.log-filter-bar .el-select { width: 160px; }
+.log-count-tip { font-size: 13px; color: #6b7280; }
+.log-table-body { padding: 12px 16px 16px; }
+.log-price-old { color: #6b7280; font-variant-numeric: tabular-nums; }
+.log-price-new { color: #dc2626; font-weight: 700; font-variant-numeric: tabular-nums; }
+.log-price-new-tag { color: #9ca3af; }
 </style>

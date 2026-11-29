@@ -10,6 +10,16 @@ export function getOrder(orderId) {
   return request({ url: '/mk/order/' + orderId, method: 'get' })
 }
 
+// 订单商品的可退/可换明细（已发货 - 已退货 - 已换回）
+export function getOrderReturnableItems(orderId) {
+  return request({ url: '/mk/order/' + orderId + '/returnable-items', method: 'get' })
+}
+
+// 业务单据可选订单（return=退货，exchange=换货）
+export function listBizOrderOptions(bizType) {
+  return request({ url: '/mk/order/options/' + bizType, method: 'get' })
+}
+
 // 新增订单（保存为草稿）
 export function addOrder(data) {
   return request({ url: '/mk/order', method: 'post', data: data })

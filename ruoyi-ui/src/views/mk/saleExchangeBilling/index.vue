@@ -113,18 +113,26 @@
             <template #default="scope"><span class="mono">{{ scope.row.orderNo || '-' }}</span></template>
           </el-table-column>
           <el-table-column label="客户名称" prop="customerName" key="customerName" :min-width="colWidth('customerName', 180)" resizable show-overflow-tooltip v-if="columns.customerName.visible" />
-          <el-table-column label="换出仓库" prop="outWarehouseName" key="outWarehouseName" :width="colWidth('outWarehouseName', 100)" resizable align="center" v-if="columns.outWarehouseName.visible" />
-          <el-table-column label="换入仓库" prop="inWarehouseName" key="inWarehouseName" :width="colWidth('inWarehouseName', 100)" resizable align="center" v-if="columns.inWarehouseName.visible" />
-          <el-table-column label="换出金额" prop="outAmount" key="outAmount" :width="colWidth('outAmount', 110)" resizable align="right" v-if="columns.outAmount.visible">
+          <el-table-column label="换回仓库" prop="outWarehouseName" key="outWarehouseName" :width="colWidth('outWarehouseName', 100)" resizable align="center" v-if="columns.outWarehouseName.visible" />
+          <el-table-column label="换发仓库" prop="inWarehouseName" key="inWarehouseName" :width="colWidth('inWarehouseName', 100)" resizable align="center" v-if="columns.inWarehouseName.visible" />
+          <el-table-column label="换回金额" prop="outAmount" key="outAmount" :width="colWidth('outAmount', 110)" resizable align="right" v-if="columns.outAmount.visible">
             <template #default="scope"><span class="rd-amount">￥{{ formatAmount(scope.row.outAmount) }}</span></template>
           </el-table-column>
-          <el-table-column label="换入金额" prop="inAmount" key="inAmount" :width="colWidth('inAmount', 110)" resizable align="right" v-if="columns.inAmount.visible">
+          <el-table-column label="换发金额" prop="inAmount" key="inAmount" :width="colWidth('inAmount', 110)" resizable align="right" v-if="columns.inAmount.visible">
             <template #default="scope"><span class="rd-amount">￥{{ formatAmount(scope.row.inAmount) }}</span></template>
           </el-table-column>
           <el-table-column label="差额" prop="diffAmount" key="diffAmount" :width="colWidth('diffAmount', 120)" resizable align="right" v-if="columns.diffAmount.visible">
             <template #default="scope">
-              <span v-if="Number(scope.row.diffAmount) > 0" class="diff-in">应收 {{ formatAmount(scope.row.diffAmount) }}</span>
-              <span v-else-if="Number(scope.row.diffAmount) < 0" class="diff-out">应付 {{ formatAmount(-Number(scope.row.diffAmount)) }}</span>
+              <template v-if="Number(scope.row.diffAmount) > 0">
+                <span class="diff-in">应收 {{ formatAmount(scope.row.diffAmount) }}</span>
+              </template>
+              <template v-else-if="Number(scope.row.diffAmount) < 0">
+                <span class="diff-out">应付 {{ formatAmount(-Number(scope.row.diffAmount)) }}</span>
+                <div v-if="String(scope.row.status) === '3'">
+                  <el-tag v-if="String(scope.row.refundStatus) === '1'" size="small" type="info">已退款</el-tag>
+                  <el-tag v-else-if="Number(scope.row.refundedAmount) > 0" size="small" type="warning">部分退款</el-tag>
+                </div>
+              </template>
               <span v-else>-</span>
             </template>
           </el-table-column>
@@ -144,14 +152,16 @@
           <el-table-column label="创建时间" prop="createTime" key="createTime" :width="colWidth('createTime', 150)" resizable align="center" v-if="columns.createTime.visible">
             <template #default="scope">{{ (scope.row.createTime || '').substring(0, 16) }}</template>
           </el-table-column>
-          <el-table-column label="操作" :width="colWidth('操作', 330)" resizable align="center" fixed="right" class-name="col-action">
+          <el-table-column label="操作" :width="colWidth('操作', 390)" resizable align="center" fixed="right" class-name="col-action">
             <template #default="scope">
               <div class="action-btn-row">
                 <el-button link type="primary" icon="View" @click="handleView(scope.row)">详情</el-button>
+                <el-button v-if="canVoid(scope.row)" link type="danger" icon="CircleClose" @click="handleVoidExchange(scope.row)" v-hasPermi="['marketing:exchange:approve']">作废</el-button>
                 <el-button v-if="isEditable(scope.row)" link type="primary" icon="Edit" @click="editDraft(scope.row)">{{ isRejected(scope.row) ? '重新编辑' : '修改' }}</el-button>
                 <el-button v-if="isEditable(scope.row)" link type="success" icon="Promotion" @click="handleSubmitApproval(scope.row)">提交审批</el-button>
                 <el-button v-if="'0' === String(scope.row.status)" link type="warning" icon="Stamp" @click="handleApprove(scope.row)" v-hasPermi="['marketing:exchange:approve']">审批</el-button>
                 <el-button v-if="canPost(scope.row)" link type="success" icon="Promotion" @click="handlePostExchange(scope.row)" v-hasPermi="['marketing:exchange:approve']">一键换货</el-button>
+                <el-button v-if="canRefund(scope.row)" link type="danger" icon="RefreshLeft" @click="handleExchangeRefund(scope.row)" v-hasPermi="['marketing:exchange:approve', 'marketing:payment:edit']">退款</el-button>
                 <el-button v-if="canPrintExchange(scope.row)" link type="warning" icon="Printer" @click="handlePrintExchange(scope.row)">打印换货单</el-button>
                 <el-button v-if="isEditable(scope.row)" link type="danger" icon="Delete" @click="handleDeleteDraft(scope.row)">删除</el-button>
               </div>
@@ -199,21 +209,21 @@
         <h4>二、各状态说明</h4>
         <el-descriptions :column="1" border>
           <el-descriptions-item label="草稿">换货弹窗「保存（草稿）」后的状态，可修改、删除、提交审批</el-descriptions-item>
-          <el-descriptions-item label="待审批">已提交审批，等待审批人审核。提交时系统校验换出/换入明细完整性</el-descriptions-item>
+          <el-descriptions-item label="待审批">已提交审批，等待审批人审核。提交时系统校验换回/换发明细完整性</el-descriptions-item>
           <el-descriptions-item label="已驳回">审批未通过，可根据审批意见修改后重新提交</el-descriptions-item>
-          <el-descriptions-item label="审批通过">审批通过，状态变为「审批通过」，此时库存未动；在列表点对单据点「一键换货」才会扣库入库</el-descriptions-item>
-          <el-descriptions-item label="已完成">已执行一键换货，换出已扣库、换入已入库，单据转为「已完成」，不再显示「一键换货」按钮</el-descriptions-item>
+          <el-descriptions-item label="审批通过">审批通过，状态变为「审批通过」，此时库存未动；在列表对单据点「一键换货」才会换回入库、换发出库</el-descriptions-item>
+          <el-descriptions-item label="已完成">已执行一键换货，换回已入库、换发已出库，单据转为「已完成」，不再显示「一键换货」按钮</el-descriptions-item>
         </el-descriptions>
 
         <h4>三、重点业务规则</h4>
         <div class="highlight-card">
-          <p>• <strong>订单驱动：</strong>发起换货时选择已下单订单，自动带出客户与换出商品明细，可调整数量与单价；换入商品手动搜索添加，按商品默认售价带价</p>
+          <p>• <strong>订单驱动：</strong>发起换货时选择已下单订单，自动带出客户与换回商品明细（原订单商品退回），可调整数量与单价；换发商品手动搜索添加，按商品默认售价带价</p>
           <p>• <strong>状态流转：</strong>草稿 → 待审批 →（审批通过）→ 一键换货 → 已完成。审批通过仅改状态、库存不动；只有「审批通过」状态才显示「一键换货」按钮，执行后单据转「已完成」并隐藏按钮，重复点击自动拦截</p>
-          <p>• <strong>换出如何出库：</strong>点「一键换货」后，按「换出仓库」逐行扣库：优先扣有货批次（按库存行顺序，空批次行最后），可用量 = 库存数量 − 锁定数量；库存不足部分扣入空批次行并允许为负（先出货后补货），无空批次行则自动新建负数库存行</p>
-          <p>• <strong>换入如何入库：</strong>按「换入仓库」逐行入库，只需选仓库不用选库位，系统按「商品 + 仓库 + 空批次」聚合：同仓同批次已有库存行则累加数量，没有则新建一行。换出、换入在同一事务内完成，要么全成要么全退</p>
-          <p>• <strong>出入库流水：</strong>一键换货后可在「库存管理 → 出入库流水」看到成对记录：换出为「销售换货出库」（负数）、换入为「销售换货入库」（正数），均带变动前后库存和换货单号，点单号可跳回换货单</p>
-          <p>• <strong>差额处理：</strong>换出与换入金额不等时自动计算差额，正数应收、负数应付</p>
-          <p>• <strong>负库存政策：</strong>换出商品库存不足时先出货后补货（空批次欠货），不阻断业务</p>
+          <p>• <strong>换回如何入库：</strong>点「一键换货」后，按「换回仓库」逐行入库，只需选仓库不用选库位，系统按「商品 + 仓库 + 空批次」聚合：同仓同批次已有库存行则累加数量，没有则新建一行</p>
+          <p>• <strong>换发如何出库：</strong>按「换发仓库」逐行扣库：优先扣有货批次（按库存行顺序，空批次行最后），可用量 = 库存数量 − 锁定数量；库存不足部分扣入空批次行并允许为负（先出货后补货），无空批次行则自动新建负数库存行。换回、换发在同一事务内完成，要么全成要么全退</p>
+          <p>• <strong>出入库流水：</strong>一键换货后可在「库存管理 → 出入库流水」看到成对记录：换回为「销售换货入库」（正数）、换发为「销售换货出库」（负数），均带变动前后库存和换货单号，点单号可跳回换货单</p>
+          <p>• <strong>差额处理：</strong>换回与换发金额不等时自动计算差额，正数应收、负数应付</p>
+          <p>• <strong>负库存政策：</strong>换发商品库存不足时先出货后补货（空批次欠货），不阻断业务</p>
           <p>• <strong>审批权限：</strong>审批操作需要「换货审批」权限（营销总监/管理员）</p>
         </div>
       </div>
@@ -258,10 +268,9 @@
               <el-row :gutter="16">
                 <el-col :span="8">
                   <el-form-item label="选择订单" prop="orderNo" required>
-                    <el-select v-model="pickOrderId" filterable remote reserve-keyword :remote-method="searchOrders"
-                      :loading="orderLoading" placeholder="输入订单号/客户名搜索" style="width:100%" @change="onOrderChange">
-                      <el-option v-for="o in orderOptions" :key="o.orderId" :label="o.orderNo + '（' + (o.customerName || '') + '）'" :value="o.orderId" />
-                    </el-select>
+                    <el-input :model-value="exForm.orderNo" readonly placeholder="请选择订单" style="width:100%" @click="openOrderPicker">
+                      <template #append><el-button icon="Search" @click="openOrderPicker" /></template>
+                    </el-input>
                   </el-form-item>
                 </el-col>
                 <el-col :span="8">
@@ -270,15 +279,15 @@
                   </el-form-item>
                 </el-col>
                 <el-col :span="8">
-                  <el-form-item label="换出仓库" required>
-                    <el-select v-model="exForm.outWarehouseId" placeholder="选择出库仓库" style="width:100%">
+                  <el-form-item label="换回仓库" required>
+                    <el-select v-model="exForm.outWarehouseId" placeholder="选择退回入库仓库" style="width:100%">
                       <el-option v-for="w in warehouseOptions" :key="w.warehouseId" :label="w.warehouseName" :value="w.warehouseId" />
                     </el-select>
                   </el-form-item>
                 </el-col>
                 <el-col :span="8">
-                  <el-form-item label="换入仓库" required>
-                    <el-select v-model="exForm.inWarehouseId" placeholder="选择入库仓库" style="width:100%">
+                  <el-form-item label="换发仓库" required>
+                    <el-select v-model="exForm.inWarehouseId" placeholder="选择换发出库仓库" style="width:100%">
                       <el-option v-for="w in warehouseOptions" :key="w.warehouseId" :label="w.warehouseName" :value="w.warehouseId" />
                     </el-select>
                   </el-form-item>
@@ -289,18 +298,18 @@
                   </el-form-item>
                 </el-col>
               </el-row>
-              <div class="rd-card-tip">换出商品由所选订单自动带出，可调整数量与单价；换入商品手动添加；提交审批后由审批人审核，通过后需在列表点「一键换货」才会过账</div>
+              <div class="rd-card-tip">换回商品由所选订单自动带出（原订单商品退回入库），可换数量 = 已发货 − 已退货 − 已换回，不可修改；换发商品从商品列表选择添加；提交审批后由审批人审核，通过后需在列表点「一键换货」才会过账</div>
             </div>
           </section>
 
-          <!-- 换出商品 -->
+          <!-- 换回商品 -->
           <section class="rd-card">
             <div class="rd-card-header" @click="toggleCard('out')">
               <div class="rd-card-title">
                 <span class="rd-card-icon">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
                 </span>
-                换出商品（出库 · 来自订单 {{ exForm.orderNo || '-' }}）
+                换回商品（退回入库 · 来自订单 {{ exForm.orderNo || '-' }}）
               </div>
               <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.out }" aria-label="折叠">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
@@ -317,15 +326,16 @@
                 <el-table-column label="单位" width="70" align="center">
                   <template #default="scope">{{ unitLabel(scope.row.unit) }}</template>
                 </el-table-column>
-                <el-table-column label="数量" width="130" align="center">
+                <el-table-column label="可换数量" width="90" align="center">
+                  <template #default="scope">{{ scope.row.orderQty != null ? scope.row.orderQty : '-' }}</template>
+                </el-table-column>
+                <el-table-column label="换回数量" width="145" align="center">
                   <template #default="scope">
-                    <el-input-number v-model="scope.row.quantity" :min="1" :precision="0" controls-position="right" size="small" style="width:105px" @change="recalc(scope.row)" />
+                    <el-input-number v-model="scope.row.quantity" :min="1" :max="scope.row.orderQty != null ? scope.row.orderQty : undefined" :precision="0" controls-position="right" size="small" style="width:115px" @change="recalc(scope.row)" />
                   </template>
                 </el-table-column>
-                <el-table-column label="单价" width="140" align="center">
-                  <template #default="scope">
-                    <el-input-number v-model="scope.row.unitPrice" :min="0" :precision="2" :controls="false" size="small" style="width:115px" @change="recalc(scope.row)" />
-                  </template>
+                <el-table-column label="单价" width="120" align="center">
+                  <template #default="scope">{{ formatAmount(scope.row.unitPrice) }}</template>
                 </el-table-column>
                 <el-table-column prop="subtotal" label="金额" width="100" align="right">
                   <template #default="scope">{{ formatAmount(scope.row.subtotal) }}</template>
@@ -337,14 +347,14 @@
             </div>
           </section>
 
-          <!-- 换入商品 -->
+          <!-- 换发商品 -->
           <section class="rd-card">
             <div class="rd-card-header" @click="toggleCard('in')">
               <div class="rd-card-title">
                 <span class="rd-card-icon">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
                 </span>
-                换入商品（入库 · 手动录入）
+                换发商品（换发出库 · 手动录入）
               </div>
               <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.in }" aria-label="折叠">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
@@ -352,11 +362,8 @@
             </div>
             <div class="rd-card-body" v-show="!collapsedCards.in">
               <div class="add-row">
-                <el-select v-model="pickInId" filterable remote :remote-method="searchGoods" :loading="goodsLoading"
-                  placeholder="搜索商品（编号/名称）加入换入明细" style="width:420px" @change="addInDetail">
-                  <el-option v-for="g in goodsOptions" :key="g.materialId" :label="g.materialName + (g.specModel ? ' / ' + g.specModel : '')" :value="g.materialId" />
-                </el-select>
-                <span class="add-row-tip">选商品后按商品默认售价带出单价，可修改</span>
+                <el-button type="primary" plain icon="Plus" @click="openInMaterialPicker">选择商品</el-button>
+                <span class="add-row-tip">从商品明细列表选择需要换发的商品，选后按客户默认售价带出单价，未配置时默认取换回商品单价，可修改</span>
               </div>
               <el-table :data="exForm.inItems" border size="small" show-summary :summary-method="getSummary" style="margin-top:12px">
                 <el-table-column type="index" label="序号" width="55" align="center" />
@@ -414,6 +421,8 @@
                         <el-tag v-if="log.actionType === '1'" type="primary" size="small" effect="light" round>提交审批</el-tag>
                         <el-tag v-else-if="log.actionType === '2'" type="success" size="small" effect="light" round>审批通过</el-tag>
                         <el-tag v-else-if="log.actionType === '3'" type="danger" size="small" effect="light" round>审批驳回</el-tag>
+                      <el-tag v-else-if="log.actionType === '4'" type="info" size="small" effect="light" round>作废</el-tag>
+                        <el-tag v-else-if="log.actionType === '4'" type="info" size="small" effect="light" round>作废</el-tag>
                       </span>
                       <span class="rd-timeline-time">{{ log.approveTime }}</span>
                     </div>
@@ -434,12 +443,12 @@
       <template #footer>
         <div class="dialog-footer">
           <div class="diff-line" v-if="exForm.outItems.length > 0 || exForm.inItems.length > 0">
-            <span>换出合计：<b>￥{{ formatAmount(outTotal) }}</b></span>
-            <span>换入合计：<b>￥{{ formatAmount(inTotal) }}</b></span>
+            <span>换回合计：<b>￥{{ formatAmount(outTotal) }}</b></span>
+            <span>换发合计：<b>￥{{ formatAmount(inTotal) }}</b></span>
             <span v-if="diffAmount !== 0">
               换货差额：<b :class="diffAmount > 0 ? 'diff-in' : 'diff-out'">{{ diffAmount > 0 ? '应收 ' + formatAmount(diffAmount) : '应付 ' + formatAmount(-diffAmount) }}</b>
             </span>
-            <span class="tip" v-else>换出与换入金额相等，无差额</span>
+            <span class="tip" v-else>换回与换发金额相等，无差额</span>
           </div>
           <div class="footer-buttons">
             <el-button @click="dialogOpen = false">取 消</el-button>
@@ -484,8 +493,8 @@
               <div class="rd-item"><span class="rd-label">换货单号</span><div class="rd-value mono">{{ approveForm.exchangeNo || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">关联订单</span><div class="rd-value mono">{{ approveForm.orderNo || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">客户名称</span><div class="rd-value">{{ approveForm.customerName || '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">换出仓库</span><div class="rd-value">{{ approveForm.outWarehouseName || '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">换入仓库</span><div class="rd-value">{{ approveForm.inWarehouseName || '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">换回仓库</span><div class="rd-value">{{ approveForm.outWarehouseName || '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">换发仓库</span><div class="rd-value">{{ approveForm.inWarehouseName || '-' }}</div></div>
               <div class="rd-item">
                 <span class="rd-label">换货差额</span>
                 <div class="rd-value rd-value--large">
@@ -499,14 +508,14 @@
           </div>
         </section>
 
-        <!-- 换出明细 -->
+        <!-- 换回明细 -->
         <section class="rd-card">
           <div class="rd-card-header" @click="toggleCard('approveOut')">
             <div class="rd-card-title">
               <span class="rd-card-icon">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
               </span>
-              换出商品（一键换货时出库）
+              换回商品（一键换货时入库）
             </div>
             <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.approveOut }" aria-label="折叠">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
@@ -526,14 +535,14 @@
           </div>
         </section>
 
-        <!-- 换入明细 -->
+        <!-- 换发明细 -->
         <section class="rd-card">
           <div class="rd-card-header" @click="toggleCard('approveIn')">
             <div class="rd-card-title">
               <span class="rd-card-icon">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
               </span>
-              换入商品（一键换货时入库）
+              换发商品（一键换货时出库）
             </div>
             <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.approveIn }" aria-label="折叠">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
@@ -576,6 +585,7 @@
                       <el-tag v-if="log.actionType === '1'" type="primary" size="small" effect="light" round>提交审批</el-tag>
                       <el-tag v-else-if="log.actionType === '2'" type="success" size="small" effect="light" round>审批通过</el-tag>
                       <el-tag v-else-if="log.actionType === '3'" type="danger" size="small" effect="light" round>审批驳回</el-tag>
+                      <el-tag v-else-if="log.actionType === '4'" type="info" size="small" effect="light" round>作废</el-tag>
                     </span>
                     <span class="rd-timeline-time">{{ log.approveTime }}</span>
                   </div>
@@ -658,8 +668,8 @@
               <div class="rd-item"><span class="rd-label">换货单号</span><div class="rd-value mono">{{ viewForm.exchangeNo || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">关联订单</span><div class="rd-value mono">{{ viewForm.orderNo || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">客户名称</span><div class="rd-value">{{ viewForm.customerName || '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">换出仓库</span><div class="rd-value">{{ viewForm.outWarehouseName || '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">换入仓库</span><div class="rd-value">{{ viewForm.inWarehouseName || '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">换回仓库</span><div class="rd-value">{{ viewForm.outWarehouseName || '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">换发仓库</span><div class="rd-value">{{ viewForm.inWarehouseName || '-' }}</div></div>
               <div class="rd-item">
                 <span class="rd-label">换货差额</span>
                 <div class="rd-value rd-value--large">
@@ -682,7 +692,7 @@
               <span class="rd-card-icon">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
               </span>
-              换出商品（出库）
+              换回商品（入库）
             </div>
             <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.viewOut }" aria-label="折叠">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
@@ -708,7 +718,7 @@
               <span class="rd-card-icon">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
               </span>
-              换入商品（入库）
+              换发商品（出库）
             </div>
             <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.viewIn }" aria-label="折叠">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
@@ -750,6 +760,7 @@
                       <el-tag v-if="log.actionType === '1'" type="primary" size="small" effect="light" round>提交审批</el-tag>
                       <el-tag v-else-if="log.actionType === '2'" type="success" size="small" effect="light" round>审批通过</el-tag>
                       <el-tag v-else-if="log.actionType === '3'" type="danger" size="small" effect="light" round>审批驳回</el-tag>
+                      <el-tag v-else-if="log.actionType === '4'" type="info" size="small" effect="light" round>作废</el-tag>
                     </span>
                     <span class="rd-timeline-time">{{ log.approveTime }}</span>
                   </div>
@@ -780,8 +791,8 @@
           <span>录单日期：{{ printExchange.date }}</span>
         </div>
         <div style="font-size:14px;line-height:2;margin-bottom:10px;">
-          <span style="margin-right:24px;">换出仓库：{{ printExchange.outWarehouseName }}</span>
-          <span style="margin-right:24px;">换入仓库：{{ printExchange.inWarehouseName }}</span>
+          <span style="margin-right:24px;">换回仓库：{{ printExchange.outWarehouseName }}</span>
+          <span style="margin-right:24px;">换发仓库：{{ printExchange.inWarehouseName }}</span>
           <span style="margin-right:24px;">客户名称：{{ printExchange.customerName }}</span>
           <span>摘要：{{ printExchange.summary || '-' }}</span>
         </div>
@@ -813,24 +824,215 @@
           换货差额：{{ printExchange.diffText }}　　收款金额：￥{{ formatAmount(printExchange.payAmount) }}　　总计大写：{{ printExchange.amountCN }}
         </div>
         <div style="font-size:13px;margin-top:12px;">制单人：{{ printExchange.createBy }}　　经办人：{{ printExchange.approveBy || printExchange.createBy }}　　打印日期：{{ printExchange.date }}</div>
+        <div style="font-size:13px;margin-top:8px;">业务员：{{ printExchange.businessName || '—' }}　　收货人签字：{{ printExchange.receiverName ? printExchange.receiverName + '　' : '' }}＿＿＿＿＿＿</div>
       </div>
       <template #footer>
         <el-button @click="printExchangeOpen = false">关 闭</el-button>
         <el-button type="primary" @click="printExchangeBill">打 印</el-button>
       </template>
     </el-dialog>
+
+    <!-- 换货差额退款对话框 -->
+    <el-dialog v-model="refundOpen" width="840px" append-to-body draggable class="rd-dialog">
+      <template #header>
+        <div class="rd-detail-header">
+          <div class="rd-detail-header-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="6" width="20" height="12" rx="2"/>
+              <circle cx="12" cy="12" r="2"/>
+              <path d="M6 12h.01M18 12h.01"/>
+            </svg>
+          </div>
+          <span class="rd-detail-header-title">退款</span>
+          <div class="rd-detail-header-sub" v-if="refundSource.exchangeNo">
+            <span class="rd-detail-header-divider"></span>
+            <span class="rd-detail-header-no">编号：{{ refundSource.exchangeNo }}</span>
+          </div>
+        </div>
+      </template>
+      <el-form ref="refundFormRef" :model="refundFormData" :rules="refundRules" label-width="100px">
+        <div class="rd-page">
+          <!-- 换货信息 -->
+          <section class="rd-card">
+            <div class="rd-card-header" @click="toggleCard('refundExchange')">
+              <div class="rd-card-title">
+                <span class="rd-card-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="16" y1="13" x2="8" y2="13"/>
+                    <line x1="16" y1="17" x2="8" y2="17"/>
+                  </svg>
+                </span>
+                换货信息
+              </div>
+              <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.refundExchange }" aria-label="折叠">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+              </button>
+            </div>
+            <div class="rd-card-body" v-show="!collapsedCards.refundExchange">
+              <div class="rd-grid">
+                <div class="rd-item"><span class="rd-label">换货单号</span><div class="rd-value">{{ refundSource.exchangeNo }}</div></div>
+                <div class="rd-item"><span class="rd-label">客户名称</span><div class="rd-value">{{ refundSource.customerName || '-' }}</div></div>
+                <div class="rd-item"><span class="rd-label">应付差额</span><div class="rd-value rd-value--large rd-amount">￥{{ formatAmount(-Number(refundSource.diffAmount || 0)) }}</div></div>
+                <div class="rd-item"><span class="rd-label">已退金额</span><div class="rd-value rd-value--large rd-amount">￥{{ formatAmount(refundSource.refundedAmount || 0) }}</div></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 退款信息 -->
+          <section class="rd-card">
+            <div class="rd-card-header" @click="toggleCard('refundInfo')">
+              <div class="rd-card-title">
+                <span class="rd-card-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="6" width="20" height="12" rx="2"/>
+                    <circle cx="12" cy="12" r="2"/>
+                    <path d="M6 12h.01M18 12h.01"/>
+                  </svg>
+                </span>
+                退款信息
+              </div>
+              <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.refundInfo }" aria-label="折叠">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+              </button>
+            </div>
+            <div class="rd-card-body" v-show="!collapsedCards.refundInfo">
+              <div v-if="Number(refundSource.refundedAmount || 0) > 0" style="margin-bottom: 10px; color: #909399; font-size: 13px;">
+                已退 ￥{{ formatAmount(refundSource.refundedAmount) }}，本次最多可退 ￥{{ formatAmount(refundRemaining) }}
+              </div>
+              <el-row>
+                <el-col :span="12"><el-form-item label="本次退款金额" prop="refundAmount"><el-input-number v-model="refundFormData.refundAmount" :min="0.01" :max="refundRemaining" :precision="2" :controls="false" style="width: 100%" /></el-form-item></el-col>
+                <el-col :span="12"><el-form-item label="退款日期" prop="refundDate"><el-date-picker v-model="refundFormData.refundDate" type="date" value-format="YYYY-MM-DD" placeholder="选择日期" style="width: 100%" /></el-form-item></el-col>
+              </el-row>
+              <el-row>
+                <el-col :span="12"><el-form-item label="退款方式" prop="paymentMethod"><el-select v-model="refundFormData.paymentMethod" placeholder="请选择退款方式" style="width: 100%"><el-option v-for="d in marketing_payment_method" :key="d.value" :label="d.label" :value="d.value" /></el-select></el-form-item></el-col>
+                <el-col :span="12"><el-form-item label="退款账户"><el-input v-model="refundFormData.bankAccount" placeholder="请输入退款账户" /></el-form-item></el-col>
+              </el-row>
+              <el-row>
+                <el-col :span="24"><el-form-item label="凭证"><file-upload v-model="refundFormData.receiptAttachment" :fileSize="20" /></el-form-item></el-col>
+              </el-row>
+              <el-form-item label="备注">
+                <el-input v-model="refundFormData.remark" type="textarea" :rows="2" placeholder="请输入备注" />
+              </el-form-item>
+            </div>
+          </section>
+        </div>
+      </el-form>
+      <template #footer>
+        <el-button type="primary" @click="submitExchangeRefund">确认退款</el-button>
+        <el-button @click="refundOpen = false">取 消</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 换货单作废对话框 -->
+    <el-dialog v-model="voidOpen" width="680px" append-to-body draggable class="rd-dialog">
+      <template #header>
+        <div class="rd-detail-header">
+          <div class="rd-detail-header-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="15" y1="9" x2="9" y2="15"/>
+              <line x1="9" y1="9" x2="15" y2="15"/>
+            </svg>
+          </div>
+          <span class="rd-detail-header-title">作废换货单</span>
+          <div class="rd-detail-header-sub" v-if="voidSource.exchangeNo">
+            <span class="rd-detail-header-divider"></span>
+            <span class="rd-detail-header-no">编号：{{ voidSource.exchangeNo }}</span>
+          </div>
+        </div>
+      </template>
+      <el-form ref="voidFormRef" :model="voidFormData" :rules="voidRules" label-width="100px">
+        <div class="rd-page">
+          <!-- 单据信息 -->
+          <section class="rd-card">
+            <div class="rd-card-header" @click="toggleCard('voidBasic')">
+              <div class="rd-card-title">
+                <span class="rd-card-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="16" y1="13" x2="8" y2="13"/>
+                    <line x1="16" y1="17" x2="8" y2="17"/>
+                  </svg>
+                </span>
+                单据信息
+              </div>
+              <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.voidBasic }" aria-label="折叠">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+              </button>
+            </div>
+            <div class="rd-card-body" v-show="!collapsedCards.voidBasic">
+              <div class="rd-grid">
+                <div class="rd-item"><span class="rd-label">换货单号</span><div class="rd-value">{{ voidSource.exchangeNo || '-' }}</div></div>
+                <div class="rd-item"><span class="rd-label">关联订单</span><div class="rd-value">{{ voidSource.orderNo || '-' }}</div></div>
+                <div class="rd-item"><span class="rd-label">客户名称</span><div class="rd-value">{{ voidSource.customerName || '-' }}</div></div>
+                <div class="rd-item"><span class="rd-label">当前状态</span><div class="rd-value">{{ statusLabel(voidSource) }}</div></div>
+                <div class="rd-item"><span class="rd-label">换回仓库</span><div class="rd-value">{{ voidSource.outWarehouseName || '-' }}</div></div>
+                <div class="rd-item"><span class="rd-label">换发仓库</span><div class="rd-value">{{ voidSource.inWarehouseName || '-' }}</div></div>
+                <div class="rd-item"><span class="rd-label">应付差额</span><div class="rd-value rd-value--large rd-amount">￥{{ formatAmount(-Number(voidSource.diffAmount || 0)) }}</div></div>
+                <div class="rd-item"><span class="rd-label">已退金额</span><div class="rd-value rd-value--large rd-amount">￥{{ formatAmount(voidSource.refundedAmount || 0) }}</div></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 作废信息 -->
+          <section class="rd-card">
+            <div class="rd-card-header" @click="toggleCard('voidInfo')">
+              <div class="rd-card-title">
+                <span class="rd-card-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                    <line x1="12" y1="9" x2="12" y2="13"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                  </svg>
+                </span>
+                作废信息
+              </div>
+              <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.voidInfo }" aria-label="折叠">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+              </button>
+            </div>
+            <div class="rd-card-body" v-show="!collapsedCards.voidInfo">
+              <el-alert v-if="String(voidSource.status) === '3'" type="warning" :closable="false" show-icon style="margin-bottom: 12px;"
+                title="该换货单已完成，作废将反向过账：换回商品扣回库存、换发商品回补库存，并回滚换货差额；库存不足时按系统参数 mk.stock.checkStock 处理（开启严格校验则拦截，关闭则记负库存欠货）。" />
+              <el-form-item label="作废原因" prop="voidReason">
+                <el-input v-model="voidFormData.voidReason" type="textarea" :rows="3" maxlength="200" show-word-limit placeholder="请填写作废原因" />
+              </el-form-item>
+            </div>
+          </section>
+        </div>
+      </el-form>
+      <template #footer>
+        <el-button type="primary" :loading="voidSubmitting" @click="submitVoidExchange">确认作废</el-button>
+        <el-button @click="voidOpen = false">取 消</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 订单选择弹窗 -->
+    <order-picker ref="orderPickerRef" title="选择换货订单" biz-type="mk" :statuses="['3','4']" :request="fetchExchangeOrders" hint="仅显示部分出库 / 已出库且仍有可换商品的订单（已全部退回的订单不在列表中）" @confirm="onOrderPicked" />
+    <!-- 换发商品选择弹窗 -->
+    <material-picker ref="inMaterialPickerRef" term="商品" title="选择商品" :material-types="['2']" @confirm="onInMaterialConfirm" />
   </div>
 </template>
 
 <script setup name="MkSaleExchangeBilling">
 import { ArrowDown, ArrowRight, QuestionFilled, Plus, Delete } from '@element-plus/icons-vue'
-import { listExchange, getExchange, saveExchangeDraft, submitExchangeDraft, approveExchange, postExchange, deleteExchangeDraft, listProductMaterials, listWarehouses } from '@/api/mk/tradeBilling'
-import { listOrder, getOrder } from '@/api/mk/order'
+import { listExchange, getExchange, saveExchangeDraft, submitExchangeDraft, approveExchange, postExchange, deleteExchangeDraft, getDefaultPrice, listWarehouses, refundExchange, voidExchange } from '@/api/mk/tradeBilling'
+import { getOrder, getOrderReturnableItems, listOrder, listBizOrderOptions } from '@/api/mk/order'
+import { getCustomer } from '@/api/mk/customer'
+import { listShipment } from '@/api/mk/shipment'
+import OrderPicker from '@/components/OrderPicker/index.vue'
+import MaterialPicker from '@/components/MaterialPicker/index.vue'
 import { toRmbUpper } from '@/utils/rmb'
 import { useColumnResize } from '@/composables/useColumnResize'
+import { useRoute } from 'vue-router'
+
+const route = useRoute()
 
 const { proxy } = getCurrentInstance()
-const { wms_unit } = proxy.useDict('wms_unit')
+const { wms_unit, marketing_payment_method } = proxy.useDict('wms_unit', 'marketing_payment_method')
 function unitLabel(unit) {
   if (unit == null || unit === '') return '-'
   const item = wms_unit.value.find(d => d.value == unit) || wms_unit.value.find(d => d.label == unit)
@@ -845,10 +1047,10 @@ const defaultColumns = {
   exchangeNo: { label: '换货单号', visible: true },
   orderNo: { label: '关联订单', visible: true },
   customerName: { label: '客户名称', visible: true },
-  outWarehouseName: { label: '换出仓库', visible: true },
-  inWarehouseName: { label: '换入仓库', visible: true },
-  outAmount: { label: '换出金额', visible: true },
-  inAmount: { label: '换入金额', visible: true },
+  outWarehouseName: { label: '换回仓库', visible: true },
+  inWarehouseName: { label: '换发仓库', visible: true },
+  outAmount: { label: '换回金额', visible: true },
+  inAmount: { label: '换发金额', visible: true },
   diffAmount: { label: '差额', visible: true },
   status: { label: '状态', visible: true },
   approveBy: { label: '审批人', visible: true },
@@ -899,14 +1101,15 @@ const statusTabList = [
   { value: '0', label: '待审批', cls: 'tab-audit' },
   { value: '1', label: '审批通过', cls: 'tab-approved' },
   { value: '3', label: '已完成', cls: 'tab-done' },
-  { value: '2', label: '已驳回', cls: 'tab-reject' }
+  { value: '2', label: '已驳回', cls: 'tab-reject' },
+  { value: '9', label: '已作废', cls: 'tab-reject' }
 ]
-const statusCounts = ref({ all: 0, '4': 0, '0': 0, '1': 0, '3': 0, '2': 0 })
+const statusCounts = ref({ all: 0, '4': 0, '0': 0, '1': 0, '3': 0, '2': 0, '9': 0 })
 function loadStatusCounts() {
   // 剔除状态条件统计全量，避免仅统计当前筛选结果
   const query = { ...queryParams, status: undefined }
   listExchange(query).then(res => {
-    const counts = { all: 0, '4': 0, '0': 0, '1': 0, '3': 0, '2': 0 }
+    const counts = { all: 0, '4': 0, '0': 0, '1': 0, '3': 0, '2': 0, '9': 0 }
     const rows = res.data || []
     rows.forEach(row => {
       const s = String(row.status)
@@ -933,11 +1136,22 @@ function badgeClass(row) {
 }
 function statusLabel(row) {
   if ('1' === String(row.isReversed)) return '已冲红'
-  const map = { '4': '草稿', '0': '待审批', '1': '审批通过', '3': '已完成', '2': '已驳回' }
+  const map = { '4': '草稿', '0': '待审批', '1': '审批通过', '3': '已完成', '2': '已驳回', '9': '已作废' }
   return map[String(row.status)] || '-'
+}
+/** 可作废：草稿/待审批/已驳回/审批通过/已完成，且未冲红、未发生差额退款 */
+function canVoid(row) {
+  if (!['0', '1', '2', '3', '4'].includes(String(row.status))) return false
+  if ('1' === String(row.isReversed)) return false
+  return !(row.refundedAmount && Number(row.refundedAmount) > 0)
 }
 /** 仅「审批通过」(status=1) 且未冲红可一键换货；过账后 status=3 自动隐藏按钮 */
 function canPost(row) { return '1' === String(row.status) && '1' !== String(row.isReversed) }
+/** 已完成且差额为应付（换回<换发）时可退款，全部退完后隐藏 */
+function canRefund(row) {
+  return '3' === String(row.status) && '1' !== String(row.isReversed)
+    && Number(row.diffAmount) < 0 && String(row.refundStatus) !== '1'
+}
 /** 审批通过/已完成的换货单都允许打印（含已冲红单据） */
 function canPrintExchange(row) { return ['1', '3'].indexOf(String(row.status)) >= 0 }
 function isRejected(row) { return '2' === String(row.status) }
@@ -992,44 +1206,41 @@ const dialogTitle = ref('发起换货')
 const editingExchangeId = ref(null)
 const exFormRef = ref(null)
 const exForm = reactive({ exchangeId: null, exchangeNo: undefined, status: undefined, orderId: undefined, orderNo: undefined, customerId: undefined, customerName: undefined, outWarehouseId: undefined, inWarehouseId: undefined, summary: undefined, outItems: [], inItems: [], approveLogList: [] })
-const pickOrderId = ref(undefined)
-const pickInId = ref(undefined)
-const orderOptions = ref([]); const orderLoading = ref(false)
-const warehouseOptions = ref([]); const goodsOptions = ref([]); const goodsLoading = ref(false)
+const inMaterialPickerRef = ref(null)
+const warehouseOptions = ref([])
 const saving = ref(false); const submitting = ref(false)
-const collapsedCards = reactive({ basic: false, out: false, in: false, formAudit: false, approveBasic: false, approveOut: false, approveIn: false, approveLog: false, approveOpinionCard: false, viewBasic: false, viewOut: false, viewIn: false, viewAudit: false })
+const collapsedCards = reactive({ basic: false, out: false, in: false, formAudit: false, approveBasic: false, approveOut: false, approveIn: false, approveLog: false, approveOpinionCard: false, viewBasic: false, viewOut: false, viewIn: false, viewAudit: false, refundExchange: false, refundInfo: false, voidBasic: false, voidInfo: false })
 function toggleCard(name) { collapsedCards[name] = !collapsedCards[name] }
 
 const outTotal = computed(() => exForm.outItems.reduce((s, r) => s + (r.unitPrice || 0) * (r.quantity || 0), 0))
 const inTotal = computed(() => exForm.inItems.reduce((s, r) => s + (r.unitPrice || 0) * (r.quantity || 0), 0))
-const diffAmount = computed(() => outTotal.value - inTotal.value)
+/** 差额 = 换发金额 − 换回金额（正数客户应付/应收，负数我方应退） */
+const diffAmount = computed(() => inTotal.value - outTotal.value)
 
-// ===== 订单搜索与带出 =====
-function searchOrders(kw) {
-  if (!kw) return
-  orderLoading.value = true
-  listOrder({ pageNum: 1, pageSize: 20, orderNo: kw }).then(res => {
-    const rows = res.rows || []
-    if (rows.length === 0) {
-      // 订单号没搜到时尝试客户名
-      return listOrder({ pageNum: 1, pageSize: 20, customerName: kw }).then(r2 => {
-        orderOptions.value = r2.rows || []
-        orderLoading.value = false
-      })
-    }
-    orderOptions.value = rows
-    orderLoading.value = false
-  }).catch(() => orderLoading.value = false)
+// ===== 订单选择与带出 =====
+/** 换货订单弹框数据源：后端已过滤为部分出库/已出库且仍有可换商品 */
+function fetchExchangeOrders(params) {
+  return listBizOrderOptions('exchange').then(res => {
+    let rows = res.data || []
+    if (params && params.orderNo) rows = rows.filter(o => (o.orderNo || '').indexOf(params.orderNo) > -1)
+    if (params && params.customerName) rows = rows.filter(o => (o.customerName || '').indexOf(params.customerName) > -1)
+    return { rows }
+  })
 }
 
-/** 选订单后带出客户与原订单明细作为换出商品 */
-function onOrderChange(orderId) {
-  if (!orderId) return
+/** 打开订单选择弹框 */
+function openOrderPicker() {
+  proxy.$refs.orderPickerRef.open(exForm.orderId)
+}
+
+/** 选订单后带出客户与原订单明细作为换回商品 */
+function onOrderPicked(order) {
+  if (!order || !order.orderId) return
   if (exForm.outItems.length > 0 && editingExchangeId.value == null) {
-    proxy.$modal.confirm('切换订单将重置换出明细，是否继续？').then(() => loadOrder(orderId)).catch(() => { pickOrderId.value = exForm.orderId || undefined })
+    proxy.$modal.confirm('切换订单将重置换回明细，是否继续？').then(() => loadOrder(order.orderId)).catch(() => {})
     return
   }
-  loadOrder(orderId)
+  loadOrder(order.orderId)
 }
 
 function loadOrder(orderId) {
@@ -1039,44 +1250,56 @@ function loadOrder(orderId) {
     exForm.orderNo = o.orderNo
     exForm.customerId = o.customerId
     exForm.customerName = o.customerName
-    exForm.outItems = (o.itemList || []).map(it => ({
+    return getOrderReturnableItems(orderId)
+  }).then(res => {
+    const rows = (res && res.data) || []
+    exForm.outItems = rows.filter(it => Number(it.returnableQty || 0) > 0).map(it => ({
       materialId: it.materialId,
       materialCode: it.materialCode,
       materialName: it.productName,
       specModel: it.productSpec,
       unit: it.unit,
-      quantity: it.quantity != null ? Number(it.quantity) : 1,
+      orderQty: Number(it.returnableQty || 0),
+      quantity: Number(it.returnableQty || 0),
       unitPrice: it.unitPrice != null ? Number(it.unitPrice) : 0,
       subtotal: 0
     }))
+    if (exForm.outItems.length === 0) proxy.$modal.msgWarning('该订单已无可换商品（已全部退货或换回）')
     exForm.outItems.forEach(recalc)
-    pickOrderId.value = o.orderId
   })
 }
 
-// ===== 换入商品 =====
-function searchGoods(kw) {
-  if (!kw) return
-  goodsLoading.value = true
-  listProductMaterials({ pageNum: 1, pageSize: 20, materialName: kw, materialType: '2', status: '0' }).then(r => {
-    goodsOptions.value = r.rows || []
-    goodsLoading.value = false
-  }).catch(() => goodsLoading.value = false)
+// ===== 换发商品 =====
+function openInMaterialPicker() {
+  proxy.$refs.inMaterialPickerRef.open()
 }
 
-function addInDetail(materialId) {
-  if (!materialId) return
-  if (exForm.inItems.some(i => i.materialId === materialId)) { proxy.$modal.msgWarning('该商品已在换入明细中'); pickInId.value = undefined; return }
-  const g = goodsOptions.value.find(x => x.materialId === materialId)
-  if (!g) return
-  exForm.inItems.push({
-    materialId: g.materialId, materialCode: g.materialCode, materialName: g.materialName, specModel: g.specModel, unit: g.unit,
+/** 换发商品初始单价：商品档案售价 → 成本价 → 换回同商品单价 → 换回首行单价，客户默认售价异步返回后再覆盖 */
+function initInPrice(m) {
+  if (m.salePrice != null) return Number(m.salePrice)
+  if (m.costPrice != null) return Number(m.costPrice)
+  const same = exForm.outItems.find(i => i.materialId === m.materialId)
+  if (same && same.unitPrice != null) return Number(same.unitPrice)
+  return exForm.outItems.length > 0 ? Number(exForm.outItems[0].unitPrice || 0) : 0
+}
+
+function onInMaterialConfirm(m) {
+  if (!m || !m.materialId) return
+  if (exForm.inItems.some(i => i.materialId === m.materialId)) { proxy.$modal.msgWarning('该商品已在换发明细中'); return }
+  const row = {
+    materialId: m.materialId, materialCode: m.materialCode, materialName: m.materialName, specModel: m.specModel, unit: m.unit,
     quantity: 1,
-    unitPrice: g.salePrice != null ? Number(g.salePrice) : (g.costPrice != null ? Number(g.costPrice) : 0),
+    unitPrice: initInPrice(m),
     subtotal: 0
-  })
-  recalc(exForm.inItems[exForm.inItems.length - 1])
-  pickInId.value = undefined
+  }
+  exForm.inItems.push(row)
+  recalc(row)
+  if (exForm.customerId != null) {
+    getDefaultPrice(exForm.customerId, m.materialId).then(res => {
+      const data = res.data || {}
+      if (data.defaultPrice != null) { row.unitPrice = Number(data.defaultPrice); recalc(row) }
+    }).catch(() => {})
+  }
 }
 
 function recalc(row) { row.subtotal = (row.unitPrice || 0) * (row.quantity || 0) }
@@ -1095,6 +1318,7 @@ function openExchangeDialog() {
   editingExchangeId.value = null
   dialogTitle.value = '发起换货'
   resetDialog()
+  applyDefaultExchangeWarehouses()
   dialogOpen.value = true
 }
 
@@ -1117,7 +1341,7 @@ function editDraft(row) {
     exForm.approveLogList = d.approveLogList || []
     exForm.outItems = (d.outItems || []).map(i => ({
       materialId: i.materialId, materialCode: i.materialCode, materialName: i.materialName, specModel: i.specModel, unit: i.unit,
-      quantity: Number(i.quantity), unitPrice: Number(i.unitPrice), subtotal: 0
+      orderQty: Number(i.quantity), quantity: Number(i.quantity), unitPrice: Number(i.unitPrice), subtotal: 0
     }))
     exForm.inItems = (d.inItems || []).map(i => ({
       materialId: i.materialId, materialCode: i.materialCode, materialName: i.materialName, specModel: i.specModel, unit: i.unit,
@@ -1125,19 +1349,31 @@ function editDraft(row) {
     }))
     exForm.outItems.forEach(recalc)
     exForm.inItems.forEach(recalc)
-    // 草稿有订单时回显订单选项，便于继续编辑
-    if (d.orderNo) { orderOptions.value = [{ orderId: null, orderNo: d.orderNo, customerName: d.customerName }] }
+    // 回显时按订单补全「订单数量」，用于限定换回数量上限
+    if (d.orderNo) {
+      listOrder({ pageNum: 1, pageSize: 1, orderNo: d.orderNo }).then(r => {
+        const o = (r.rows || [])[0]
+        if (!o) return
+        getOrder(o.orderId).then(gr => {
+          const qtyMap = {}
+          ;((gr.data || {}).itemList || []).forEach(it => { qtyMap[it.materialId] = Number(it.shippedQty || 0) })
+          exForm.outItems.forEach(it => { if (qtyMap[it.materialId] > 0) it.orderQty = qtyMap[it.materialId] })
+        })
+      }).catch(() => {})
+    }
     dialogOpen.value = true
   })
 }
 
 function validateDialog() {
   if (exForm.customerId == null) { proxy.$modal.msgWarning('请选择订单（客户由订单带出）'); return false }
-  if (exForm.outWarehouseId == null || exForm.inWarehouseId == null) { proxy.$modal.msgWarning('请选择换出与换入仓库'); return false }
-  if (exForm.outItems.length === 0 || exForm.inItems.length === 0) { proxy.$modal.msgWarning('换出与换入明细均不能为空'); return false }
+  if (exForm.outWarehouseId == null || exForm.inWarehouseId == null) { proxy.$modal.msgWarning('请选择换回与换发仓库'); return false }
+  if (exForm.outItems.length === 0 || exForm.inItems.length === 0) { proxy.$modal.msgWarning('换回与换发明细均不能为空'); return false }
   for (const it of [...exForm.outItems, ...exForm.inItems]) {
     if (!it.materialId || !it.quantity || it.quantity <= 0) { proxy.$modal.msgWarning('明细行的商品与数量必须有效'); return false }
   }
+  const overIdx = exForm.outItems.findIndex(it => it.orderQty != null && Number(it.quantity) > Number(it.orderQty))
+  if (overIdx > -1) { proxy.$modal.msgWarning('第 ' + (overIdx + 1) + ' 行换回数量不能大于可换数量'); return false }
   return true
 }
 
@@ -1166,7 +1402,7 @@ function handleSaveDraft() {
 
 function handleSubmit() {
   if (!validateDialog()) return
-  proxy.$modal.confirm('提交后将进入审批流程，审批通过后在列表执行「一键换货」才会扣库与入库，是否确认？').then(() => {
+  proxy.$modal.confirm('提交后将进入审批流程，审批通过后在列表执行「一键换货」才会换回入库与换发出库，是否确认？').then(() => {
     submitting.value = true
     if (editingExchangeId.value) {
       return submitExchangeDraft(editingExchangeId.value, buildPayload())
@@ -1239,12 +1475,60 @@ function doApprove(approved) {
 
 /** 列表操作：审批通过的换货单一键换货 */
 function handlePostExchange(row) {
-  proxy.$modal.confirm('确认对换货单 ' + row.exchangeNo + ' 执行一键换货？换出商品将扣减库存、换入商品将入库。').then(() => {
+  proxy.$modal.confirm('确认对换货单 ' + row.exchangeNo + ' 执行一键换货？换回商品将退回入库、换发商品将出库。').then(() => {
     postExchange(row.exchangeId).then(() => {
-      proxy.$modal.msgSuccess('一键换货成功，换出已扣库、换入已入库')
+      proxy.$modal.msgSuccess('一键换货成功，换回已入库、换发已出库')
       getList()
     })
   }).catch(e => { if (e !== 'cancel' && e !== 'close') { proxy.$modal.msgError('一键换货失败：' + (e?.message || e)) } })
+}
+
+// ===== 换货差额退款 =====
+const refundOpen = ref(false)
+const refundSource = ref({})
+const refundFormRef = ref(null)
+const refundFormData = ref({})
+const refundRemaining = computed(() => {
+  const payable = Math.abs(Number(refundSource.value.diffAmount || 0))
+  const refunded = Number(refundSource.value.refundedAmount || 0)
+  return Math.max(0, Number((payable - refunded).toFixed(2)))
+})
+const refundRules = {
+  refundAmount: [{ required: true, message: '退款金额不能为空', trigger: 'blur' }],
+  refundDate: [{ required: true, message: '请选择退款日期', trigger: 'change' }],
+  paymentMethod: [{ required: true, message: '请选择退款方式', trigger: 'change' }]
+}
+function handleExchangeRefund(row) {
+  refundSource.value = row
+  refundFormData.value = {
+    exchangeId: row.exchangeId,
+    refundAmount: refundRemaining.value,
+    refundDate: undefined,
+    paymentMethod: undefined,
+    bankAccount: undefined,
+    receiptAttachment: undefined,
+    remark: undefined
+  }
+  proxy.resetForm('refundFormRef')
+  refundOpen.value = true
+}
+function submitExchangeRefund() {
+  proxy.$refs['refundFormRef'].validate(valid => {
+    if (!valid) return
+    if (!refundFormData.value.refundAmount || refundFormData.value.refundAmount <= 0) {
+      proxy.$modal.msgWarning('退款金额必须大于0')
+      return
+    }
+    if (refundFormData.value.refundAmount > refundRemaining.value) {
+      proxy.$modal.msgWarning('退款金额不能大于待退金额 ' + refundRemaining.value)
+      return
+    }
+    refundExchange({ ...refundFormData.value }).then(() => {
+      proxy.$modal.msgSuccess('退款登记成功')
+      refundOpen.value = false
+      getList()
+    })
+  })
 }
 
 // ===== 详情 =====
@@ -1267,19 +1551,24 @@ function handlePrintExchange(row) {
     const outs = d.outItems || []
     const ins = d.inItems || []
     outs.forEach(it => items.push({
-      type: '换出', name: it.materialName || '-', spec: it.specModel, unit: unitLabel(it.unit),
+      type: '换回', name: it.materialName || '-', spec: it.specModel, unit: unitLabel(it.unit),
       quantity: it.quantity, unitPrice: it.unitPrice, subtotal: it.subtotal
     }))
     ins.forEach(it => items.push({
-      type: '换入', name: it.materialName || '-', spec: it.specModel, unit: unitLabel(it.unit),
+      type: '换发', name: it.materialName || '-', spec: it.specModel, unit: unitLabel(it.unit),
       quantity: it.quantity, unitPrice: it.unitPrice, subtotal: it.subtotal
     }))
     const diff = Number(d.diffAmount || 0)
+    const wName = (id) => {
+      const w = warehouseOptions.value.find(x => x.warehouseId === id)
+      return (w && w.warehouseName) || ''
+    }
+    const orderId = d.orderId || row.orderId
     printExchange.value = {
       exchangeNo: d.exchangeNo || row.exchangeNo,
       date: new Date().toISOString().slice(0, 10),
-      outWarehouseName: d.outWarehouseName || row.outWarehouseName || '-',
-      inWarehouseName: d.inWarehouseName || row.inWarehouseName || '-',
+      outWarehouseName: d.outWarehouseName || row.outWarehouseName || wName(d.outWarehouseId) || '-',
+      inWarehouseName: d.inWarehouseName || row.inWarehouseName || wName(d.inWarehouseId) || '-',
       customerName: d.customerName || row.customerName || '-',
       summary: d.summary || row.summary,
       items: items,
@@ -1287,9 +1576,25 @@ function handlePrintExchange(row) {
       payAmount: Math.abs(diff),
       amountCN: toRmbUpper(Math.abs(diff)),
       createBy: d.createBy || '-',
-      approveBy: d.approveBy || ''
+      approveBy: d.approveBy || '',
+      // 业务员取客户的销售负责人
+      businessName: '',
+      // 收货人签字取发货单的收货人
+      receiverName: ''
     }
     printExchangeOpen.value = true
+    const customerId = d.customerId || row.customerId
+    if (customerId) {
+      getCustomer(customerId).then(cr => {
+        printExchange.value.businessName = (cr.data && cr.data.userName) || ''
+      }).catch(() => {})
+    }
+    if (orderId) {
+      listShipment({ pageNum: 1, pageSize: 1, orderId }).then(sr => {
+        const s = (sr.rows || [])[0]
+        printExchange.value.receiverName = (s && s.receiverName) || ''
+      }).catch(() => {})
+    }
   })
 }
 function printExchangeBill() {
@@ -1321,6 +1626,37 @@ function handleBatchDelete() {
   }).catch(() => {})
 }
 
+/** 作废换货单：已完成会反向过账回滚库存与差额；已退款由后端拦截 */
+const voidOpen = ref(false)
+const voidSource = ref({})
+const voidFormRef = ref(null)
+const voidFormData = ref({ exchangeId: null, voidReason: '' })
+const voidSubmitting = ref(false)
+const voidRules = {
+  voidReason: [{ required: true, message: '请填写作废原因', trigger: 'blur' }]
+}
+function handleVoidExchange(row) {
+  voidSource.value = row || {}
+  voidFormData.value = { exchangeId: row.exchangeId, voidReason: '' }
+  collapsedCards.voidBasic = false
+  collapsedCards.voidInfo = false
+  proxy.resetForm('voidFormRef')
+  voidOpen.value = true
+}
+function submitVoidExchange() {
+  proxy.$refs['voidFormRef'].validate(valid => {
+    if (!valid) return
+    voidSubmitting.value = true
+    voidExchange(voidFormData.value.exchangeId, voidFormData.value.voidReason.trim()).then(() => {
+      proxy.$modal.msgSuccess('作废成功，库存与换货差额已回滚')
+      voidOpen.value = false
+      getList()
+    }).finally(() => {
+      voidSubmitting.value = false
+    })
+  })
+}
+
 function resetDialog() {
   exForm.exchangeId = null
   exForm.exchangeNo = undefined
@@ -1335,12 +1671,45 @@ function resetDialog() {
   exForm.outItems = []
   exForm.inItems = []
   exForm.approveLogList = []
-  pickOrderId.value = undefined
-  pickInId.value = undefined
 }
 
-listWarehouses({ pageNum: 1, pageSize: 99, status: '0' }).then(r => { warehouseOptions.value = r.rows || r.data || [] })
-getList()
+/** 换回/换发仓库默认取成品库 */
+function applyDefaultExchangeWarehouses() {
+  const fg = warehouseOptions.value.find(w => (w.warehouseName || '').indexOf('成品库') > -1)
+  if (!fg) return
+  if (exForm.outWarehouseId == null) exForm.outWarehouseId = fg.warehouseId
+  if (exForm.inWarehouseId == null) exForm.inWarehouseId = fg.warehouseId
+}
+
+listWarehouses({ pageNum: 1, pageSize: 99, status: '0' }).then(r => {
+  warehouseOptions.value = r.rows || r.data || []
+  applyDefaultExchangeWarehouses()
+})
+// 支持从库存流水/单据流水按换货单号跳转：自动过滤并打开对应换货单
+// 页面被 keep-alive 缓存时不会重新挂载，需同时监听路由参数与 onActivated
+const router = useRouter()
+let openingExchangeNo = ''
+function openExchangeByRoute() {
+  const exchangeNo = route.query.exchangeNo ? String(route.query.exchangeNo) : ''
+  if (!exchangeNo) { openingExchangeNo = ''; return }
+  if (openingExchangeNo === exchangeNo) { return }
+  openingExchangeNo = exchangeNo
+  queryParams.exchangeNo = exchangeNo
+  getList()
+  listExchange({ ...queryParams }).then(res => {
+    const row = (res.data || []).find(r => r.exchangeNo === exchangeNo)
+    if (!row) { return }
+    handleView(row)
+    router.replace({ path: route.path, query: {} })
+  }).catch(() => {})
+}
+if (route.query.exchangeNo) {
+  openExchangeByRoute()
+} else {
+  getList()
+}
+watch(() => route.query.exchangeNo, openExchangeByRoute)
+onActivated(openExchangeByRoute)
 </script>
 
 <style scoped>

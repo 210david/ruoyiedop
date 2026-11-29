@@ -112,6 +112,11 @@ const props = defineProps({
     type: Array,
     default: () => []
   },
+  // 可选：自定义数据源，返回 Promise<{ rows }>，用于业务页面按自身规则过滤可选订单
+  request: {
+    type: Function,
+    default: null
+  },
   // 可选：过滤条件提示文案（说明弹框内数据的筛选范围）
   hint: {
     type: String,
@@ -160,6 +165,7 @@ function onOpen() {
 function getList() {
   loading.value = true
   const api = isMk.value ? listMkOrder : listPmsOrder
+  const caller = props.request || api
   const params = {
     pageNum: 1,
     pageSize: 999,
@@ -170,7 +176,7 @@ function getList() {
   } else {
     params.supplierName = queryParams.supplierName
   }
-  api(params).then(res => {
+  caller(params).then(res => {
     allList.value = (res.rows || []).filter(o =>
       (props.statuses.length === 0 || props.statuses.includes(rowStatus(o))) &&
       !(props.excludeIds && props.excludeIds.includes(o.orderId))
@@ -241,6 +247,7 @@ function handleConfirm() {
       contractId: row.contractId,
       contractNo: row.contractNo,
       orderAmount: row.orderAmount,
+      returnAmount: row.returnAmount,
       orderStatus: row.orderStatus
     })
   } else {

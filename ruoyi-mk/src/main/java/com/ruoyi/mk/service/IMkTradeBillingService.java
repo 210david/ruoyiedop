@@ -2,10 +2,9 @@ package com.ruoyi.mk.service;
 
 import java.util.List;
 import java.util.Map;
+import com.ruoyi.mk.domain.billing.ExchangeRefundRequest;
 import com.ruoyi.mk.domain.billing.PurchaseBillingRequest;
 import com.ruoyi.mk.domain.billing.SaleExchangeRequest;
-import com.ruoyi.mk.domain.billing.SaleReturnRequest;
-
 /**
  * 退货/换货/进货（一步式）Service 接口
  *
@@ -13,9 +12,6 @@ import com.ruoyi.mk.domain.billing.SaleReturnRequest;
  */
 public interface IMkTradeBillingService
 {
-    /** 销售退货：录单即入库（费用行只计金额不出入库） */
-    public Map<String, Object> createSaleReturn(SaleReturnRequest request);
-
     /** 已通过退货单一键入库（兼容旧调用：按退货量全量入库） */
     default Map<String, Object> stockInReturn(Long returnId, Long warehouseId)
     {
@@ -53,6 +49,12 @@ public interface IMkTradeBillingService
 
     /** 换货单详情（头 + 双向明细 + 审批日志） */
     public Map<String, Object> selectExchangeDetail(Long exchangeId);
+
+    /** 换货差额退款：已完成且差额为应付的换货单，登记退款并回写结算计划 */
+    public int refundExchange(ExchangeRefundRequest request);
+
+    /** 作废换货单（已退款禁止；已完成需反向过账回滚库存与差额） */
+    public int voidExchange(Long exchangeId, String voidReason);
 
     /** 删除换货草稿（草稿/已驳回态可删） */
     public int deleteExchangeDraft(Long exchangeId);

@@ -114,6 +114,12 @@ private String deptName;
     /** 审核记录列表 */
     private List<MkOrderAuditLog> auditLogList;
 
+    /** 是否存在有效退货单（用于列表标记与冲红前置判断） */
+    private Integer hasReturn;
+
+    /** 是否存在有效换货单（用于列表标记与冲红前置判断） */
+    private Integer hasExchange;
+
     public Long getOrderId() { return orderId; }
     public void setOrderId(Long orderId) { this.orderId = orderId; }
     public String getOrderNo() { return orderNo; }
@@ -170,4 +176,8 @@ public void setDeptName(String deptName) { this.deptName = deptName; }
     public void setItemList(List<MkOrderItem> itemList) { this.itemList = itemList; }
     public List<MkOrderAuditLog> getAuditLogList() { return auditLogList; }
     public void setAuditLogList(List<MkOrderAuditLog> auditLogList) { this.auditLogList = auditLogList; }
+    public Integer getHasReturn() { return hasReturn; }
+    public void setHasReturn(Integer hasReturn) { this.hasReturn = hasReturn; }
+    public Integer getHasExchange() { return hasExchange; }
+    public void setHasExchange(Integer hasExchange) { this.hasExchange = hasExchange; }
 }

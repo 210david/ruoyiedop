@@ -58,10 +58,18 @@ INSERT INTO `mk_number_rule` (`rule_code`, `rule_name`, `prefix`, `date_format`,
 SELECT 'pms_payment', '供应商付款单号', 'FK', 'yyyyMMdd', '1', 4, 1, 1, 0, '', '-', '0', 'admin', sysdate(), '供应商付款登记单号'
 WHERE NOT EXISTS (SELECT 1 FROM mk_number_rule WHERE rule_code='pms_payment');
 
--- 应付台账菜单（营销管理下）
+-- 应付台账菜单（采购管理 > 采购订单执行，排在发票结算之前）
+SET @pmsRecvDirId = (SELECT menu_id FROM sys_menu WHERE parent_id = 4197 AND path = 'receive' AND menu_type = 'M' LIMIT 1);
+
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
-SELECT 907140, '供应商应付', 4000, 42, 'supplierAp', 'mk/supplierAp/index', '', 'MkSupplierAp', 1, 0, 'C', '0', '0', 'mk:supplierAp:list', 'money', 'admin', sysdate(), '供应商应付台账与付款管理（实时查询余额/明细/流水）'
+SELECT 907140, '供应商应付', @pmsRecvDirId, 3, 'supplierAp', 'mk/supplierAp/index', '', 'MkSupplierAp', 1, 0, 'C', '0', '0', 'mk:supplierAp:list', 'money', 'admin', sysdate(), '供应商应付台账与付款管理（实时查询余额/明细/流水）'
 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 907140);
+
+-- 幂等纠正：历史版本曾挂在营销管理>价格与返利下，统一归位到采购订单执行目录，并让发票结算排在其后
+UPDATE sys_menu SET parent_id = @pmsRecvDirId, order_num = 3
+WHERE menu_id = 907140 AND @pmsRecvDirId IS NOT NULL;
+UPDATE sys_menu SET order_num = 4
+WHERE parent_id = @pmsRecvDirId AND menu_name = '发票结算';
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 907141, '付款登记', 907140, 1, '', '', '', '', 1, 0, 'F', '0', '0', 'mk:supplierAp:pay', '#', 'admin', sysdate(), ''
 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 907141);

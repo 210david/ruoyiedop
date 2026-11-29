@@ -50,6 +50,18 @@ public class MkPricePolicy extends BaseEntity
     @Excel(name = "商品名称")
     private String materialName;
 
+    /** 商品编号 */
+    @Excel(name = "商品编号")
+    private String materialCode;
+
+    /** 规格型号 */
+    @Excel(name = "规格型号")
+    private String specModel;
+
+    /** 单位 */
+    @Excel(name = "单位")
+    private String unit;
+
     /** 政策单价 */
     @Excel(name = "政策单价")
     private BigDecimal unitPrice;
@@ -101,6 +113,12 @@ public class MkPricePolicy extends BaseEntity
     public void setMaterialId(Long materialId) { this.materialId = materialId; }
     public String getMaterialName() { return materialName; }
     public void setMaterialName(String materialName) { this.materialName = materialName; }
+    public String getMaterialCode() { return materialCode; }
+    public void setMaterialCode(String materialCode) { this.materialCode = materialCode; }
+    public String getSpecModel() { return specModel; }
+    public void setSpecModel(String specModel) { this.specModel = specModel; }
+    public String getUnit() { return unit; }
+    public void setUnit(String unit) { this.unit = unit; }
     public BigDecimal getUnitPrice() { return unitPrice; }
     public void setUnitPrice(BigDecimal unitPrice) { this.unitPrice = unitPrice; }
     public Date getStartDate() { return startDate; }

@@ -209,6 +209,7 @@ function handleConfirm() {
     materialName: selectedRow.value.materialName,
     materialType: selectedRow.value.materialType,
     costPrice: selectedRow.value.costPrice,
+    salePrice: selectedRow.value.salePrice,
     specModel: selectedRow.value.specModel,
     unit: selectedRow.value.unit,
     isBatchManage: selectedRow.value.isBatchManage || '0',

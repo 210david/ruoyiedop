@@ -42,6 +42,15 @@ public class MkOrderController extends BaseController
         return getDataTable(list);
     }
 
+    /**
+     * 业务单据可选订单（return=退货，exchange=换货）
+     */
+    @GetMapping("/options/{bizType}")
+    public AjaxResult bizOrderOptions(@PathVariable("bizType") String bizType)
+    {
+        return AjaxResult.success(mkOrderService.selectBizOrderOptions(bizType));
+    }
+
     @Log(title = "订单管理", businessType = BusinessType.EXPORT)
     @PreAuthorize("@ss.hasPermi('marketing:order:export')")
     @PostMapping("/export")
@@ -58,6 +67,14 @@ public class MkOrderController extends BaseController
     public AjaxResult getInfo(@PathVariable("orderId") Long orderId)
     {
         return AjaxResult.success(mkOrderService.selectOrderById(orderId));
+    }
+
+    /** 订单商品的可退/可换明细（已发货 - 已退货 - 已换回） */
+    @PreAuthorize("@ss.hasPermi('marketing:order:query')")
+    @GetMapping(value = "/{orderId}/returnable-items")
+    public AjaxResult returnableItems(@PathVariable("orderId") Long orderId)
+    {
+        return AjaxResult.success(mkOrderService.selectOrderReturnableItems(orderId));
     }
 
     @Log(title = "订单管理", businessType = BusinessType.INSERT)

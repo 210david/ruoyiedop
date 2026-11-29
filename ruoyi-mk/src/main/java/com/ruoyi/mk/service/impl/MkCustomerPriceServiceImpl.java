@@ -12,6 +12,7 @@ import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.mk.domain.MkCustomerPrice;
 import com.ruoyi.mk.domain.MkPriceLog;
+import com.ruoyi.mk.domain.MkPricePolicy;
 import com.ruoyi.mk.mapper.MkCustomerPriceMapper;
 import com.ruoyi.mk.mapper.MkCustomerCategoryMapper;
 import com.ruoyi.mk.domain.MkCustomerCategory;
@@ -209,6 +210,12 @@ public class MkCustomerPriceServiceImpl implements IMkCustomerPriceService
             {
                 continue;
             }
+            // 一客一商品唯一校验：已存在客户专价政策时不允许再维护客户价目价
+            MkPricePolicy existPolicy = pricePolicyService.selectCustomerPolicyByMaterial(customerId, p.getMaterialId());
+            if (existPolicy != null)
+            {
+                throw new ServiceException("该客户与商品已存在客户专价政策（编号 " + existPolicy.getPolicyNo() + "），同一商品只能维护一条价格，请先处理政策");
+            }
             MkCustomerPrice upsert = new MkCustomerPrice();
             upsert.setCustomerId(customerId);
             upsert.setMaterialId(p.getMaterialId());
@@ -271,6 +278,12 @@ public class MkCustomerPriceServiceImpl implements IMkCustomerPriceService
                 if (materialId == null)
                 {
                     throw new ServiceException("商品不存在（编号）：" + row.getMaterialCode());
+                }
+                // 一客一商品唯一校验：已存在客户专价政策时不允许再导入，避免同一客户商品出现两个价格
+                MkPricePolicy existPolicy = pricePolicyService.selectCustomerPolicyByMaterial(customerId, materialId);
+                if (existPolicy != null)
+                {
+                    throw new ServiceException("该客户与商品已存在客户专价政策（编号 " + existPolicy.getPolicyNo() + "），同一商品只能维护一条价格，请先处理政策后再导入");
                 }
                 // 价格锁定列兼容："1" / "锁定" 均视为锁定
                 String locked = "0";
@@ -349,6 +362,12 @@ public class MkCustomerPriceServiceImpl implements IMkCustomerPriceService
         {
             return false;
         }
+        // 政策保护：已删除的政策不回写复活；已锁定的政策不改价、不解锁
+        MkPricePolicy policy = pricePolicyService.selectType4ForSync(customerId, materialId);
+        if (policy != null && ("1".equals(policy.getDelFlag()) || "1".equals(policy.getPriceLocked())))
+        {
+            return false;
+        }
         MkCustomerPrice p = priceMapper.selectByCustomerAndMaterial(customerId, materialId);
         if (p == null)
         {
@@ -371,12 +390,17 @@ public class MkCustomerPriceServiceImpl implements IMkCustomerPriceService
             // 价格锁定：不回写
             return false;
         }
-        if (p.getDefaultPrice() != null && p.getDefaultPrice().compareTo(newPrice) == 0)
+        boolean samePrice = p.getDefaultPrice() != null && p.getDefaultPrice().compareTo(newPrice) == 0;
+        // 旧表价格未变且政策已存在时无需处理；政策缺失时仍需补建（避免历史镜像数据导致政策漏同步）
+        if (samePrice && policy != null)
         {
             return false;
         }
         BigDecimal oldPrice = p.getDefaultPrice();
-        priceMapper.updateDefaultPrice(p.getPriceId(), newPrice, operName);
+        if (!samePrice)
+        {
+            priceMapper.updateDefaultPrice(p.getPriceId(), newPrice, operName);
+        }
         // 阶段2切流：同步回写 type4 政策，保证下次取价拿到新价
         Long policyId = pricePolicyService.syncType4Price(customerId, materialId, newPrice,
                 p.getPriceLocked(), p.getStatus(), "0", operName);

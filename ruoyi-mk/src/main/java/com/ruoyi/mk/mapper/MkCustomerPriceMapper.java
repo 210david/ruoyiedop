@@ -26,6 +26,9 @@ public interface MkCustomerPriceMapper
     /** 仅回写默认价（不动锁定/状态等） */
     public int updateDefaultPrice(@Param("priceId") Long priceId, @Param("defaultPrice") BigDecimal defaultPrice, @Param("updateBy") String updateBy);
 
+    /** 按客户+商品同步价格锁定（价格政策页锁定开关） */
+    public int updatePriceLockByCustomerMaterial(@Param("customerId") Long customerId, @Param("materialId") Long materialId, @Param("priceLocked") String priceLocked, @Param("updateBy") String updateBy);
+
     public int deletePriceByIds(@Param("priceIds") Long[] priceIds);
 
     /** 批量保存（按客户导入/整单维护）：存在则更新，不存在则插入 */

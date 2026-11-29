@@ -1,9 +1,6 @@
 import request from '@/utils/request'
 
 // 退货/换货/进货 一步式
-export function createSaleReturn(data) {
-  return request({ url: '/mk/tradeBilling/saleReturn', method: 'post', data })
-}
 // 已通过退货单一键入库（列表操作）
 // 退货入库：items=[{itemId, quantity}]，为空则按剩余数量全量入库
 export function stockInReturn(returnId, warehouseId, items) {
@@ -32,8 +29,18 @@ export function approveExchange(exchangeId, approved, opinion) {
 export function postExchange(exchangeId) {
   return request({ url: '/mk/tradeBilling/saleExchange/posting/' + exchangeId, method: 'post' })
 }
+
+// 换货差额退款
+export function refundExchange(data) {
+  return request({ url: '/mk/tradeBilling/saleExchange/refund', method: 'post', data })
+}
 export function deleteExchangeDraft(exchangeId) {
   return request({ url: '/mk/tradeBilling/saleExchange/draft/' + exchangeId, method: 'delete' })
+}
+
+// 作废换货单（已退款禁止；已完成反向过账回滚库存与差额）
+export function voidExchange(exchangeId, voidReason) {
+  return request({ url: '/mk/tradeBilling/saleExchange/void/' + exchangeId, method: 'post', params: { voidReason } })
 }
 export function createPurchaseBilling(data) {
   return request({ url: '/mk/tradeBilling/purchase', method: 'post', data })

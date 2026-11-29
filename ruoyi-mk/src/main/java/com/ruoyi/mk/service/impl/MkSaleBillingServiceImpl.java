@@ -37,6 +37,12 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
     private MkOrderMapper mkOrderMapper;
 
     @Autowired
+    private com.ruoyi.mk.mapper.MkOrderReturnMapper mkOrderReturnMapper;
+
+    @Autowired
+    private com.ruoyi.mk.mapper.MkTradeBillingMapper tradeBillingMapper;
+
+    @Autowired
     private com.ruoyi.mk.mapper.MkDealerSellFlowMapper dealerSellFlowMapper;
 
     @Autowired
@@ -47,6 +53,9 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
 
     @Autowired
     private com.ruoyi.system.utils.MessageHelper messageHelper;
+
+    @Autowired
+    private com.ruoyi.mk.config.MkStockPolicy mkStockPolicy;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -156,10 +165,12 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
         BigDecimal remain = oi.getQuantity();
         // 先扣有货批次（空批次行优先，再按批次顺序）
         List<Map<String, Object>> batches = billingMapper.selectAvailableBatches(oi.getMaterialId(), warehouseId);
+        BigDecimal availableTotal = BigDecimal.ZERO;
         for (Map<String, Object> b : batches)
         {
             if (remain.compareTo(BigDecimal.ZERO) <= 0) { break; }
             BigDecimal available = new BigDecimal(String.valueOf(b.get("available")));
+            availableTotal = availableTotal.add(available);
             if (available.compareTo(BigDecimal.ZERO) <= 0) { continue; }
             BigDecimal take = available.min(remain);
             int updated = billingMapper.deductBatchStock((Long) b.get("inventoryId"), take, operName);
@@ -172,9 +183,15 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
                 remain = remain.subtract(take);
             }
         }
-        // 剩余部分走负库存：扣入空批次行（可扣成负数），无该行则插入负数行
+        // 剩余部分走负库存：扣入空批次行（可扣成负数），无该行则插入负数行；关闭负库存时直接拦截
         if (remain.compareTo(BigDecimal.ZERO) > 0)
         {
+            if (mkStockPolicy.isCheckStock())
+            {
+                throw new ServiceException("物料【" + (StringUtils.isNotEmpty(oi.getProductName()) ? oi.getProductName() : String.valueOf(oi.getMaterialId()))
+                        + "】可用库存不足（可用 " + availableTotal.toPlainString()
+                        + "，需 " + oi.getQuantity().toPlainString() + "），已开启库存严格校验（mk.stock.checkStock=true）");
+            }
             int updated = billingMapper.deductNegativeStock(oi.getMaterialId(), warehouseId, remain, operName);
             if (updated < 1)
             {
@@ -373,6 +390,22 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
         if (!"3".equals(order.getOrderStatus()) && !"4".equals(order.getOrderStatus()))
         {
             throw new ServiceException("只有部分出库发货或已出库发货的订单才能冲红");
+        }
+        // 已存在退货单时禁止冲红，避免退货入库与冲红重复回补库存、重复冲减应收
+        if (mkOrderReturnMapper.countUnfinishedReturnByOrderId(orderId) > 0)
+        {
+            throw new ServiceException("该订单存在未完成的退货单，请先完成退货入库后才能冲红");
+        }
+        if (mkOrderReturnMapper.countFinishedReturnByOrderId(orderId) > 0)
+        {
+            throw new ServiceException("该订单已完成退货（退款），退货与冲红不能同时进行，不能冲红；如需售后请通过退货单处理");
+        }
+        // 已存在有效换货单时禁止冲红：冲红按原出库全量镜像，无法净额抵消换货的换回入库与换发出库
+        List<String> activeExchangeNos = tradeBillingMapper.selectActiveExchangeNosByOrderId(orderId);
+        if (activeExchangeNos != null && !activeExchangeNos.isEmpty())
+        {
+            throw new ServiceException("该订单已有换货单（" + String.join("、", activeExchangeNos)
+                    + "），换货与冲红不能同时进行，不能冲红；如需冲红请先处理换货单");
         }
 
         // 1. 定位关联出库单（经发货单关联），校验应收与重复冲红
