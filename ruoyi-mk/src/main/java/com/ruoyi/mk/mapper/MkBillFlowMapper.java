@@ -14,7 +14,8 @@ public interface MkBillFlowMapper
     /** 第一层：经营流水总览（销货/退货/换货/进货/冲红/付款，UNION 视图；redFilter：normal仅正常 reverse仅冲红） */
     public List<Map<String, Object>> selectFlowList(@Param("beginDate") String beginDate, @Param("endDate") String endDate,
                                                     @Param("billType") String billType, @Param("keyword") String keyword,
-                                                    @Param("redFilter") String redFilter);
+                                                    @Param("goods") String goods, @Param("redFilter") String redFilter,
+                                                    @Param("billNos") String billNos);
 
     /** 第二层：某客户全部单据流水 */
     public List<Map<String, Object>> selectCustomerFlow(@Param("customerId") Long customerId,

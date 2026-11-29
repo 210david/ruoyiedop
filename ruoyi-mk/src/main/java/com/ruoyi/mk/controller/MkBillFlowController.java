@@ -2,11 +2,16 @@ package com.ruoyi.mk.controller;
 
 import java.util.List;
 import java.util.Map;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.utils.poi.ExcelUtil;
+import com.ruoyi.mk.domain.vo.MkBillFlowVo;
 import com.ruoyi.mk.mapper.MkBillFlowMapper;
 import com.ruoyi.mk.mapper.MkSupplierApMapper;
 
@@ -29,13 +34,67 @@ public class MkBillFlowController extends BaseController
     /** 第一层：经营流水总览（默认全部类型；redFilter：含冲红/仅正常 normal/仅冲红 reverse） */
     @PreAuthorize("@ss.hasPermi('mk:billFlow:list')")
     @GetMapping("/list")
-    public AjaxResult list(@RequestParam(required = false) String beginDate,
+    public com.ruoyi.common.core.page.TableDataInfo list(@RequestParam(required = false) String beginDate,
                            @RequestParam(required = false) String endDate,
                            @RequestParam(required = false) String billType,
                            @RequestParam(required = false) String keyword,
+                           @RequestParam(required = false) String goods,
                            @RequestParam(required = false) String redFilter)
     {
-        return success(flowMapper.selectFlowList(beginDate, endDate, billType, keyword, redFilter));
+        startPage();
+        List<Map<String, Object>> list = flowMapper.selectFlowList(beginDate, endDate, billType, keyword, goods, redFilter, null);
+        return getDataTable(list);
+    }
+
+    /** 第一层导出：经营流水 Excel */
+    @PreAuthorize("@ss.hasPermi('mk:billFlow:list')")
+    @Log(title = "经营流水", businessType = BusinessType.EXPORT)
+    @PostMapping("/export")
+    public void export(HttpServletResponse response,
+                       @RequestParam(required = false) String beginDate,
+                       @RequestParam(required = false) String endDate,
+                       @RequestParam(required = false) String billType,
+                       @RequestParam(required = false) String keyword,
+                       @RequestParam(required = false) String goods,
+                       @RequestParam(required = false) String billNos,
+                       @RequestParam(required = false) String redFilter)
+    {
+        List<Map<String, Object>> rows = flowMapper.selectFlowList(beginDate, endDate, billType, keyword, goods, redFilter, billNos);
+        List<MkBillFlowVo> list = new java.util.ArrayList<>(rows.size());
+        for (Map<String, Object> row : rows)
+        {
+            MkBillFlowVo vo = new MkBillFlowVo();
+            vo.setBillDate(formatDate(row.get("billDate")));
+            vo.setBillType(str(row.get("billType")));
+            vo.setBillNo(str(row.get("billNo")));
+            vo.setPartnerName(str(row.get("partnerName")));
+            vo.setGoods(str(row.get("goods")));
+            Object amount = row.get("amount");
+            vo.setAmount(amount == null ? null : new java.math.BigDecimal(String.valueOf(amount)));
+            vo.setOperName(str(row.get("operName")));
+            list.add(vo);
+        }
+        ExcelUtil<MkBillFlowVo> util = new ExcelUtil<>(MkBillFlowVo.class);
+        util.exportExcel(response, list, "经营流水");
+    }
+
+    private static String str(Object value)
+    {
+        return value == null ? "" : String.valueOf(value);
+    }
+
+    private static String formatDate(Object value)
+    {
+        if (value == null)
+        {
+            return "";
+        }
+        if (value instanceof java.util.Date)
+        {
+            return new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format((java.util.Date) value);
+        }
+        String text = String.valueOf(value).replace('T', ' ');
+        return text.length() > 19 ? text.substring(0, 19) : text;
     }
 
     /** 第二层：客户流水 + 期间汇总（客户对账单数据源） */

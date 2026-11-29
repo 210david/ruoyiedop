@@ -87,12 +87,14 @@
             <if test="endDate != null and endDate != ''"> AND t.billDate &lt;= CONCAT(#{endDate}, ' 23:59:59')</if>
             <if test="billType != null and billType != ''"> AND t.bizGroup = #{billType}</if>
             <if test="keyword != null and keyword != ''"> AND (t.billNo LIKE CONCAT('%', #{keyword}, '%') OR t.partnerName LIKE CONCAT('%', #{keyword}, '%'))</if>
+            <if test="goods != null and goods != ''"> AND t.goods LIKE CONCAT('%', #{goods}, '%')</if>
+            <!-- 勾选导出：仅导出指定单据编号 -->
+            <if test="billNos != null and billNos != ''"> AND FIND_IN_SET(t.billNo, #{billNos})</if>
             <!-- 红冲过滤：normal=仅正常（剔除冲红行） reverse=仅冲红 -->
             <if test="redFilter != null and redFilter == 'normal'"> AND t.bizGroup != 'reverse'</if>
             <if test="redFilter != null and redFilter == 'reverse'"> AND t.bizGroup = 'reverse'</if>
         </where>
         ORDER BY t.billDate DESC
-        LIMIT 500
     </select>
 
     <!-- 某客户流水 -->

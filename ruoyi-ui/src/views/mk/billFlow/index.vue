@@ -8,24 +8,28 @@
 
       <!-- 筛选 -->
       <div class="filter-bar">
-        <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="日期起" end-placeholder="日期止" value-format="YYYY-MM-DD" style="width:280px" @change="loadFlow" />
-        <el-select v-model="queryParams.billType" placeholder="单据类型" clearable style="width:140px" @change="loadFlow">
+        <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="日期起" end-placeholder="日期止" value-format="YYYY-MM-DD" style="width:280px" @change="reload" />
+        <el-select v-model="queryParams.billType" placeholder="单据类型" clearable style="width:140px" @change="reload">
           <el-option label="销货清单" value="sale" /><el-option label="销售退货" value="sale_return" />
           <el-option label="销售换货" value="sale_exchange" />
           <el-option label="冲红" value="reverse" />
         </el-select>
-        <el-input v-model="queryParams.keyword" placeholder="单据编号/往来单位" clearable style="width:200px" @keyup.enter="loadFlow" />
-        <el-radio-group v-model="redFilter" size="small" @change="loadFlow">
+        <el-input v-model="queryParams.keyword" placeholder="单据编号/往来单位" clearable style="width:200px" @keyup.enter="reload" />
+        <el-input v-model="queryParams.goods" placeholder="商品名称" clearable style="width:180px" @keyup.enter="reload" />
+        <el-radio-group v-model="redFilter" size="small" @change="reload">
           <el-radio-button value="all">含冲红</el-radio-button>
           <el-radio-button value="normal">仅正常</el-radio-button>
           <el-radio-button value="reverse">仅冲红</el-radio-button>
         </el-radio-group>
-        <el-button type="primary" icon="Search" @click="loadFlow">查询</el-button>
+        <el-button type="primary" icon="Search" @click="reload">查询</el-button>
         <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+        <el-button type="warning" plain icon="Download" :title="selectedNos.length ? `导出已勾选的 ${selectedNos.length} 条` : '未勾选时导出全部筛选结果'" @click="handleExport">导出{{ selectedNos.length ? '选中(' + selectedNos.length + ')' : '' }}</el-button>
       </div>
 
       <!-- 第一层：流水总览 -->
-      <el-table v-loading="loading" :data="flowRows" border stripe max-height="520">
+      <el-table ref="flowTable" v-loading="loading" :data="flowRows" border stripe max-height="520" @selection-change="handleSelectionChange">
+        <el-table-column type="selection" width="50" align="center" />
+        <el-table-column type="index" label="序号" width="60" align="center" :index="indexMethod" />
         <el-table-column label="日期" width="160" align="center">
           <template #default="s">{{ fmtDate(s.row.billDate) }}</template>
         </el-table-column>
@@ -58,6 +62,16 @@
         </el-table-column>
         <el-table-column prop="operName" label="制单人" width="100" align="center" />
       </el-table>
+
+      <el-pagination
+        v-model:current-page="queryParams.pageNum"
+        v-model:page-size="queryParams.pageSize"
+        :total="total"
+        :page-sizes="[10, 20, 50, 100]"
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="handleSizeChange"
+        @current-change="loadFlow"
+        style="margin-top: 12px; justify-content: flex-end" />
     </el-card>
 
     <!-- 第二层：客户对账单 -->
@@ -149,15 +163,19 @@
 
 <script setup name="MkBillFlow">
 import { flowList, customerFlow } from '@/api/mk/billFlow'
+import { download } from '@/utils/request'
 
 const router = useRouter()
 const route = useRoute()
 
 const loading = ref(false)
 const flowRows = ref([])
+const total = ref(0)
+const flowTable = ref()
+const selectedNos = ref([])
 const dateRange = ref([])
 const redFilter = ref('all')
-const queryParams = reactive({ billType: undefined, keyword: undefined })
+const queryParams = reactive({ billType: undefined, keyword: undefined, goods: undefined, pageNum: 1, pageSize: 10 })
 
 const custOpen = ref(false); const custFlowRows = ref([]); const custSummary = ref(null)
 const drillName = ref(''); const drillCustomerId = ref(null)
@@ -184,18 +202,54 @@ function custRowClass({ row }) {
 }
 
 function fmt(v) { return v != null ? Number(v).toFixed(2) : '0.00' }
-function fmtDate(v) { return v ? String(v).replace('T', ' ').slice(0, 19) : '-' }
+/** 序号跨页连续 */
+function indexMethod(i) { return (queryParams.pageNum - 1) * queryParams.pageSize + i + 1 }function fmtDate(v) { return v ? String(v).replace('T', ' ').slice(0, 19) : '-' }
 function typeTag(row) {
   const map = { 'sale': 'success', 'sale_return': 'warning', 'sale_exchange': 'primary', 'reverse': 'danger' }
   return map[row.bizGroup] || 'info'
 }
 
-function loadFlow() {
-  loading.value = true
-  const q = { billType: queryParams.billType, keyword: queryParams.keyword }
+function buildQuery() {
+  const q = {
+    billType: queryParams.billType,
+    keyword: queryParams.keyword,
+    goods: queryParams.goods,
+    pageNum: queryParams.pageNum,
+    pageSize: queryParams.pageSize
+  }
   if (redFilter.value && redFilter.value !== 'all') { q.redFilter = redFilter.value }
   if (dateRange.value && dateRange.value.length === 2) { q.beginDate = dateRange.value[0]; q.endDate = dateRange.value[1] }
-  flowList(q).then(res => { flowRows.value = res.data || []; loading.value = false }).catch(() => loading.value = false)
+  return q
+}
+
+function loadFlow() {
+  loading.value = true
+  flowList(buildQuery()).then(res => {
+    flowRows.value = res.rows || []
+    total.value = res.total || 0
+    loading.value = false
+  }).catch(() => loading.value = false)
+}
+
+/** 筛选条件变化：回到第一页查询 */
+function reload() {
+  queryParams.pageNum = 1
+  loadFlow()
+}
+
+function handleSizeChange() {
+  queryParams.pageNum = 1
+  loadFlow()
+}
+
+function handleSelectionChange(rows) {
+  selectedNos.value = rows.map(r => r.billNo)
+}
+
+function handleExport() {
+  const { pageNum, pageSize, ...q } = buildQuery()
+  if (selectedNos.value.length) { q.billNos = selectedNos.value.join(',') }
+  download('/mk/billFlow/export', q, `经营流水_${new Date().getTime()}.xlsx`)
 }
 
 function drillCustomer(row) {
@@ -225,7 +279,7 @@ function printStatement() {
   w.print()
 }
 
-function resetQuery() { queryParams.billType = undefined; queryParams.keyword = undefined; dateRange.value = []; loadFlow() }
+function resetQuery() { queryParams.billType = undefined; queryParams.keyword = undefined; queryParams.goods = undefined; queryParams.pageNum = 1; dateRange.value = []; loadFlow() }
 
 // 支持从库存流水/其他页面按单号跳转：自动带入关键字查询
 const incomingNo = route.query.reverseNo || route.query.billNo
