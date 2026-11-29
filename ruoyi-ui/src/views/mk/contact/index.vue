@@ -82,18 +82,12 @@
           <button type="button" class="btn-soft is-outline" @click="handleImport" v-hasPermi="['marketing:contact:import']">
             <el-icon><Upload /></el-icon> 导入
           </button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['marketing:contact:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['marketing:contact:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>
           <div class="toolbar-divider"></div>
           <button type="button" class="btn-soft is-outline" :disabled="multiple" @click="handleBatchSetKey" v-hasPermi="['marketing:contact:edit']">
             <el-icon><Connection /></el-icon> 批量设为关键
-          </button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleAssign" v-hasPermi="['marketing:contact:assign']">
-            <el-icon><User /></el-icon> 分配
           </button>
           <div class="toolbar-divider"></div>
           <button type="button" class="btn-soft is-outline" @click="handleExport" v-hasPermi="['marketing:contact:export']">
@@ -149,11 +143,12 @@
               <span :class="{ 'text-danger': isOverdue(scope.row) }">{{ scope.row.nextContactTime }}</span>
             </template>
           </el-table-column>
-      <el-table-column label="操作" width="140" align="center" fixed="right" class-name="col-action">
+      <el-table-column label="操作" width="200" align="center" fixed="right" class-name="col-action">
         <template #default="scope">
           <div class="action-btn-row">
           <el-button link type="primary" icon="View" @click="handleDetail(scope.row)">详情</el-button>
           <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['marketing:contact:edit']">修改</el-button>
+          <el-button link type="primary" icon="User" @click="handleAssign(scope.row)" v-hasPermi="['marketing:contact:assign']">分配</el-button>
           <el-dropdown @command="(cmd) => handleCommand(cmd, scope.row)" trigger="click" v-hasPermi="['marketing:contact:edit']">
             <el-button link type="primary" icon="ArrowDown">更多</el-button>
             <template #dropdown>
@@ -831,8 +826,8 @@ function handleMerge(slaveRow) {
 }
 
 // P2-10: 分配
-function handleAssign() {
-  assignContactId.value = ids.value[0]
+function handleAssign(row) {
+  assignContactId.value = row ? row.contactId : ids.value[0]
   assignUserId.value = null
   assignUserName.value = null
   assignOpen.value = true

@@ -49,7 +49,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['pms:numberRule:add']">新增</el-button>
-          <el-button type="success" plain icon="Edit" :disabled="single" @click="handleUpdate" v-hasPermi="['pms:numberRule:edit']">修改</el-button>
           <el-button type="warning" plain icon="Download" @click="handleExport" v-hasPermi="['pms:numberRule:export']">导出</el-button>
         </div>
         <div class="right">

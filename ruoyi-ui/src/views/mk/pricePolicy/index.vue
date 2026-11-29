@@ -149,7 +149,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['marketing:price:add']">新增</el-button>
-          <el-button type="success" plain icon="Edit" :disabled="single" @click="handleUpdate()" v-hasPermi="['marketing:price:edit']">修改</el-button>
           <el-button type="danger" plain icon="Delete" :disabled="multiple" @click="handleDelete()" v-hasPermi="['marketing:price:remove']">删除</el-button>
           <el-button type="warning" plain icon="Download" @click="handleExport" v-hasPermi="['marketing:price:export']">导出</el-button>
           <el-button type="warning" plain icon="Upload" @click="priceToolsRef && priceToolsRef.openImport()" v-hasPermi="['mk:customerPrice:import', 'marketing:price:edit']">导入价格</el-button>

@@ -77,9 +77,6 @@
           <button type="button" class="btn-soft is-outline" @click="openDraftDialog" v-hasPermi="['marketing:flow:add']">
             <el-icon><MagicStick /></el-icon> 按发货单生成
           </button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['marketing:flow:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['marketing:flow:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>

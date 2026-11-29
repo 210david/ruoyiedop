@@ -88,9 +88,6 @@
           <button type="button" class="btn-soft is-outline" @click="handleImport" v-hasPermi="['marketing:lead:add']">
             <el-icon><Upload /></el-icon> 导入
           </button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['marketing:lead:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['marketing:lead:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>
