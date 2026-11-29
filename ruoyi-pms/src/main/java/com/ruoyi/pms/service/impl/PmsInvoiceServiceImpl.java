@@ -20,17 +20,14 @@ import com.ruoyi.pms.domain.PmsInvoicePayment;
 import com.ruoyi.pms.domain.PmsReceive;
 import com.ruoyi.pms.domain.PmsReceiveDetail;
 import com.ruoyi.pms.domain.PmsPurchaseOrder;
-import com.ruoyi.pms.domain.PmsContract;
-import com.ruoyi.pms.domain.dto.InvoicePaymentDTO;
 import com.ruoyi.pms.mapper.PmsInvoiceMapper;
 import com.ruoyi.pms.mapper.PmsInvoiceAuditLogMapper;
 import com.ruoyi.pms.mapper.PmsInvoicePaymentMapper;
 import com.ruoyi.pms.mapper.PmsReceiveMapper;
-import com.ruoyi.pms.mapper.PmsContractMapper;
-import com.ruoyi.pms.mapper.PmsPurchaseOrderMapper;
 import com.ruoyi.pms.service.IPmsInvoiceService;
 import com.ruoyi.pms.service.IPmsPurchaseOrderService;
 import com.ruoyi.mk.service.IMkNumberRuleService;
+import com.ruoyi.mk.service.IMkApprovalSwitchService;
 
 /**
  * 发票结算 Service实现
@@ -50,6 +47,9 @@ public class PmsInvoiceServiceImpl implements IPmsInvoiceService
     private IMkNumberRuleService mkNumberRuleService;
 
     @Autowired
+    private IMkApprovalSwitchService mkApprovalSwitchService;
+
+    @Autowired
     private PmsReceiveMapper pmsReceiveMapper;
 
     @Autowired
@@ -57,12 +57,6 @@ public class PmsInvoiceServiceImpl implements IPmsInvoiceService
 
     @Autowired
     private PmsInvoicePaymentMapper pmsInvoicePaymentMapper;
-
-    @Autowired
-    private PmsContractMapper pmsContractMapper;
-
-    @Autowired
-    private PmsPurchaseOrderMapper pmsPurchaseOrderMapper;
 
     @Override
     @DataScope(deptAlias = "pms_invoice")
@@ -234,7 +228,13 @@ public class PmsInvoiceServiceImpl implements IPmsInvoiceService
         }
         invoice.setStatus("1"); // 待审核
         invoice.setUpdateBy(SecurityUtils.getUsername());
-        return pmsInvoiceMapper.updateInvoice(invoice);
+        int rows = pmsInvoiceMapper.updateInvoice(invoice);
+        // 审批开关关闭时，系统自动审核通过（仿营销模块）
+        if (!mkApprovalSwitchService.isEnabled("pms_invoice_audit"))
+        {
+            return auditInvoice(invoiceId, "2", IMkApprovalSwitchService.AUTO_AUDIT_OPINION);
+        }
+        return rows;
     }
 
     @Override
@@ -274,107 +274,6 @@ public class PmsInvoiceServiceImpl implements IPmsInvoiceService
         pmsInvoiceAuditLogMapper.insertAuditLog(auditLog);
 
         return rows;
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public int payInvoice(InvoicePaymentDTO dto)
-    {
-        PmsInvoice invoice = pmsInvoiceMapper.selectInvoiceById(dto.getInvoiceId());
-        if (invoice == null)
-        {
-            throw new ServiceException("发票不存在");
-        }
-        if (!"2".equals(invoice.getStatus()) && !"3".equals(invoice.getStatus()) && !"6".equals(invoice.getStatus()))
-        {
-            throw new ServiceException("只有已审核或部分付款状态的发票才能付款");
-        }
-        if (dto.getPaymentAmount() == null || dto.getPaymentAmount().compareTo(BigDecimal.ZERO) <= 0)
-        {
-            throw new ServiceException("付款金额必须大于0");
-        }
-
-        // 计算已付金额和未付金额
-        BigDecimal currentPaid = invoice.getPaymentAmount() != null ? invoice.getPaymentAmount() : BigDecimal.ZERO;
-        BigDecimal totalAmount = invoice.getTotalAmount() != null ? invoice.getTotalAmount() : BigDecimal.ZERO;
-        BigDecimal unpaid = totalAmount.subtract(currentPaid);
-        if (dto.getPaymentAmount().compareTo(unpaid) > 0)
-        {
-            throw new ServiceException("本次付款金额不能超过未付金额（" + unpaid.toPlainString() + "元）");
-        }
-
-        // 付款前置：三单匹配拦截（关联采购订单的发票必须匹配成功才能付款）
-        if (invoice.getOrderId() != null)
-        {
-            Map<String, Object> match = threeWayMatch(dto.getInvoiceId());
-            if (!"匹配成功".equals(match.get("matchResult")))
-            {
-                throw new ServiceException("三单匹配未通过（" + match.get("matchResult") + "），禁止付款，请先核对订单/收货/发票差异");
-            }
-        }
-
-        // 1. 插入付款记录
-        PmsInvoicePayment payment = new PmsInvoicePayment();
-        payment.setPaymentNo(mkNumberRuleService.generateNumber("pms_payment"));
-        payment.setInvoiceId(dto.getInvoiceId());
-        payment.setContractId(invoice.getContractId());
-        payment.setOrderId(invoice.getOrderId());
-        payment.setSupplierId(invoice.getSupplierId());
-        payment.setSupplierName(invoice.getSupplierName());
-        payment.setPaymentAmount(dto.getPaymentAmount());
-        payment.setPaymentDate(dto.getPaymentDate() != null ? dto.getPaymentDate() : new Date());
-        payment.setPaymentMethod(dto.getPaymentMethod() != null ? dto.getPaymentMethod() : "0");
-        payment.setBankName(dto.getBankName());
-        payment.setBankAccount(dto.getBankAccount());
-        payment.setPayer(StringUtils.isNotEmpty(dto.getPayer()) ? dto.getPayer() : SecurityUtils.getUsername());
-        payment.setAttachment(dto.getAttachment());
-        payment.setRemark(dto.getRemark());
-        payment.setCreateBy(SecurityUtils.getUsername());
-        pmsInvoicePaymentMapper.insertPayment(payment);
-
-        // 2. 累加更新发票已付金额
-        BigDecimal newPaidAmount = currentPaid.add(dto.getPaymentAmount());
-        invoice.setPaymentAmount(newPaidAmount);
-        invoice.setPayAmount(dto.getPaymentAmount());
-        invoice.setPaymentDate(dto.getPaymentDate() != null ? dto.getPaymentDate() : new Date());
-        invoice.setPaymentMethod(dto.getPaymentMethod() != null ? dto.getPaymentMethod() : "0");
-        if (dto.getBankName() != null) { invoice.setBankName(dto.getBankName()); }
-        if (dto.getBankAccount() != null) { invoice.setBankAccount(dto.getBankAccount()); }
-        // 付清时状态改为已付款，部分付款时改为部分付款
-        if (newPaidAmount.compareTo(totalAmount) >= 0)
-        {
-            invoice.setStatus("3");
-        }
-        else
-        {
-            invoice.setStatus("6");
-        }
-        invoice.setUpdateBy(SecurityUtils.getUsername());
-        pmsInvoiceMapper.updateInvoice(invoice);
-
-        // 3. 同步更新合同已付金额
-        if (invoice.getContractId() != null)
-        {
-            BigDecimal contractPaid = pmsInvoiceMapper.sumPaidAmountByContractId(invoice.getContractId());
-            PmsContract contractUpdate = new PmsContract();
-            contractUpdate.setContractId(invoice.getContractId());
-            contractUpdate.setPaidAmount(contractPaid != null ? contractPaid : BigDecimal.ZERO);
-            contractUpdate.setUpdateBy(SecurityUtils.getUsername());
-            pmsContractMapper.updateContract(contractUpdate);
-        }
-
-        // 4. 同步更新订单已付金额
-        if (invoice.getOrderId() != null)
-        {
-            BigDecimal orderPaid = pmsInvoiceMapper.sumPaidAmountByOrderId(invoice.getOrderId());
-            PmsPurchaseOrder orderUpdate = new PmsPurchaseOrder();
-            orderUpdate.setOrderId(invoice.getOrderId());
-            orderUpdate.setPaidAmount(orderPaid != null ? orderPaid : BigDecimal.ZERO);
-            orderUpdate.setUpdateBy(SecurityUtils.getUsername());
-            pmsPurchaseOrderMapper.updatePurchaseOrder(orderUpdate);
-        }
-
-        return 1;
     }
 
     @Override

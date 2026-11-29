@@ -121,7 +121,7 @@
           </el-table-column>
           <el-table-column label="税率(%)" prop="taxRate" key="taxRate" :width="colWidth('taxRate', 90)" resizable align="right" v-if="columns.taxRate.visible" />
           <el-table-column label="交货期(天)" prop="deliveryDays" key="deliveryDays" :width="colWidth('deliveryDays', 100)" resizable align="center" v-if="columns.deliveryDays.visible" />
-          <el-table-column label="付款方式" prop="paymentTerms" key="paymentTerms" :width="colWidth('paymentTerms', 120)" resizable align="center" show-overflow-tooltip v-if="columns.paymentTerms.visible">
+          <el-table-column label="结算方式" prop="paymentTerms" key="paymentTerms" :width="colWidth('paymentTerms', 120)" resizable align="center" show-overflow-tooltip v-if="columns.paymentTerms.visible">
             <template #default="scope"><dict-tag :options="wms_payment_method" :value="scope.row.paymentTerms" /></template>
           </el-table-column>
           <el-table-column label="中标" prop="isAward" key="isAward" :width="colWidth('isAward', 80)" resizable align="center" fixed="right" v-if="columns.isAward.visible">
@@ -184,7 +184,7 @@ const defaultColumns = {
   validDate: { label: '有效期', visible: true },
   taxRate: { label: '税率(%)', visible: true },
   deliveryDays: { label: '交货期(天)', visible: true },
-  paymentTerms: { label: '付款方式', visible: true },
+  paymentTerms: { label: '结算方式', visible: true },
   isAward: { label: '中标', visible: true }
 }
 function loadColumnVisibility() {

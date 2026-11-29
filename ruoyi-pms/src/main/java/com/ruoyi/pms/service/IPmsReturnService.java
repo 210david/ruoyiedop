@@ -34,4 +34,14 @@ public interface IPmsReturnService
      * 用于收货单维度校验：一张收货单同一时间只允许一个进行中的退货单
      */
     public int countInProgressReturnByReceiveId(Long receiveId);
+
+    /**
+     * 采购退货一键出库（参考销售退货一键入库）：FEFO 扣减指定仓库库存，
+     * 完成关联出库单（或补建），退货单转为已退货，并同步付款计划退货冲减
+     *
+     * @param returnId 退货单ID
+     * @param warehouseId 出库仓库ID（为空时取关联收货单仓库）
+     * @return 出库结果
+     */
+    public java.util.Map<String, Object> stockOutReturn(Long returnId, Long warehouseId);
 }

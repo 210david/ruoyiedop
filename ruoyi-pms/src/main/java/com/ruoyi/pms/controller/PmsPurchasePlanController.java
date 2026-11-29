@@ -78,7 +78,7 @@ public class PmsPurchasePlanController extends BaseController
     @PostMapping
     public AjaxResult add(@RequestBody PmsPurchasePlan pmsPurchasePlan)
     {
-        return toAjax(pmsPurchasePlanService.insertPmsPurchasePlan(pmsPurchasePlan));
+        return pmsPurchasePlanService.insertPmsPurchasePlan(pmsPurchasePlan) > 0 ? AjaxResult.success(pmsPurchasePlan.getPlanId()) : AjaxResult.error();
     }
 
     /**
@@ -113,6 +113,17 @@ public class PmsPurchasePlanController extends BaseController
             @RequestParam(required = false) String auditOpinion)
     {
         return toAjax(pmsPurchasePlanService.auditPmsPurchasePlan(planId, status, auditOpinion));
+    }
+
+    /**
+     * 提交采购计划审批（草稿 -> 待审批）
+     */
+    @PreAuthorize("@ss.hasPermi('pms:plan:edit')")
+    @Log(title = "采购计划提交", businessType = BusinessType.UPDATE)
+    @PutMapping("/submit/{planId}")
+    public AjaxResult submit(@PathVariable Long planId)
+    {
+        return toAjax(pmsPurchasePlanService.submitPmsPurchasePlan(planId));
     }
 
     /**

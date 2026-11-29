@@ -10,12 +10,11 @@ import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.mk.domain.billing.ExchangeRefundRequest;
-import com.ruoyi.mk.domain.billing.PurchaseBillingRequest;
 import com.ruoyi.mk.domain.billing.SaleExchangeRequest;
 import com.ruoyi.mk.service.IMkTradeBillingService;
 
 /**
- * 退货/换货/进货（一步式）
+ * 退货/换货（一步式）
  *
  * @author ruoyi
  */
@@ -142,15 +141,6 @@ public class MkTradeBillingController extends BaseController
         return toAjax(tradeService.voidExchange(exchangeId, voidReason));
     }
 
-    /** 进货开单：保存即入库并回写最新进价 */
-    @PreAuthorize("@ss.hasPermi('pms:order:add') or @ss.hasPermi('mk:order:add')")
-    @Log(title = "进货开单", businessType = BusinessType.INSERT)
-    @PostMapping("/purchase")
-    public AjaxResult purchase(@RequestBody PurchaseBillingRequest request)
-    {
-        return success(tradeService.createPurchaseBilling(request));
-    }
-
     // ===== 打印中心单据查询 =====
     @Autowired
     private com.ruoyi.mk.mapper.MkTradeQueryMapper tradeQueryMapper;
@@ -171,7 +161,7 @@ public class MkTradeBillingController extends BaseController
         return success(tradeQueryMapper.selectSaleExchangeForPrint(exchangeNo));
     }
 
-    /** 进货单查询（打印用） */
+    /** 进货单查询（打印用，已合并进采购订单管理：查采购订单） */
     @PreAuthorize("@ss.hasPermi('pms:order:list') or @ss.hasPermi('mk:order:list')")
     @GetMapping("/purchase/detail")
     public AjaxResult purchaseDetail(@RequestParam String billNo)

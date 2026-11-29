@@ -191,8 +191,8 @@ function resetQuery() { dateRange.value = []; queryParams.value.materialCode = u
 const BIZ_CHANGE_LABELS = {
   sale_billing: '销售开单出库',
   return_in: '销售退货入库',
-  exchange_out: '销售换货出库',
-  exchange_in: '销售换货入库',
+  exchange_out: '销售换货换发出库',
+  exchange_in: '销售换货换回入库',
   purchase_in: '进货开单入库',
   reverse_in: '冲红库存回补',
   reverse_out: '冲红库存退回'

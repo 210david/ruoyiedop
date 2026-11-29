@@ -195,9 +195,9 @@ public class WmsSupplierServiceImpl implements IWmsSupplierService
         item.put("bankAccount", row.getBankAccount() != null ? row.getBankAccount() : "");
         item.put("taxNumber", row.getTaxNumber() != null ? row.getTaxNumber() : "");
         item.put("invoiceTitle", row.getInvoiceTitle() != null ? row.getInvoiceTitle() : "");
-        item.put("paymentMethod", dictText(row.getPaymentMethod(), "0=现结,1=月结,2=预付"));
+        item.put("paymentMethod", dictText(row.getPaymentMethod(), "0=银行转账,1=承兑汇票,2=现金"));
         item.put("paymentDays", row.getPaymentDays() != null ? row.getPaymentDays().toString() : "");
-        item.put("settlementType", dictText(row.getSettlementType(), "0=银行转账,1=承兑汇票,2=现金"));
+        item.put("settlementType", dictText(row.getSettlementType(), "0=现结,1=月结,2=预付"));
         item.put("currency", row.getCurrency() != null ? row.getCurrency() : "");
         item.put("deliveryCycle", row.getDeliveryCycle() != null ? row.getDeliveryCycle().toString() : "");
         item.put("minOrderAmount", row.getMinOrderAmount() != null ? row.getMinOrderAmount().toString() : "");
@@ -231,9 +231,9 @@ public class WmsSupplierServiceImpl implements IWmsSupplierService
         item.put("bankAccount", row.getBankAccount() != null ? row.getBankAccount() : "");
         item.put("taxNumber", row.getTaxNumber() != null ? row.getTaxNumber() : "");
         item.put("invoiceTitle", row.getInvoiceTitle() != null ? row.getInvoiceTitle() : "");
-        item.put("paymentMethod", dictText(row.getPaymentMethod(), "0=现结,1=月结,2=预付"));
+        item.put("paymentMethod", dictText(row.getPaymentMethod(), "0=银行转账,1=承兑汇票,2=现金"));
         item.put("paymentDays", row.getPaymentDays() != null ? row.getPaymentDays().toString() : "");
-        item.put("settlementType", dictText(row.getSettlementType(), "0=银行转账,1=承兑汇票,2=现金"));
+        item.put("settlementType", dictText(row.getSettlementType(), "0=现结,1=月结,2=预付"));
         item.put("currency", row.getCurrency() != null ? row.getCurrency() : "");
         item.put("deliveryCycle", row.getDeliveryCycle() != null ? row.getDeliveryCycle().toString() : "");
         item.put("minOrderAmount", row.getMinOrderAmount() != null ? row.getMinOrderAmount().toString() : "");
@@ -265,10 +265,10 @@ public class WmsSupplierServiceImpl implements IWmsSupplierService
         validateConverterField("供应商类型", row.getSupplierType(), "0=厂商,1=经销商,2=代理商,3=服务商");
         // 企业性质（readConverterExp: 0=国有企业,1=民营企业,2=外资企业,3=合资企业,4=个体工商户）
         validateConverterField("企业性质", row.getEnterpriseNature(), "0=国有企业,1=民营企业,2=外资企业,3=合资企业,4=个体工商户");
-        // 付款方式（readConverterExp: 0=现结,1=月结,2=预付）
-        validateConverterField("付款方式", row.getPaymentMethod(), "0=现结,1=月结,2=预付");
-        // 结算方式（readConverterExp: 0=银行转账,1=承兑汇票,2=现金）
-        validateConverterField("结算方式", row.getSettlementType(), "0=银行转账,1=承兑汇票,2=现金");
+        // 付款方式（readConverterExp: 0=银行转账,1=承兑汇票,2=现金）
+        validateConverterField("付款方式", row.getPaymentMethod(), "0=银行转账,1=承兑汇票,2=现金");
+        // 结算方式（readConverterExp: 0=现结,1=月结,2=预付）
+        validateConverterField("结算方式", row.getSettlementType(), "0=现结,1=月结,2=预付");
         // 资质状态（readConverterExp: 0=未审核,1=已审核,2=审核不通过）
         validateConverterField("资质状态", row.getQualificationStatus(), "0=未审核,1=已审核,2=审核不通过");
         // 状态（readConverterExp: 0=正常,1=停用）

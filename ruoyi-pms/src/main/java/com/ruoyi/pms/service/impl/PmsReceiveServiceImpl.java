@@ -23,6 +23,7 @@ import com.ruoyi.wms.domain.WmsInboundOrder;
 import com.ruoyi.wms.domain.WmsInboundOrderDetail;
 import com.ruoyi.wms.service.IWmsInboundOrderService;
 import com.ruoyi.mk.service.IMkNumberRuleService;
+import com.ruoyi.mk.service.IMkApprovalSwitchService;
 
 /**
  * 收货验收 Service实现
@@ -40,6 +41,9 @@ public class PmsReceiveServiceImpl implements IPmsReceiveService
 
     @Autowired
     private IMkNumberRuleService mkNumberRuleService;
+
+    @Autowired
+    private IMkApprovalSwitchService mkApprovalSwitchService;
 
     @Autowired
     private IPmsPurchaseOrderService pmsPurchaseOrderService;
@@ -442,9 +446,9 @@ public class PmsReceiveServiceImpl implements IPmsReceiveService
         {
             throw new ServiceException("收货单不存在");
         }
-        if (!"0".equals(receive.getStatus()) && !"1".equals(receive.getStatus()))
+        if (!"0".equals(receive.getStatus()) && !"1".equals(receive.getStatus()) && !"6".equals(receive.getStatus()))
         {
-            throw new ServiceException("只有待验收或部分验收状态的收货单才能提交审核");
+            throw new ServiceException("只有待验收、部分验收或已驳回状态的收货单才能提交审核");
         }
         List<PmsReceiveDetail> details = pmsReceiveMapper.selectReceiveDetailByReceiveId(receiveId);
         if (details == null || details.isEmpty())
@@ -452,7 +456,13 @@ public class PmsReceiveServiceImpl implements IPmsReceiveService
             throw new ServiceException("收货明细不能为空，无法提交");
         }
         receive.setStatus("5"); // 待审核
-        return pmsReceiveMapper.updateReceive(receive);
+        int rows = pmsReceiveMapper.updateReceive(receive);
+        // 审批开关关闭时，系统自动审核通过（按验收结果确定最终状态，仿营销模块）
+        if (!mkApprovalSwitchService.isEnabled("pms_receive_audit"))
+        {
+            return auditReceive(receiveId, "2", IMkApprovalSwitchService.AUTO_AUDIT_OPINION);
+        }
+        return rows;
     }
 
     @Override

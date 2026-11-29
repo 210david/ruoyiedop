@@ -87,9 +87,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['pms:receive:add']">新增</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['pms:receive:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['pms:receive:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>
@@ -129,6 +126,7 @@
                 <el-button link type="primary" icon="View" @click="handleView(scope.row)">查看</el-button>
                 <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['pms:receive:edit']" v-if="scope.row.status === '0' || scope.row.status === '6'">修改</el-button>
                 <el-button link type="primary" icon="Check" @click="handleInspect(scope.row)" v-hasPermi="['pms:receive:edit']" v-if="scope.row.status === '0'">验收</el-button>
+                <el-button link type="success" icon="Promotion" @click="handleSubmit(scope.row)" v-hasPermi="['pms:receive:edit']" v-if="scope.row.status === '0' || scope.row.status === '1' || scope.row.status === '6'">提交审核</el-button>
                 <el-button link type="success" icon="Checked" @click="handleAudit(scope.row)" v-hasPermi="['pms:receive:audit']" v-if="scope.row.status === '5'">审核</el-button>
                 <el-button link type="warning" icon="RefreshLeft" @click="handleReturn(scope.row)" v-hasPermi="['pms:return:add']" v-if="(scope.row.status === '1' || scope.row.status === '2') && scope.row.unqualifiedQty > 0">退货</el-button>
                 <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['pms:receive:remove']" v-if="scope.row.status === '0'">删除</el-button>
@@ -306,8 +304,15 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
+          <template v-if="form.receiveId == undefined">
+            <el-button type="primary" plain icon="Document" @click="submitForm('draft')">保存草稿</el-button>
+            <el-button type="primary" plain icon="Promotion" @click="submitForm('submit')">提交审批</el-button>
+            <el-button @click="cancel">取消</el-button>
+          </template>
+          <template v-else>
+            <el-button type="primary" @click="submitForm()">确 定</el-button>
+            <el-button @click="cancel">取 消</el-button>
+          </template>
         </div>
       </template>
     </el-dialog>
@@ -773,7 +778,7 @@
 </template>
 
 <script setup name="PmsReceive">
-import { listReceive, getReceive, addReceive, updateReceive, delReceive, inspectReceive, auditReceive, getInProgressOrderIds } from '@/api/pms/receive'
+import { listReceive, getReceive, addReceive, updateReceive, delReceive, submitReceive, inspectReceive, auditReceive, getInProgressOrderIds } from '@/api/pms/receive'
 import { addReturn } from '@/api/pms/return'
 import { getOrder } from '@/api/pms/order'
 import { useColumnResize } from '@/composables/useColumnResize'
@@ -951,7 +956,7 @@ function handleStatusTabClick(status) {
 
 // 状态标签样式
 function statusTabClass(value) {
-  const map = { '0': 'tab-draft', '5': 'tab-audit', '1': 'tab-approved', '2': 'tab-done', '3': 'tab-void', '4': 'tab-reject', '6': 'tab-partial' }
+  const map = { '0': 'tab-draft', '5': 'tab-audit', '1': 'tab-partial', '2': 'tab-done', '3': 'tab-done', '4': 'tab-void', '6': 'tab-reject' }
   return map[value] || ''
 }
 
@@ -963,7 +968,7 @@ function statusLabel(status) {
 
 // 状态徽章样式
 function badgeClass(status) {
-  const map = { '0': 'amber', '5': 'blue', '1': 'green', '2': 'green', '3': 'gray', '4': 'red', '6': 'violet' }
+  const map = { '0': 'amber', '5': 'blue', '1': 'violet', '2': 'green', '3': 'green', '4': 'gray', '6': 'red' }
   return map[status] || 'gray'
 }
 
@@ -1299,23 +1304,27 @@ function getDetailChanges() {
 }
 
 /** 执行实际的提交操作 */
-function doSubmit() {
+function doSubmit(mode) {
+  const afterSuccess = () => { open.value = false; getList(); loadStatusCounts() }
   if (form.value.receiveId != undefined) {
     updateReceive(form.value).then(() => {
       proxy.$modal.msgSuccess('修改成功')
-      open.value = false
-      getList(); loadStatusCounts()
+      afterSuccess()
+    })
+  } else if (mode === 'submit') {
+    addReceive(form.value).then(res => submitReceive(res.data)).then(() => {
+      proxy.$modal.msgSuccess('提交成功，已进入待审批')
+      afterSuccess()
     })
   } else {
     addReceive(form.value).then(() => {
-      proxy.$modal.msgSuccess('新增成功')
-      open.value = false
-      getList(); loadStatusCounts()
+      proxy.$modal.msgSuccess('保存成功（草稿）')
+      afterSuccess()
     })
   }
 }
 
-function submitForm() {
+function submitForm(mode) {
   proxy.$refs['receiveRef'].validate(valid => {
     if (valid) {
       // 校验：每行明细的应收数量必须大于0
@@ -1350,11 +1359,11 @@ function submitForm() {
           type: 'warning',
           dangerouslyUseHTMLString: true,
         }).then(() => {
-          doSubmit()
+          doSubmit(mode)
         }).catch(() => {})
         return
       }
-      doSubmit()
+      doSubmit(mode)
     }
   })
 }
@@ -1365,6 +1374,14 @@ function handleDelete(row) {
     getList(); loadStatusCounts()
     proxy.$modal.msgSuccess('删除成功')
   }).catch(() => {})
+}
+
+/** 提交审核 */
+function handleSubmit(row) {
+  proxy.$modal.confirm('确认提交收货单【' + (row.receiveNo || '') + '】审核？').then(() => submitReceive(row.receiveId)).then(() => {
+    getList(); loadStatusCounts()
+    proxy.$modal.msgSuccess('提交成功，已进入待审核')
+  }).catch(e => { if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError('提交失败：' + (e?.message || e)) })
 }
 
 function handleInspect(row) {

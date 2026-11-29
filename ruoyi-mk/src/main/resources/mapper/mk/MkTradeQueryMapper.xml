@@ -23,14 +23,14 @@
     </select>
 
     <select id="selectPurchaseForPrint" resultType="java.util.HashMap">
-        SELECT b.bill_no AS billNo, b.create_time AS createTime, IFNULL(b.supplier_name, s.supplier_name) AS supplierName,
-               b.total_amount AS totalAmount, b.pay_account AS payAccount, b.pay_amount AS payAmount, b.create_by AS createBy,
-               (SELECT CONCAT('[', GROUP_CONCAT(JSON_OBJECT('name', m.material_name, 'spec', m.spec_model, 'unit', m.unit, 'qty', i.quantity, 'price', i.unit_price, 'subtotal', i.subtotal)), ']')
-                FROM mk_purchase_billing_item i LEFT JOIN wms_material m ON m.material_id = i.material_id
-                WHERE i.bill_id = b.bill_id) AS itemsJson
-        FROM mk_purchase_billing b
-        LEFT JOIN wms_supplier s ON s.supplier_id = b.supplier_id
-        WHERE b.bill_no = #{billNo} AND b.del_flag = '0'
+        SELECT o.order_no AS billNo, o.create_time AS createTime, s.supplier_name AS supplierName,
+               o.total_amount AS totalAmount, NULL AS payAccount, NULL AS payAmount, o.create_by AS createBy,
+               (SELECT CONCAT('[', GROUP_CONCAT(JSON_OBJECT('name', d.material_name, 'spec', d.spec_model, 'unit', d.unit, 'qty', d.qty, 'price', d.unit_price, 'subtotal', d.amount)), ']')
+                FROM pms_purchase_order_detail d
+                WHERE d.order_id = o.order_id AND d.del_flag = '0') AS itemsJson
+        FROM pms_purchase_order o
+        LEFT JOIN wms_supplier s ON s.supplier_id = o.supplier_id
+        WHERE o.order_no = #{billNo} AND o.del_flag = '0'
     </select>
 
 </mapper>

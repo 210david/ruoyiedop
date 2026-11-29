@@ -42,7 +42,7 @@
         <div class="field" v-show="showAdvanced">
           <div class="control is-select">
             <el-select v-model="queryParams.paymentMethod" placeholder="付款方式" clearable @change="handleQuery">
-              <el-option v-for="d in wms_payment_method" :key="d.value" :label="d.label" :value="d.value" />
+              <el-option v-for="d in wms_settlement_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
@@ -54,7 +54,7 @@
         <div class="field" v-show="showAdvanced">
           <div class="control is-select">
             <el-select v-model="queryParams.settlementType" placeholder="结算方式" clearable @change="handleQuery">
-              <el-option v-for="d in wms_settlement_type" :key="d.value" :label="d.label" :value="d.value" />
+              <el-option v-for="d in wms_payment_method" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
@@ -104,9 +104,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['pms:order:add']">新增</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['pms:order:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['pms:order:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>
@@ -156,8 +153,10 @@
               <div class="action-btn-row">
                 <el-button link type="primary" icon="View" @click="handleView(scope.row)">查看</el-button>
                 <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['pms:order:edit']" v-if="scope.row.status === '0' || scope.row.status === '7'">修改</el-button>
-                <el-button link type="primary" icon="Promotion" @click="handleSubmit(scope.row)" v-hasPermi="['pms:order:edit']" v-if="scope.row.status === '0'">提交</el-button>
+                <el-button link type="primary" icon="Promotion" @click="handleSubmit(scope.row)" v-hasPermi="['pms:order:edit']" v-if="scope.row.status === '0' || scope.row.status === '7'">提交</el-button>
                 <el-button link type="primary" icon="Check" @click="handleAudit(scope.row)" v-hasPermi="['pms:order:approve']" v-if="scope.row.status === '1'">审批</el-button>
+                <el-button link type="success" icon="Box" @click="handleStockIn(scope.row)" v-hasPermi="['pms:order:edit']" v-if="scope.row.status === '3' || scope.row.status === '4'">一键入库</el-button>
+                <el-button link type="danger" icon="RefreshLeft" @click="handleRedReverse(scope.row)" v-hasPermi="['pms:order:red']" v-if="scope.row.status === '4' || scope.row.status === '5'">冲红</el-button>
                 <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['pms:order:remove']" v-if="scope.row.status === '0'">删除</el-button>
               </div>
             </template>
@@ -204,15 +203,6 @@
                   </el-form-item>
                 </el-col>
               </el-row>
-            </div>
-          </section>
-          <!-- 关联单据 -->
-          <section class="rd-card">
-            <div class="rd-card-header" @click="toggleCard('c4')">
-              <div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>关联单据</div>
-              <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.c4 }" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
-            </div>
-            <div class="rd-card-body" v-show="!collapsedCards.c4">
               <el-row :gutter="20">
                 <el-col :span="12">
                   <el-form-item prop="contractId">
@@ -271,52 +261,9 @@
                   </el-form-item>
                 </el-col>
               </el-row>
-              <el-row :gutter="20">
-                <el-col :span="12">
-                  <el-form-item label="部门" prop="deptName">
-                    <el-input v-model="form.deptName" placeholder="选择采购员后自动带出" disabled />
-                  </el-form-item>
-                </el-col>
-              </el-row>
             </div>
           </section>
-          <!-- 付款与结算 -->
-          <section class="rd-card">
-            <div class="rd-card-header" @click="toggleCard('c6')">
-              <div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span>付款与结算</div>
-              <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.c6 }" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
-            </div>
-            <div class="rd-card-body" v-show="!collapsedCards.c6">
-              <el-row :gutter="20">
-                <el-col :span="12">
-                  <el-form-item label="付款方式" prop="paymentMethod">
-                    <el-select v-model="form.paymentMethod" placeholder="请选择" style="width: 100%" @change="onPaymentMethodChange">
-                      <el-option v-for="d in wms_payment_method" :key="d.value" :label="d.label" :value="d.value" />
-                    </el-select>
-                  </el-form-item>
-                </el-col>
-                <el-col :span="12">
-                  <el-form-item label="账期天数" prop="paymentDays">
-                    <el-input-number v-model="form.paymentDays" :min="0" :max="365" style="width: 100%" />
-                  </el-form-item>
-                </el-col>
-              </el-row>
-              <el-row :gutter="20">
-                <el-col :span="12">
-                  <el-form-item label="结算方式" prop="settlementType">
-                    <el-select v-model="form.settlementType" placeholder="请选择" style="width: 100%">
-                      <el-option v-for="d in wms_settlement_type" :key="d.value" :label="d.label" :value="d.value" />
-                    </el-select>
-                  </el-form-item>
-                </el-col>
-                <el-col :span="12">
-                  <el-form-item label="总金额" prop="totalAmount">
-                    <el-input-number v-model="form.totalAmount" :precision="2" :min="0" disabled style="width: 100%" />
-                  </el-form-item>
-                </el-col>
-              </el-row>
-            </div>
-          </section>
+          <!-- 采购明细 -->
           <section class="rd-card">
             <div class="rd-card-header" @click="toggleCard('c2')">
               <div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>采购明细</div>
@@ -362,6 +309,43 @@
               <div class="detail-summary" v-if="form.detailList && form.detailList.length > 0">
                 <span>合计：总数量 {{ totalQuantity }} | 总金额 <span class="rd-amount">{{ formatMoney(totalAmount) }}</span></span>
               </div>
+            </div>
+          </section>
+          <!-- 付款与结算 -->
+          <section class="rd-card">
+            <div class="rd-card-header" @click="toggleCard('c6')">
+              <div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span>付款与结算</div>
+              <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.c6 }" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
+            </div>
+            <div class="rd-card-body" v-show="!collapsedCards.c6">
+              <el-row :gutter="20">
+                <el-col :span="12">
+                  <el-form-item label="付款方式" prop="paymentMethod">
+                    <el-select v-model="form.paymentMethod" placeholder="请选择" style="width: 100%">
+                      <el-option v-for="d in wms_settlement_type" :key="d.value" :label="d.label" :value="d.value" />
+                    </el-select>
+                  </el-form-item>
+                </el-col>
+                <el-col :span="12">
+                  <el-form-item label="账期天数" prop="paymentDays">
+                    <el-input-number v-model="form.paymentDays" :min="0" :max="365" style="width: 100%" />
+                  </el-form-item>
+                </el-col>
+              </el-row>
+              <el-row :gutter="20">
+                <el-col :span="12">
+                  <el-form-item label="结算方式" prop="settlementType">
+                    <el-select v-model="form.settlementType" placeholder="请选择" style="width: 100%" @change="onSettlementTypeChange">
+                      <el-option v-for="d in wms_payment_method" :key="d.value" :label="d.label" :value="d.value" />
+                    </el-select>
+                  </el-form-item>
+                </el-col>
+                <el-col :span="12">
+                  <el-form-item label="总金额" prop="totalAmount">
+                    <el-input-number v-model="form.totalAmount" :precision="2" :min="0" disabled style="width: 100%" />
+                  </el-form-item>
+                </el-col>
+              </el-row>
             </div>
           </section>
           <section class="rd-card">
@@ -412,8 +396,15 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
+          <template v-if="form.orderId == undefined">
+            <el-button type="primary" plain icon="Document" @click="submitForm('draft')">保存草稿</el-button>
+            <el-button type="primary" plain icon="Promotion" @click="submitForm('submit')">提交审批</el-button>
+            <el-button @click="cancel">取消</el-button>
+          </template>
+          <template v-else>
+            <el-button type="primary" @click="submitForm()">确 定</el-button>
+            <el-button @click="cancel">取 消</el-button>
+          </template>
         </div>
       </template>
     </el-dialog>
@@ -444,17 +435,6 @@
               <div class="rd-item"><span class="rd-label">采购单号</span><div class="rd-value">{{ viewData.orderNo || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">状态</span><div class="rd-value"><dict-tag :options="pms_order_status" :value="viewData.status" /></div></div>
               <div class="rd-item"><span class="rd-label">预计到货日期</span><div class="rd-value">{{ viewData.orderDate || '-' }}</div></div>
-            </div>
-          </div>
-        </section>
-        <!-- 关联单据 -->
-        <section class="rd-card">
-          <div class="rd-card-header" @click="toggleCard('v3')">
-            <div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>关联单据</div>
-            <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.v3 }" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
-          </div>
-          <div class="rd-card-body" v-show="!collapsedCards.v3">
-            <div class="rd-grid">
               <div class="rd-item"><span class="rd-label">关联合同</span><div class="rd-value">{{ viewData.contractNo || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">关联申请单号</span><div class="rd-value">{{ viewData.requestNo || '-' }}</div></div>
             </div>
@@ -470,29 +450,10 @@
             <div class="rd-grid">
               <div class="rd-item"><span class="rd-label">供应商</span><div class="rd-value">{{ viewData.supplierName || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">采购员</span><div class="rd-value">{{ viewData.buyerName || '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">部门</span><div class="rd-value">{{ viewData.deptName || '-' }}</div></div>
             </div>
           </div>
         </section>
-        <!-- 金额与结算 -->
-        <section class="rd-card">
-          <div class="rd-card-header" @click="toggleCard('v5')">
-            <div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span>金额与结算</div>
-            <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.v5 }" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
-          </div>
-          <div class="rd-card-body" v-show="!collapsedCards.v5">
-            <div class="rd-grid">
-              <div class="rd-item"><span class="rd-label">总数量</span><div class="rd-value">{{ viewData.totalQty || '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">总金额</span><div class="rd-value rd-amount">{{ formatMoney(viewData.totalAmount) }}</div></div>
-              <div class="rd-item"><span class="rd-label">已收货金额</span><div class="rd-value rd-amount">{{ formatMoney(viewData.receivedAmount) }}</div></div>
-              <div class="rd-item"><span class="rd-label">已付金额</span><div class="rd-value rd-amount" :style="{ color: viewData.paidAmount > 0 ? '#67c23a' : '' }">{{ formatMoney(viewData.paidAmount) }}</div></div>
-              <div class="rd-item"><span class="rd-label">未付金额</span><div class="rd-value rd-amount" :style="{ color: (viewData.totalAmount - viewData.paidAmount) > 0 ? '#f56c6c' : '#67c23a' }">{{ formatMoney((viewData.totalAmount || 0) - (viewData.paidAmount || 0)) }}</div></div>
-              <div class="rd-item"><span class="rd-label">付款方式</span><div class="rd-value"><dict-tag :options="wms_payment_method" :value="viewData.paymentMethod" /></div></div>
-              <div class="rd-item"><span class="rd-label">账期天数</span><div class="rd-value">{{ viewData.paymentDays != null ? viewData.paymentDays + '天' : '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">结算方式</span><div class="rd-value"><dict-tag :options="wms_settlement_type" :value="viewData.settlementType" /></div></div>
-            </div>
-          </div>
-        </section>
+        <!-- 采购明细 -->
         <section class="rd-card">
           <div class="rd-card-header" @click="toggleCard('v2')">
             <div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>采购明细</div>
@@ -510,6 +471,25 @@
               <el-table-column label="金额" prop="amount" width="120" align="right"><template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.amount) }}</span></template></el-table-column>
               <el-table-column label="已收数量" prop="receivedQty" width="100" align="right" />
             </el-table>
+          </div>
+        </section>
+        <!-- 金额与结算 -->
+        <section class="rd-card">
+          <div class="rd-card-header" @click="toggleCard('v5')">
+            <div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span>金额与结算</div>
+            <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.v5 }" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
+          </div>
+          <div class="rd-card-body" v-show="!collapsedCards.v5">
+            <div class="rd-grid">
+              <div class="rd-item"><span class="rd-label">总数量</span><div class="rd-value">{{ viewData.totalQty || '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">总金额</span><div class="rd-value rd-amount">{{ formatMoney(viewData.totalAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">已收货金额</span><div class="rd-value rd-amount">{{ formatMoney(viewData.receivedAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">已付金额</span><div class="rd-value rd-amount" :style="{ color: viewData.paidAmount > 0 ? '#67c23a' : '' }">{{ formatMoney(viewData.paidAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">未付金额</span><div class="rd-value rd-amount" :style="{ color: (viewData.totalAmount - viewData.paidAmount) > 0 ? '#f56c6c' : '#67c23a' }">{{ formatMoney((viewData.totalAmount || 0) - (viewData.paidAmount || 0)) }}</div></div>
+              <div class="rd-item"><span class="rd-label">付款方式</span><div class="rd-value"><dict-tag :options="wms_settlement_type" :value="viewData.paymentMethod" /></div></div>
+              <div class="rd-item"><span class="rd-label">账期天数</span><div class="rd-value">{{ viewData.paymentDays != null ? viewData.paymentDays + '天' : '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">结算方式</span><div class="rd-value"><dict-tag :options="wms_payment_method" :value="viewData.settlementType" /></div></div>
+            </div>
           </div>
         </section>
         <!-- 收货明细 -->
@@ -636,7 +616,6 @@
               <div class="rd-item"><span class="rd-label">预计到货日期</span><div class="rd-value">{{ auditData.orderDate || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">状态</span><div class="rd-value"><dict-tag :options="pms_order_status" :value="auditData.status" /></div></div>
               <div class="rd-item"><span class="rd-label">采购员</span><div class="rd-value">{{ auditData.buyerName || '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">部门</span><div class="rd-value">{{ auditData.deptName || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">总数量</span><div class="rd-value">{{ auditData.totalQty || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">总金额</span><div class="rd-value rd-amount">{{ formatMoney(auditData.totalAmount) }}</div></div>
               <div class="rd-item rd-item--full"><span class="rd-label">备注</span><div class="rd-value">{{ auditData.remark || '-' }}</div></div>
@@ -701,6 +680,164 @@
         <el-button type="success" @click="submitAudit(true)">通 过</el-button>
         <el-button type="danger" @click="submitAudit(false)">驳 回</el-button>
         <el-button @click="auditOpen = false">取 消</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 冲红对话框（红字反冲，参考销售开单冲红） -->
+    <el-dialog v-model="redOpen" width="760px" append-to-body draggable class="rd-dialog" :close-on-click-modal="false">
+      <template #header>
+        <div class="rd-detail-header">
+          <div class="rd-detail-header-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></div>
+          <span class="rd-detail-header-title">采购订单冲红</span>
+          <div class="rd-detail-header-sub" v-if="redData.orderNo">
+            <div class="rd-detail-header-divider"></div>
+            <span class="rd-detail-header-no">编号：{{ redData.orderNo }}</span>
+          </div>
+        </div>
+      </template>
+      <div class="rd-page">
+        <el-alert type="warning" :closable="false" show-icon style="margin-bottom: 12px;">
+          <template #title>冲红说明</template>
+          <div style="line-height: 1.8;">
+            冲红将对该订单的全部入库单生成镜像负数红字入库单，<strong style="color: #e6a23c;">库存按批次回退、供应商应付冲减</strong>，关联收货单作废、订单已收数量清零，订单回到"已下单"状态可重新收货更正。原入库单保留不动，冲红单可在入库单列表中追溯。存在采购退货单或进行中收货单时禁止冲红。
+          </div>
+        </el-alert>
+        <section class="rd-card">
+          <div class="rd-card-header"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>订单信息</div></div>
+          <div class="rd-card-body" style="display:block">
+            <div class="rd-grid">
+              <div class="rd-item"><span class="rd-label">采购单号</span><div class="rd-value">{{ redData.orderNo || '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">供应商</span><div class="rd-value">{{ redData.supplierName || '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">总数量</span><div class="rd-value">{{ redData.totalQty || '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">总金额</span><div class="rd-value rd-amount">{{ formatMoney(redData.totalAmount) }}</div></div>
+            </div>
+          </div>
+        </section>
+        <section class="rd-card">
+          <div class="rd-card-header"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg></span>冲红原因（必填）</div></div>
+          <div class="rd-card-body">
+            <el-form ref="redRef" :model="redForm" :rules="redRules" label-width="100px">
+              <el-form-item label="冲红原因" prop="redReason">
+                <el-input v-model="redForm.redReason" type="textarea" :rows="4" placeholder="请输入冲红原因（开错数量/开错价格/订单取消等）" show-word-limit maxlength="500" />
+              </el-form-item>
+            </el-form>
+          </div>
+        </section>
+      </div>
+      <template #footer>
+        <el-button type="danger" :loading="redSubmitting" @click="submitRedReverse">确认冲红</el-button>
+        <el-button @click="redOpen = false" :disabled="redSubmitting">取 消</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 已下单订单：一键入库（支持部分入库，仿销售开单出库） -->
+    <el-dialog v-model="stockInOpen" width="900px" append-to-body class="rd-dialog ob-dialog">
+      <template #header>
+        <div class="rd-detail-header">
+          <div class="rd-detail-header-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/>
+            </svg>
+          </div>
+          <span class="rd-detail-header-title">一键入库</span>
+          <div class="rd-detail-header-sub">
+            <span class="rd-detail-header-divider"></span>
+            <span class="rd-detail-header-no">订单编号：{{ stockInForm.orderNo }}</span>
+          </div>
+        </div>
+      </template>
+
+      <!-- 订单概要条 -->
+      <div class="ob-summary">
+        <div class="ob-summary-item">
+          <div class="ob-summary-icon is-brand">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <div class="ob-summary-meta">
+            <div class="ob-summary-label">供应商</div>
+            <div class="ob-summary-value">{{ stockInForm.supplierName || '-' }}</div>
+          </div>
+        </div>
+        <div class="ob-summary-item">
+          <div class="ob-summary-icon is-amber">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+          <div class="ob-summary-meta">
+            <div class="ob-summary-label">订单金额</div>
+            <div class="ob-summary-value is-amount">￥{{ formatMoney(stockInForm.orderAmount) }}</div>
+          </div>
+        </div>
+        <div class="ob-summary-item">
+          <div class="ob-summary-icon is-green">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </div>
+          <div class="ob-summary-meta">
+            <div class="ob-summary-label">本次入库合计</div>
+            <div class="ob-summary-value is-amount">{{ stockInTotalQty }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 入库仓库 -->
+      <section class="rd-card">
+        <div class="rd-card-header ob-card-header">
+          <div class="rd-card-title ob-card-title">
+            <span class="rd-card-icon ob-card-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+            </span>
+            入库仓库
+          </div>
+        </div>
+        <div class="rd-card-body">
+          <el-select v-model="stockInForm.warehouseId" filterable placeholder="请选择入库仓库" style="width:100%">
+            <el-option v-for="w in warehouseOptions" :key="w.warehouseId" :label="w.warehouseName" :value="w.warehouseId" />
+          </el-select>
+          <div class="ob-field-hint">入库后将增加所选仓库库存，并累加订单已收数量、生成已完成入库单</div>
+        </div>
+      </section>
+
+      <!-- 本次入库明细 -->
+      <section class="rd-card">
+        <div class="rd-card-header ob-card-header">
+          <div class="rd-card-title ob-card-title">
+            <span class="rd-card-icon ob-card-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            </span>
+            本次入库明细
+            <el-tag size="small" effect="plain" type="info">{{ stockInForm.items.length }} 行物料</el-tag>
+          </div>
+          <span class="ob-header-stat">可入库总计：<b>{{ stockInLeftTotal }}</b></span>
+        </div>
+        <div class="rd-card-body ob-table-body">
+          <el-table :data="stockInForm.items" border size="small" max-height="300" v-loading="stockInLoading" class="ob-table">
+            <el-table-column label="物料名称" prop="materialName" min-width="170" show-overflow-tooltip />
+            <el-table-column label="规格型号" prop="specModel" width="120" show-overflow-tooltip />
+            <el-table-column label="订单数量" prop="qty" width="95" align="right" />
+            <el-table-column label="已入库" prop="receivedQty" width="95" align="right" />
+            <el-table-column label="可入库" prop="left" width="95" align="right" />
+            <el-table-column label="本次入库" width="160" align="right">
+              <template #default="scope">
+                <el-input-number v-model="scope.row.thisQty" :min="0" :max="scope.row.left" :precision="2" :step="1" size="small" controls-position="right" style="width:140px" />
+              </template>
+            </el-table-column>
+          </el-table>
+          <div class="ob-rule-tip">
+            <el-icon class="ob-rule-tip-icon"><InfoFilled /></el-icon>
+            <span>本次入库等于「可入库」时订单转为<b>已完成</b>；小于「可入库」时转为<b>部分到货</b>，剩余可再次入库。系统同步增加库存、累加已收数量并生成入库单。</span>
+          </div>
+        </div>
+      </section>
+
+      <template #footer>
+        <div class="ob-footer">
+          <span class="ob-footer-stat">本次入库 <b class="ob-footer-num">{{ stockInTotalQty }}</b> 件 / {{ stockInValidLines }} 行</span>
+          <span class="ob-footer-actions">
+            <el-button @click="stockInOpen = false">取 消</el-button>
+            <el-button type="success" :loading="stockInSubmitting" @click="submitStockIn">
+              <el-icon style="margin-right:4px"><CircleCheck /></el-icon>确认入库
+            </el-button>
+          </span>
+        </div>
       </template>
     </el-dialog>
 
@@ -808,17 +945,19 @@
 </template>
 
 <script setup name="PmsOrder">
-import { listOrder, getOrder, addOrder, updateOrder, delOrder, submitOrder, auditOrder } from '@/api/pms/order'
+import { listOrder, getOrder, addOrder, updateOrder, delOrder, submitOrder, auditOrder, redReverseOrder, stockInOrder } from '@/api/pms/order'
+import { listWarehouses } from '@/api/mk/saleBilling'
 import { getRequest } from '@/api/pms/request'
 import { listReceive, getReceive } from '@/api/pms/receive'
 import { listInvoice } from '@/api/pms/invoice'
 import { useColumnResize } from '@/composables/useColumnResize'
 import { useDetailCard, formatAmount, formatMoney } from '@/composables/useDetailCard'
+import { useRoute } from 'vue-router'
 import UserPicker from '@/components/UserPicker/index.vue'
 import MaterialPicker from '@/components/MaterialPicker/index.vue'
 import ContractPicker from '@/components/ContractPicker/index.vue'
 import RequestPicker from '@/components/RequestPicker/index.vue'
-import { CircleClose, ArrowRight, ArrowDown, QuestionFilled, Search, Filter, WarningFilled, Edit, Delete, Download } from '@element-plus/icons-vue'
+import { CircleClose, ArrowRight, ArrowDown, QuestionFilled, Search, Filter, WarningFilled, Edit, Delete, Download, InfoFilled, CircleCheck } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()
 const { pms_order_status, pms_receive_status, pms_invoice_status, wms_payment_method, wms_settlement_type, wms_unit } = proxy.useDict('pms_order_status', 'pms_receive_status', 'pms_invoice_status', 'wms_payment_method', 'wms_settlement_type', 'wms_unit')
@@ -870,11 +1009,11 @@ function loadStatusCounts() {
   }).catch(() => {})
 }
 function statusTabClass(value) {
-  const map = { '0': 'tab-draft', '1': 'tab-audit', '2': 'tab-approved', '3': 'tab-partial', '4': 'tab-done', '7': 'tab-reject', '5': 'tab-void' }
+  const map = { '0': 'tab-draft', '1': 'tab-audit', '2': 'tab-approved', '3': 'tab-approved', '4': 'tab-partial', '5': 'tab-done', '6': 'tab-void', '7': 'tab-reject' }
   return map[value] || ''
 }
 function badgeClass(status) {
-  const map = { '0': 'amber', '1': 'blue', '2': 'green', '3': 'violet', '4': 'green', '7': 'red', '5': 'gray' }
+  const map = { '0': 'amber', '1': 'blue', '2': 'green', '3': 'violet', '4': 'violet', '5': 'green', '6': 'gray', '7': 'red' }
   return map[status] || 'gray'
 }
 function statusLabel(status) {
@@ -882,7 +1021,7 @@ function statusLabel(status) {
   return item ? item.label : '-'
 }
 function paymentMethodLabel(method) {
-  const item = wms_payment_method.value.find(d => d.value == method)
+  const item = wms_settlement_type.value.find(d => d.value == method)
   return item ? item.label : '-'
 }
 function handleStatusTabClick(tab) {
@@ -912,6 +1051,11 @@ const receiveDetailList = ref([])
 const invoiceList = ref([])
 const auditOpen = ref(false)
 const auditData = ref({})
+const redOpen = ref(false)
+const redData = ref({})
+const redForm = ref({ redReason: null })
+const redRules = { redReason: [{ required: true, message: '冲红原因不能为空', trigger: 'blur' }] }
+const redSubmitting = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
 const showAdvanced = ref(false)
@@ -1272,9 +1416,9 @@ function fillDetailFromRequest(detailList) {
   calcDetailAmount({})
 }
 
-/** 付款方式变更时自动设置账期天数默认值 */
-function onPaymentMethodChange(val) {
-  // 根据付款方式设置默认账期天数
+/** 结算方式变更时自动设置账期天数默认值 */
+function onSettlementTypeChange(val) {
+  // 根据结算方式（现结/月结/预付）设置默认账期天数
   switch (val) {
     case '0': // 现结
       form.value.paymentDays = 0
@@ -1290,21 +1434,25 @@ function onPaymentMethodChange(val) {
   }
 }
 
-function submitForm() {
+function submitForm(mode) {
   proxy.$refs['orderRef'].validate(valid => {
     if (valid) {
       form.value.totalAmount = totalAmount.value
+      const afterSuccess = () => { open.value = false; getList(); loadStatusCounts() }
       if (form.value.orderId != undefined) {
         updateOrder(form.value).then(() => {
           proxy.$modal.msgSuccess('修改成功')
-          open.value = false
-          getList(); loadStatusCounts()
+          afterSuccess()
+        })
+      } else if (mode === 'submit') {
+        addOrder(form.value).then(res => submitOrder(res.data)).then(() => {
+          proxy.$modal.msgSuccess('提交成功，已进入待审批')
+          afterSuccess()
         })
       } else {
         addOrder(form.value).then(() => {
-          proxy.$modal.msgSuccess('新增成功')
-          open.value = false
-          getList(); loadStatusCounts()
+          proxy.$modal.msgSuccess('保存成功（草稿）')
+          afterSuccess()
         })
       }
     }
@@ -1335,6 +1483,100 @@ async function handleAudit(row) {
     auditOpinion: null
   }
   auditOpen.value = true
+}
+
+/** 冲红按钮操作 */
+async function handleRedReverse(row) {
+  const response = await getOrder(row.orderId)
+  redData.value = response.data
+  redForm.value = { redReason: null }
+  redOpen.value = true
+}
+
+/** 提交冲红 */
+function submitRedReverse() {
+  proxy.$refs['redRef'].validate(valid => {
+    if (valid) {
+      proxy.$modal.confirm('确认冲红该采购订单？冲红后库存回退、应付冲减，订单回到已下单状态。').then(() => {
+        redSubmitting.value = true
+        return redReverseOrder(redData.value.orderId, redForm.value.redReason)
+      }).then(res => {
+        proxy.$modal.msgSuccess(res.data && res.data.message ? res.data.message : '冲红成功')
+        redOpen.value = false
+        getList(); loadStatusCounts()
+      }).catch(() => {}).finally(() => { redSubmitting.value = false })
+    }
+  })
+}
+
+// ==================== 一键入库（仿销售开单出库） ====================
+const stockInOpen = ref(false)
+const stockInLoading = ref(false)
+const stockInSubmitting = ref(false)
+const stockInForm = ref({ orderId: null, orderNo: '', supplierName: '', orderAmount: 0, warehouseId: null, items: [] })
+const warehouseOptions = ref([])
+const stockInTotalQty = computed(() => stockInForm.value.items.reduce((s, it) => s + Number(it.thisQty || 0), 0).toFixed(2))
+const stockInLeftTotal = computed(() => stockInForm.value.items.reduce((s, it) => s + Number(it.left || 0), 0).toFixed(2))
+const stockInValidLines = computed(() => stockInForm.value.items.filter(it => Number(it.thisQty) > 0).length)
+
+/** 一键入库按钮：已下单(3)/部分到货(4)的订单可直接入库 */
+function handleStockIn(row) {
+  stockInForm.value = {
+    orderId: row.orderId,
+    orderNo: row.orderNo,
+    supplierName: row.supplierName,
+    orderAmount: row.totalAmount,
+    warehouseId: null,
+    items: []
+  }
+  if (!warehouseOptions.value.length) {
+    listWarehouses({ pageNum: 1, pageSize: 99, status: '0' }).then(res => {
+      warehouseOptions.value = res.rows || res.data || []
+      applyDefaultStockInWarehouse()
+    }).catch(() => {})
+  } else {
+    applyDefaultStockInWarehouse()
+  }
+  stockInOpen.value = true
+  stockInLoading.value = true
+  getOrder(row.orderId).then(res => {
+    const list = (res.data && res.data.detailList) || []
+    stockInForm.value.items = list.map(it => {
+      const qty = Number(it.qty || 0)
+      const received = Number(it.receivedQty || 0)
+      const left = Math.max(0, Number((qty - received).toFixed(2)))
+      return {
+        detailId: it.detailId, materialName: it.materialName, specModel: it.specModel,
+        qty: qty, receivedQty: received, left: left, thisQty: left
+      }
+    })
+    stockInLoading.value = false
+  }).catch(() => { stockInLoading.value = false })
+}
+
+/** 入库默认仓库：优先原料库，未配置时保持空由用户选择 */
+function applyDefaultStockInWarehouse() {
+  if (stockInForm.value.warehouseId) return
+  const raw = warehouseOptions.value.find(w => w.warehouseCode === 'YLK001')
+    || warehouseOptions.value.find(w => (w.warehouseName || '').includes('原料') || (w.warehouseName || '').includes('原材料'))
+  if (raw) stockInForm.value.warehouseId = raw.warehouseId
+}
+
+function submitStockIn() {
+  if (!stockInForm.value.warehouseId) { proxy.$modal.msgWarning('请选择入库仓库'); return }
+  const items = stockInForm.value.items.filter(it => Number(it.thisQty) > 0)
+    .map(it => ({ itemId: it.detailId, quantity: Number(it.thisQty) }))
+  if (!items.length) { proxy.$modal.msgWarning('请填写本次入库数量'); return }
+  const id = stockInForm.value.orderId
+  stockInSubmitting.value = true
+  stockInOrder(id, stockInForm.value.warehouseId, items).then(res => {
+    const out = res.data || {}
+    stockInSubmitting.value = false
+    stockInOpen.value = false
+    const label = out.orderStatus === '5' ? '已完成' : '部分到货'
+    proxy.$modal.msgSuccess('一键入库成功（' + label + '），入库单：' + (out.inboundNo || ''))
+    getList(); loadStatusCounts()
+  }).catch(() => { stockInSubmitting.value = false })
 }
 
 /** 提交审核 */
@@ -1386,6 +1628,9 @@ function clearBuyer() {
   form.value.deptName = undefined
 }
 
+// 支持经营流水等页面通过 orderNo 查询参数直达本页（自动过滤定位）
+const route = useRoute()
+if (route.query.orderNo) { queryParams.value.orderNo = route.query.orderNo }
 getList()
 onActivated(() => { getList() })
 </script>
@@ -1636,4 +1881,31 @@ onActivated(() => { getList() })
 .action-btn-row { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0; }
 :deep(.col-action .el-button) { padding: 2px 4px; margin: 0 2px; white-space: nowrap; justify-content: center; }
 :deep(.col-action .el-button + .el-button) { margin-left: 2px; }
+
+/* ===== 一键入库弹窗（仿销售开单出库） ===== */
+.ob-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.ob-summary-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; }
+.ob-summary-icon { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0; }
+.ob-summary-icon.is-brand { background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; }
+.ob-summary-icon.is-amber { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+.ob-summary-icon.is-green { background: #ecfdf5; color: #10b981; border: 1px solid #a7f3d0; }
+.ob-summary-meta { min-width: 0; }
+.ob-summary-label { font-size: 12px; color: #6b7280; line-height: 1.4; }
+.ob-summary-value { font-size: 14px; font-weight: 700; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ob-summary-value.is-amount { font-variant-numeric: tabular-nums; }
+.ob-card-header { padding: 8px 14px; }
+.ob-card-title { font-size: 14px; gap: 8px; }
+.ob-card-icon { width: 28px; height: 28px; }
+.ob-card-icon svg { width: 15px; height: 15px; }
+.ob-header-stat { font-size: 12px; color: #6b7280; }
+.ob-header-stat b { font-variant-numeric: tabular-nums; color: #2563eb; }
+.ob-field-hint { margin-top: 6px; font-size: 12px; color: #9ca3af; line-height: 1.5; }
+.ob-table-body { padding-top: 10px; }
+.ob-table :deep(.el-table__header th) { background: #f9fafb; color: #4b5563; font-weight: 600; }
+.ob-rule-tip { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; padding: 9px 12px; background: #eff6ff; border: 1px solid #dbeafe; border-radius: 8px; font-size: 12px; color: #4b5563; line-height: 1.7; }
+.ob-rule-tip-icon { flex-shrink: 0; margin-top: 2px; color: #3b82f6; }
+.ob-footer { display: flex; align-items: center; justify-content: space-between; }
+.ob-footer-stat { font-size: 13px; color: #6b7280; }
+.ob-footer-num { font-size: 16px; font-weight: 700; color: #059669; font-variant-numeric: tabular-nums; }
+.ob-footer-actions { display: flex; gap: 8px; }
 </style>

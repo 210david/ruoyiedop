@@ -60,3 +60,12 @@ export function getInProgressReturnOrderIds() {
     method: 'get'
   })
 }
+
+// 采购退货一键出库：FEFO 扣减仓库库存，完成关联出库单（或补建），退货单转已退货并同步付款冲减
+export function stockOutReturn(returnId, warehouseId) {
+  return request({
+    url: '/pms/return/stockOut/' + returnId,
+    method: 'post',
+    data: { warehouseId }
+  })
+}

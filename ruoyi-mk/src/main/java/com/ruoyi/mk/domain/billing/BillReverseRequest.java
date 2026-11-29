@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 /** 冲红请求体（原单号 + 冲红原因） */
 public class BillReverseRequest
 {
-    /** 业务类型：sale_billing / sale_return / sale_exchange / purchase_billing */
+    /** 业务类型：sale_billing / sale_return / sale_exchange（采购订单冲红在采购订单管理内实现） */
     private String bizType;
     /** 原单号 */
     private String origNo;

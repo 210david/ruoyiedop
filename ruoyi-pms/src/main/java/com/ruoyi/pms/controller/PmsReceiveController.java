@@ -82,7 +82,7 @@ public class PmsReceiveController extends BaseController
     @PostMapping
     public AjaxResult add(@Validated @RequestBody PmsReceive receive)
     {
-        return toAjax(pmsReceiveService.insertReceive(receive));
+        return pmsReceiveService.insertReceive(receive) > 0 ? AjaxResult.success(receive.getReceiveId()) : AjaxResult.error();
     }
 
     @Log(title = "收货验收", businessType = BusinessType.UPDATE)

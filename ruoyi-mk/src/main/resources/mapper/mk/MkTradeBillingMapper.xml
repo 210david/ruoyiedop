@@ -296,19 +296,4 @@
         WHERE exchange_id = #{exchangeId} AND status IN ('4', '2')
     </delete>
 
-    <!-- ===== 进货 ===== -->
-    <insert id="insertPurchaseBilling" parameterType="PurchaseBillingRequest" useGeneratedKeys="true" keyProperty="billId">
-        INSERT INTO mk_purchase_billing (bill_no, supplier_id, supplier_name, warehouse_id, total_amount, pay_account, pay_amount, discount_amount, summary, status, is_reversed, del_flag, create_by, create_time)
-        VALUES (#{billNo}, #{supplierId}, #{supplierName}, #{warehouseId}, #{totalAmount}, #{payAccount}, #{payAmount}, #{discountAmount}, #{summary}, '1', '0', '0', #{createBy}, NOW())
-    </insert>
-
-    <select id="selectPurchaseBillIdByNo" parameterType="String" resultType="java.lang.Long">
-        SELECT bill_id FROM mk_purchase_billing WHERE bill_no = #{billNo} LIMIT 1
-    </select>
-
-    <insert id="insertPurchaseBillingItem">
-        INSERT INTO mk_purchase_billing_item (bill_id, material_id, quantity, unit_price, subtotal)
-        VALUES (#{billId}, #{materialId}, #{quantity}, #{unitPrice}, #{subtotal})
-    </insert>
-
 </mapper>

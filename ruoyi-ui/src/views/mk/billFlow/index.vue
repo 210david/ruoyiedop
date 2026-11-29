@@ -3,7 +3,7 @@
     <el-card shadow="never">
       <template #header>
         <div class="panel-header"><span>经营流水报表</span>
-          <span class="tip">销售过程流水时间轴查看；点单据编号打开原单，点客户名下钻该客户期间对账单</span></div>
+          <span class="tip">进销过程流水时间轴查看；点单据编号打开原单，点客户/供应商名下钻往来对账</span></div>
       </template>
 
       <!-- 筛选 -->
@@ -12,6 +12,7 @@
         <el-select v-model="queryParams.billType" placeholder="单据类型" clearable style="width:140px" @change="reload">
           <el-option label="销货清单" value="sale" /><el-option label="销售退货" value="sale_return" />
           <el-option label="销售换货" value="sale_exchange" />
+          <el-option label="采购订单" value="purchase" />
           <el-option label="冲红" value="reverse" />
         </el-select>
         <el-input v-model="queryParams.keyword" placeholder="单据编号/往来单位" clearable style="width:200px" @keyup.enter="reload" />
@@ -46,9 +47,9 @@
             <span v-else class="mono">{{ s.row.billNo }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="客户名称" min-width="200">
+        <el-table-column label="往来单位" min-width="200">
           <template #default="s">
-            <el-button v-if="s.row.partnerId" link type="primary" class="drill-link" title="查看该客户期间对账单" @click="drillCustomer(s.row)">{{ s.row.partnerName }}</el-button>
+            <el-button v-if="s.row.partnerId && s.row.bizGroup !== 'purchase'" link type="primary" class="drill-link" title="查看该客户期间对账单" @click="drillCustomer(s.row)">{{ s.row.partnerName }}</el-button>
             <span v-else>{{ s.row.partnerName }}</span>
           </template>
         </el-table-column>
@@ -186,7 +187,9 @@ const BILL_ROUTE = {
   order: { path: '/mk/order-execution/order', key: 'orderNo' },
   return: { path: '/mk/order-execution/return', key: 'returnNo' },
   exchange: { path: '/mk/order-execution/saleExchangeBilling', key: 'exchangeNo' },
-  outbound: { path: '/wms/outbound/order', key: 'orderNo' }
+  outbound: { path: '/wms/outbound/order', key: 'orderNo' },
+  porder: { path: '/pms/contract/order', key: 'orderNo' },
+  inbound: { path: '/wms/inbound/order', key: 'orderNo' }
 }
 function billRoute(row) {
   const cfg = BILL_ROUTE[row.targetType]
@@ -205,7 +208,7 @@ function fmt(v) { return v != null ? Number(v).toFixed(2) : '0.00' }
 /** 序号跨页连续 */
 function indexMethod(i) { return (queryParams.pageNum - 1) * queryParams.pageSize + i + 1 }function fmtDate(v) { return v ? String(v).replace('T', ' ').slice(0, 19) : '-' }
 function typeTag(row) {
-  const map = { 'sale': 'success', 'sale_return': 'warning', 'sale_exchange': 'primary', 'reverse': 'danger' }
+  const map = { 'sale': 'success', 'sale_return': 'warning', 'sale_exchange': 'primary', 'purchase': 'success', 'reverse': 'danger' }
   return map[row.bizGroup] || 'info'
 }
 

@@ -6,7 +6,6 @@ import java.util.Map;
 import org.apache.ibatis.annotations.Param;
 
 import com.ruoyi.mk.domain.billing.SaleExchangeRequest;
-import com.ruoyi.mk.domain.billing.PurchaseBillingRequest;
 
 /**
  * 退货/换货/进货（一步式）跨模块 Mapper，零 Java 依赖。
@@ -121,11 +120,4 @@ public interface MkTradeBillingMapper
     /** 作废换货单：状态置 9（已作废），记录作废原因 */
     int markExchangeVoid(@Param("exchangeId") Long exchangeId, @Param("operName") String operName,
                          @Param("reason") String reason);
-
-    // ===== 进货 =====
-    int insertPurchaseBilling(PurchaseBillingRequest req);
-    Long selectPurchaseBillIdByNo(@Param("billNo") String billNo);
-    int insertPurchaseBillingItem(@Param("billId") Long billId, @Param("materialId") Long materialId,
-                                  @Param("quantity") Integer quantity, @Param("unitPrice") BigDecimal unitPrice,
-                                  @Param("subtotal") BigDecimal subtotal);
 }

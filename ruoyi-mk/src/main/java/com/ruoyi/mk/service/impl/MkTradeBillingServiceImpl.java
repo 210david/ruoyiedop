@@ -17,19 +17,17 @@ import com.ruoyi.mk.domain.MkPaymentPlan;
 import com.ruoyi.mk.domain.MkPaymentRecord;
 import com.ruoyi.mk.domain.MkSaleExchangeApproveLog;
 import com.ruoyi.mk.domain.billing.ExchangeRefundRequest;
-import com.ruoyi.mk.domain.billing.PurchaseBillingRequest;
 import com.ruoyi.mk.domain.billing.SaleExchangeRequest;
 import com.ruoyi.mk.mapper.MkOrderReturnMapper;
 import com.ruoyi.mk.mapper.MkPaymentPlanMapper;
 import com.ruoyi.mk.mapper.MkSaleExchangeApproveLogMapper;
 import com.ruoyi.mk.mapper.MkTradeBillingMapper;
-import com.ruoyi.mk.mapper.MkSupplierApMapper;
 import com.ruoyi.mk.service.IMkNumberRuleService;
 import com.ruoyi.mk.service.IMkPaymentRecordService;
 import com.ruoyi.mk.service.IMkTradeBillingService;
 
 /**
- * 退货/换货/进货（一步式）Service 实现
+ * 退货/换货（一步式）Service 实现
  *
  * @author ruoyi
  */
@@ -44,9 +42,6 @@ public class MkTradeBillingServiceImpl implements IMkTradeBillingService
 
     @Autowired
     private IMkNumberRuleService numberRuleService;
-
-    @Autowired
-    private MkSupplierApMapper supplierApMapper;
 
     @Autowired
     private MkSaleExchangeApproveLogMapper exchangeApproveLogMapper;
@@ -933,84 +928,5 @@ public class MkTradeBillingServiceImpl implements IMkTradeBillingService
             throw new ServiceException("仅草稿或已驳回状态的换货单可删除");
         }
         return tradeMapper.deleteSaleExchangeDraft(exchangeId);
-    }
-
-    // ==================== 进货开单 ====================
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public Map<String, Object> createPurchaseBilling(PurchaseBillingRequest request)
-    {
-        String operName = SecurityUtils.getUsername();
-        if (request.getWarehouseId() == null)
-        {
-            throw new ServiceException("收货仓库不能为空");
-        }
-        if (request.getItems() == null || request.getItems().isEmpty())
-        {
-            throw new ServiceException("进货明细不能为空");
-        }
-        BigDecimal total = BigDecimal.ZERO;
-        BigDecimal totalQty = BigDecimal.ZERO;
-        for (PurchaseBillingRequest.PurchaseItem it : request.getItems())
-        {
-            if (it.getMaterialId() == null || it.getQuantity() == null || it.getQuantity() <= 0)
-            {
-                throw new ServiceException("进货明细的商品与数量必须有效");
-            }
-            Map<String, Object> m = tradeMapper.selectMaterialInfo(it.getMaterialId());
-            if (m == null)
-            {
-                throw new ServiceException("商品不存在：ID=" + it.getMaterialId());
-            }
-            if (!"0".equals(String.valueOf(m.get("status"))))
-            {
-                throw new ServiceException("商品已停用，不能进货：" + m.get("materialName"));
-            }
-            total = total.add((it.getUnitPrice() != null ? it.getUnitPrice() : BigDecimal.ZERO).multiply(new BigDecimal(it.getQuantity())));
-            totalQty = totalQty.add(new BigDecimal(it.getQuantity()));
-        }
-        String billNo = numberRuleService.generateNumber("pms_purchase_billing");
-        request.setBillNo(billNo);
-        request.setTotalAmount(total);
-        request.setCreateBy(operName);
-        tradeMapper.insertPurchaseBilling(request);
-        Long billId = tradeMapper.selectPurchaseBillIdByNo(billNo);
-
-        // 同步生成 WMS 入库单（状态=已完成），保证进货在入库单中可追溯
-        String inboundNo = numberRuleService.generateNumber("wms_inbound");
-        tradeMapper.insertInboundOrder(inboundNo, "0", request.getWarehouseId(), totalQty, total, operName,
-                "进货开单入库，关联进货单：" + billNo);
-        Long inboundId = tradeMapper.selectInboundOrderIdByNo(inboundNo);
-
-        for (PurchaseBillingRequest.PurchaseItem it : request.getItems())
-        {
-            BigDecimal amt = (it.getUnitPrice() != null ? it.getUnitPrice() : BigDecimal.ZERO).multiply(new BigDecimal(it.getQuantity()));
-            tradeMapper.insertPurchaseBillingItem(billId, it.getMaterialId(), it.getQuantity(), it.getUnitPrice(), amt);
-            tradeMapper.insertInboundOrderDetail(inboundId, it.getMaterialId(), new BigDecimal(it.getQuantity()),
-                    it.getUnitPrice(), operName);
-            int updated = tradeMapper.addStock(it.getMaterialId(), request.getWarehouseId(), "", new BigDecimal(it.getQuantity()), operName);
-            if (updated < 1)
-            {
-                tradeMapper.addStockInsert(it.getMaterialId(), request.getWarehouseId(), "", new BigDecimal(it.getQuantity()), operName);
-            }
-            tradeMapper.insertInventoryLog(it.getMaterialId(), request.getWarehouseId(), "", new BigDecimal(it.getQuantity()), billNo, operName, "purchase_in", "进货开单入库");
-            // 最新进价回写
-            if (it.getUnitPrice() != null && it.getUnitPrice().compareTo(BigDecimal.ZERO) > 0)
-            {
-                tradeMapper.updateMaterialCostPrice(it.getMaterialId(), it.getUnitPrice(), operName);
-            }
-        }
-
-        // 生成供应商应付（进货正数，挂供应商往来账）
-        if (request.getSupplierId() != null)
-        {
-            supplierApMapper.insertAp(request.getSupplierId(), "purchase", billNo, total, "进货应付", operName);
-        }
-
-        Map<String, Object> r = new HashMap<>();
-        r.put("billNo", billNo);
-        r.put("totalAmount", total);
-        r.put("message", "进货成功，货已入库，最新进价已更新");
-        return r;
     }
 }

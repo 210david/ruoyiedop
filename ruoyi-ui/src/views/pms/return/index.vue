@@ -101,9 +101,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['pms:return:add']">新增</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['pms:return:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['pms:return:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>
@@ -151,13 +148,14 @@
           </el-table-column>
           <el-table-column label="经办人" prop="handlerName" key="handlerName" :width="colWidth('handlerName', 100)" resizable v-if="columns.handlerName.visible" />
           <el-table-column label="创建时间" prop="createTime" key="createTime" :width="colWidth('createTime', 160)" resizable align="center" sortable="custom" v-if="columns.createTime.visible" />
-          <el-table-column label="操作" width="140" align="center" fixed="right" class-name="col-action">
+          <el-table-column label="操作" width="170" align="center" fixed="right" class-name="col-action">
             <template #default="scope">
               <div class="action-btn-row">
                 <el-button link type="primary" icon="View" @click="handleView(scope.row)">查看</el-button>
                 <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['pms:return:edit']" v-if="scope.row.status === '0' || scope.row.status === '5'">修改</el-button>
                 <el-button link type="success" icon="Promotion" @click="handleSubmit(scope.row)" v-hasPermi="['pms:return:edit']" v-if="scope.row.status === '0' || scope.row.status === '5'">提交</el-button>
                 <el-button link type="warning" icon="Check" @click="handleAudit(scope.row)" v-hasPermi="['pms:return:audit']" v-if="scope.row.status === '1'">审批</el-button>
+                <el-button link type="success" icon="Download" @click="handleStockOut(scope.row)" v-hasPermi="['pms:return:audit']" v-if="scope.row.status === '2'">一键退货出库</el-button>
                 <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['pms:return:remove']" v-if="scope.row.status === '0'">删除</el-button>
               </div>
             </template>
@@ -312,8 +310,15 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
+          <template v-if="form.returnId == undefined">
+            <el-button type="primary" plain icon="Document" @click="submitForm('draft')">保存草稿</el-button>
+            <el-button type="primary" plain icon="Promotion" @click="submitForm('submit')">提交审批</el-button>
+            <el-button @click="cancel">取消</el-button>
+          </template>
+          <template v-else>
+            <el-button type="primary" @click="submitForm()">确 定</el-button>
+            <el-button @click="cancel">取 消</el-button>
+          </template>
         </div>
       </template>
     </el-dialog>
@@ -564,6 +569,98 @@
     </el-dialog>
 
     <supplier-picker ref="supplierPickerRef" title="选择供应商" @confirm="onSupplierPickerConfirm" />
+
+    <!-- 已审批退货单：一键退货出库（仿销售退货一键入库） -->
+    <el-dialog v-model="stockOutOpen" width="860px" append-to-body class="rd-dialog">
+      <template #header>
+        <div class="rd-detail-header">
+          <div class="rd-detail-header-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/>
+            </svg>
+          </div>
+          <span class="rd-detail-header-title">一键退货出库</span>
+          <div class="rd-detail-header-sub">
+            <span class="rd-detail-header-divider"></span>
+            <span class="rd-detail-header-no">退货单号：{{ stockOutForm.returnNo }}</span>
+          </div>
+        </div>
+      </template>
+      <div class="rd-page">
+        <!-- 退货信息 -->
+        <section class="rd-card">
+          <div class="rd-card-header">
+            <div class="rd-card-title">
+              <span class="rd-card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </span>
+              退货信息
+            </div>
+          </div>
+          <div class="rd-card-body" style="display:block">
+            <div class="rd-grid">
+              <div class="rd-item"><span class="rd-label">退货单号</span><div class="rd-value">{{ stockOutForm.returnNo || '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">供应商</span><div class="rd-value">{{ stockOutForm.supplierName || '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">退货数量</span><div class="rd-value">{{ stockOutForm.items.reduce((s, it) => s + Number(it.qty || 0), 0) }}</div></div>
+              <div class="rd-item"><span class="rd-label">退货金额</span><div class="rd-value rd-amount">{{ formatMoney(stockOutForm.totalAmount) }}</div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 出库仓库 -->
+        <section class="rd-card">
+          <div class="rd-card-header">
+            <div class="rd-card-title">
+              <span class="rd-card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+              </span>
+              出库仓库
+            </div>
+          </div>
+          <div class="rd-card-body">
+            <el-select v-model="stockOutForm.warehouseId" filterable placeholder="请选择出库仓库（默认取关联收货单仓库）" style="width:100%">
+              <el-option v-for="w in stockOutWarehouseOptions" :key="w.warehouseId" :label="w.warehouseName" :value="w.warehouseId" />
+            </el-select>
+            <div class="so-field-hint">出库后将按 FEFO 批次顺序扣减所选仓库库存，完成关联出库单，退货单转为已退货，并同步付款管理退货冲减</div>
+          </div>
+        </section>
+
+        <!-- 本次出库明细 -->
+        <section class="rd-card">
+          <div class="rd-card-header">
+            <div class="rd-card-title">
+              <span class="rd-card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              </span>
+              本次出库明细
+              <el-tag size="small" effect="plain" type="info">{{ stockOutForm.items.length }} 行物料</el-tag>
+            </div>
+          </div>
+          <div class="rd-card-body" style="display:block">
+            <el-table :data="stockOutForm.items" border size="small" max-height="280" v-loading="stockOutLoading" show-summary :summary-method="stockOutSummary">
+              <el-table-column type="index" label="序号" width="55" align="center" />
+              <el-table-column label="物料名称" prop="materialName" min-width="160" show-overflow-tooltip />
+              <el-table-column label="规格型号" prop="specModel" width="120" show-overflow-tooltip />
+              <el-table-column label="单位" prop="unit" width="70" align="center" />
+              <el-table-column label="退货数量" prop="qty" width="100" align="right" />
+              <el-table-column label="本次出库" prop="thisQty" width="100" align="right" />
+            </el-table>
+            <div v-if="!stockOutForm.items.length && !stockOutLoading" class="so-empty">退货单明细为空，无法出库</div>
+          </div>
+        </section>
+      </div>
+      <template #footer>
+        <div class="so-footer">
+          <span class="so-footer-tip" v-if="stockOutSubmitting">正在出库，请勿关闭窗口…</span>
+          <span style="flex:1"></span>
+          <el-button @click="stockOutOpen = false" :disabled="stockOutSubmitting">取 消</el-button>
+          <el-button type="success" :loading="stockOutSubmitting" @click="submitStockOut">
+            <el-icon style="margin-right:4px"><CircleCheck /></el-icon>确认出库
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
+
     <!-- 采购订单选择弹框 -->
     <order-picker ref="orderPickerRef" title="选择采购订单" :statuses="['2', '3', '4', '5']" :exclude-ids="inProgressReturnOrderIds" hint="仅显示可退货的采购订单（已审批 / 已下单 / 部分到货 / 已完成，且不存在进行中的退货单）" @confirm="onOrderPickerConfirm" />
     <!-- 经办人选择弹窗 -->
@@ -572,9 +669,10 @@
 </template>
 
 <script setup name="PmsReturn">
-import { listReturn, getReturn, addReturn, updateReturn, delReturn, submitReturn, auditReturn, getInProgressReturnOrderIds } from '@/api/pms/return'
+import { listReturn, getReturn, addReturn, updateReturn, delReturn, submitReturn, auditReturn, getInProgressReturnOrderIds, stockOutReturn } from '@/api/pms/return'
+import { listWarehouses } from '@/api/mk/saleBilling'
 import { getOrder } from '@/api/pms/order'
-import { ArrowRight, ArrowDown, QuestionFilled, CircleClose, Plus, Edit, Delete, Download, RefreshLeft, WarningFilled, User, Calendar, OfficeBuilding, Search, Filter, Document } from '@element-plus/icons-vue'
+import { ArrowRight, ArrowDown, QuestionFilled, CircleClose, Plus, Edit, Delete, Download, RefreshLeft, WarningFilled, User, Calendar, OfficeBuilding, Search, Filter, Document, CircleCheck } from '@element-plus/icons-vue'
 import SupplierPicker from '@/components/SupplierPicker/index.vue'
 import OrderPicker from '@/components/OrderPicker/index.vue'
 import UserPicker from '@/components/UserPicker/index.vue'
@@ -773,7 +871,7 @@ function handleView(row) {
 }
 function calcDetail(row) { if (row.qty != null && row.unitPrice != null) row.amount = parseFloat((row.qty * row.unitPrice).toFixed(2)); let tq = 0, ta = 0; form.value.detailList.forEach(d => { if (d.qty) tq += d.qty; if (d.amount) ta += d.amount }); form.value.totalQty = parseFloat(tq.toFixed(2)); form.value.totalAmount = parseFloat(ta.toFixed(2)) }
 function handleDeleteDetail(index) { form.value.detailList.splice(index, 1); calcDetail({}) }
-function submitForm() { proxy.$refs['returnRef'].validate(valid => { if (valid) { if (form.value.returnId != undefined) { updateReturn(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); open.value = false; getList(); loadStatusCounts() }) } else { addReturn(form.value).then(() => { proxy.$modal.msgSuccess('新增成功'); open.value = false; getList(); loadStatusCounts() }) } } }) }
+function submitForm(mode) { proxy.$refs['returnRef'].validate(valid => { if (!valid) return; const afterSuccess = () => { open.value = false; getList(); loadStatusCounts() }; if (form.value.returnId != undefined) { updateReturn(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); afterSuccess() }) } else if (mode === 'submit') { addReturn(form.value).then(res => submitReturn(res.data)).then(() => { proxy.$modal.msgSuccess('提交成功，已进入待审批'); afterSuccess() }) } else { addReturn(form.value).then(() => { proxy.$modal.msgSuccess('保存成功（草稿）'); afterSuccess() }) } }) }
 function handleDelete(row) { 
   let returnIds = row && row.returnId ? row.returnId : ids.value;
   if (!returnIds) {
@@ -819,6 +917,59 @@ function submitAudit(passed) { proxy.$refs['auditRef'].validate(valid => { if (v
     }
     const status = passed ? '2' : '5'; const actionText = passed ? '通过' : '驳回'; proxy.$modal.confirm(`确认${actionText}该退货单？`).then(() => { return auditReturn(auditForm.value.returnId, status, auditForm.value.auditOpinion) }).then((res) => { if (passed) { const outboundOrderNo = res.outboundOrderNo; const outboundOrderError = res.outboundOrderError; if (outboundOrderError) { proxy.$modal.msgWarning(`审批通过，但出库单生成失败：${outboundOrderError}`); } else if (outboundOrderNo) { proxy.$modal.msgSuccess(`审批通过，已自动生成退货出库单：${outboundOrderNo}`); } else { proxy.$modal.msgSuccess('审批通过'); } } else { proxy.$modal.msgSuccess('已驳回'); } auditOpen.value = false; getList() }).catch((error) => { proxy.$modal.msgError('审批失败: ' + (error.message || '服务器错误')); }) } }) }
 function cancel() { open.value = false; reset() }
+
+// ==================== 一键退货出库（仿销售退货一键入库） ====================
+const stockOutOpen = ref(false)
+const stockOutLoading = ref(false)
+const stockOutSubmitting = ref(false)
+const stockOutForm = ref({ returnId: null, returnNo: '', supplierName: '', totalAmount: 0, warehouseId: null, items: [] })
+const stockOutWarehouseOptions = ref([])
+/** 一键退货出库按钮：已审批(2)的退货单可直接出库 */
+function handleStockOut(row) {
+  stockOutForm.value = { returnId: row.returnId, returnNo: row.returnNo, supplierName: row.supplierName, totalAmount: row.totalAmount, warehouseId: null, items: [] }
+  if (!stockOutWarehouseOptions.value.length) {
+    listWarehouses({ pageNum: 1, pageSize: 99, status: '0' }).then(res => {
+      stockOutWarehouseOptions.value = res.rows || res.data || []
+    }).catch(() => {})
+  }
+  stockOutOpen.value = true
+  stockOutLoading.value = true
+  getReturn(row.returnId).then(res => {
+    const data = res.data || res
+    const list = data.detailList || []
+    if (data.supplierName) stockOutForm.value.supplierName = data.supplierName
+    if (data.totalAmount != null) stockOutForm.value.totalAmount = data.totalAmount
+    stockOutForm.value.items = list.map(it => ({
+      detailId: it.detailId, materialName: it.materialName, specModel: it.specModel, unit: it.unit,
+      qty: Number(it.qty || 0), thisQty: Number(it.qty || 0)
+    }))
+    stockOutLoading.value = false
+  }).catch(() => { stockOutLoading.value = false })
+}
+
+function stockOutSummary({ columns, data }) {
+  return columns.map((col, i) => {
+    if (i === 0) return '合计'
+    if (['qty', 'thisQty'].includes(col.property)) {
+      const sum = data.reduce((s, it) => s + Number(it[col.property] || 0), 0)
+      return Number(sum.toFixed(2))
+    }
+    return ''
+  })
+}
+
+function submitStockOut() {
+  if (!stockOutForm.value.warehouseId) { proxy.$modal.msgWarning('请选择出库仓库'); return }
+  const id = stockOutForm.value.returnId
+  stockOutSubmitting.value = true
+  stockOutReturn(id, stockOutForm.value.warehouseId).then(res => {
+    const out = (res.data || res) || {}
+    stockOutSubmitting.value = false
+    stockOutOpen.value = false
+    proxy.$modal.msgSuccess('一键退货出库成功，出库单：' + (out.outboundNo || ''))
+    getList(); loadStatusCounts()
+  }).catch(() => { stockOutSubmitting.value = false })
+}
 function loadStatusCounts() {
   listReturn({ pageNum: 1, pageSize: 999 }).then(res => {
     const counts = { all: res.total, '0': 0, '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 }
@@ -1037,4 +1188,9 @@ onActivated(() => { getList(); loadInProgressReturnOrderIds() })
 .action-btn-row { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0; }
 :deep(.col-action .el-button) { padding: 2px 4px; margin: 0 2px; white-space: nowrap; justify-content: center; }
 :deep(.col-action .el-button + .el-button) { margin-left: 2px; }
+.so-field-hint { margin-top: 6px; font-size: 12px; color: #9ca3af; line-height: 1.5; }
+.so-empty { padding: 24px 0; text-align: center; color: #9ca3af; font-size: 13px; }
+.so-footer { display: flex; align-items: center; }
+.so-footer-tip { font-size: 12px; color: #d97706; }
+:deep(.rd-amount) { font-variant-numeric: tabular-nums; color: #dc2626; font-weight: 700; }
 </style>

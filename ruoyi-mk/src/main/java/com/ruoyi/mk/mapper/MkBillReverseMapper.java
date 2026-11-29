@@ -61,17 +61,9 @@ public interface MkBillReverseMapper
 
     Map<String, Object> selectExchangeHeader(@Param("exchangeNo") String exchangeNo);
 
-    // ===== 进货冲红：入库回退 + 应付冲减 =====
-    List<Map<String, Object>> selectPurchaseItems(@Param("billNo") String billNo);
+    // ===== 进货冲红已合并进采购订单管理（PmsPurchaseOrderMapper） =====
 
-    Map<String, Object> selectPurchaseHeader(@Param("billNo") String billNo);
-
-    /** 应付冲减（退货冲红退款 / 进货冲红减应付） */
-    void insertApNegative(@Param("supplierId") Long supplierId, @Param("refType") String refType,
-                          @Param("refNo") String refNo, @Param("amount") java.math.BigDecimal amount,
-                          @Param("remark") String remark, @Param("operName") String operName);
-
-    // ===== 冲红红字出入库单（退货/换货/进货业务单据镜像） =====
+    // ===== 冲红红字出入库单（退货/换货业务单据镜像） =====
     /** 按备注前缀查原入库单（未红冲） */
     List<Map<String, Object>> selectInboundOrdersByRemark(@Param("remarkPrefix") String remarkPrefix);
 

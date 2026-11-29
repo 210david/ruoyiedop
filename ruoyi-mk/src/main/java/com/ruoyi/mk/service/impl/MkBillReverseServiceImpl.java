@@ -19,7 +19,7 @@ import com.ruoyi.mk.service.IMkNumberRuleService;
 /**
  * 单据冲红 Service 实现
  * 原理：原单保留不动，生成镜像负数单（数量金额取负），库存与往来自动对冲。
- * 适用：销售开单（已出库）/销售退货（已入库）/销售换货（双向）/进货开单（已入库）。
+ * 适用：销售开单（已出库）/销售退货（已入库）/销售换货（双向）；采购订单冲红在采购订单管理内实现。
  * 冲红不触发价格回写；已冲红原单不可再次冲红；冲红原因必填。
  *
  * @author ruoyi
@@ -71,9 +71,6 @@ public class MkBillReverseServiceImpl implements IMkBillReverseService
                 break;
             case "sale_exchange":
                 amount = reverseSaleExchange(orig, reverseNo, operName);
-                break;
-            case "purchase_billing":
-                amount = reversePurchase(orig, reverseNo, operName);
                 break;
             default:
                 throw new ServiceException("不支持的业务类型：" + request.getBizType());
@@ -184,31 +181,7 @@ public class MkBillReverseServiceImpl implements IMkBillReverseService
         return orig.get("amount") != null ? new BigDecimal(String.valueOf(orig.get("amount"))) : BigDecimal.ZERO;
     }
 
-    /** 进货冲红：入库回退 + 应付冲减 */
-    private BigDecimal reversePurchase(Map<String, Object> orig, String reverseNo, String operName)
-    {
-        Long warehouseId = Long.valueOf(String.valueOf(orig.get("warehouseId")));
-        List<Map<String, Object>> items = reverseMapper.selectPurchaseItems(String.valueOf(orig.get("origNo")));
-        for (Map<String, Object> it : items)
-        {
-            Long materialId = Long.valueOf(String.valueOf(it.get("materialId")));
-            BigDecimal qty = new BigDecimal(String.valueOf(it.get("quantity")));
-            int updated = reverseMapper.reverseStock(materialId, warehouseId, "", qty.negate(), operName);
-            if (updated < 1)
-            {
-                reverseMapper.reverseStockInsert(materialId, warehouseId, "", qty.negate(), operName);
-            }
-            reverseMapper.insertInventoryLog(materialId, warehouseId, "", qty.negate(), reverseNo, operName, "reverse_out", "进货冲红入库回退");
-        }
-        createInboundReverseDocs("进货开单入库，关联进货单：" + String.valueOf(orig.get("origNo")), reverseNo, operName);
-        BigDecimal total = orig.get("amount") != null ? new BigDecimal(String.valueOf(orig.get("amount"))) : BigDecimal.ZERO;
-        if (orig.get("supplierId") != null)
-        {
-            Long supplierId = Long.valueOf(String.valueOf(orig.get("supplierId")));
-            reverseMapper.insertApNegative(supplierId, "purchase_reverse", String.valueOf(orig.get("origNo")), total.negate(), "进货冲红应付冲减", operName);
-        }
-        return total;
-    }
+    /** 进货冲红已合并进采购订单管理（PmsPurchaseOrderServiceImpl.redReverseOrder），此处不再处理 */
 
     /** 冲红联动：按原入库单生成红字入库单（负数镜像），并标记原单已冲红 */
     private void createInboundReverseDocs(String remarkPrefix, String reverseNo, String operName)

@@ -81,6 +81,22 @@
                                 AND hvs.order_id = (SELECT hs2.order_id FROM mk_shipment hs2
                                     JOIN wms_outbound_order hro3 ON hro3.order_id = hs2.outbound_order_id
                                     WHERE hro3.order_no = o.red_ref_no LIMIT 1))
+            <!-- 采购订单（原进货开单逻辑合并进采购订单管理） -->
+            UNION ALL
+            SELECT po.create_time, '采购订单', po.order_no, s.supplier_name,
+                   (SELECT GROUP_CONCAT(CONCAT(IFNULL(d.material_name, ''), '×', <include refid="qtyText"><property name="qtyCol" value="d.qty"/></include>) ORDER BY d.detail_id SEPARATOR '；')
+                    FROM pms_purchase_order_detail d WHERE d.order_id = po.order_id AND d.del_flag = '0'),
+                   po.total_amount, po.status, po.create_by, 'purchase', po.supplier_id,
+                   'porder', po.order_no
+            FROM pms_purchase_order po LEFT JOIN wms_supplier s ON s.supplier_id = po.supplier_id
+            WHERE po.del_flag = '0' AND po.status IN ('3', '4', '5')
+            <!-- 采购冲红（红字反冲入库单）：金额=原入库单金额取负 -->
+            UNION ALL
+            SELECT i.create_time, '采购冲红', i.order_no, s.supplier_name, NULL,
+                   -i.total_amount, i.status, i.create_by, 'reverse', i.supplier_id,
+                   'inbound', i.order_no
+            FROM wms_inbound_order i LEFT JOIN wms_supplier s ON s.supplier_id = i.supplier_id
+            WHERE i.order_type = '0' AND IFNULL(i.red_flag, '0') = '1' AND i.del_flag = '0'
         ) t
         <where>
             <if test="beginDate != null and beginDate != ''"> AND t.billDate &gt;= #{beginDate}</if>

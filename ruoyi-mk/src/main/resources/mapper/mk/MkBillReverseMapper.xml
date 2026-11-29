@@ -15,7 +15,7 @@
                 SELECT exchange_id AS bizId, exchange_no AS origNo, out_amount AS outAmount, in_amount AS inAmount, diff_amount AS amount, out_warehouse_id AS outWarehouseId, in_warehouse_id AS inWarehouseId, is_reversed AS isReversed FROM mk_sale_exchange WHERE exchange_no = #{origNo} AND del_flag = '0'
             </when>
             <otherwise>
-                SELECT bill_id AS bizId, bill_no AS origNo, total_amount AS amount, warehouse_id AS warehouseId, supplier_id AS supplierId, is_reversed AS isReversed FROM mk_purchase_billing WHERE bill_no = #{origNo} AND del_flag = '0'
+                SELECT NULL AS bizId WHERE 1 = 0
             </otherwise>
         </choose>
     </select>
@@ -41,7 +41,7 @@
                 UPDATE mk_sale_exchange SET is_reversed = '1' WHERE exchange_no = #{origNo}
             </when>
             <otherwise>
-                UPDATE mk_purchase_billing SET is_reversed = '1' WHERE bill_no = #{origNo}
+                UPDATE mk_bill_reverse SET status = '1' WHERE 1 = 0
             </otherwise>
         </choose>
     </update>
@@ -118,23 +118,7 @@
         FROM mk_sale_exchange WHERE exchange_no = #{exchangeNo} AND del_flag = '0'
     </select>
 
-    <!-- 进货行 -->
-    <select id="selectPurchaseItems" resultType="java.util.HashMap">
-        SELECT i.material_id AS materialId, i.quantity, i.unit_price AS unitPrice, b.warehouse_id AS warehouseId, b.supplier_id AS supplierId, b.total_amount AS totalAmount
-        FROM mk_purchase_billing_item i
-        JOIN mk_purchase_billing b ON b.bill_id = i.bill_id
-        WHERE b.bill_no = #{billNo}
-    </select>
-
-    <select id="selectPurchaseHeader" resultType="java.util.HashMap">
-        SELECT supplier_id AS supplierId, total_amount AS totalAmount
-        FROM mk_purchase_billing WHERE bill_no = #{billNo} AND del_flag = '0'
-    </select>
-
-    <insert id="insertApNegative">
-        INSERT INTO mk_supplier_ap (supplier_id, ref_type, ref_no, amount, remark, create_by, create_time)
-        VALUES (#{supplierId}, #{refType}, #{refNo}, #{amount}, #{remark}, #{operName}, NOW())
-    </insert>
+    <!-- 进货冲红已合并进采购订单管理（PmsPurchaseOrderMapper），此处不再处理 -->
 
     <!-- ===== 冲红红字出入库单：以原单为模板镜像负数单 ===== -->
     <select id="selectInboundOrdersByRemark" resultType="java.util.HashMap">

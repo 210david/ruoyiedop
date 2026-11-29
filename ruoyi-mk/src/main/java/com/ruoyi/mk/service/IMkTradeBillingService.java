@@ -3,10 +3,9 @@ package com.ruoyi.mk.service;
 import java.util.List;
 import java.util.Map;
 import com.ruoyi.mk.domain.billing.ExchangeRefundRequest;
-import com.ruoyi.mk.domain.billing.PurchaseBillingRequest;
 import com.ruoyi.mk.domain.billing.SaleExchangeRequest;
 /**
- * 退货/换货/进货（一步式）Service 接口
+ * 退货/换货（一步式）Service 接口
  *
  * @author ruoyi
  */
@@ -27,9 +26,6 @@ public interface IMkTradeBillingService
 
     /** 销售换货：换出出库 + 换入入库 同步完成 */
     public Map<String, Object> createSaleExchange(SaleExchangeRequest request);
-
-    /** 进货开单：保存即入库，实际进价回写最新进价 */
-    public Map<String, Object> createPurchaseBilling(PurchaseBillingRequest request);
 
     /** 销售换货（订单驱动）：保存草稿（不过账，status=4） */
     public Map<String, Object> saveExchangeDraft(SaleExchangeRequest request);
