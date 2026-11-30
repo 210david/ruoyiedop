@@ -319,7 +319,8 @@
               </el-row>
               <el-table :data="form.detailList" border size="small">
                 <el-table-column label="序号" type="index" key="序号" :width="colWidth('序号', 85)" align="center" resizable />
-                <el-table-column label="物料" prop="materialId" min-width="200">
+                <el-table-column prop="materialId" min-width="200">
+                  <template #header><span>物料<i class="req-mark">*</i></span></template>
                   <template #default="scope">
                     <el-input :model-value="scope.row.materialCode ? scope.row.materialCode + ' - ' + scope.row.materialName : ''" readonly size="small" placeholder="请选择物料" style="width: 100%" @click="openMaterialPicker(scope.$index)">
                       <template v-if="scope.row.materialCode" #append><el-button icon="CircleClose" size="small" @click.stop="clearMaterial(scope.$index)" /></template>
@@ -337,10 +338,12 @@
                     </el-select>
                   </template>
                 </el-table-column>
-                <el-table-column label="数量" prop="qty" width="100">
+                <el-table-column prop="qty" width="100">
+                  <template #header><span>数量<i class="req-mark">*</i></span></template>
                   <template #default="scope"><el-input-number v-model="scope.row.qty" :precision="2" :min="0" :controls="false" size="small" style="width: 90px" @change="calcDetailAmount(scope.row)" /></template>
                 </el-table-column>
-                <el-table-column label="单价" prop="unitPrice" width="110">
+                <el-table-column prop="unitPrice" width="110">
+                  <template #header><span>单价<i class="req-mark">*</i></span></template>
                   <template #default="scope"><el-input-number v-model="scope.row.unitPrice" :precision="2" :min="0" :controls="false" size="small" style="width: 100px" @change="calcDetailAmount(scope.row)" /></template>
                 </el-table-column>
                 <el-table-column label="金额" prop="amount" width="110" align="right">
@@ -1284,6 +1287,18 @@ function onPaymentMethodChange(val) {
 function submitForm() {
   proxy.$refs['orderRef'].validate(valid => {
     if (valid) {
+      // 采购明细必填校验：物料、数量、单价（单价必须大于0）
+      const details = form.value.detailList || []
+      if (!details.length) {
+        proxy.$modal.msgWarning('请至少填写一条采购明细')
+        return
+      }
+      for (let i = 0; i < details.length; i++) {
+        const d = details[i]
+        if (!d.materialId) { proxy.$modal.msgWarning('第 ' + (i + 1) + ' 行明细请选择物料'); return }
+        if (!d.qty || Number(d.qty) <= 0) { proxy.$modal.msgWarning('第 ' + (i + 1) + ' 行明细请填写采购数量'); return }
+        if (d.unitPrice == null || d.unitPrice === '' || Number(d.unitPrice) <= 0) { proxy.$modal.msgWarning('第 ' + (i + 1) + ' 行明细请填写单价，单价必须大于0'); return }
+      }
       form.value.totalAmount = totalAmount.value
       if (form.value.orderId != undefined) {
         updateOrder(form.value).then(() => {
@@ -1382,6 +1397,18 @@ onActivated(() => { getList() })
 </script>
 
 <style scoped>
+/* 必填标识（参照流程模块流程表单：红色星号） */
+.req-mark {
+  color: #f56c6c;
+  font-style: normal;
+  margin-left: 2px;
+  font-weight: 600;
+}
+/* 表单必填项星号与流程表单保持一致 */
+:deep(.el-form-item.is-required:not(.is-no-asterisk)) > .el-form-item__label:before {
+  color: #f56c6c;
+  font-weight: 600;
+}
 /* ===== Design Tokens ===== */
 .pms-order-page {
   padding-top: 10px;

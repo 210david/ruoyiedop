@@ -197,7 +197,8 @@
                 <el-table-column label="订单数量" prop="orderQty" width="100" align="right" />
                 <el-table-column label="已发数量" prop="shippedQty" width="100" align="right" />
                 <el-table-column label="未发数量" prop="unshippedQty" width="100" align="right" />
-                <el-table-column label="发货数量" prop="shipQty" width="140">
+                <el-table-column prop="shipQty" width="140">
+                  <template #header><span>发货数量<i class="req-mark">*</i></span></template>
                   <template #default="scope">
                     <el-input-number v-model="scope.row.shipQty" :precision="2" :min="0" :max="scope.row.unshippedQty" :controls="false" size="small" style="width: 110px" @change="calcDetail(scope.row)" />
                   </template>
@@ -1119,6 +1120,8 @@ onActivated(() => { getList() })
 </script>
 
 <style scoped>
+/* 必填标识（红色星号） */
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
 .detail-summary {
   text-align: right;
   padding: 10px;

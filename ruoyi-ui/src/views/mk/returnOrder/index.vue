@@ -318,7 +318,8 @@
                 <el-table-column label="单位" prop="unit" width="80" align="center" />
                 <el-table-column label="订单数量" prop="orderQty" width="100" align="right" />
                 <el-table-column label="发货数量" prop="shipQty" width="100" align="right" />
-                <el-table-column label="退货数量" width="120" align="center">
+                <el-table-column width="120" align="center">
+                  <template #header><span>退货数量<i class="req-mark">*</i></span></template>
                   <template #default="scope">
                     <el-input-number v-model="scope.row.returnQty" :min="0" :max="scope.row.orderQty" :precision="2" :controls="false" size="small" style="width: 90px" placeholder="必填" @change="calcReturnAmount" />
                   </template>
@@ -1224,6 +1225,9 @@ getList()
 </script>
 
 <style scoped>
+/* 必填标识（红色星号） */
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
+
 /* 卡片式样式使用全局 detail-page.scss，此处仅保留页面特有样式 */
 .reject-alert {
   margin-bottom: 16px;
