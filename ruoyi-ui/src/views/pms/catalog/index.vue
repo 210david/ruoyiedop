@@ -10,47 +10,56 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.supplierName" placeholder="供应商" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><OfficeBuilding /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.materialName" placeholder="物料名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleQuery">
               <el-option v-for="d in pms_catalog_status" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.materialCode" placeholder="物料编码" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.specModel" placeholder="规格型号" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control is-select">
+        <div class="field" v-show="showAdvanced">
+          <div class="control is-select">
             <el-select v-model="queryParams.unit" placeholder="单位" clearable @change="handleQuery">
               <el-option v-for="d in wms_unit" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input-number v-model="queryParams.minPrice" :precision="2" :min="0" placeholder="供货单价≥" style="width: 100%" />
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input-number v-model="queryParams.maxPrice" :precision="2" :min="0" placeholder="供货单价≤" style="width: 100%" />
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="价格生效起" end-placeholder="价格生效止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
@@ -72,9 +81,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['pms:catalog:add']">新增</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['pms:catalog:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['pms:catalog:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>

@@ -29,7 +29,7 @@ public class MkDealerProfile extends BaseEntity
     @Excel(name = "授权区域")
     private String authRegions;
 
-    /** 授权品类（物料分类ID串） */
+    /** 授权品类（商品分类ID串） */
     @Excel(name = "授权品类")
     private String authCategories;
 

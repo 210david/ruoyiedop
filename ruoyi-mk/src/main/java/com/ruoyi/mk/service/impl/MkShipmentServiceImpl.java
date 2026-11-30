@@ -110,7 +110,7 @@ public class MkShipmentServiceImpl implements IMkShipmentService
                     {
                         if (d.getOrderItemId().equals(oi.getItemId()))
                         {
-                            BigDecimal orderQty = new BigDecimal(oi.getQuantity() != null ? oi.getQuantity() : 0);
+                            BigDecimal orderQty = oi.getQuantity() != null ? oi.getQuantity() : BigDecimal.ZERO;
                             BigDecimal shippedQty = oi.getShippedQty() != null ? oi.getShippedQty() : BigDecimal.ZERO;
                             BigDecimal unshippedQty = orderQty.subtract(shippedQty);
                             if (d.getShipQty().compareTo(unshippedQty) > 0)
@@ -209,7 +209,7 @@ public class MkShipmentServiceImpl implements IMkShipmentService
                     {
                         if (d.getOrderItemId().equals(oi.getItemId()))
                         {
-                            BigDecimal orderQty = new BigDecimal(oi.getQuantity() != null ? oi.getQuantity() : 0);
+                            BigDecimal orderQty = oi.getQuantity() != null ? oi.getQuantity() : BigDecimal.ZERO;
                             BigDecimal shippedQty = oi.getShippedQty() != null ? oi.getShippedQty() : BigDecimal.ZERO;
                             // 修改时需要排除当前发货单已占用的数量
                             BigDecimal unshippedQty = orderQty.subtract(shippedQty);
@@ -334,7 +334,7 @@ public class MkShipmentServiceImpl implements IMkShipmentService
         {
             for (MkOrderItem oi : freshOrder.getItemList())
             {
-                BigDecimal orderQty = new BigDecimal(oi.getQuantity() != null ? oi.getQuantity() : 0);
+                BigDecimal orderQty = oi.getQuantity() != null ? oi.getQuantity() : BigDecimal.ZERO;
                 BigDecimal shippedQty = oi.getShippedQty() != null ? oi.getShippedQty() : BigDecimal.ZERO;
                 if (shippedQty.compareTo(BigDecimal.ZERO) > 0)
                 {
@@ -458,7 +458,7 @@ public class MkShipmentServiceImpl implements IMkShipmentService
                 boolean allShipped = true;
                 for (MkOrderItem oi : order.getItemList())
                 {
-                    BigDecimal orderQty = new BigDecimal(oi.getQuantity() != null ? oi.getQuantity() : 0);
+                    BigDecimal orderQty = oi.getQuantity() != null ? oi.getQuantity() : BigDecimal.ZERO;
                     BigDecimal shippedQty = oi.getShippedQty() != null ? oi.getShippedQty() : BigDecimal.ZERO;
                     // 加上本次发货的数量
                     for (MkShipmentDetail d : details)

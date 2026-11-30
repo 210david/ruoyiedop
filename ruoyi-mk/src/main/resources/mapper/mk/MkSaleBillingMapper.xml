@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mk.mapper.MkSaleBillingMapper">
+
+    <select id="selectMaterialInfo" parameterType="Long" resultType="java.util.HashMap">
+        SELECT material_id AS materialId, material_code AS materialCode, material_name AS materialName,
+               spec_model AS specModel, unit, cost_price AS costPrice, status, is_batch_manage AS isBatchManage
+        FROM wms_material WHERE material_id = #{materialId} AND del_flag = '0'
+    </select>
+
+    <select id="selectAvailableQty" parameterType="Long" resultType="java.math.BigDecimal">
+        SELECT IFNULL(SUM(qty - lock_qty), 0) FROM wms_inventory
+        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND del_flag = '0'
+    </select>
+
+    <select id="selectAvailableBatches" resultType="java.util.HashMap">
+        SELECT inventory_id AS inventoryId, batch_no AS batchNo, (qty - lock_qty) AS available
+        FROM wms_inventory
+        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND del_flag = '0'
+          AND (qty - lock_qty) > 0
+        ORDER BY CASE WHEN batch_no IS NULL OR batch_no = '' THEN 1 ELSE 0 END, batch_no, inventory_id
+        LIMIT 100
+    </select>
+
+    <update id="deductBatchStock">
+        UPDATE wms_inventory
+        SET qty = qty - #{qty}, update_by = #{operName}, update_time = sysdate()
+        WHERE inventory_id = #{inventoryId} AND (qty - lock_qty) >= #{qty} AND del_flag = '0'
+    </update>
+
+    <!-- 负库存政策（先出货后补货）：空批次行无条件扣减，允许扣成负数 -->
+    <update id="deductNegativeStock">
+        UPDATE wms_inventory
+        SET qty = qty - #{qty}, update_by = #{operName}, update_time = sysdate()
+        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = '' AND del_flag = '0'
+    </update>
+
+    <!-- 负库存政策：无空批次行时插入负数库存行（qty 为负，表示欠货） -->
+    <insert id="insertNegativeStock">
+        INSERT INTO wms_inventory (material_id, warehouse_id, location_id, batch_no, qty, lock_qty, del_flag, create_by, create_time, update_by, update_time)
+        VALUES (#{materialId}, #{warehouseId}, 0, '', -#{qty}, 0, '0', #{operName}, NOW(), #{operName}, NOW())
+    </insert>
+
+    <insert id="insertOutboundDone">
+        INSERT INTO wms_outbound_order (order_no, order_type, warehouse_id, status, outbound_date, complete_date, total_qty, del_flag, create_by, create_time, remark)
+        VALUES (#{orderNo}, '0', #{warehouseId}, '3', NOW(), NOW(), #{totalQty}, '0', #{operName}, NOW(), #{remark})
+    </insert>
+
+    <select id="selectOutboundIdByNo" parameterType="String" resultType="java.lang.Long">
+        SELECT order_id FROM wms_outbound_order WHERE order_no = #{orderNo} LIMIT 1
+    </select>
+
+    <insert id="insertOutboundDetail">
+        INSERT INTO wms_outbound_order_detail (order_id, material_id, batch_no, plan_qty, actual_qty, pick_qty, del_flag)
+        VALUES (#{orderId}, #{materialId}, IFNULL(#{batchNo}, ''), #{planQty}, #{planQty}, #{planQty}, '0')
+    </insert>
+
+    <insert id="insertInventoryLog">
+        INSERT INTO wms_inventory_log (material_id, warehouse_id, location_id, batch_no, change_type, change_qty, before_qty, after_qty, ref_order_type, ref_order_no, create_by, create_time, remark)
+        SELECT #{materialId}, #{warehouseId}, NULL, IFNULL(#{batchNo}, ''), 'outbound', -#{qty},
+               IFNULL((SELECT qty + #{qty} FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') LIMIT 1), 0),
+               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') LIMIT 1), 0),
+               'sale_billing', #{refOrderNo}, #{operName}, NOW(), '销售开单快速出库'
+    </insert>
+
+    <select id="selectOrderNoById" parameterType="Long" resultType="java.lang.String">
+        SELECT order_no FROM mk_order WHERE order_id = #{orderId} LIMIT 1
+    </select>
+
+    <!-- 开单出库后自动建档到发货管理：状态=已发货(1)，带入出库单号 -->
+    <insert id="insertAutoShipment" useGeneratedKeys="true" keyProperty="m.shipmentId">
+        INSERT INTO mk_shipment (
+            shipment_no, order_id, order_no, customer_id, customer_name,
+            warehouse_id, warehouse_name, status, shipment_date,
+            total_qty, total_amount, outbound_order_id, outbound_order_no,
+            del_flag, create_by, create_time, remark
+        )
+        VALUES (
+            #{m.shipmentNo}, #{m.orderId}, #{m.orderNo}, #{m.customerId}, #{m.customerName},
+            #{m.warehouseId},
+            (SELECT warehouse_name FROM wms_warehouse WHERE warehouse_id = #{m.warehouseId} LIMIT 1),
+            '1', CURDATE(), #{m.totalQty}, #{m.totalAmount}, #{m.outboundId}, #{m.outboundNo},
+            '0', #{m.operName}, NOW(), #{m.remark}
+        )
+    </insert>
+
+    <insert id="insertAutoShipmentDetail">
+        INSERT INTO mk_shipment_detail (
+            shipment_id, order_item_id, product_name, product_spec, unit,
+            ship_qty, unit_price, amount, del_flag, create_by, create_time, remark
+        )
+        VALUES (
+            #{d.shipmentId}, #{d.orderItemId}, #{d.productName}, #{d.productSpec}, #{d.unit},
+            #{d.shipQty}, #{d.unitPrice}, #{d.amount}, '0', #{d.operName}, NOW(), #{d.remark}
+        )
+    </insert>
+
+    <!-- ==================== 销售开单冲红（红字反冲） ==================== -->
+
+    <!-- 订单关联的发货单（出库单关联在发货单上） -->
+    <select id="selectShipmentsByOrderId" resultType="java.util.HashMap">
+        SELECT shipment_id AS shipmentId, shipment_no AS shipmentNo,
+               outbound_order_id AS outboundOrderId, outbound_order_no AS outboundOrderNo,
+               status, del_flag
+        FROM mk_shipment
+        WHERE order_id = #{orderId} AND outbound_order_id IS NOT NULL
+        ORDER BY shipment_id
+    </select>
+
+    <!-- 应收防重入：关联发货单是否已生成应收单 -->
+    <select id="countArByShipmentIds" resultType="int">
+        SELECT COUNT(*) FROM fin_ar_order
+        WHERE source_module = 'mk' AND source_type = 'shipment' AND del_flag = '0'
+          AND source_id IN
+        <foreach collection="shipmentIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <!-- 出库单头（冲红校验） -->
+    <select id="selectOutboundHeadForRed" parameterType="Long" resultType="java.util.HashMap">
+        SELECT order_id AS outboundId, order_no AS orderNo, warehouse_id AS warehouseId,
+               status, total_qty AS totalQty, red_flag AS redFlag, red_ref_no AS redRefNo, del_flag AS delFlag
+        FROM wms_outbound_order
+        WHERE order_id = #{outboundId}
+    </select>
+
+    <!-- 出库单明细（批次 + 实出数量） -->
+    <select id="selectOutboundDetailsForRed" parameterType="Long" resultType="java.util.HashMap">
+        SELECT d.material_id AS materialId, IFNULL(d.batch_no, '') AS batchNo, d.actual_qty AS qty
+        FROM wms_outbound_order_detail d
+        WHERE d.order_id = #{outboundId} AND d.del_flag = '0'
+    </select>
+
+    <!-- 红字反冲出库单头：数量取负，独立编号规则 wms_outbound_red（HC 前缀） -->
+    <insert id="insertRedOutboundHead">
+        INSERT INTO wms_outbound_order (order_no, order_type, warehouse_id, status, outbound_date, complete_date,
+                                        total_qty, red_flag, red_ref_no, del_flag, create_by, create_time, remark)
+        VALUES (#{orderNo}, '0', #{warehouseId}, '3', NOW(), NOW(),
+                -#{totalQty}, '1', #{redRefNo}, '0', #{operName}, NOW(), #{remark})
+    </insert>
+
+    <!-- 红字反冲出库单明细：数量取负 -->
+    <insert id="insertRedOutboundDetail">
+        INSERT INTO wms_outbound_order_detail (order_id, material_id, batch_no, plan_qty, actual_qty, pick_qty, del_flag)
+        VALUES (#{orderId}, #{materialId}, IFNULL(#{batchNo}, ''), -#{qty}, -#{qty}, -#{qty}, '0')
+    </insert>
+
+    <!-- 库存回补：按批次加回（限定该批次行存在） -->
+    <update id="restoreBatchStock">
+        UPDATE wms_inventory
+        SET qty = qty + #{qty}, update_by = #{operName}, update_time = sysdate()
+        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = #{batchNo} AND del_flag = '0'
+    </update>
+
+    <!-- 库存回补：批次行不存在时插入正数行 -->
+    <insert id="insertRestoreStockRow">
+        INSERT INTO wms_inventory (material_id, warehouse_id, location_id, batch_no, qty, lock_qty, del_flag, create_by, create_time, update_by, update_time)
+        VALUES (#{materialId}, #{warehouseId}, 0, #{batchNo}, #{qty}, 0, '0', #{operName}, NOW(), #{operName}, NOW())
+    </insert>
+
+    <!-- 库存流水（冲红回补，change_type='red_reverse'，正向数量） -->
+    <insert id="insertRedInventoryLog">
+        INSERT INTO wms_inventory_log (material_id, warehouse_id, location_id, batch_no, change_type, change_qty, before_qty, after_qty, ref_order_type, ref_order_no, create_by, create_time, remark)
+        SELECT #{materialId}, #{warehouseId}, NULL, #{batchNo}, 'red_reverse', #{qty},
+               IFNULL((SELECT qty - #{qty} FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = #{batchNo} LIMIT 1), 0),
+               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = #{batchNo} LIMIT 1), 0),
+               'sale_billing_red', #{refOrderNo}, #{operName}, NOW(), '【红字反冲】销售开单冲红回补'
+    </insert>
+
+    <!-- 原出库单标记已冲红 -->
+    <update id="markOutboundReversed">
+        UPDATE wms_outbound_order
+        SET red_ref_no = #{redRefNo}, update_by = #{operName}, update_time = sysdate()
+        WHERE order_id = #{outboundId} AND red_ref_no IS NULL
+    </update>
+
+    <!-- 冲红后取消关联发货单：软删除 + 备注标注（避免财务应收扫描 status IN 2,3,4 误扫） -->
+    <update id="cancelShipmentsByOrderId">
+        UPDATE mk_shipment
+        SET del_flag = '1',
+            remark = CONCAT(IFNULL(remark, ''), '；已冲红（红字反冲出库单：', #{redRefNo}, '）'),
+            update_by = #{operName}, update_time = NOW()
+        WHERE order_id = #{orderId} AND outbound_order_id IS NOT NULL AND del_flag = '0'
+    </update>
+
+    <!-- 冲红后订单明细已出库数量清零 -->
+    <update id="resetOrderItemsShippedQty">
+        UPDATE mk_order_item SET shipped_qty = 0 WHERE order_id = #{orderId}
+    </update>
+
+</mapper>

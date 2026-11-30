@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mk.mapper.MkApprovalSwitchMapper">
+
+    <resultMap type="MkApprovalSwitch" id="SwitchResult">
+        <id     property="switchId"     column="switch_id"/>
+        <result property="switchKey"    column="switch_key"/>
+        <result property="switchName"   column="switch_name"/>
+        <result property="switchGroup"  column="switch_group"/>
+        <result property="auditEnabled" column="audit_enabled"/>
+        <result property="effectDesc"   column="effect_desc"/>
+        <result property="orderNum"     column="order_num"/>
+        <result property="updateBy"     column="update_by"/>
+        <result property="updateTime"   column="update_time"/>
+        <result property="remark"       column="remark"/>
+    </resultMap>
+
+    <sql id="selectSwitchVo">
+        select switch_id, switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, update_by, update_time, remark
+        from sys_approval_switch
+    </sql>
+
+    <select id="selectSwitchList" parameterType="MkApprovalSwitch" resultMap="SwitchResult">
+        <include refid="selectSwitchVo"/>
+        <where>
+            <if test="switchKey != null and switchKey != ''"> AND switch_key = #{switchKey}</if>
+            <if test="switchName != null and switchName != ''"> AND switch_name like concat('%', #{switchName}, '%')</if>
+            <if test="switchGroup != null and switchGroup != ''"> AND switch_group = #{switchGroup}</if>
+            <if test="auditEnabled != null and auditEnabled != ''"> AND audit_enabled = #{auditEnabled}</if>
+        </where>
+        order by order_num
+    </select>
+
+    <select id="selectSwitchByKey" parameterType="String" resultMap="SwitchResult">
+        <include refid="selectSwitchVo"/>
+        where switch_key = #{switchKey}
+    </select>
+
+    <select id="selectSwitchById" parameterType="Long" resultMap="SwitchResult">
+        <include refid="selectSwitchVo"/>
+        where switch_id = #{switchId}
+    </select>
+
+    <update id="updateSwitch" parameterType="MkApprovalSwitch">
+        update sys_approval_switch
+        <set>
+            <if test="auditEnabled != null and auditEnabled != ''">audit_enabled = #{auditEnabled},</if>
+            <if test="switchName != null and switchName != ''">switch_name = #{switchName},</if>
+            <if test="effectDesc != null">effect_desc = #{effectDesc},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_by = #{updateBy},
+            update_time = sysdate()
+        </set>
+        where switch_id = #{switchId}
+    </update>
+
+</mapper>

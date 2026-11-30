@@ -10,46 +10,53 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.materialCode" placeholder="物料编码" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.materialName" placeholder="物料名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.materialType" placeholder="物料类型" clearable @change="handleQuery">
               <el-option v-for="d in wms_material_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleQuery">
               <el-option label="正常" value="0" />
               <el-option label="停用" value="1" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control is-select">
+        <div class="field" v-show="showAdvanced">
+          <div class="control is-select">
             <el-select v-model="queryParams.isBatchManage" placeholder="批次管理" clearable @change="handleQuery">
               <el-option label="是" value="1" />
               <el-option label="否" value="0" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control is-select">
+        <div class="field" v-show="showAdvanced">
+          <div class="control is-select">
             <el-select v-model="queryParams.isExpiryManage" placeholder="效期管理" clearable @change="handleQuery">
               <el-option label="是" value="1" />
               <el-option label="否" value="0" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced" style="grid-column: span 2"><div class="control">
+        <div class="field" v-show="showAdvanced" style="grid-column: span 2">
+          <div class="control">
             <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="创建时间起" end-placeholder="创建时间止" value-format="YYYY-MM-DD" style="width: 100%" @change="handleQuery" />
           </div>
         </div>
@@ -82,9 +89,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['wms:material:add']">新增</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['wms:material:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['wms:material:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>
@@ -115,10 +119,22 @@
               <span class="badge violet">{{ materialTypeLabel(scope.row.materialType) }}</span>
             </template>
           </el-table-column>
+          <el-table-column label="商品分类" prop="goodsCategoryName" key="goodsCategoryName" :width="colWidth('goodsCategoryName', 130)" resizable align="center" show-overflow-tooltip v-if="columns.goodsCategoryName.visible">
+            <template #default="scope">{{ scope.row.goodsCategoryName || '-' }}</template>
+          </el-table-column>
           <el-table-column label="规格型号" prop="specModel" key="specModel" :min-width="colWidth('specModel', 240)" resizable show-overflow-tooltip v-if="columns.specModel.visible" />
+          <el-table-column label="基本条码" prop="barcode" key="barcode" :width="colWidth('barcode', 150)" resizable align="center" show-overflow-tooltip v-if="columns.barcode.visible">
+            <template #default="scope"><span class="col-mono">{{ scope.row.barcode || '-' }}</span></template>
+          </el-table-column>
           <el-table-column label="单位" prop="unit" key="unit" :width="colWidth('unit', 80)" resizable align="center" v-if="columns.unit.visible">
             <template #default="scope">
               <span class="badge blue">{{ unitLabel(scope.row.unit) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="辅助计量单位" prop="auxUnit" key="auxUnit" :width="colWidth('auxUnit', 130)" resizable align="center" show-overflow-tooltip v-if="columns.auxUnit.visible">
+            <template #default="scope">
+              <span v-if="scope.row.auxUnit">{{ scope.row.auxUnit }}<span v-if="scope.row.auxRate" class="col-mono" style="margin-left:4px;">(1{{ scope.row.auxUnit }}={{ scope.row.auxRate }}{{ unitLabel(scope.row.unit) }})</span></span>
+              <span v-else>-</span>
             </template>
           </el-table-column>
           <el-table-column label="批次管理" prop="isBatchManage" key="isBatchManage" :width="colWidth('isBatchManage', 90)" resizable align="center" v-if="columns.isBatchManage.visible">
@@ -138,6 +154,9 @@
           <el-table-column label="安全库存上限" prop="safetyStockMax" key="safetyStockMax" :width="colWidth('safetyStockMax', 130)" resizable align="center" class-name="col-num" v-if="columns.safetyStockMax.visible" />
           <el-table-column label="参考成本价" prop="costPrice" key="costPrice" :width="colWidth('costPrice', 130)" resizable align="center" class-name="col-num" v-if="columns.costPrice.visible">
             <template #default="scope">{{ scope.row.costPrice != null ? scope.row.costPrice : '-' }}</template>
+          </el-table-column>
+          <el-table-column label="默认售价" prop="salePrice" key="salePrice" :width="colWidth('salePrice', 120)" resizable align="center" class-name="col-num" v-if="columns.salePrice.visible">
+            <template #default="scope">{{ scope.row.salePrice != null ? '¥ ' + scope.row.salePrice : '-' }}</template>
           </el-table-column>
           <el-table-column label="状态" prop="status" key="status" :width="colWidth('status', 100)" resizable align="center" sortable="custom" v-if="columns.status.visible">
             <template #default="scope">
@@ -228,11 +247,57 @@
               </el-select>
             </el-form-item>
           </el-col>
+          <el-col :span="24" v-if="!isServiceOrEngineering">
+            <el-form-item label="辅助计量单位" prop="auxUnit">
+              <div style="display: flex; gap: 6px; width: 100%; align-items: center;">
+                <el-input v-model="form.auxUnit" placeholder="如：件 / 箱（选填）" clearable style="width: 240px; flex-shrink: 0;" />
+                <template v-if="form.auxUnit">
+                  <span class="aux-eq">1{{ form.auxUnit }} =</span>
+                  <el-input-number v-model="form.auxRate" :precision="2" :min="0" :controls="false" placeholder="?" style="width: 70px;" />
+                  <span class="aux-eq">{{ form.unit ? unitLabel(form.unit) : '?' }}</span>
+                </template>
+                <el-tooltip placement="top" effect="light">
+                  <template #content>
+                    按大单位进货、按小单位售卖时填写。例如：<br />
+                    基本单位选「瓶」，辅助单位填「件」，换算率填 24<br />
+                    表示 1件 = 24瓶；开单时可直接按「件」录入数量，<br />
+                    系统自动折算成 24 瓶出入库。<br />
+                    不需要大单位换算就两个都留空。
+                  </template>
+                  <el-icon style="font-size: 16px; cursor: help; color: var(--el-color-primary); flex-shrink: 0;"><QuestionFilled /></el-icon>
+                </el-tooltip>
+                <span v-if="form.auxUnit && !form.auxRate" class="aux-inline-tip">{{ form.unit ? ('填换算率：1' + form.auxUnit + ' = 多少 ' + unitLabel(form.unit)) : '先选上方计量单位，再填换算率' }}</span>
+                <span v-else-if="form.auxUnit && form.auxRate" class="aux-inline-tip">✓ 1{{ form.auxUnit }}={{ form.auxRate }}{{ form.unit ? unitLabel(form.unit) : '?' }}，开单按{{ form.auxUnit }}录入自动折算</span>
+              </div>
+            </el-form-item>
+          </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :span="24">
             <el-form-item :label="isServiceOrEngineering ? '规格描述' : '规格型号'" prop="specModel">
               <el-input v-model="form.specModel" :placeholder="isServiceOrEngineering ? '请输入规格描述' : '请输入规格型号'" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <!-- 仅成品显示：商品分类（必填）+ 基本条码（选填） -->
+        <el-row :gutter="20" v-if="isFinishedProduct">
+          <el-col :span="12">
+            <el-form-item label="商品分类" prop="goodsCategoryId">
+              <el-tree-select
+                v-model="form.goodsCategoryId"
+                :data="goodsCategoryOptions"
+                :props="{ value: 'categoryId', label: 'categoryName', children: 'children' }"
+                value-key="categoryId"
+                node-key="categoryId"
+                check-strictly
+                clearable
+                placeholder="请选择商品分类"
+                style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="基本条码" prop="barcode">
+              <el-input v-model="form.barcode" placeholder="请输入基本条码（选填）" clearable />
             </el-form-item>
           </el-col>
         </el-row>
@@ -306,6 +371,12 @@
               <div class="cost-price-tip">不含税，仅用作入库单价缺失时的财务计价兜底；采购价、销售价分别在采购与营销模块维护</div>
             </el-form-item>
           </el-col>
+          <el-col :span="24" v-if="isFinishedProduct">
+            <el-form-item label="默认售价" prop="salePrice">
+              <el-input-number v-model="form.salePrice" :precision="2" :min="0" controls-position="right" placeholder="元" style="width: 240px" />
+              <div class="cost-price-tip">销售开单取价兜底：客户专属价优先，未维护时使用本价格</div>
+            </el-form-item>
+          </el-col>
         </el-row>
         <!-- 分组四：其他信息 -->
                   </div>
@@ -366,6 +437,8 @@
               <div class="rd-item"><span class="rd-label">物料名称</span><div class="rd-value">{{ viewData.materialName || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">物料类型</span><div class="rd-value"><dict-tag :options="wms_material_type" :value="viewData.materialType" /></div></div>
               <div class="rd-item"><span class="rd-label">计量单位</span><div class="rd-value"><dict-tag :options="wms_unit" :value="viewData.unit" /></div></div>
+              <div class="rd-item"><span class="rd-label">辅助计量单位</span><div class="rd-value">{{ viewData.auxUnit ? (viewData.auxUnit + (viewData.auxRate ? `（1${viewData.auxUnit}=${viewData.auxRate}${unitLabel(viewData.unit)}）` : '')) : '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">默认售价</span><div class="rd-value">{{ viewData.salePrice != null ? '¥ ' + viewData.salePrice : '-' }}</div></div>
               <div class="rd-item rd-item--full"><span class="rd-label">规格型号</span><div class="rd-value">{{ viewData.specModel || '-' }}</div></div>
             </div>
           </div>
@@ -423,6 +496,7 @@
 
 <script setup name="WmsMaterial">
 import { listMaterial, getMaterial, addMaterial, updateMaterial, delMaterial } from '@/api/wms/material'
+import { goodsCategoryTree } from '@/api/wms/goodsCategory'
 import { fetchAllPages, downloadXlsx } from '@/utils/csvExport'
 import { useColumnResize } from '@/composables/useColumnResize'
 import { useDetailCard } from '@/composables/useDetailCard'
@@ -450,13 +524,26 @@ const title = ref('')
 const activeTypeTab = ref('all')
 const typeCounts = ref({ all: 0 })
 
+// 商品分类树（表单选择用）
+const goodsCategoryOptions = ref([])
+function loadGoodsCategoryTree() {
+  goodsCategoryTree({ status: '0' }).then(res => {
+    goodsCategoryOptions.value = res.data || []
+  }).catch(() => { goodsCategoryOptions.value = [] })
+}
+loadGoodsCategoryTree()
+
 // 列显隐配置
 const defaultColumns = {
   materialCode: { label: '物料编码', visible: true },
   materialName: { label: '物料名称', visible: true },
   materialType: { label: '物料类型', visible: true },
+  goodsCategoryName: { label: '商品分类', visible: true },
   specModel: { label: '规格型号', visible: true },
+  barcode: { label: '基本条码', visible: true },
   unit: { label: '单位', visible: true },
+  auxUnit: { label: '辅助计量单位', visible: true },
+  salePrice: { label: '默认售价', visible: true },
   isBatchManage: { label: '批次管理', visible: true },
   isExpiryManage: { label: '效期管理', visible: true },
   shelfLifeDays: { label: '保质期(天)', visible: true },
@@ -487,6 +574,8 @@ const importTips = [
   '物料名称为必填字段，不能为空',
   '物料编码由系统自动生成，无需填写',
   '物料类型请填写文字：原材料、半成品、成品、辅料、服务、工程（留空默认为原材料）',
+  '成品：商品分类必填，填写分类名称（如「调味品」），分类不存在时导入时自动创建；基本条码选填',
+  '非成品：商品分类和基本条码请留空，填写也会被忽略',
   '计量单位请填写文字：个、件、箱、kg、吨、米（留空则不设置）',
   '效期管理请填写文字：是 或 否（留空默认为否）',
   '批次管理请填写文字：是 或 否（留空默认为否）',
@@ -501,6 +590,10 @@ const importColumnLabels = {
   specModel: '规格型号',
   unit: '计量单位',
   materialType: '物料类型',
+  goodsCategoryName: '商品分类',
+  barcode: '基本条码',
+  auxUnit: '辅助计量单位',
+  salePrice: '默认售价',
   isBatchManage: '批次管理',
   isExpiryManage: '效期管理',
   shelfLifeDays: '保质期(天)',
@@ -568,6 +661,21 @@ watch(() => form.value.isExpiryManage, (val) => {
   }
 })
 
+/** 是否成品（2=成品）：仅成品显示商品分类和基本条码 */
+const isFinishedProduct = computed(() => form.value.materialType === '2')
+
+/** 监听物料类型变化：商品分类仅成品必填；非成品清空这两个字段并取消校验 */
+watch(() => form.value.materialType, () => {
+  if (isFinishedProduct.value) {
+    rules.value.goodsCategoryId = [{ required: true, message: '商品分类不能为空', trigger: 'change' }]
+  } else {
+    form.value.goodsCategoryId = undefined
+    form.value.barcode = undefined
+    rules.value.goodsCategoryId = []
+    proxy.$nextTick(() => proxy.$refs['materialRef']?.clearValidate(['goodsCategoryId']))
+  }
+}, { immediate: true })
+
 const activeFilterCount = computed(() => {
   let count = 0
   if (queryParams.value.materialCode) count++
@@ -601,7 +709,13 @@ function getList() {
 }
 function handleSortChange(column) { if (column.prop && column.order) { queryParams.value.params = queryParams.value.params || {}; queryParams.value.params.orderByColumn = column.prop; queryParams.value.params.isAsc = column.order === 'ascending' ? 'asc' : 'desc' } else { queryParams.value.params = queryParams.value.params || {}; queryParams.value.params.orderByColumn = undefined; queryParams.value.params.isAsc = undefined }; getList() }
 function materialTypeLabel(type) { const item = wms_material_type.value.find(d => d.value == type); return item ? item.label : '-' }
-function unitLabel(unit) { if (unit == null || unit === '') return '-'; const item = wms_unit.value.find(d => d.value == unit) || wms_unit.value.find(d => d.label == unit); return item ? item.label : String(unit) }
+function unitLabel(unit) {
+  if (unit == null || unit === '') return '-'
+  const item = wms_unit.value.find(d => d.value == unit) || wms_unit.value.find(d => d.label == unit)
+  if (item) return item.label
+  // 编码与标签都没匹配上时，原样展示（兼容脏数据），空值回退 -
+  return String(unit).trim() === '' ? '-' : unit
+}
 
 function handleQuery() {
   queryParams.value.pageNum = 1
@@ -635,8 +749,12 @@ function reset() {
     materialCode: undefined,
     materialName: undefined,
     materialType: '0',
+    goodsCategoryId: undefined,
     specModel: undefined,
+    barcode: undefined,
     unit: undefined,
+    auxUnit: undefined,
+    auxRate: undefined,
     shelfLifeDays: undefined,
     expiryAlertDays: 7,
     isExpiryManage: '0',
@@ -644,6 +762,7 @@ function reset() {
     safetyStockMax: 0,
     isBatchManage: '0',
     costPrice: undefined,
+    salePrice: undefined,
     status: '0',
     remark: undefined
   }
@@ -676,6 +795,10 @@ function handleView(row) {
 function submitForm() {
   proxy.$refs['materialRef'].validate(valid => {
     if (valid) {
+      if (isFinishedProduct.value && !form.value.goodsCategoryId) {
+        proxy.$modal.msgWarning('成品请选择商品分类')
+        return
+      }
       if (form.value.materialId != undefined) {
         updateMaterial(form.value).then(() => {
           proxy.$modal.msgSuccess('修改成功')
@@ -708,9 +831,10 @@ async function handleExport() {
   let rows = await fetchAllPages(listMaterial, proxy.addDateRange(queryParams.value, dateRange.value))
   if (ids.value && ids.value.length) { rows = rows.filter(i => ids.value.includes(i.materialId)) }
   if (!rows.length) { proxy.$modal.msgWarning('当前筛选下无数据可导出'); return }
-  const headers = ['物料编码', '物料名称', '物料类型', '规格型号', '单位', '批次管理', '效期管理', '保质期(天)', '安全库存下限', '安全库存上限', '状态', '创建时间']
+  const headers = ['物料编码', '物料名称', '物料类型', '商品分类', '基本条码', '规格型号', '单位', '辅助计量单位', '换算率', '默认售价', '批次管理', '效期管理', '保质期(天)', '安全库存下限', '安全库存上限', '状态', '创建时间']
   downloadXlsx(`material_${new Date().getTime()}`, headers, rows.map(i => [
-    i.materialCode || '', i.materialName || '', materialTypeLabel(i.materialType), i.specModel || '', unitLabel(i.unit),
+    i.materialCode || '', i.materialName || '', materialTypeLabel(i.materialType), i.goodsCategoryName || '', i.barcode || '', i.specModel || '', unitLabel(i.unit),
+    i.auxUnit || '', i.auxRate != null ? i.auxRate : '', i.salePrice != null ? i.salePrice : '',
     i.isBatchManage === '1' ? '是' : '否', i.isExpiryManage === '1' ? '是' : '否',
     i.shelfLifeDays != null ? i.shelfLifeDays : '',
     i.safetyStockMin != null ? i.safetyStockMin : '', i.safetyStockMax != null ? i.safetyStockMax : '',
@@ -877,6 +1001,8 @@ loadTypeCounts()
 .wms-material-page :deep(.col-action .el-button) { padding: 2px 4px; margin: 0 2px; white-space: nowrap; justify-content: center; }
 .wms-material-page :deep(.col-action .el-button + .el-button) { margin-left: 2px; }
 .wms-material-page .cost-price-tip { color: var(--el-text-color-secondary); font-size: 12px; line-height: 1.5; margin-top: 4px; white-space: nowrap; }
+.wms-material-page .aux-eq { color: var(--el-text-color-regular); font-size: 13px; white-space: nowrap; flex-shrink: 0; }
+.wms-material-page .aux-inline-tip { color: var(--el-text-color-secondary); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
 
 @media (max-width:1100px) { .wms-material-page .filter-card .filter-bar { grid-template-columns:repeat(2,1fr); } }
 @media (max-width:720px) { .wms-material-page .filter-card .filter-bar { grid-template-columns:1fr; } .wms-material-page .toolbar { flex-wrap:wrap; gap:10px; } }

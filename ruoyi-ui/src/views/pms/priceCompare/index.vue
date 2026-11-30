@@ -10,25 +10,29 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.supplierName" placeholder="供应商" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><OfficeBuilding /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.materialName" placeholder="物料" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.inquiryNo" placeholder="询价单号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="awardFilter" placeholder="中标状态" clearable @change="onAwardFilterChange">
               <el-option label="已中标" value="1" />
               <el-option label="未中标" value="0" />
@@ -117,7 +121,7 @@
           </el-table-column>
           <el-table-column label="税率(%)" prop="taxRate" key="taxRate" :width="colWidth('taxRate', 90)" resizable align="right" v-if="columns.taxRate.visible" />
           <el-table-column label="交货期(天)" prop="deliveryDays" key="deliveryDays" :width="colWidth('deliveryDays', 100)" resizable align="center" v-if="columns.deliveryDays.visible" />
-          <el-table-column label="付款方式" prop="paymentTerms" key="paymentTerms" :width="colWidth('paymentTerms', 120)" resizable align="center" show-overflow-tooltip v-if="columns.paymentTerms.visible">
+          <el-table-column label="结算方式" prop="paymentTerms" key="paymentTerms" :width="colWidth('paymentTerms', 120)" resizable align="center" show-overflow-tooltip v-if="columns.paymentTerms.visible">
             <template #default="scope"><dict-tag :options="wms_payment_method" :value="scope.row.paymentTerms" /></template>
           </el-table-column>
           <el-table-column label="中标" prop="isAward" key="isAward" :width="colWidth('isAward', 80)" resizable align="center" fixed="right" v-if="columns.isAward.visible">
@@ -180,7 +184,7 @@ const defaultColumns = {
   validDate: { label: '有效期', visible: true },
   taxRate: { label: '税率(%)', visible: true },
   deliveryDays: { label: '交货期(天)', visible: true },
-  paymentTerms: { label: '付款方式', visible: true },
+  paymentTerms: { label: '结算方式', visible: true },
   isAward: { label: '中标', visible: true }
 }
 function loadColumnVisibility() {

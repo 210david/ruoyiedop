@@ -93,6 +93,16 @@ public class MkPaymentPlanController extends BaseController
         return AjaxResult.success(mkPaymentPlanService.selectPaymentStatistics());
     }
 
+    /**
+     * 可收款的销售订单（customerId 可选）
+     */
+    @PreAuthorize("@ss.hasPermi('marketing:payment:list')")
+    @GetMapping("/orderOptions")
+    public AjaxResult orderOptions(@RequestParam(value = "customerId", required = false) Long customerId)
+    {
+        return AjaxResult.success(mkPaymentPlanService.selectOrderOptions(customerId));
+    }
+
     // ==================== 回款记录接口 ====================
 
     /**
@@ -148,6 +158,17 @@ public class MkPaymentPlanController extends BaseController
     public AjaxResult recordRemove(@PathVariable Long[] recordIds)
     {
         return toAjax(mkPaymentRecordService.deletePaymentRecordByIds(recordIds));
+    }
+
+    /**
+     * 换货差额退款登记
+     */
+    @Log(title = "换货退款", businessType = BusinessType.UPDATE)
+    @PreAuthorize("@ss.hasPermi('marketing:payment:edit')")
+    @PostMapping("/record/refund")
+    public AjaxResult recordRefund(@RequestBody MkPaymentRecord record)
+    {
+        return toAjax(mkPaymentRecordService.refundPaymentRecord(record));
     }
 
     /**

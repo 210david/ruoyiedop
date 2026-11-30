@@ -47,13 +47,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         from mk_dealer_profile p
         inner join mk_customer c on p.customer_id = c.customer_id
         left join (
-            select customer_id, count(*) as order_count, sum(order_amount) as order_amount,
-                   sum(ifnull(shipped_qty, 0)) as shipped_qty
-            from mk_order
-            where del_flag = '0' and order_status in ('2', '3', '4')
-            <if test="params.beginTime != null and params.beginTime != ''">and create_time &gt;= #{params.beginTime}</if>
-            <if test="params.endTime != null and params.endTime != ''">and create_time &lt; date_add(#{params.endTime}, interval 1 day)</if>
-            group by customer_id
+            select o2.customer_id, count(*) as order_count, sum(o2.order_amount) as order_amount,
+                   sum(ifnull(o2.shipped_qty, 0)) as shipped_qty
+            from mk_order o2
+            where o2.del_flag = '0' and o2.order_status in ('2', '3', '4')
+            <include refid="com.ruoyi.mk.mapper.MkBillFlowMapper.excludeRedReversedOrder"><property name="orderAlias" value="o2"/></include>
+            <if test="params.beginTime != null and params.beginTime != ''">and o2.create_time &gt;= #{params.beginTime}</if>
+            <if test="params.endTime != null and params.endTime != ''">and o2.create_time &lt; date_add(#{params.endTime}, interval 1 day)</if>
+            group by o2.customer_id
         ) o on o.customer_id = c.customer_id
         left join (
             select customer_id,

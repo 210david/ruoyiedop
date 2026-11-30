@@ -1,22 +1,22 @@
 <template>
   <div class="app-container mk-payment-page">
-    <!-- 回款统计卡片 -->
+    <!-- 收款统计卡片 -->
     <el-row :gutter="12" class="mb8" v-if="stats">
       <el-col :span="4">
         <div class="stat-card">
-          <div class="stat-label">总计划回款</div>
+          <div class="stat-label">应收总额</div>
           <div class="stat-value">{{ formatMoney(stats.totalPlanAmount) }}</div>
         </div>
       </el-col>
       <el-col :span="4">
         <div class="stat-card stat-success">
-          <div class="stat-label">已回款</div>
+          <div class="stat-label">已收金额</div>
           <div class="stat-value">{{ formatMoney(stats.totalActualAmount) }}</div>
         </div>
       </el-col>
       <el-col :span="4">
         <div class="stat-card stat-warning">
-          <div class="stat-label">待回款</div>
+          <div class="stat-label">未收金额</div>
           <div class="stat-value">{{ formatMoney(stats.totalPendingAmount) }}</div>
         </div>
       </el-col>
@@ -28,7 +28,7 @@
       </el-col>
       <el-col :span="4">
         <div class="stat-card">
-          <div class="stat-label">回款率</div>
+          <div class="stat-label">收款率</div>
           <div class="stat-value">{{ stats.paymentRate }}%</div>
         </div>
       </el-col>
@@ -50,26 +50,30 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
-            <el-input v-model="queryParams.contractNo" placeholder="合同编号" clearable @keyup.enter="handleQuery">
+        <div class="field">
+          <div class="control">
+            <el-input v-model="queryParams.orderNo" placeholder="订单编号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.customerName" placeholder="客户名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
-            <el-select v-model="queryParams.paymentStatus" placeholder="回款状态" clearable @change="handleQuery">
+        <div class="field">
+          <div class="control is-select">
+            <el-select v-model="queryParams.paymentStatus" placeholder="收款状态" clearable @change="handleQuery">
               <template #prefix><el-icon><Filter /></el-icon></template>
               <el-option v-for="d in marketing_payment_status" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.overdueFlag" placeholder="逾期" clearable @change="handleQuery">
               <template #prefix><el-icon><Filter /></el-icon></template>
               <el-option label="未逾期" value="0" />
@@ -77,15 +81,17 @@
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control is-select">
-            <el-select v-model="queryParams.paymentMethod" placeholder="回款方式" clearable @change="handleQuery">
+        <div class="field" v-show="showAdvanced">
+          <div class="control is-select">
+            <el-select v-model="queryParams.paymentMethod" placeholder="收款方式" clearable @change="handleQuery">
               <template #prefix><el-icon><Filter /></el-icon></template>
               <el-option v-for="d in marketing_payment_method" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
-            <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="计划回款日期起" end-placeholder="计划回款日期止" value-format="YYYY-MM-DD" style="width: 100%" />
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
+            <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="预计收款日期起" end-placeholder="预计收款日期止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
       </div>
@@ -124,7 +130,7 @@
       <!-- Toolbar -->
       <div class="toolbar">
         <div class="left">
-          <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['marketing:payment:add']">新增回款计划</el-button>
+          <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['marketing:payment:add']">新增收款</el-button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['marketing:payment:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>
@@ -146,25 +152,42 @@
           <el-table-column label="合同编号" prop="contractNo" key="contractNo" :width="colWidth('contractNo', 150)" resizable v-if="columns.contractNo.visible">
             <template #default="scope"><span class="col-mono">{{ scope.row.contractNo }}</span></template>
           </el-table-column>
-          <el-table-column label="客户名称" prop="customerName" key="customerName" :min-width="colWidth('customerName', 200)" resizable show-overflow-tooltip v-if="columns.customerName.visible" />
-          <el-table-column label="期次" prop="periodNo" key="periodNo" :width="colWidth('periodNo', 80)" resizable align="center" v-if="columns.periodNo.visible" />
-          <el-table-column label="计划回款金额" prop="planAmount" key="planAmount" :width="colWidth('planAmount', 140)" resizable align="right" sortable="custom" class-name="col-num" v-if="columns.planAmount.visible">
-            <template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.planAmount) }}</span></template>
+          <el-table-column label="订单编号" prop="orderNo" key="orderNo" :width="colWidth('orderNo', 160)" resizable v-if="columns.orderNo.visible">
+            <template #default="scope"><span class="col-mono">{{ scope.row.orderNo }}</span></template>
           </el-table-column>
-          <el-table-column label="计划回款日期" prop="planDate" key="planDate" :width="colWidth('planDate', 130)" resizable align="center" sortable="custom" v-if="columns.planDate.visible" />
-          <el-table-column label="实际回款金额" prop="actualAmount" key="actualAmount" :width="colWidth('actualAmount', 140)" resizable align="right" sortable="custom" class-name="col-num" v-if="columns.actualAmount.visible">
+          <el-table-column label="客户名称" prop="customerName" key="customerName" :min-width="colWidth('customerName', 200)" resizable show-overflow-tooltip v-if="columns.customerName.visible" />
+          <el-table-column label="订单金额" prop="orderAmount" key="orderAmount" :width="colWidth('orderAmount', 130)" resizable align="right" class-name="col-num" v-if="columns.orderAmount.visible">
+            <template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.orderAmount) }}</span></template>
+          </el-table-column>
+          <el-table-column label="应收金额" prop="netReceivableAmount" key="receivableAmount" :width="colWidth('receivableAmount', 130)" resizable align="right" class-name="col-num" v-if="columns.receivableAmount.visible">
+            <template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.netReceivableAmount) }}</span></template>
+          </el-table-column>
+          <el-table-column label="退货金额" prop="returnAmount" key="returnAmount" :width="colWidth('returnAmount', 120)" resizable align="right" class-name="col-num" v-if="columns.returnAmount.visible">
+            <template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.returnAmount) }}</span></template>
+          </el-table-column>
+          <el-table-column label="换货差额" prop="exchangeDiffAmount" key="exchangeDiffAmount" :width="colWidth('exchangeDiffAmount', 120)" resizable align="right" class-name="col-num" v-if="columns.exchangeDiffAmount.visible">
+            <template #default="scope">
+              <span class="rd-amount" :style="Number(scope.row.exchangeDiffAmount || 0) < 0 ? 'color:#f56c6c' : ''">{{ formatExchangeDiff(scope.row.exchangeDiffAmount) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="已收金额" prop="actualAmount" key="actualAmount" :width="colWidth('actualAmount', 120)" resizable align="right" sortable="custom" class-name="col-num" v-if="columns.actualAmount.visible">
             <template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.actualAmount) }}</span></template>
           </el-table-column>
-          <el-table-column label="实际回款日期" prop="actualDate" key="actualDate" :width="colWidth('actualDate', 130)" resizable align="center" v-if="columns.actualDate.visible" />
-          <el-table-column label="回款方式" prop="paymentMethod" key="paymentMethod" :width="colWidth('paymentMethod', 100)" resizable align="center" v-if="columns.paymentMethod.visible">
+          <el-table-column label="未收金额" prop="unpaidAmount" key="unpaidAmount" :width="colWidth('unpaidAmount', 120)" resizable align="right" sortable="custom" class-name="col-num" v-if="columns.unpaidAmount.visible">
+            <template #default="scope">
+              <span class="rd-amount" :style="Number(scope.row.unpaidAmount || 0) < 0 ? 'color:#f56c6c' : ''">{{ formatUnpaid(scope.row.unpaidAmount) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="预计收款日期" prop="planDate" key="planDate" :width="colWidth('planDate', 130)" resizable align="center" sortable="custom" v-if="columns.planDate.visible" />
+          <el-table-column label="收款方式" prop="paymentMethod" key="paymentMethod" :width="colWidth('paymentMethod', 100)" resizable align="center" v-if="columns.paymentMethod.visible">
             <template #default="scope">
               <span class="badge violet">{{ methodLabel(scope.row.paymentMethod) }}</span>
             </template>
           </el-table-column>
           <el-table-column label="状态" prop="paymentStatus" key="paymentStatus" :width="colWidth('paymentStatus', 100)" resizable align="center" sortable="custom" v-if="columns.paymentStatus.visible">
             <template #default="scope">
-              <span class="badge" :class="payStatusBadgeClass(scope.row.paymentStatus)">
-                <span class="dot"></span>{{ payStatusLabel(scope.row.paymentStatus) }}
+              <span class="badge" :class="Number(scope.row.unpaidAmount || 0) < 0 ? 'red' : payStatusBadgeClass(scope.row.paymentStatus)">
+                <span class="dot"></span>{{ payStatusText(scope.row) }}
               </span>
             </template>
           </el-table-column>
@@ -174,11 +197,12 @@
               <span v-else style="color: var(--ink-400)">-</span>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="140" align="center" fixed="right" class-name="col-action">
+          <el-table-column label="备注" prop="remark" key="remark" :min-width="colWidth('remark', 180)" resizable show-overflow-tooltip v-if="columns.remark.visible" />
+          <el-table-column label="操作" width="180" align="center" fixed="right" class-name="col-action">
             <template #default="scope">
               <div class="action-btn-row">
                 <el-button link type="primary" icon="View" @click="handleView(scope.row)">详情</el-button>
-                <el-button link type="success" icon="Money" @click="handleRecord(scope.row)" v-if="scope.row.paymentStatus !== '1' && !hasPendingRecord(scope.row)" v-hasPermi="['marketing:payment:edit']">登记</el-button>
+                <el-button link type="success" icon="Money" @click="handleRecord(scope.row)" v-if="scope.row.settleDirection !== '2' && scope.row.paymentStatus !== '1' && !hasPendingRecord(scope.row)" v-hasPermi="['marketing:payment:edit']">登记</el-button>
                 <el-button link type="warning" icon="Check" @click="handleConfirm(scope.row)" v-if="hasPendingRecord(scope.row)" v-hasPermi="['marketing:payment:confirm']">确认</el-button>
               </div>
             </template>
@@ -191,34 +215,34 @@
     </div>
 
     <!-- 业务操作说明对话框 -->
-    <el-dialog v-model="showStatusHelp" title="回款管理业务操作说明" width="720px" append-to-body>
+    <el-dialog v-model="showStatusHelp" title="收款管理业务操作说明" width="720px" append-to-body>
       <div class="status-help-content">
-        <h4>一、回款计划状态流转</h4>
+        <h4>一、收款计划状态流转</h4>
         <div class="status-flow">
           <div class="flow-item">
-            <el-tag type="info">待回款</el-tag>
+            <el-tag type="info">待收款</el-tag>
             <el-icon class="flow-arrow"><ArrowRight /></el-icon>
           </div>
           <div class="flow-item">
-            <el-tag type="warning">部分回款</el-tag>
+            <el-tag type="warning">部分收款</el-tag>
             <el-icon class="flow-arrow"><ArrowRight /></el-icon>
           </div>
           <div class="flow-item">
-            <el-tag type="success">已回款</el-tag>
+            <el-tag type="success">已收款</el-tag>
           </div>
         </div>
         <div class="status-flow" style="margin-top: 8px;">
           <div class="flow-item">
-            <el-tag type="info">待回款</el-tag>
+            <el-tag type="info">待收款</el-tag>
             <el-icon class="flow-arrow"><ArrowRight /></el-icon>
           </div>
           <div class="flow-item">
             <el-tag type="danger">已逾期</el-tag>
-            <el-tag size="small" type="danger">超过计划回款日期</el-tag>
+            <el-tag size="small" type="danger">超过计划收款日期</el-tag>
           </div>
         </div>
 
-        <h4>二、回款记录确认流程</h4>
+        <h4>二、收款记录确认流程</h4>
         <div class="status-flow">
           <div class="flow-item">
             <el-tag type="warning">待确认</el-tag>
@@ -242,48 +266,48 @@
 
         <h4>三、各状态说明</h4>
         <el-descriptions :column="1" border>
-          <el-descriptions-item label="待回款">
-            回款计划已创建，尚未有确认的回款记录
+          <el-descriptions-item label="待收款">
+            收款计划已创建，尚未有确认的收款记录
           </el-descriptions-item>
-          <el-descriptions-item label="部分回款">
-            已有部分回款记录被确认，但累计确认金额未达到计划回款金额
+          <el-descriptions-item label="部分收款">
+            已有部分收款记录被确认，但累计确认金额未达到计划收款金额
           </el-descriptions-item>
-          <el-descriptions-item label="已回款">
-            累计确认回款金额已达到或超过计划回款金额，回款计划完成
+          <el-descriptions-item label="已收款">
+            累计确认收款金额已达到或超过计划收款金额，收款计划完成
           </el-descriptions-item>
           <el-descriptions-item label="已逾期">
-            超过计划回款日期仍未完成回款，系统自动标记逾期状态
+            超过计划收款日期仍未完成收款，系统自动标记逾期状态
           </el-descriptions-item>
         </el-descriptions>
 
         <h4>四、业务规则</h4>
         <el-timeline>
           <el-timeline-item type="primary" :hollow="true">
-            <strong>回款计划创建：</strong>选择关联客户和合同后创建回款计划，填写期次、计划回款金额、计划回款日期、回款方式和收款银行账户
+            <strong>收款计划创建：</strong>选择关联客户和合同后创建收款计划，填写期次、计划收款金额、计划收款日期、收款方式和收款银行账户
           </el-timeline-item>
           <el-timeline-item type="warning" :hollow="true">
-            <strong>多次回款登记：</strong>同一回款计划支持多次回款登记。每笔回款登记后状态为"待确认"，需等待财务确认后才能登记下一笔
+            <strong>多次收款登记：</strong>同一收款计划支持多次收款登记。每笔收款登记后状态为"待确认"，需等待财务确认后才能登记下一笔
           </el-timeline-item>
           <el-timeline-item type="success" :hollow="true">
-            <strong>回款确认：</strong>财务专员确认回款记录后，系统自动更新回款计划的累计实际回款金额、实际回款日期和状态。确认金额达计划金额时状态变为"已回款"
+            <strong>收款确认：</strong>财务专员确认收款记录后，系统自动更新收款计划的累计实际收款金额、实际收款日期和状态。确认金额达计划金额时状态变为"已收款"
           </el-timeline-item>
           <el-timeline-item type="danger" :hollow="true">
-            <strong>回款驳回：</strong>财务专员可驳回待确认的回款记录，驳回后该笔记录无效，可重新登记新的回款记录
+            <strong>收款驳回：</strong>财务专员可驳回待确认的收款记录，驳回后该笔记录无效，可重新登记新的收款记录
           </el-timeline-item>
           <el-timeline-item type="info" :hollow="true">
-            <strong>逾期预警：</strong>超过计划回款日期且未完成回款的计划会标记为逾期，页面顶部统计卡片实时展示逾期金额和笔数
+            <strong>逾期预警：</strong>超过计划收款日期且未完成收款的计划会标记为逾期，页面顶部统计卡片实时展示逾期金额和笔数
           </el-timeline-item>
           <el-timeline-item type="primary" :hollow="true">
-            <strong>回款统计：</strong>页面顶部统计卡片展示总计划回款、已回款、待回款、逾期金额、回款率和逾期笔数，支持实时刷新
+            <strong>收款统计：</strong>页面顶部统计卡片展示总计划收款、已收款、待收款、逾期金额、收款率和逾期笔数，支持实时刷新
           </el-timeline-item>
         </el-timeline>
 
         <h4>五、操作权限</h4>
         <el-descriptions :column="1" border>
-          <el-descriptions-item label="新增回款计划">营销总监、销售经理、销售代表可操作</el-descriptions-item>
-          <el-descriptions-item label="回款登记">营销总监、销售经理可操作。待回款或部分回款状态可登记，已回款状态不可登记</el-descriptions-item>
-          <el-descriptions-item label="回款确认">仅营销总监、财务专员可确认或驳回</el-descriptions-item>
-          <el-descriptions-item label="删除回款计划">营销总监、销售经理可操作。已确认的回款记录不允许删除</el-descriptions-item>
+          <el-descriptions-item label="新增收款计划">营销总监、销售经理、销售代表可操作</el-descriptions-item>
+          <el-descriptions-item label="收款登记">营销总监、销售经理可操作。待收款或部分收款状态可登记，已收款状态不可登记</el-descriptions-item>
+          <el-descriptions-item label="收款确认">仅营销总监、财务专员可确认或驳回</el-descriptions-item>
+          <el-descriptions-item label="删除收款计划">营销总监、销售经理可操作。已确认的收款记录不允许删除</el-descriptions-item>
         </el-descriptions>
       </div>
       <template #footer>
@@ -291,7 +315,7 @@
       </template>
     </el-dialog>
 
-    <!-- 新增回款计划对话框 -->
+    <!-- 新增收款计划对话框 -->
     <el-dialog v-model="addOpen" width="960px" append-to-body draggable class="rd-dialog">
       <template #header>
         <div class="rd-detail-header">
@@ -301,7 +325,7 @@
               <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
             </svg>
           </div>
-          <span class="rd-detail-header-title">新增回款计划</span>
+          <span class="rd-detail-header-title">新增收款</span>
         </div>
       </template>
       <el-form ref="addRef" :model="addForm" :rules="addRules" label-width="120px">
@@ -316,7 +340,7 @@
                     <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
                   </svg>
                 </span>
-                关联信息
+                订单信息
               </div>
               <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.addRelation }" aria-label="折叠">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
@@ -324,15 +348,16 @@
             </div>
             <div class="rd-card-body" v-show="!collapsedCards.addRelation">
               <el-row>
-                <el-col :span="12"><el-form-item label="关联客户" prop="customerId">
-                  <el-input v-model="addForm.customerName" readonly placeholder="请选择客户" style="width: 100%" @click="openCustomerPicker">
-                    <template v-if="addForm.customerName" #append>
-                      <el-button icon="CircleClose" @click.stop="clearCustomer" />
-                    </template>
-                    <template v-else #append>
-                      <el-button icon="Search" @click="openCustomerPicker" />
+                <el-col :span="12"><el-form-item label="关联订单" prop="orderId">
+                  <el-input v-model="addForm.orderNo" readonly placeholder="请选择订单" style="width: 100%" @click="openOrderPicker">
+                    <template #append><el-button icon="Search" @click="openOrderPicker" /></template>
+                    <template #suffix>
+                      <el-icon v-if="addForm.orderNo" class="clear-icon" @click.stop="clearOrder"><CircleClose /></el-icon>
                     </template>
                   </el-input>
+                </el-form-item></el-col>
+                <el-col :span="12"><el-form-item label="关联客户">
+                  <el-input v-model="addForm.customerName" readonly placeholder="选择订单后自动带出" style="width: 100%" />
                 </el-form-item></el-col>
                 <el-col :span="12"><el-form-item label="关联合同" prop="contractId">
                   <el-input v-model="addForm.contractNo" readonly placeholder="可选" style="width: 100%" @click="openContractPicker">
@@ -346,9 +371,37 @@
             </div>
           </section>
 
-          <!-- 计划信息 -->
+          <!-- 收款金额 -->
           <section class="rd-card">
-            <div class="rd-card-header" @click="toggleCard('addPlan')">
+            <div class="rd-card-header" @click="toggleCard('addAmount')">
+              <div class="rd-card-title">
+                <span class="rd-card-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="1" x2="12" y2="23"/>
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                  </svg>
+                </span>
+                收款金额
+              </div>
+              <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.addAmount }" aria-label="折叠">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+              </button>
+            </div>
+            <div class="rd-card-body" v-show="!collapsedCards.addAmount">
+              <el-row>
+                <el-col :span="8"><el-form-item label="订单金额"><el-input :model-value="formatMoney(addForm.orderAmount)" readonly /></el-form-item></el-col>
+                <el-col :span="8"><el-form-item label="应收金额" prop="receivableAmount"><el-input-number v-model="addForm.receivableAmount" :min="0" :precision="2" style="width: 100%" /></el-form-item></el-col>
+                <el-col :span="8"><el-form-item label="退货金额"><el-input :model-value="formatMoney(addForm.returnAmount)" readonly /></el-form-item></el-col>
+                <el-col :span="8"><el-form-item label="换货差额"><el-input :model-value="formatExchangeDiff(addForm.exchangeDiffAmount)" readonly /></el-form-item></el-col>
+                <el-col :span="8"><el-form-item label="已收金额"><el-input :model-value="formatMoney(addForm.actualAmount)" readonly /></el-form-item></el-col>
+                <el-col :span="8"><el-form-item label="未收金额"><el-input :model-value="formatUnpaid(addFormUnpaid)" readonly /></el-form-item></el-col>
+              </el-row>
+            </div>
+          </section>
+
+          <!-- 收款信息 -->
+          <section class="rd-card">
+            <div class="rd-card-header" @click="toggleCard('addCollect')">
               <div class="rd-card-title">
                 <span class="rd-card-icon">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -358,23 +411,21 @@
                     <line x1="3" y1="10" x2="21" y2="10"/>
                   </svg>
                 </span>
-                计划信息
+                收款信息
               </div>
-              <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.addPlan }" aria-label="折叠">
+              <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.addCollect }" aria-label="折叠">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
               </button>
             </div>
-            <div class="rd-card-body" v-show="!collapsedCards.addPlan">
+            <div class="rd-card-body" v-show="!collapsedCards.addCollect">
               <el-row>
-                <el-col :span="8"><el-form-item label="期次" prop="periodNo"><el-input-number v-model="addForm.periodNo" :min="1" style="width: 100%" /></el-form-item></el-col>
-                <el-col :span="8"><el-form-item label="计划回款金额" prop="planAmount"><el-input-number v-model="addForm.planAmount" :min="0" :precision="2" style="width: 100%" /></el-form-item></el-col>
-                <el-col :span="8"><el-form-item label="计划回款日期" prop="planDate"><el-date-picker v-model="addForm.planDate" type="date" value-format="YYYY-MM-DD" placeholder="选择日期" style="width: 100%" /></el-form-item></el-col>
-                <el-col :span="12"><el-form-item label="回款方式" prop="paymentMethod">
+                <el-col :span="8"><el-form-item label="预计收款日期" prop="planDate"><el-date-picker v-model="addForm.planDate" type="date" value-format="YYYY-MM-DD" placeholder="选择日期" style="width: 100%" /></el-form-item></el-col>
+                <el-col :span="8"><el-form-item label="收款方式" prop="paymentMethod">
                   <el-select v-model="addForm.paymentMethod" placeholder="请选择" style="width: 100%">
                     <el-option v-for="d in marketing_payment_method" :key="d.value" :label="d.label" :value="d.value" />
                   </el-select>
                 </el-form-item></el-col>
-                <el-col :span="12"><el-form-item label="收款银行账户" prop="bankAccount"><el-input v-model="addForm.bankAccount" placeholder="请输入银行账户" /></el-form-item></el-col>
+                <el-col :span="8"><el-form-item label="收款银行账户" prop="bankAccount"><el-input v-model="addForm.bankAccount" placeholder="请输入银行账户" /></el-form-item></el-col>
               </el-row>
             </div>
           </section>
@@ -408,7 +459,7 @@
       </template>
     </el-dialog>
 
-    <!-- 回款登记对话框（多次回款） -->
+    <!-- 收款登记对话框（多次收款） -->
     <el-dialog v-model="recordOpen" width="1000px" append-to-body draggable class="rd-dialog">
       <template #header>
         <div class="rd-detail-header">
@@ -418,10 +469,10 @@
               <line x1="2" y1="10" x2="22" y2="10"/>
             </svg>
           </div>
-          <span class="rd-detail-header-title">回款登记</span>
-          <div class="rd-detail-header-sub" v-if="recordForm.contractNo">
+          <span class="rd-detail-header-title">收款登记</span>
+          <div class="rd-detail-header-sub" v-if="recordForm.orderNo">
             <span class="rd-detail-header-divider"></span>
-            <span class="rd-detail-header-no">合同：{{ recordForm.contractNo }}</span>
+            <span class="rd-detail-header-no">订单：{{ recordForm.orderNo }}</span>
           </div>
         </div>
       </template>
@@ -446,17 +497,20 @@
           </div>
           <div class="rd-card-body" v-show="!collapsedCards.recordPlan">
             <div class="rd-grid">
-              <div class="rd-item"><span class="rd-label">合同编号</span><div class="rd-value">{{ recordForm.contractNo }}</div></div>
+              <div class="rd-item"><span class="rd-label">订单编号</span><div class="rd-value">{{ recordForm.orderNo }}</div></div>
               <div class="rd-item"><span class="rd-label">客户名称</span><div class="rd-value">{{ recordForm.customerName }}</div></div>
-              <div class="rd-item"><span class="rd-label">期次</span><div class="rd-value">{{ recordForm.periodNo }}</div></div>
-              <div class="rd-item"><span class="rd-label">计划回款金额</span><div class="rd-value rd-value--large rd-amount">{{ formatMoney(recordForm.planAmount) }}</div></div>
-              <div class="rd-item"><span class="rd-label">已回款金额</span><div class="rd-value rd-amount">{{ formatMoney(recordForm.actualAmount) }}</div></div>
-              <div class="rd-item"><span class="rd-label">待回款金额</span><div class="rd-value rd-value--large rd-amount">{{ formatMoney(recordForm.planAmount - recordForm.actualAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">订单金额</span><div class="rd-value rd-amount">{{ formatMoney(recordForm.orderAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">应收金额</span><div class="rd-value rd-amount">{{ formatMoney(recordForm.netReceivableAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">退货金额</span><div class="rd-value rd-amount">{{ formatMoney(recordForm.returnAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">换货差额</span><div class="rd-value rd-amount">{{ formatExchangeDiff(recordForm.exchangeDiffAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">已收金额</span><div class="rd-value rd-amount">{{ formatMoney(recordForm.actualAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">未收金额</span><div class="rd-value rd-value--large rd-amount">{{ formatUnpaid(recordForm.unpaidAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">预计收款日期</span><div class="rd-value">{{ recordForm.planDate }}</div></div>
             </div>
           </div>
         </section>
 
-        <!-- 回款登记 -->
+        <!-- 收款登记 -->
         <section class="rd-card" v-if="recordForm.paymentStatus !== '1'">
           <div class="rd-card-header" @click="toggleCard('recordForm')">
             <div class="rd-card-title">
@@ -468,7 +522,7 @@
                   <line x1="9" y1="15" x2="15" y2="15"/>
                 </svg>
               </span>
-              回款登记
+              收款登记
             </div>
             <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.recordForm }" aria-label="折叠">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
@@ -478,17 +532,17 @@
             <el-form ref="recordFormRef" :model="recordFormData" :rules="recordRules" label-width="100px">
               <el-row :gutter="16">
                 <el-col :span="12">
-                  <el-form-item label="回款金额" prop="thisAmount">
+                  <el-form-item label="收款金额" prop="thisAmount">
                     <el-input-number v-model="recordFormData.thisAmount" :min="0" :precision="2" :controls="true" style="width: 100%" />
                   </el-form-item>
                 </el-col>
                 <el-col :span="12">
-                  <el-form-item label="回款日期" prop="paymentDate">
+                  <el-form-item label="收款日期" prop="paymentDate">
                     <el-date-picker v-model="recordFormData.paymentDate" type="date" value-format="YYYY-MM-DD" placeholder="选择日期" style="width: 100%" />
                   </el-form-item>
                 </el-col>
                 <el-col :span="12">
-                  <el-form-item label="回款方式" prop="paymentMethod">
+                  <el-form-item label="收款方式" prop="paymentMethod">
                     <el-select v-model="recordFormData.paymentMethod" placeholder="请选择" style="width: 100%">
                       <el-option v-for="d in marketing_payment_method" :key="d.value" :label="d.label" :value="d.value" />
                     </el-select>
@@ -514,10 +568,10 @@
           </div>
         </section>
 
-        <!-- 回款完成提示 -->
+        <!-- 收款完成提示 -->
         <section class="rd-card" v-if="recordForm.paymentStatus === '1'">
           <div class="rd-card-body">
-            <el-result icon="success" title="回款已完成" sub-title="该回款计划已全部回款，无需继续登记">
+            <el-result icon="success" title="收款已完成" sub-title="该收款计划已全部收款，无需继续登记">
               <template #extra>
                 <el-button @click="recordOpen = false">关 闭</el-button>
               </template>
@@ -525,7 +579,7 @@
           </div>
         </section>
 
-        <!-- 已登记的回款记录 -->
+        <!-- 已登记的收款记录 -->
         <section class="rd-card">
           <div class="rd-card-header" @click="toggleCard('recordHistory')">
             <div class="rd-card-title">
@@ -536,7 +590,7 @@
                   <path d="M12 7v5l4 2"/>
                 </svg>
               </span>
-              已登记的回款记录
+              已登记的收款记录
             </div>
             <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.recordHistory }" aria-label="折叠">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
@@ -544,9 +598,9 @@
           </div>
           <div class="rd-card-body" v-show="!collapsedCards.recordHistory">
             <el-table border :data="existingRecords" size="small" v-if="existingRecords.length > 0">
-              <el-table-column label="回款金额" prop="thisAmount" min-width="120" align="center" />
-              <el-table-column label="回款日期" prop="paymentDate" min-width="120" align="center" />
-              <el-table-column label="回款方式" min-width="100" align="center">
+              <el-table-column label="收款金额" prop="thisAmount" min-width="120" align="center" />
+              <el-table-column label="收款日期" prop="paymentDate" min-width="120" align="center" />
+              <el-table-column label="收款方式" min-width="100" align="center">
                 <template #default="scope"><dict-tag :options="marketing_payment_method" :value="scope.row.paymentMethod" /></template>
               </el-table-column>
               <el-table-column label="确认状态" min-width="100" align="center">
@@ -569,13 +623,13 @@
             </el-table>
             <div class="rd-empty" v-else>
               <svg class="rd-empty-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-              <p class="rd-empty-text">暂无回款记录</p>
+              <p class="rd-empty-text">暂无收款记录</p>
             </div>
           </div>
         </section>
       </div>
       <template #footer>
-        <el-button type="primary" @click="submitRecord" v-if="recordForm.paymentStatus !== '1'">提交回款</el-button>
+        <el-button type="primary" @click="submitRecord" v-if="recordForm.paymentStatus !== '1'">提交收款</el-button>
         <el-button @click="recordOpen = false">关 闭</el-button>
       </template>
     </el-dialog>
@@ -590,7 +644,7 @@
               <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
             </svg>
           </div>
-          <span class="rd-detail-header-title">回款计划详情</span>
+          <span class="rd-detail-header-title">收款计划详情</span>
           <div class="rd-detail-header-sub" v-if="viewForm.contractNo">
             <span class="rd-detail-header-divider"></span>
             <span class="rd-detail-header-no">合同：{{ viewForm.contractNo }}</span>
@@ -622,7 +676,7 @@
           </div>
         </section>
 
-        <!-- 回款计划信息 -->
+        <!-- 收款计划信息 -->
         <section class="rd-card">
           <div class="rd-card-header" @click="toggleCard('viewPlan')">
             <div class="rd-card-title">
@@ -634,7 +688,7 @@
                   <line x1="3" y1="10" x2="21" y2="10"/>
                 </svg>
               </span>
-              回款计划信息
+              收款计划信息
             </div>
             <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.viewPlan }" aria-label="折叠">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
@@ -642,17 +696,70 @@
           </div>
           <div class="rd-card-body" v-show="!collapsedCards.viewPlan">
             <div class="rd-grid">
-              <div class="rd-item"><span class="rd-label">期次</span><div class="rd-value">{{ viewForm.periodNo }}</div></div>
-              <div class="rd-item"><span class="rd-label">计划回款金额</span><div class="rd-value rd-value--large rd-amount">{{ formatMoney(viewForm.planAmount) }}</div></div>
-              <div class="rd-item"><span class="rd-label">计划回款日期</span><div class="rd-value">{{ viewForm.planDate }}</div></div>
-              <div class="rd-item"><span class="rd-label">回款方式</span><div class="rd-value"><dict-tag :options="marketing_payment_method" :value="viewForm.paymentMethod" /></div></div>
+              <div class="rd-item"><span class="rd-label">订单编号</span><div class="rd-value">{{ viewForm.orderNo }}</div></div>
+              <div class="rd-item"><span class="rd-label">订单金额</span><div class="rd-value rd-amount">{{ formatMoney(viewForm.orderAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">应收金额</span><div class="rd-value rd-value--large rd-amount">{{ formatMoney(viewForm.netReceivableAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">已收金额</span><div class="rd-value rd-amount">{{ formatMoney(viewForm.actualAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">未收金额</span><div class="rd-value rd-amount">{{ formatUnpaid(viewForm.unpaidAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">预计收款日期</span><div class="rd-value">{{ viewForm.planDate }}</div></div>
+              <div class="rd-item"><span class="rd-label">收款方式</span><div class="rd-value"><dict-tag :options="marketing_payment_method" :value="viewForm.paymentMethod" /></div></div>
               <div class="rd-item"><span class="rd-label">收款银行账户</span><div class="rd-value">{{ viewForm.bankAccount }}</div></div>
               <div class="rd-item"><span class="rd-label">逾期标志</span><div class="rd-value"><el-tag v-if="viewForm.overdueFlag === '1'" type="danger" size="small">已逾期</el-tag><span v-else>未逾期</span></div></div>
             </div>
           </div>
         </section>
 
-        <!-- 实际回款信息 -->
+        <!-- 退货退款信息 -->
+        <section class="rd-card">
+          <div class="rd-card-header" @click="toggleCard('viewReturn')">
+            <div class="rd-card-title">
+              <span class="rd-card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+              </span>
+              退货退款信息
+            </div>
+            <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.viewReturn }" aria-label="折叠">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+            </button>
+          </div>
+          <div class="rd-card-body" v-show="!collapsedCards.viewReturn">
+            <div class="rd-grid">
+              <div class="rd-item"><span class="rd-label">退货金额</span><div class="rd-value rd-amount">{{ formatMoney(viewForm.returnAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">实际已退金额</span><div class="rd-value rd-amount">{{ formatMoney(viewForm.returnRefundedAmount || 0) }}</div></div>
+              <div class="rd-item"><span class="rd-label">退款日期</span><div class="rd-value">{{ viewForm.returnRefundDate || '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">退款状态</span><div class="rd-value"><el-tag :type="refundTagType(viewForm.returnAmount, viewForm.returnRefundedAmount)" size="small">{{ refundStatusText(viewForm.returnAmount, viewForm.returnRefundedAmount) }}</el-tag></div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 换货差额信息 -->
+        <section class="rd-card">
+          <div class="rd-card-header" @click="toggleCard('viewExchange')">
+            <div class="rd-card-title">
+              <span class="rd-card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+              </span>
+              换货差额信息
+            </div>
+            <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.viewExchange }" aria-label="折叠">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+            </button>
+          </div>
+          <div class="rd-card-body" v-show="!collapsedCards.viewExchange">
+            <div class="rd-grid">
+              <div class="rd-item"><span class="rd-label">换货差额</span><div class="rd-value rd-amount" :style="Number(viewForm.exchangeDiffAmount || 0) < 0 ? 'color:#f56c6c' : ''">{{ formatExchangeDiff(viewForm.exchangeDiffAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">实际已退金额</span><div class="rd-value rd-amount">{{ formatMoney(viewForm.exchangeRefundedAmount || 0) }}</div></div>
+              <div class="rd-item"><span class="rd-label">退款日期</span><div class="rd-value">{{ viewForm.exchangeRefundDate || '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">差额状态</span><div class="rd-value">
+                <el-tag v-if="Number(viewForm.exchangeDiffAmount || 0) === 0" type="info" size="small">无换货差额</el-tag>
+                <el-tag v-else-if="Number(viewForm.exchangeDiffAmount) > 0" type="warning" size="small">应收差额</el-tag>
+                <el-tag v-else :type="refundTagType(Math.abs(Number(viewForm.exchangeDiffAmount)), viewForm.exchangeRefundedAmount)" size="small">{{ refundStatusText(Math.abs(Number(viewForm.exchangeDiffAmount)), viewForm.exchangeRefundedAmount) }}</el-tag>
+              </div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 实际收款信息 -->
         <section class="rd-card">
           <div class="rd-card-header" @click="toggleCard('viewActual')">
             <div class="rd-card-title">
@@ -662,7 +769,7 @@
                   <polyline points="22 4 12 14.01 9 11.01"/>
                 </svg>
               </span>
-              实际回款信息
+              实际收款信息
             </div>
             <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.viewActual }" aria-label="折叠">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
@@ -670,14 +777,14 @@
           </div>
           <div class="rd-card-body" v-show="!collapsedCards.viewActual">
             <div class="rd-grid">
-              <div class="rd-item"><span class="rd-label">实际回款金额</span><div class="rd-value rd-value--large rd-amount">{{ formatMoney(viewForm.actualAmount) }}</div></div>
-              <div class="rd-item"><span class="rd-label">实际回款日期</span><div class="rd-value">{{ viewForm.actualDate }}</div></div>
-              <div class="rd-item"><span class="rd-label">回款状态</span><div class="rd-value"><dict-tag :options="marketing_payment_status" :value="viewForm.paymentStatus" /></div></div>
+              <div class="rd-item"><span class="rd-label">实际收款金额</span><div class="rd-value rd-value--large rd-amount">{{ formatMoney(viewForm.actualAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">实际收款日期</span><div class="rd-value">{{ viewForm.actualDate }}</div></div>
+              <div class="rd-item"><span class="rd-label">收款状态</span><div class="rd-value"><dict-tag :options="marketing_payment_status" :value="viewForm.paymentStatus" /></div></div>
             </div>
           </div>
         </section>
 
-        <!-- 回款记录明细 -->
+        <!-- 收款记录明细 -->
         <section class="rd-card">
           <div class="rd-card-header" @click="toggleCard('viewRecords')">
             <div class="rd-card-title">
@@ -691,7 +798,7 @@
                   <line x1="3" y1="18" x2="3.01" y2="18"/>
                 </svg>
               </span>
-              回款记录明细
+              收款记录明细
             </div>
             <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.viewRecords }" aria-label="折叠">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
@@ -699,10 +806,19 @@
           </div>
           <div class="rd-card-body" v-show="!collapsedCards.viewRecords">
             <el-table border :data="viewForm.recordList" size="small" v-if="viewForm.recordList && viewForm.recordList.length > 0">
-              <el-table-column label="回款金额" prop="thisAmount" width="120" align="center" />
-              <el-table-column label="回款日期" prop="paymentDate" width="120" align="center" />
-              <el-table-column label="回款方式" width="100" align="center">
-                <template #default="scope"><dict-tag :options="marketing_payment_method" :value="scope.row.paymentMethod" /></template>
+              <el-table-column label="类型" width="80" align="center">
+                <template #default="scope">
+                  <el-tag :type="Number(scope.row.thisAmount) < 0 ? 'danger' : 'success'" size="small">{{ Number(scope.row.thisAmount) < 0 ? '退款' : '收款' }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="收/退款金额" prop="thisAmount" width="120" align="center">
+                <template #default="scope">
+                  <span :style="Number(scope.row.thisAmount) < 0 ? 'color:#f56c6c' : ''">{{ formatMoney(scope.row.thisAmount) }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="收款日期" prop="paymentDate" width="120" align="center" />
+              <el-table-column label="收款方式" width="100" align="center">
+                <template #default="scope"><dict-tag v-if="scope.row.paymentMethod" :options="marketing_payment_method" :value="scope.row.paymentMethod" /><span v-else style="color:#c0c4cc">-</span></template>
               </el-table-column>
               <el-table-column label="确认状态" width="100" align="center">
                 <template #default="scope">
@@ -725,7 +841,7 @@
             </el-table>
             <div class="rd-empty" v-else>
               <svg class="rd-empty-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-              <p class="rd-empty-text">暂无回款记录</p>
+              <p class="rd-empty-text">暂无收款记录</p>
             </div>
           </div>
         </section>
@@ -760,7 +876,7 @@
       </template>
     </el-dialog>
 
-    <!-- 回款确认对话框 -->
+    <!-- 收款确认对话框 -->
     <el-dialog v-model="confirmOpen" width="700px" append-to-body draggable class="rd-dialog">
       <template #header>
         <div class="rd-detail-header">
@@ -770,7 +886,7 @@
               <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
             </svg>
           </div>
-          <span class="rd-detail-header-title">回款确认</span>
+          <span class="rd-detail-header-title">收款确认</span>
           <div class="rd-detail-header-sub" v-if="confirmPlanForm.contractNo">
             <span class="rd-detail-header-divider"></span>
             <span class="rd-detail-header-no">合同：{{ confirmPlanForm.contractNo }}</span>
@@ -800,15 +916,17 @@
             <div class="rd-grid">
               <div class="rd-item"><span class="rd-label">合同编号</span><div class="rd-value">{{ confirmPlanForm.contractNo }}</div></div>
               <div class="rd-item"><span class="rd-label">客户名称</span><div class="rd-value">{{ confirmPlanForm.customerName }}</div></div>
-              <div class="rd-item"><span class="rd-label">期次</span><div class="rd-value">{{ confirmPlanForm.periodNo }}</div></div>
-              <div class="rd-item"><span class="rd-label">计划回款金额</span><div class="rd-value rd-value--large rd-amount">{{ formatMoney(confirmPlanForm.planAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">订单编号</span><div class="rd-value">{{ confirmPlanForm.orderNo }}</div></div>
+              <div class="rd-item"><span class="rd-label">应收金额</span><div class="rd-value rd-value--large rd-amount">{{ formatMoney(confirmPlanForm.netReceivableAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">退货金额</span><div class="rd-value rd-amount">{{ formatMoney(confirmPlanForm.returnAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">换货差额</span><div class="rd-value rd-amount">{{ formatExchangeDiff(confirmPlanForm.exchangeDiffAmount) }}</div></div>
               <div class="rd-item"><span class="rd-label">已确认金额</span><div class="rd-value rd-amount">{{ formatMoney(confirmPlanForm.actualAmount) }}</div></div>
-              <div class="rd-item"><span class="rd-label">待确认金额</span><div class="rd-value rd-value--large rd-amount">{{ formatMoney((confirmPlanForm.planAmount || 0) - (confirmPlanForm.actualAmount || 0)) }}</div></div>
+              <div class="rd-item"><span class="rd-label">未收金额</span><div class="rd-value rd-value--large rd-amount">{{ formatUnpaid(confirmPlanForm.unpaidAmount) }}</div></div>
             </div>
           </div>
         </section>
 
-        <!-- 待确认回款信息 -->
+        <!-- 待确认收款信息 -->
         <section class="rd-card">
           <div class="rd-card-header" @click="toggleCard('confirmRecord')">
             <div class="rd-card-title">
@@ -820,7 +938,7 @@
                   <line x1="9" y1="15" x2="15" y2="15"/>
                 </svg>
               </span>
-              待确认回款信息
+              待确认收款信息
             </div>
             <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.confirmRecord }" aria-label="折叠">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
@@ -828,9 +946,9 @@
           </div>
           <div class="rd-card-body" v-show="!collapsedCards.confirmRecord">
             <div class="rd-grid">
-              <div class="rd-item"><span class="rd-label">本次回款金额</span><div class="rd-value rd-value--large rd-amount">{{ formatMoney(confirmRecordForm.thisAmount) }}</div></div>
-              <div class="rd-item"><span class="rd-label">回款日期</span><div class="rd-value">{{ confirmRecordForm.paymentDate }}</div></div>
-              <div class="rd-item"><span class="rd-label">回款方式</span><div class="rd-value"><dict-tag :options="marketing_payment_method" :value="confirmRecordForm.paymentMethod" /></div></div>
+              <div class="rd-item"><span class="rd-label">本次收款金额</span><div class="rd-value rd-value--large rd-amount">{{ formatMoney(confirmRecordForm.thisAmount) }}</div></div>
+              <div class="rd-item"><span class="rd-label">收款日期</span><div class="rd-value">{{ confirmRecordForm.paymentDate }}</div></div>
+              <div class="rd-item"><span class="rd-label">收款方式</span><div class="rd-value"><dict-tag :options="marketing_payment_method" :value="confirmRecordForm.paymentMethod" /></div></div>
               <div class="rd-item"><span class="rd-label">银行账户</span><div class="rd-value">{{ confirmRecordForm.bankAccount }}</div></div>
               <div class="rd-item rd-item--full"><span class="rd-label">收款凭证</span><div class="rd-value"><template v-if="confirmRecordForm.receiptAttachment"><el-link :underline="false" type="primary" @click="handleFileDownload(confirmRecordForm.receiptAttachment)">查看凭证</el-link><el-button link type="success" icon="View" size="small" style="margin-left: 12px" @click="handlePreview(confirmRecordForm.receiptAttachment)">预览</el-button></template><span v-else style="color: #c0c4cc">-</span></div></div>
               <div class="rd-item rd-item--full"><span class="rd-label">备注</span><div class="rd-value" :class="{ 'rd-value--muted': !confirmRecordForm.remark }">{{ confirmRecordForm.remark || '暂无' }}</div></div>
@@ -839,7 +957,7 @@
         </section>
       </div>
       <template #footer>
-        <el-button type="success" @click="submitConfirm('1')" v-hasPermi="['marketing:payment:confirm']">确认回款</el-button>
+        <el-button type="success" @click="submitConfirm('1')" v-hasPermi="['marketing:payment:confirm']">确认收款</el-button>
         <el-button type="danger" @click="submitConfirm('2')" v-hasPermi="['marketing:payment:confirm']">驳 回</el-button>
         <el-button @click="confirmOpen = false">关 闭</el-button>
       </template>
@@ -847,8 +965,7 @@
     <!-- 文件预览 -->
     <file-preview ref="filePreviewRef" />
 
-    <!-- 客户选择弹窗 -->
-    <customer-picker ref="customerPickerRef" title="选择客户" @confirm="onCustomerPickerConfirm" />
+    <order-picker ref="orderPickerRef" title="选择订单" biz-type="mk" :statuses="['2','3','4','7']" :request="fetchCollectableOrders" hint="仅显示已审核 / 部分出库 / 已出库 / 退货中的订单，已生成收款记录的订单不在列表中" @confirm="onOrderPicked" />
 
     <!-- 合同选择弹窗 -->
     <contract-picker ref="contractPickerRef" title="选择营销合同" biz-type="mk" :statuses="['2','3','5']" hint="仅显示已生效 / 已过期 / 变更审批中的营销合同（不含草稿 / 审批中 / 已终止）" @confirm="onContractPickerConfirm" />
@@ -856,9 +973,9 @@
 </template>
 
 <script setup name="MkPayment">
-import { listPayment, getPayment, addPayment, delPayment, paymentStatistics, listPaymentRecord, addPaymentRecord, delPaymentRecord, confirmPaymentRecord } from '@/api/mk/payment'
+import { listPayment, getPayment, addPayment, delPayment, paymentStatistics, listPaymentRecord, addPaymentRecord, delPaymentRecord, confirmPaymentRecord, getOrderOptions } from '@/api/mk/payment'
 import ContractPicker from '@/components/ContractPicker/index.vue'
-import CustomerPicker from '@/components/CustomerPicker/index.vue'
+import OrderPicker from '@/components/OrderPicker/index.vue'
 import { useColumnResize } from '@/composables/useColumnResize'
 import { useDetailCard, formatMoney } from '@/composables/useDetailCard'
 import { downloadFile } from '@/utils/downloadFile'
@@ -867,7 +984,7 @@ import { ArrowRight, ArrowDown, Search, CircleClose, Filter, WarningFilled, Dele
 const { proxy } = getCurrentInstance()
 const { marketing_payment_status, marketing_payment_method } = proxy.useDict('marketing_payment_status', 'marketing_payment_method')
 
-const { collapsedCards, toggleCard } = useDetailCard(["addRelation","addPlan","addOther","recordPlan","recordForm","recordHistory","viewContract","viewPlan","viewActual","viewRecords","viewOther","confirmPlan","confirmRecord"])
+const { collapsedCards, toggleCard } = useDetailCard(["addRelation","addAmount","addCollect","addOther","recordPlan","recordForm","recordHistory","viewContract","viewPlan","viewReturn","viewExchange","viewActual","viewRecords","viewOther","confirmPlan","confirmRecord"])
 const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('mk_payment_index')
 
 const list = ref([])
@@ -886,13 +1003,14 @@ const total = ref(0)
 const viewForm = ref({})
 const stats = ref(null)
 const title = ref('')
+const orderPickerRef = ref()
 const existingRecords = ref([])
 const recordForm = ref({})
 const recordFormData = ref({})
 const confirmPlanForm = ref({})
 const confirmRecordForm = ref({})
 const activeStatusTab = ref('all')
-const statusCounts = ref({ all: 0, '0': 0, '1': 0, '2': 0 })
+const statusCounts = ref({ all: 0 })
 function getFileName(name) { if (name && name.lastIndexOf('/') > -1) { return name.slice(name.lastIndexOf('/') + 1) } return name || '' }
 function handlePreview(fileUrl) { proxy.$refs.filePreviewRef.open(fileUrl, getFileName(fileUrl)) }
 function handleFileDownload(url) { downloadFile(url) }
@@ -900,15 +1018,19 @@ function handleFileDownload(url) { downloadFile(url) }
 // 列显隐配置 - 从 localStorage 恢复保存的设置
 const defaultColumns = {
   contractNo: { label: '合同编号', visible: true },
+  orderNo: { label: '订单编号', visible: true },
   customerName: { label: '客户名称', visible: true },
-  periodNo: { label: '期次', visible: true },
-  planAmount: { label: '计划回款金额', visible: true },
-  planDate: { label: '计划回款日期', visible: true },
-  actualAmount: { label: '实际回款金额', visible: true },
-  actualDate: { label: '实际回款日期', visible: true },
-  paymentMethod: { label: '回款方式', visible: true },
+  orderAmount: { label: '订单金额', visible: true },
+  receivableAmount: { label: '应收金额', visible: true },
+  returnAmount: { label: '退货金额', visible: true },
+  exchangeDiffAmount: { label: '换货差额', visible: true },
+  actualAmount: { label: '已收金额', visible: true },
+  unpaidAmount: { label: '未收金额', visible: true },
+  planDate: { label: '预计收款日期', visible: true },
+  paymentMethod: { label: '收款方式', visible: true },
   paymentStatus: { label: '状态', visible: true },
-  overdueFlag: { label: '逾期', visible: true }
+  overdueFlag: { label: '逾期', visible: true },
+  remark: { label: '备注', visible: true }
 }
 
 function loadColumnVisibility() {
@@ -933,16 +1055,16 @@ const columns = ref(loadColumnVisibility())
 
 const data = reactive({
   addForm: {},
-  queryParams: { pageNum: 1, pageSize: 10, contractNo: undefined, customerName: undefined, paymentStatus: undefined, overdueFlag: undefined, paymentMethod: undefined, params: {} },
+  queryParams: { pageNum: 1, pageSize: 10, contractNo: undefined, orderNo: undefined, customerName: undefined, paymentStatus: undefined, overdueFlag: undefined, paymentMethod: undefined, params: {} },
   addRules: {
-    customerId: [{ required: true, message: '请选择关联客户', trigger: 'change' }],
-    planAmount: [{ required: true, message: '计划回款金额不能为空', trigger: 'blur' }],
-    planDate: [{ required: true, message: '请选择计划回款日期', trigger: 'change' }]
+    orderId: [{ required: true, message: '请选择关联订单', trigger: 'change' }],
+    receivableAmount: [{ required: true, message: '应收金额不能为空', trigger: 'blur' }],
+    planDate: [{ required: true, message: '请选择预计收款日期', trigger: 'change' }]
   },
   recordRules: {
-    thisAmount: [{ required: true, message: '回款金额不能为空', trigger: 'blur' }],
-    paymentDate: [{ required: true, message: '请选择回款日期', trigger: 'change' }],
-    paymentMethod: [{ required: true, message: '请选择回款方式', trigger: 'change' }]
+    thisAmount: [{ required: true, message: '收款金额不能为空', trigger: 'blur' }],
+    paymentDate: [{ required: true, message: '请选择收款日期', trigger: 'change' }],
+    paymentMethod: [{ required: true, message: '请选择收款方式', trigger: 'change' }]
   }
 })
 const { queryParams, addForm, addRules, recordRules } = toRefs(data)
@@ -952,6 +1074,7 @@ const dateRange = ref([])
 const activeFilterCount = computed(() => {
   let count = 0
   if (queryParams.value.contractNo) count++
+  if (queryParams.value.orderNo) count++
   if (queryParams.value.customerName) count++
   if (queryParams.value.paymentStatus) count++
   if (queryParams.value.overdueFlag) count++
@@ -973,18 +1096,54 @@ function payStatusLabel(status) {
   const item = marketing_payment_status.value.find(d => d.value == status)
   return item ? item.label : '-'
 }
+/** 回款状态文案：换货应退/未收为负时显示应退 */
+function payStatusText(row) {
+  if (row.settleDirection === '2' && row.paymentStatus === '1') return '已退款'
+  if (Number(row.unpaidAmount || 0) < 0) return '应退'
+  return payStatusLabel(row.paymentStatus)
+}
+/** 换货差额：正数应收、负数应退 */
+function formatExchangeDiff(val) {
+  const n = Number(val || 0)
+  if (n === 0) return '0.00'
+  return (n < 0 ? '应退 ' : '+') + formatMoney(Math.abs(n))
+}
+/** 未收金额：负数显示为应退 */
+function formatUnpaid(val) {
+  const n = Number(val || 0)
+  return n < 0 ? '应退 ' + formatMoney(Math.abs(n)) : formatMoney(n)
+}
+/** 退款状态：无需退款/未退款/部分退款/已退款 */
+function refundStatusText(total, refunded) {
+  const t = Number(total || 0)
+  const r = Number(refunded || 0)
+  if (t <= 0) return '无需退款'
+  if (r <= 0) return '未退款'
+  if (r >= t - 0.005) return '已退款'
+  return '部分退款'
+}
+function refundTagType(total, refunded) {
+  const text = refundStatusText(total, refunded)
+  if (text === '已退款') return 'success'
+  if (text === '部分退款') return 'warning'
+  if (text === '无需退款') return 'info'
+  return 'danger'
+}
 function statusTabClass(value) {
   const map = { '0': 'tab-draft', '1': 'tab-done', '2': 'tab-partial' }
   return map[value] || ''
 }
 
+let statusCountsReqSeq = 0
+
 function getList() {
   loading.value = true
+  // 列表与状态计数并行发起，避免首屏先显示 0 等列表回来才补数
+  loadStatusCounts()
   listPayment(queryParams.value).then(res => {
     list.value = res.rows
     total.value = res.total
     loading.value = false
-    loadStatusCounts()
     applySavedWidths()
   }).catch(() => { loading.value = false })
 }
@@ -992,33 +1151,70 @@ function getList() {
 function loadStatusCounts() {
   // 基于当前筛选条件（剔除状态与分页）拉取全量数据统计，与列表筛选保持一致
   const query = { ...queryParams.value, pageNum: 1, pageSize: 9999, paymentStatus: undefined, params: { ...queryParams.value.params } }
+  // 序号防竞态：快速切换筛选时，只让最后一次请求的结果落地
+  const seq = ++statusCountsReqSeq
   listPayment(query).then(res => {
-    const counts = { all: 0, '0': 0, '1': 0, '2': 0 }
+    if (seq !== statusCountsReqSeq) return
+    const counts = { all: 0 }
+    marketing_payment_status.value.forEach(d => { counts[d.value] = 0 })
     const rows = res.rows || []
     rows.forEach(r => { if (counts[r.paymentStatus] !== undefined) counts[r.paymentStatus]++ })
     counts.all = rows.length
     statusCounts.value = counts
-  }).catch(() => { statusCounts.value = { all: 0 } })
+  }).catch(() => { if (seq === statusCountsReqSeq) statusCounts.value = { all: 0 } })
 }
 
 function loadStats() {
-  paymentStatistics().then(res => { stats.value = res.data }).catch(e => { proxy.$modal.msgWarning('回款统计加载失败：' + (e?.message || e)) })
+  paymentStatistics().then(res => { stats.value = res.data }).catch(e => { proxy.$modal.msgWarning('收款统计加载失败：' + (e?.message || e)) })
 }
 
-/** 打开客户选择弹窗 */
-function openCustomerPicker() {
-  proxy.$refs.customerPickerRef.open(addForm.value.customerId)
+/** 订单弹框数据源：仅返回可收款的订单（后端已排除状态不符、已有收款记录的订单） */
+function fetchCollectableOrders(params) {
+  return getOrderOptions().then(res => {
+    let rows = res.data || []
+    if (params && params.orderNo) {
+      rows = rows.filter(o => (o.orderNo || '').indexOf(params.orderNo) > -1)
+    }
+    if (params && params.customerName) {
+      rows = rows.filter(o => (o.customerName || '').indexOf(params.customerName) > -1)
+    }
+    return { rows }
+  })
 }
-/** 客户选择确认回调 */
-function onCustomerPickerConfirm(customer) {
-  addForm.value.customerId = customer.customerId
-  addForm.value.customerName = customer.customerName
+/** 打开订单选择弹框 */
+function openOrderPicker() {
+  orderPickerRef.value.open(addForm.value.orderId)
 }
-/** 清除客户 */
-function clearCustomer() {
+/** 选择订单后自动带出客户、订单金额、应收金额、已退货金额 */
+function onOrderPicked(order) {
+  addForm.value.orderId = order.orderId
+  addForm.value.orderNo = order.orderNo
+  addForm.value.customerId = order.customerId
+  addForm.value.customerName = order.customerName
+  addForm.value.orderAmount = order.orderAmount
+  addForm.value.receivableAmount = order.orderAmount
+  addForm.value.returnAmount = order.returnAmount || 0
+  addForm.value.exchangeDiffAmount = order.exchangeDiffAmount || 0
+}
+/** 清除已选订单 */
+function clearOrder() {
+  addForm.value.orderId = undefined
+  addForm.value.orderNo = undefined
   addForm.value.customerId = undefined
   addForm.value.customerName = undefined
+  addForm.value.orderAmount = 0
+  addForm.value.receivableAmount = 0
+  addForm.value.returnAmount = 0
+  addForm.value.exchangeDiffAmount = 0
 }
+/** 未收金额 = 应收金额 + 换货差额 - 退货金额 - 已收金额（负数表示应退客户） */
+const addFormUnpaid = computed(() => {
+  const receivable = Number(addForm.value.receivableAmount || 0)
+  const exchangeDiff = Number(addForm.value.exchangeDiffAmount || 0)
+  const returnAmount = Number(addForm.value.returnAmount || 0)
+  const actualAmount = Number(addForm.value.actualAmount || 0)
+  return receivable + exchangeDiff - returnAmount - actualAmount
+})
 
 /** 打开合同选择弹窗 */
 function openContractPicker() {
@@ -1030,6 +1226,11 @@ function onContractPickerConfirm(contract) {
   addForm.value.contractNo = contract.contractNo
   addForm.value.customerId = contract.customerId
   addForm.value.customerName = contract.customerName
+  addForm.value.orderId = undefined
+  addForm.value.orderNo = undefined
+  addForm.value.orderAmount = 0
+  addForm.value.receivableAmount = 0
+  addForm.value.returnAmount = 0
 }
 /** 清除合同 */
 function clearContract() {
@@ -1039,7 +1240,7 @@ function clearContract() {
 
 function handleQuery() { showAdvanced.value = false; queryParams.value.params = proxy.addDateRange(queryParams.value.params, dateRange.value, 'PlanDate'); queryParams.value.pageNum = 1; getList() }
 function resetQuery() {
-  queryParams.value.contractNo = undefined; queryParams.value.customerName = undefined
+  queryParams.value.contractNo = undefined; queryParams.value.orderNo = undefined; queryParams.value.customerName = undefined
   queryParams.value.paymentStatus = undefined; queryParams.value.overdueFlag = undefined
   queryParams.value.paymentMethod = undefined
   dateRange.value = []
@@ -1063,7 +1264,7 @@ function handleStatusTabClick(status) {
 function handleSelectionChange(selection) { ids.value = selection.map(i => i.planId); single.value = selection.length !== 1; multiple.value = !selection.length }
 
 function handleAdd() {
-  addForm.value = { customerId: undefined, customerName: undefined, contractId: undefined, periodNo: 1, planAmount: 0, planDate: undefined, paymentMethod: '0', bankAccount: undefined, remark: undefined }
+  addForm.value = { customerId: undefined, customerName: undefined, orderId: undefined, orderNo: undefined, orderAmount: 0, receivableAmount: 0, returnAmount: 0, exchangeDiffAmount: 0, actualAmount: 0, contractId: undefined, contractNo: undefined, planDate: undefined, paymentMethod: '0', bankAccount: undefined, remark: undefined }
   proxy.resetForm('addRef')
   addOpen.value = true
 }
@@ -1083,7 +1284,7 @@ function submitAdd() {
 
 function handleDelete(row) {
   const planIds = row.planId || ids.value
-  proxy.$modal.confirm('确认删除选中的回款计划？').then(() => delPayment(planIds)).then(() => { getList(); loadStats(); proxy.$modal.msgSuccess('删除成功') }).catch(e => { if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError('删除失败：' + (e?.message || e)) })
+  proxy.$modal.confirm('确认删除选中的收款计划？').then(() => delPayment(planIds)).then(() => { getList(); loadStats(); proxy.$modal.msgSuccess('删除成功') }).catch(e => { if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError('删除失败：' + (e?.message || e)) })
 }
 
 function handleView(row) {
@@ -1094,8 +1295,8 @@ function handleRecord(row) {
   getPayment(row.planId).then(res => {
     recordForm.value = res.data
     existingRecords.value = res.data.recordList || []
-    // 初始化回款登记表单
-    const remainingAmount = (res.data.planAmount || 0) - (res.data.actualAmount || 0)
+    // 初始化收款登记表单
+    const remainingAmount = res.data.unpaidAmount != null ? res.data.unpaidAmount : ((res.data.receivableAmount || res.data.planAmount || 0) - (res.data.actualAmount || 0))
     recordFormData.value = {
       planId: res.data.planId,
       contractId: res.data.contractId,
@@ -1118,11 +1319,11 @@ function submitRecord() {
     if (!valid) return
     const data = { ...recordFormData.value }
     if (!data.thisAmount || data.thisAmount <= 0) {
-      proxy.$modal.msgWarning('回款金额必须大于0')
+      proxy.$modal.msgWarning('收款金额必须大于0')
       return
     }
     addPaymentRecord(data).then(() => {
-      proxy.$modal.msgSuccess('回款登记成功，请等待确认后再登记下一笔')
+      proxy.$modal.msgSuccess('收款登记成功，请等待确认后再登记下一笔')
       getList()
       loadStats()
       // 登记后直接关闭对话框，需等确认后才能继续登记
@@ -1131,12 +1332,12 @@ function submitRecord() {
   })
 }
 
-/** 检查是否有待确认的回款记录 */
+/** 检查是否有待确认的收款记录 */
 function hasPendingRecord(row) {
   return row.recordList && row.recordList.some(r => r.confirmStatus === '0')
 }
 
-/** 打开回款确认对话框 */
+/** 打开收款确认对话框 */
 function handleConfirm(row) {
   getPayment(row.planId).then(res => {
     confirmPlanForm.value = res.data
@@ -1150,7 +1351,7 @@ function handleConfirm(row) {
 /** 提交确认/驳回 */
 function submitConfirm(confirmStatus) {
   const msg = confirmStatus === '1' ? '确认' : '驳回'
-  proxy.$modal.confirm('确认' + msg + '该笔回款记录？').then(() => {
+  proxy.$modal.confirm('确认' + msg + '该笔收款记录？').then(() => {
     return confirmPaymentRecord(confirmRecordForm.value.recordId, confirmStatus, '')
   }).then(() => {
     proxy.$modal.msgSuccess(msg + '成功')
@@ -1162,7 +1363,6 @@ function submitConfirm(confirmStatus) {
 
 function handleExport() { proxy.download('mk/payment/export', proxy.withExportIds({ ...proxy.addDateRange(queryParams.value, dateRange.value, 'PlanDate') }, ids.value, 'planId'), `payment_${new Date().getTime()}.xlsx`) }
 
-getList()
 getList()
 loadStats()
 onActivated(() => { getList() })

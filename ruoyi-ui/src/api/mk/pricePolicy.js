@@ -25,6 +25,11 @@ export function delPolicy(policyIds) {
   return request({ url: '/mk/pricePolicy/' + policyIds, method: 'delete' })
 }
 
+// 价格锁定开关（仅客户商品价目价）：锁定后单据回写不再覆盖政策价
+export function changePriceLock(policyId, priceLocked) {
+  return request({ url: '/mk/pricePolicy/changeLock/' + policyId, method: 'put', params: { priceLocked } })
+}
+
 // 政策取价（客户专价→等级价），返回 { unitPrice, source, policyNo }
 export function applyPrice(query) {
   return request({ url: '/mk/pricePolicy/apply', method: 'get', params: query })

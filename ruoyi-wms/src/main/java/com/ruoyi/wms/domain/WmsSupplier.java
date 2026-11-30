@@ -116,16 +116,16 @@ public class WmsSupplier extends BaseEntity
     /** 发票联系电话 */
     private String invoicePhone;
 
-    /** 付款方式（字典 wms_payment_method） */
-    @Excel(name = "付款方式", readConverterExp = "0=现结,1=月结,2=预付")
+    /** 付款方式（字典 wms_settlement_type：0=银行转账 1=承兑汇票 2=现金） */
+    @Excel(name = "付款方式", readConverterExp = "0=银行转账,1=承兑汇票,2=现金")
     private String paymentMethod;
 
     /** 账期天数 */
     @Excel(name = "账期天数")
     private Integer paymentDays;
 
-    /** 结算方式（字典 wms_settlement_type） */
-    @Excel(name = "结算方式", readConverterExp = "0=银行转账,1=承兑汇票,2=现金")
+    /** 结算方式（字典 wms_payment_method：0=现结 1=月结 2=预付） */
+    @Excel(name = "结算方式", readConverterExp = "0=现结,1=月结,2=预付")
     private String settlementType;
 
     /** 结算币种（字典 wms_currency） */
