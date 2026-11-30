@@ -246,7 +246,8 @@
               </div>
               <el-table :data="policyForm.tiers" border size="small">
                 <el-table-column type="index" label="序号" width="55" align="center" />
-                <el-table-column label="阶梯下限（含）" min-width="150">
+                <el-table-column min-width="150">
+                  <template #header><span>阶梯下限（含）<i class="req-mark">*</i></span></template>
                   <template #default="{ row }">
                     <el-input-number v-model="row.tierMin" :min="0" :precision="2" controls-position="right" style="width: 100%" placeholder="必填" />
                   </template>
@@ -256,7 +257,8 @@
                     <el-input-number v-model="row.tierMax" :min="0" :precision="2" controls-position="right" style="width: 100%" placeholder="不封顶" />
                   </template>
                 </el-table-column>
-                <el-table-column label="返利比例%" min-width="130">
+                <el-table-column min-width="130">
+                  <template #header><span>返利比例%<i class="req-mark">*</i></span></template>
                   <template #default="{ row }">
                     <el-input-number v-model="row.rebateRate" :min="0" :max="100" :precision="2" controls-position="right" style="width: 100%" placeholder="返利比例" />
                   </template>
@@ -650,6 +652,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
 .tier-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .form-tip { font-size: 12px; color: #909399; line-height: 1.6; }
 .mono { font-family: "JetBrains Mono", Consolas, monospace; font-size: 12px; }
