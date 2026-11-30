@@ -24,4 +24,7 @@ public interface IMkPaymentRecordService
 
     /** 确认回款记录 */
     int confirmPaymentRecord(Long recordId, String confirmStatus, String remark);
+
+    /** 换货差额退款登记（直接确认，并回写计划已退金额） */
+    int refundPaymentRecord(MkPaymentRecord record);
 }

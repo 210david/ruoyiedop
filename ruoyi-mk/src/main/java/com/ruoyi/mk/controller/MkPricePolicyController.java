@@ -76,6 +76,14 @@ public class MkPricePolicyController extends BaseController
         return toAjax(mkPricePolicyService.updatePolicy(policy));
     }
 
+    @Log(title = "价格政策", businessType = BusinessType.UPDATE)
+    @PreAuthorize("@ss.hasPermi('marketing:price:edit')")
+    @PutMapping("/changeLock/{policyId}")
+    public AjaxResult changeLock(@PathVariable Long policyId, @RequestParam String priceLocked)
+    {
+        return toAjax(mkPricePolicyService.changePriceLock(policyId, priceLocked));
+    }
+
     @Log(title = "价格政策", businessType = BusinessType.DELETE)
     @PreAuthorize("@ss.hasPermi('marketing:price:remove')")
     @DeleteMapping("/{policyIds}")

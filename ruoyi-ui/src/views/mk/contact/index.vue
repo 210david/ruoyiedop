@@ -10,37 +10,43 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.name" placeholder="姓名" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.phone" placeholder="手机号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.customerName" placeholder="所属客户" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.position" placeholder="职位" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.email" placeholder="邮箱" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control is-select">
+        <div class="field" v-show="showAdvanced">
+          <div class="control is-select">
             <el-select v-model="queryParams.isKey" placeholder="关键联系人" clearable @change="handleQuery">
               <template #prefix><el-icon><Filter /></el-icon></template>
               <el-option label="是" value="1" />
@@ -48,7 +54,8 @@
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.ownerUserName" placeholder="销售人员" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
@@ -75,18 +82,12 @@
           <button type="button" class="btn-soft is-outline" @click="handleImport" v-hasPermi="['marketing:contact:import']">
             <el-icon><Upload /></el-icon> 导入
           </button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['marketing:contact:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['marketing:contact:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>
           <div class="toolbar-divider"></div>
           <button type="button" class="btn-soft is-outline" :disabled="multiple" @click="handleBatchSetKey" v-hasPermi="['marketing:contact:edit']">
             <el-icon><Connection /></el-icon> 批量设为关键
-          </button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleAssign" v-hasPermi="['marketing:contact:assign']">
-            <el-icon><User /></el-icon> 分配
           </button>
           <div class="toolbar-divider"></div>
           <button type="button" class="btn-soft is-outline" @click="handleExport" v-hasPermi="['marketing:contact:export']">
@@ -142,11 +143,12 @@
               <span :class="{ 'text-danger': isOverdue(scope.row) }">{{ scope.row.nextContactTime }}</span>
             </template>
           </el-table-column>
-      <el-table-column label="操作" width="140" align="center" fixed="right" class-name="col-action">
+      <el-table-column label="操作" width="200" align="center" fixed="right" class-name="col-action">
         <template #default="scope">
           <div class="action-btn-row">
           <el-button link type="primary" icon="View" @click="handleDetail(scope.row)">详情</el-button>
           <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['marketing:contact:edit']">修改</el-button>
+          <el-button link type="primary" icon="User" @click="handleAssign(scope.row)" v-hasPermi="['marketing:contact:assign']">分配</el-button>
           <el-dropdown @command="(cmd) => handleCommand(cmd, scope.row)" trigger="click" v-hasPermi="['marketing:contact:edit']">
             <el-button link type="primary" icon="ArrowDown">更多</el-button>
             <template #dropdown>
@@ -824,8 +826,8 @@ function handleMerge(slaveRow) {
 }
 
 // P2-10: 分配
-function handleAssign() {
-  assignContactId.value = ids.value[0]
+function handleAssign(row) {
+  assignContactId.value = row ? row.contactId : ids.value[0]
   assignUserId.value = null
   assignUserName.value = null
   assignOpen.value = true

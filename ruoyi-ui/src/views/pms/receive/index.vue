@@ -10,37 +10,43 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.receiveNo" placeholder="收货单号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.orderNo" placeholder="采购单号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Document /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.supplierName" placeholder="供应商" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><OfficeBuilding /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleQuery">
               <el-option v-for="d in pms_receive_status" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.inspectorName" placeholder="验收人" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><User /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="收货日期起" end-placeholder="收货日期止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
@@ -81,9 +87,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['pms:receive:add']">新增</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['pms:receive:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['pms:receive:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>
@@ -117,13 +120,13 @@
           <el-table-column label="不合格数量" prop="unqualifiedQty" key="unqualifiedQty" :width="colWidth('unqualifiedQty', 120)" resizable align="right" class-name="col-num" v-if="columns.unqualifiedQty.visible" />
           <el-table-column label="验收人" prop="inspectorName" key="inspectorName" :width="colWidth('inspectorName', 120)" resizable v-if="columns.inspectorName.visible" />
           <el-table-column label="创建时间" prop="createTime" key="createTime" :width="colWidth('createTime', 180)" resizable align="center" sortable="custom" v-if="columns.createTime.visible" />
-          <el-table-column label="操作" width="140" align="center" fixed="right" class-name="col-action">
+          <el-table-column label="操作" width="175" align="center" fixed="right" class-name="col-action">
             <template #default="scope">
               <div class="action-btn-row">
                 <el-button link type="primary" icon="View" @click="handleView(scope.row)">查看</el-button>
+                <el-button link type="warning" icon="Printer" @click="handlePrintReceive(scope.row)" v-if="['1','2','3'].includes(String(scope.row.status))">打印</el-button>
                 <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['pms:receive:edit']" v-if="scope.row.status === '0' || scope.row.status === '6'">修改</el-button>
                 <el-button link type="primary" icon="Check" @click="handleInspect(scope.row)" v-hasPermi="['pms:receive:edit']" v-if="scope.row.status === '0'">验收</el-button>
-                <el-button link type="success" icon="Checked" @click="handleAudit(scope.row)" v-hasPermi="['pms:receive:audit']" v-if="scope.row.status === '5'">审核</el-button>
                 <el-button link type="warning" icon="RefreshLeft" @click="handleReturn(scope.row)" v-hasPermi="['pms:return:add']" v-if="(scope.row.status === '1' || scope.row.status === '2') && scope.row.unqualifiedQty > 0">退货</el-button>
                 <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['pms:receive:remove']" v-if="scope.row.status === '0'">删除</el-button>
               </div>
@@ -137,6 +140,64 @@
         <el-pagination v-show="total > 0" :total="total" v-model:current-page="queryParams.pageNum" v-model:page-size="queryParams.pageSize" :page-sizes="[10, 20, 50, 100]" layout="total, sizes, prev, pager, next, jumper" @change="getList" />
       </div>
     </div>
+
+    <!-- 收货验收单打印预览 -->
+    <el-dialog v-model="printOpen" title="收货验收单" width="920px" append-to-body class="rd-dialog">
+      <div id="pms-receive-bill-print" style="font-family:'Microsoft YaHei',sans-serif;padding:16px;color:#111;">
+        <div style="text-align:center;font-size:24px;font-weight:700;letter-spacing:8px;margin-bottom:14px;">收 货 验 收 单</div>
+        <div style="font-size:14px;line-height:2;margin-bottom:6px;">
+          <span style="margin-right:28px;">收货单号：{{ printReceive.receiveNo }}</span>
+          <span style="margin-right:28px;">收货日期：{{ printReceive.receiveDate || '-' }}</span>
+          <span>采购单号：{{ printReceive.orderNo || '-' }}</span>
+        </div>
+        <div style="font-size:14px;line-height:2;margin-bottom:10px;">
+          <span style="margin-right:24px;">供应商：{{ printReceive.supplierName || '-' }}</span>
+          <span style="margin-right:24px;">入库仓库：{{ printReceive.warehouseName || '-' }}</span>
+          <span>验收人：{{ printReceive.inspectorName || '-' }}</span>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;">
+          <thead>
+            <tr>
+              <th style="border:1px solid #444;padding:6px 10px;background:#eef3f9;">序号</th>
+              <th style="border:1px solid #444;padding:6px 10px;background:#eef3f9;">物料编码</th>
+              <th style="border:1px solid #444;padding:6px 10px;background:#eef3f9;">物料名称</th>
+              <th style="border:1px solid #444;padding:6px 10px;background:#eef3f9;">规格型号</th>
+              <th style="border:1px solid #444;padding:6px 10px;background:#eef3f9;">单位</th>
+              <th style="border:1px solid #444;padding:6px 10px;background:#eef3f9;">应收数量</th>
+              <th style="border:1px solid #444;padding:6px 10px;background:#eef3f9;">合格数量</th>
+              <th style="border:1px solid #444;padding:6px 10px;background:#eef3f9;">不合格数量</th>
+              <th style="border:1px solid #444;padding:6px 10px;background:#eef3f9;">单价</th>
+              <th style="border:1px solid #444;padding:6px 10px;background:#eef3f9;">金额</th>
+              <th style="border:1px solid #444;padding:6px 10px;background:#eef3f9;">批次号</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(it, idx) in printReceive.items" :key="idx">
+              <td style="border:1px solid #444;padding:6px 10px;text-align:center;">{{ idx + 1 }}</td>
+              <td style="border:1px solid #444;padding:6px 10px;">{{ it.materialCode || '-' }}</td>
+              <td style="border:1px solid #444;padding:6px 10px;">{{ it.materialName }}</td>
+              <td style="border:1px solid #444;padding:6px 10px;">{{ it.specModel || '-' }}</td>
+              <td style="border:1px solid #444;padding:6px 10px;text-align:center;">{{ unitLabel(it.unit) }}</td>
+              <td style="border:1px solid #444;padding:6px 10px;text-align:right;">{{ it.receiveQty }}</td>
+              <td style="border:1px solid #444;padding:6px 10px;text-align:right;">{{ it.qualifiedQty }}</td>
+              <td style="border:1px solid #444;padding:6px 10px;text-align:right;">{{ it.unqualifiedQty }}</td>
+              <td style="border:1px solid #444;padding:6px 10px;text-align:right;">{{ formatMoney(it.unitPrice) }}</td>
+              <td style="border:1px solid #444;padding:6px 10px;text-align:right;">{{ formatMoney(it.amount) }}</td>
+              <td style="border:1px solid #444;padding:6px 10px;">{{ it.batchNo || '-' }}</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr><td colspan="11" style="border:1px solid #444;padding:6px 10px;font-weight:700;">应收总数量：{{ printReceive.totalQty }}　　合格数量：{{ printReceive.qualifiedQty }}　　不合格数量：{{ printReceive.unqualifiedQty }}　　小计：￥{{ formatMoney(printReceive.totalAmount) }}　　总计大写：{{ printReceive.amountCN }}</td></tr>
+          </tfoot>
+        </table>
+        <div style="font-size:13px;margin-top:14px;">制单人：{{ printReceive.operName }}　　验收人：{{ printReceive.inspectorName || '—' }}　　供应商签字：＿＿＿＿＿＿　　仓管员签字：＿＿＿＿＿＿　　打印日期：{{ printReceive.printDate }}</div>
+        <div style="font-size:13px;margin-top:8px;" v-if="printReceive.remark">备注：{{ printReceive.remark }}</div>
+      </div>
+      <template #footer>
+        <el-button @click="printOpen = false">关 闭</el-button>
+        <el-button type="primary" @click="printReceiveBill">打 印</el-button>
+      </template>
+    </el-dialog>
 
     <el-dialog v-model="open" width="1166px" append-to-body draggable class="rd-dialog">
       <template #header><div class="rd-detail-header"><div class="rd-detail-header-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><span class="rd-detail-header-title">{{ title }}</span><div class="rd-detail-header-sub" v-if="form.receiveNo"><div class="rd-detail-header-divider"></div><span class="rd-detail-header-no">编号：{{ form.receiveNo }}</span></div></div></template>
@@ -301,8 +362,14 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
+          <template v-if="form.receiveId == undefined">
+            <el-button type="primary" plain icon="Document" @click="submitForm('draft')">保存草稿</el-button>
+            <el-button @click="cancel">取消</el-button>
+          </template>
+          <template v-else>
+            <el-button type="primary" @click="submitForm()">确 定</el-button>
+            <el-button @click="cancel">取 消</el-button>
+          </template>
         </div>
       </template>
     </el-dialog>
@@ -624,29 +691,30 @@
             <el-icon class="flow-arrow"><ArrowRight /></el-icon>
           </div>
           <div class="flow-item">
-            <el-tag type="primary">待审核</el-tag>
-            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
-          </div>
-          <div class="flow-item">
             <el-tag type="success">已验收</el-tag>
-            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
-          </div>
-          <div class="flow-item">
-            <el-tag type="primary">已入库</el-tag>
-            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag size="small" type="info">确认即生效·全部合格</el-tag>
           </div>
         </div>
         <div class="status-flow" style="margin-top: 8px;">
           <div class="flow-item">
+            <el-tag type="info">待验收</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
             <el-tag type="warning">部分验收</el-tag>
-            <el-tag size="small" type="info">审核通过后·存在不合格品</el-tag>
+            <el-tag size="small" type="info">确认即生效·存在不合格品</el-tag>
           </div>
           <div class="flow-item">
             <el-tag type="danger">已驳回</el-tag>
-            <el-tag size="small" type="info">审核驳回</el-tag>
             <el-icon class="flow-arrow"><ArrowRight /></el-icon>
             <el-tag type="info">待验收</el-tag>
-            <el-tag size="small" type="info">修改后重置</el-tag>
+            <el-tag size="small" type="info">修改后重新验收</el-tag>
+          </div>
+        </div>
+        <div class="status-flow" style="margin-top: 8px;">
+          <div class="flow-item">
+            <el-tag type="success">一键入库自动生成</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag type="primary">已入库</el-tag>
+            <el-tag size="small" type="info">货已入库，验收直接归档</el-tag>
           </div>
         </div>
 
@@ -655,20 +723,14 @@
           <el-descriptions-item label="待验收">
             新建收货单后的初始状态，可编辑、删除、验收
           </el-descriptions-item>
-          <el-descriptions-item label="待审核">
-            验收提交后等待审核，可审核通过或驳回
-          </el-descriptions-item>
           <el-descriptions-item label="部分验收">
-            审核通过且存在不合格物料，可发起退货
+            确认验收时存在不合格物料，可发起退货
           </el-descriptions-item>
           <el-descriptions-item label="已验收">
-            审核通过且全部合格，合格品已自动入库
-          </el-descriptions-item>
-          <el-descriptions-item label="已驳回">
-            审核未通过，可修改后重新验收
+            确认验收且全部合格；验收只做收货台账，不生成入库单、不改变库存
           </el-descriptions-item>
           <el-descriptions-item label="已入库">
-            审核通过且合格物料已入库完成，收货流程结束
+            由进货开单「一键入库」自动生成（货物已实际入库）；收货验收本身不再生成入库单
           </el-descriptions-item>
           <el-descriptions-item label="已作废">
             收货单被作废，不再有效
@@ -683,7 +745,7 @@
                 <el-icon style="margin-right: 4px;"><CircleCheck /></el-icon>合格品处理
               </div>
               <div class="highlight-card-body">
-                验收审核通过后，系统<strong>自动生成采购入库单</strong>（WMS入库单类型为采购入库），合格品和不合格品均入库，不合格品标记为"不合格品待退"便于仓库区分存放
+                验收<strong>确认即生效</strong>（全部合格→已验收，存在不合格→部分验收），<strong>不再生成采购入库单、不改变库存</strong>。货物入库统一由进货开单「一键入库」完成，生成已完成采购入库单并累加订单已收数量，避免与验收重复入库
               </div>
             </div>
           </el-col>
@@ -693,7 +755,7 @@
                 <el-icon style="margin-right: 4px;"><CircleClose /></el-icon>不合格品处理
               </div>
               <div class="highlight-card-body">
-                不合格品已随合格品一并入库（标记待退）。存在不合格数量的部分验收或已验收收货单，需点击"发起退货"按钮，系统<strong>自动创建退货单</strong>，审批通过后生成退货出库单退回供应商
+                不合格品<strong>不进入库存</strong>。存在不合格数量的部分验收或已验收收货单，需点击"发起退货"按钮，系统<strong>自动创建退货单</strong>，审批通过后生成退货出库单退回供应商
               </div>
             </div>
           </el-col>
@@ -715,7 +777,7 @@
                 <el-icon style="margin-right: 4px;"><CircleClose /></el-icon>收货单互斥规则
               </div>
               <div class="highlight-card-body">
-                同一采购订单<strong>不可同时存在多个进行中的收货单</strong>（待验收、待审核、已驳回均为进行中）。必须等待当前收货单完成审核（已验收/部分验收/已入库）或作废后，才能发起新的收货
+                同一采购订单<strong>不可同时存在多个进行中的收货单</strong>（待验收、已驳回均为进行中）。必须等待当前收货单完成验收（已验收/部分验收/已入库）或作废后，才能发起新的收货
               </div>
             </div>
           </el-col>
@@ -728,7 +790,7 @@
               </div>
               <div class="highlight-card-body">
                 <div style="margin-bottom: 8px;"><strong>新建收货时：</strong>选择采购订单后，系统仅带出<strong>未收数量大于0</strong>的物料明细。已经全部收完的物料（订单数量 = 已收数量）会自动过滤掉，不在收货明细中显示。因此当一笔订单包含多种物料、部分物料已收完时，下次对该订单剩余物料收货只会带出尚未收完的行，无需手动跳过已收完的物料</div>
-                <div style="margin-bottom: 8px;"><strong>验收提交时：</strong>如果某行物料的合格数量和不合格数量<strong>均为0</strong>（即本次未实际收货），提交验收时系统会自动删除该行并提示，仅保留有实际收货数量的明细行</div>
+                <div style="margin-bottom: 8px;"><strong>验收确认时：</strong>如果某行物料的合格数量和不合格数量<strong>均为0</strong>（即本次未实际收货），确认验收时系统会自动删除该行并提示，仅保留有实际收货数量的明细行</div>
                 <div><strong>订单完成时：</strong>当所有物料的累计合格收货数量均达到采购数量时，订单自动变为"已完成"状态，不再出现在可收货订单列表中</div>
               </div>
             </div>
@@ -737,17 +799,17 @@
 
         <h4>四、业务触发说明</h4>
         <el-timeline>
+          <el-timeline-item type="success" :hollow="true">
+            <strong>一键入库自动生成（进货开单）：</strong>在【进货开单】列表点击「一键入库」时，货物实际已入仓，系统按本次入库数量<strong style="color: #67c23a;">同步生成一张收货验收单</strong>，状态直接为<strong>已入库</strong>，验收人=操作人，明细合格数量=入库数量、不合格数量=0，并回填对应入库单号。该单据无需再验收/审核，仅用于收货验收台账留痕与追溯
+          </el-timeline-item>
           <el-timeline-item type="primary" :hollow="true">
             <strong>新建收货：</strong>选择采购订单，自动带出供应商和物料明细（不可增删行）。系统仅带出<strong>未收数量大于0</strong>的物料，已全部收完的物料自动过滤不显示。应收数量默认为未收数量，可修改但不能超过未收数量且必须大于0。同一订单存在进行中收货单时不可新建
           </el-timeline-item>
           <el-timeline-item type="warning" :hollow="true">
-            <strong>验收操作：</strong>点击"验收"按钮，填写每行物料的合格数量，不合格数量自动计算（应收数量 - 合格数量）。提交后进入待审核状态。如果某行物料合格数量和不合格数量<strong>均为0</strong>（即本次未实际收货），提交时系统会自动删除该行并提示
+            <strong>验收操作：</strong>点击"验收"按钮，填写每行物料的合格数量，不合格数量自动计算（应收数量 - 合格数量）。<strong style="color: #67c23a;">确认验收后立即生效（全部合格→已验收，存在不合格→部分验收），无需提交审核</strong>。验收只做收货台账，不生成入库单、不改变库存。如果某行物料合格数量和不合格数量<strong>均为0</strong>（即本次未实际收货），提交时系统会自动删除该行并提示
           </el-timeline-item>
           <el-timeline-item type="success" :hollow="true">
-            <strong>审核操作：</strong>审核通过后，系统<strong style="color: #67c23a;">自动生成采购入库单</strong>（合格品和不合格品均入库，不合格品标记待退）。全部合格→已验收；存在不合格→部分验收
-          </el-timeline-item>
-          <el-timeline-item type="danger" :hollow="true">
-            <strong>审核驳回：</strong>审核驳回后可修改验收结果，重新提交验收
+            <strong>入库操作：</strong>货物入库统一在【进货开单】点击「一键入库」完成：生成已完成的采购入库单、增加库存、累加订单已收数量，并同步生成一张"已入库"收货单。收货验收本身不产生任何入库动作，从源头避免重复入库
           </el-timeline-item>
           <el-timeline-item type="danger" :hollow="true">
             <strong>发起退货：</strong>存在不合格数量的部分验收或已验收收货单，需点击"发起退货"按钮，<strong style="color: #f56c6c;">自动创建退货单</strong>。退货审批通过后自动生成退货出库单，将不合格品退回供应商
@@ -773,6 +835,7 @@ import { addReturn } from '@/api/pms/return'
 import { getOrder } from '@/api/pms/order'
 import { useColumnResize } from '@/composables/useColumnResize'
 import { useDetailCard, formatAmount, formatMoney } from '@/composables/useDetailCard'
+import { toRmbUpper } from '@/utils/rmb'
 import UserPicker from '@/components/UserPicker/index.vue'
 import MaterialPicker from '@/components/MaterialPicker/index.vue'
 import OrderPicker from '@/components/OrderPicker/index.vue'
@@ -946,11 +1009,54 @@ function handleStatusTabClick(status) {
 
 // 状态标签样式
 function statusTabClass(value) {
-  const map = { '0': 'tab-draft', '5': 'tab-audit', '1': 'tab-approved', '2': 'tab-done', '3': 'tab-void', '4': 'tab-reject', '6': 'tab-partial' }
+  const map = { '0': 'tab-draft', '5': 'tab-audit', '1': 'tab-partial', '2': 'tab-done', '3': 'tab-done', '4': 'tab-void', '6': 'tab-reject' }
   return map[value] || ''
 }
 
 // 状态标签文字
+/* ===== 收货验收单打印 ===== */
+const printOpen = ref(false)
+const printReceive = ref({})
+/** 部分验收/已验收/已入库 的收货单可打印验收单 */
+function handlePrintReceive(row) {
+  getReceive(row.receiveId).then(res => {
+    const d = res.data || {}
+    const items = d.detailList || []
+    const total = items.reduce((s, it) => s + Number(it.amount || 0), 0)
+    printReceive.value = {
+      receiveNo: d.receiveNo || row.receiveNo,
+      orderNo: d.orderNo || row.orderNo || '',
+      supplierName: d.supplierName || row.supplierName || '',
+      warehouseName: d.warehouseName || row.warehouseName || '',
+      receiveDate: d.receiveDate || row.receiveDate || '',
+      inspectorName: d.inspectorName || row.inspectorName || '',
+      remark: d.remark || '',
+      operName: d.createBy || row.createBy || '-',
+      printDate: new Date().toISOString().slice(0, 10),
+      items: items,
+      totalQty: d.totalQty != null ? d.totalQty : (row.totalQty || 0),
+      qualifiedQty: d.qualifiedQty != null ? d.qualifiedQty : (row.qualifiedQty || 0),
+      unqualifiedQty: d.unqualifiedQty != null ? d.unqualifiedQty : (row.unqualifiedQty || 0),
+      totalAmount: total,
+      amountCN: toRmbUpper(total)
+    }
+    printOpen.value = true
+  })
+}
+/** 单位字典转显示文本（打印用） */
+function unitLabel(u) {
+  const item = wms_unit.value.find(d => d.value == u)
+  return item ? item.label : (u || '-')
+}
+function printReceiveBill() {
+  const el = document.getElementById('pms-receive-bill-print')
+  if (!el) return
+  const w = window.open('', '_blank')
+  w.document.write('<html><head><title>收货验收单</title><style>body{font-family:"Microsoft YaHei",sans-serif;padding:24px}table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid #444;padding:6px 10px}th{background:#eef3f9}tfoot td{font-weight:bold}</style></head><body>' + el.innerHTML + '</body></html>')
+  w.document.close()
+  w.print()
+}
+
 function statusLabel(status) {
   const item = pms_receive_status.value.find(d => d.value == status)
   return item ? item.label : '-'
@@ -958,7 +1064,7 @@ function statusLabel(status) {
 
 // 状态徽章样式
 function badgeClass(status) {
-  const map = { '0': 'amber', '5': 'blue', '1': 'green', '2': 'green', '3': 'gray', '4': 'red', '6': 'violet' }
+  const map = { '0': 'amber', '5': 'blue', '1': 'violet', '2': 'green', '3': 'green', '4': 'gray', '6': 'red' }
   return map[status] || 'gray'
 }
 
@@ -1293,24 +1399,23 @@ function getDetailChanges() {
   return changes
 }
 
-/** 执行实际的提交操作 */
-function doSubmit() {
+/** 执行实际的保存操作 */
+function doSubmit(mode) {
+  const afterSuccess = () => { open.value = false; getList(); loadStatusCounts() }
   if (form.value.receiveId != undefined) {
     updateReceive(form.value).then(() => {
       proxy.$modal.msgSuccess('修改成功')
-      open.value = false
-      getList(); loadStatusCounts()
+      afterSuccess()
     })
   } else {
     addReceive(form.value).then(() => {
-      proxy.$modal.msgSuccess('新增成功')
-      open.value = false
-      getList(); loadStatusCounts()
+      proxy.$modal.msgSuccess('保存成功，请点击「验收」确认收货')
+      afterSuccess()
     })
   }
 }
 
-function submitForm() {
+function submitForm(mode) {
   proxy.$refs['receiveRef'].validate(valid => {
     if (valid) {
       // 校验：每行明细的应收数量必须大于0
@@ -1345,11 +1450,11 @@ function submitForm() {
           type: 'warning',
           dangerouslyUseHTMLString: true,
         }).then(() => {
-          doSubmit()
+          doSubmit(mode)
         }).catch(() => {})
         return
       }
-      doSubmit()
+      doSubmit(mode)
     }
   })
 }
@@ -1417,8 +1522,8 @@ function submitInspect() {
   }
   const removedCount = inspectData.value.detailList.length - validDetails.length
   const confirmMsg = removedCount > 0
-    ? `有${removedCount}条物料明细合格数量和不合格数量均为0，将自动删除。确认提交验收结果？`
-    : '确认提交验收结果？提交后将进入待审核状态。'
+    ? `有${removedCount}条物料明细合格数量和不合格数量均为0，将自动删除。确认验收？`
+    : '确认验收？确认后立即生效（全部合格→已验收，存在不合格→部分验收），无需审核。'
   proxy.$modal.confirm(confirmMsg).then(() => {
     return inspectReceive({
       receiveId: inspectData.value.receiveId,
@@ -1433,7 +1538,7 @@ function submitInspect() {
       }))
     })
   }).then(() => {
-    proxy.$modal.msgSuccess('验收已提交，待审核')
+    proxy.$modal.msgSuccess('验收完成，无需审核')
     inspectOpen.value = false
     getList(); loadStatusCounts()
   }).catch(() => {})

@@ -4,6 +4,10 @@ import com.ruoyi.common.annotation.DataScope;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Date;
+import java.util.Map;
+import java.util.HashMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +27,7 @@ import com.ruoyi.wms.domain.WmsInboundOrder;
 import com.ruoyi.wms.domain.WmsInboundOrderDetail;
 import com.ruoyi.wms.service.IWmsInboundOrderService;
 import com.ruoyi.mk.service.IMkNumberRuleService;
+import com.ruoyi.mk.service.IMkApprovalSwitchService;
 
 /**
  * 收货验收 Service实现
@@ -32,6 +37,7 @@ import com.ruoyi.mk.service.IMkNumberRuleService;
 @Service
 public class PmsReceiveServiceImpl implements IPmsReceiveService
 {
+    private static final Logger log = LoggerFactory.getLogger(PmsReceiveServiceImpl.class);
     @Autowired
     private PmsReceiveMapper pmsReceiveMapper;
 
@@ -40,6 +46,9 @@ public class PmsReceiveServiceImpl implements IPmsReceiveService
 
     @Autowired
     private IMkNumberRuleService mkNumberRuleService;
+
+    @Autowired
+    private IMkApprovalSwitchService mkApprovalSwitchService;
 
     @Autowired
     private IPmsPurchaseOrderService pmsPurchaseOrderService;
@@ -75,7 +84,7 @@ public class PmsReceiveServiceImpl implements IPmsReceiveService
                 catch (Exception e)
                 {
                     // 审核日志表可能不存在，忽略错误
-                    System.err.println("查询审核日志失败（表可能不存在）：" + e.getMessage());
+                    log.warn("查询审核日志失败（表可能不存在）：{}", e.getMessage());
                 }
             }
             // 查询入库单号
@@ -92,7 +101,7 @@ public class PmsReceiveServiceImpl implements IPmsReceiveService
                 catch (Exception e)
                 {
                     // 忽略错误，不影响主流程
-                    System.err.println("查询入库单号失败：" + e.getMessage());
+                    log.warn("查询入库单号失败：{}", e.getMessage());
                 }
             }
         }
@@ -103,51 +112,17 @@ public class PmsReceiveServiceImpl implements IPmsReceiveService
     @Transactional(rollbackFor = Exception.class)
     public int insertReceive(PmsReceive receive)
     {
-        // 校验：只有已到货(5)或已完成(6)的订单不允许再收货
+        // 校验：仅可对「已下单(3) / 部分到货(4)」的采购订单发起收货，避免对已到货/作废/未审批订单重复发起
         if (receive.getOrderId() != null)
         {
             PmsPurchaseOrder order = pmsPurchaseOrderService.selectPurchaseOrderById(receive.getOrderId());
-            if (order != null && ("5".equals(order.getStatus()) || "6".equals(order.getStatus())))
-            {
-                throw new ServiceException("该采购订单已全部到货，不能重复发起收货");
-            }
             // 校验：该采购订单是否存在进行中的收货单（待验收0、待审核5、已驳回6）
             List<Long> inProgressOrderIds = pmsReceiveMapper.selectInProgressReceiveOrderIds();
             if (inProgressOrderIds != null && inProgressOrderIds.contains(receive.getOrderId()))
             {
                 throw new ServiceException("该采购订单已有进行中的收货单（待验收/待审核/已驳回），请先完成或作废该收货单后再发起新的收货");
             }
-            // 校验：每行明细的应收数量不能大于采购订单明细的未收数量
-            if (order != null && order.getDetailList() != null && receive.getDetailList() != null)
-            {
-                for (PmsReceiveDetail d : receive.getDetailList())
-                {
-                    // 校验：应收数量必须大于0
-                    if (d.getReceiveQty() == null || d.getReceiveQty().compareTo(BigDecimal.ZERO) <= 0)
-                    {
-                        throw new ServiceException("物料「" + (d.getMaterialName() != null ? d.getMaterialName() : "")
-                            + "」的应收数量必须大于0");
-                    }
-                    if (d.getOrderDetailId() != null && d.getReceiveQty() != null)
-                    {
-                        for (PmsPurchaseOrderDetail od : order.getDetailList())
-                        {
-                            if (d.getOrderDetailId().equals(od.getDetailId()))
-                            {
-                                BigDecimal unreceivedQty = (od.getQty() != null ? od.getQty() : BigDecimal.ZERO)
-                                    .subtract(od.getReceivedQty() != null ? od.getReceivedQty() : BigDecimal.ZERO);
-                                if (d.getReceiveQty().compareTo(unreceivedQty) > 0)
-                                {
-                                    throw new ServiceException("物料「" + (d.getMaterialName() != null ? d.getMaterialName() : "")
-                                        + "」的应收数量(" + d.getReceiveQty()
-                                        + ")不能大于未收数量(" + unreceivedQty + ")");
-                                }
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
+            validateReceiveAgainstOrder(order, receive.getDetailList());
         }
         if (StringUtils.isEmpty(receive.getReceiveNo()))
         {
@@ -216,40 +191,11 @@ public class PmsReceiveServiceImpl implements IPmsReceiveService
             receive.setAuditTime(null);
             receive.setAuditOpinion(null);
         }
-        // 校验：每行明细的应收数量不能大于采购订单明细的未收数量
+        // 校验：明细物料必须属于采购订单，且累计数量不能大于未收数量
         if (receive.getOrderId() != null)
         {
             PmsPurchaseOrder order = pmsPurchaseOrderService.selectPurchaseOrderById(receive.getOrderId());
-            if (order != null && order.getDetailList() != null && receive.getDetailList() != null)
-            {
-                for (PmsReceiveDetail d : receive.getDetailList())
-                {
-                    // 校验：应收数量必须大于0
-                    if (d.getReceiveQty() == null || d.getReceiveQty().compareTo(BigDecimal.ZERO) <= 0)
-                    {
-                        throw new ServiceException("物料「" + (d.getMaterialName() != null ? d.getMaterialName() : "")
-                            + "」的应收数量必须大于0");
-                    }
-                    if (d.getOrderDetailId() != null && d.getReceiveQty() != null)
-                    {
-                        for (PmsPurchaseOrderDetail od : order.getDetailList())
-                        {
-                            if (d.getOrderDetailId().equals(od.getDetailId()))
-                            {
-                                BigDecimal unreceivedQty = (od.getQty() != null ? od.getQty() : BigDecimal.ZERO)
-                                    .subtract(od.getReceivedQty() != null ? od.getReceivedQty() : BigDecimal.ZERO);
-                                if (d.getReceiveQty().compareTo(unreceivedQty) > 0)
-                                {
-                                    throw new ServiceException("物料「" + (d.getMaterialName() != null ? d.getMaterialName() : "")
-                                        + "」的应收数量(" + d.getReceiveQty()
-                                        + ")不能大于未收数量(" + unreceivedQty + ")");
-                                }
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
+            validateReceiveAgainstOrder(order, receive.getDetailList());
         }
         // 删除旧明细，重新插入
         pmsReceiveMapper.deleteReceiveDetailByReceiveId(receive.getReceiveId());
@@ -428,8 +374,8 @@ public class PmsReceiveServiceImpl implements IPmsReceiveService
         // 设置验收人信息
         existing.setInspectorId(SecurityUtils.getUserId());
         existing.setInspectorName(SecurityUtils.getUsername());
-        // 验收提交后进入待审核状态
-        existing.setStatus("5");
+        // 验收确认即生效：存在不合格→部分验收(1)，全部合格→已验收(2)，无需再审核
+        existing.setStatus(hasUnqualified ? "1" : "2");
         return pmsReceiveMapper.updateReceive(existing);
     }
 
@@ -442,16 +388,30 @@ public class PmsReceiveServiceImpl implements IPmsReceiveService
         {
             throw new ServiceException("收货单不存在");
         }
-        if (!"0".equals(receive.getStatus()) && !"1".equals(receive.getStatus()))
+        if (!"0".equals(receive.getStatus()) && !"1".equals(receive.getStatus()) && !"6".equals(receive.getStatus()))
         {
-            throw new ServiceException("只有待验收或部分验收状态的收货单才能提交审核");
+            throw new ServiceException("只有待验收、部分验收或已驳回状态的收货单才能确认验收");
         }
         List<PmsReceiveDetail> details = pmsReceiveMapper.selectReceiveDetailByReceiveId(receiveId);
         if (details == null || details.isEmpty())
         {
-            throw new ServiceException("收货明细不能为空，无法提交");
+            throw new ServiceException("收货明细不能为空，无法确认验收");
         }
-        receive.setStatus("5"); // 待审核
+        // 确认验收即生效：存在不合格→部分验收(1)，全部合格→已验收(2)，无需再审核
+        boolean hasUnqualified = receive.getUnqualifiedQty() != null
+            && receive.getUnqualifiedQty().compareTo(BigDecimal.ZERO) > 0;
+        for (PmsReceiveDetail d : details)
+        {
+            if (d.getQualifiedQty() == null)
+            {
+                throw new ServiceException("请先完成验收并填写合格数量");
+            }
+            if (d.getUnqualifiedQty() != null && d.getUnqualifiedQty().compareTo(BigDecimal.ZERO) > 0)
+            {
+                hasUnqualified = true;
+            }
+        }
+        receive.setStatus(hasUnqualified ? "1" : "2");
         return pmsReceiveMapper.updateReceive(receive);
     }
 
@@ -519,7 +479,7 @@ public class PmsReceiveServiceImpl implements IPmsReceiveService
         catch (Exception e)
         {
             // 审核日志表可能不存在，忽略错误，不影响审核流程
-            System.err.println("写入审核日志失败（表可能不存在）：" + e.getMessage());
+            log.warn("写入审核日志失败（表可能不存在）：{}", e.getMessage());
         }
 
         // 审核通过后，更新采购订单的已收数量和状态
@@ -546,11 +506,16 @@ public class PmsReceiveServiceImpl implements IPmsReceiveService
                     );
                 }
             }
+        }
 
-            // 自动生成采购入库单（异常不影响审核流程）
+        // 自动生成采购入库单：不依赖是否关联采购订单（手工收货同样需要生成入库单），
+        // 异常记录日志但不影响审核流程
+        if ("2".equals(status))
+        {
             try
             {
-                WmsInboundOrder inboundOrder = createReceiveInboundOrder(receive, details);
+                List<PmsReceiveDetail> inboundSourceDetails = pmsReceiveMapper.selectReceiveDetailByReceiveId(receiveId);
+                WmsInboundOrder inboundOrder = createReceiveInboundOrder(receive, inboundSourceDetails);
                 if (inboundOrder != null)
                 {
                     // 将入库单ID写入收货单
@@ -559,11 +524,15 @@ public class PmsReceiveServiceImpl implements IPmsReceiveService
                     updateReceive.setInboundOrderId(inboundOrder.getOrderId());
                     pmsReceiveMapper.updateReceive(updateReceive);
                 }
+                else
+                {
+                    log.warn("收货单 {} 审核通过但未生成入库单：明细中无合格/不合格数量", receive.getReceiveNo());
+                }
             }
-            catch (ServiceException e)
+            catch (Exception e)
             {
                 // 捕获异常，记录错误信息但不影响审核流程
-                System.err.println("收货单 " + receive.getReceiveNo() + " 审核通过后生成入库单失败：" + e.getMessage());
+                log.error("收货单 {} 审核通过后生成入库单失败：{}", receive.getReceiveNo(), e.getMessage());
             }
         }
 
@@ -636,7 +605,7 @@ public class PmsReceiveServiceImpl implements IPmsReceiveService
         catch (Exception e)
         {
             // 审核日志表可能不存在，忽略错误，不影响审核流程
-            System.err.println("写入审核日志失败（表可能不存在）：" + e.getMessage());
+            log.warn("写入审核日志失败（表可能不存在）：{}", e.getMessage());
         }
 
         String inboundOrderNo = null;
@@ -665,11 +634,16 @@ public class PmsReceiveServiceImpl implements IPmsReceiveService
                     );
                 }
             }
+        }
 
-            // 自动生成采购入库单（异常不影响审核流程）
+        // 自动生成采购入库单：不依赖是否关联采购订单（手工收货同样需要生成入库单），
+        // 失败时把原因回传给前端并记录日志，不影响审核流程
+        if ("2".equals(status))
+        {
             try
             {
-                WmsInboundOrder inboundOrder = createReceiveInboundOrder(receive, details);
+                List<PmsReceiveDetail> inboundSourceDetails = pmsReceiveMapper.selectReceiveDetailByReceiveId(receiveId);
+                WmsInboundOrder inboundOrder = createReceiveInboundOrder(receive, inboundSourceDetails);
                 if (inboundOrder != null)
                 {
                     inboundOrderNo = inboundOrder.getOrderNo();
@@ -679,17 +653,96 @@ public class PmsReceiveServiceImpl implements IPmsReceiveService
                     updateReceive.setInboundOrderId(inboundOrder.getOrderId());
                     pmsReceiveMapper.updateReceive(updateReceive);
                 }
+                else
+                {
+                    log.warn("收货单 {} 审核通过但未生成入库单：明细中无合格/不合格数量", receive.getReceiveNo());
+                }
             }
-            catch (ServiceException e)
+            catch (Exception e)
             {
                 // 捕获异常，记录错误信息但不影响审核流程
                 inboundOrderError = e.getMessage();
-                System.err.println("收货单 " + receive.getReceiveNo() + " 审核通过后生成入库单失败：" + e.getMessage());
+                log.error("收货单 {} 审核通过后生成入库单失败：{}", receive.getReceiveNo(), e.getMessage());
             }
         }
         result.put("inboundOrderNo", inboundOrderNo);
         result.put("inboundOrderError", inboundOrderError);
         return result;
+    }
+
+    /**
+     * 校验收货明细与采购订单是否匹配：
+     * 1）订单必须为已下单(3)/部分到货(4)，已全部到货、作废、未审批的订单不允许收货；
+     * 2）明细物料必须属于该订单（优先按 orderDetailId，其次按 materialId 匹配），并自动补全 orderDetailId；
+     * 3）同一订单明细的累计收货数量不能大于未收数量，防止拆行重复收货。
+     */
+    private void validateReceiveAgainstOrder(PmsPurchaseOrder order, List<PmsReceiveDetail> details)
+    {
+        if (order == null)
+        {
+            throw new ServiceException("关联的采购订单不存在，无法收货");
+        }
+        if (!"3".equals(order.getStatus()) && !"4".equals(order.getStatus()))
+        {
+            throw new ServiceException("采购订单「" + order.getOrderNo() + "」当前状态不允许收货，仅「已下单」「部分到货」的订单可发起收货（已全部到货、作废或未审批的订单不能重复收货）");
+        }
+        if (details == null || details.isEmpty())
+        {
+            return;
+        }
+        List<PmsPurchaseOrderDetail> orderDetails = order.getDetailList();
+        if (orderDetails == null || orderDetails.isEmpty())
+        {
+            throw new ServiceException("采购订单没有明细，无法收货");
+        }
+        Map<Long, BigDecimal> receivedMap = new HashMap<>();
+        for (PmsReceiveDetail d : details)
+        {
+            if (d.getReceiveQty() == null || d.getReceiveQty().compareTo(BigDecimal.ZERO) <= 0)
+            {
+                throw new ServiceException("物料「" + (d.getMaterialName() != null ? d.getMaterialName() : "")
+                    + "」的应收数量必须大于0");
+            }
+            PmsPurchaseOrderDetail matched = null;
+            if (d.getOrderDetailId() != null)
+            {
+                for (PmsPurchaseOrderDetail od : orderDetails)
+                {
+                    if (d.getOrderDetailId().equals(od.getDetailId()))
+                    {
+                        matched = od;
+                        break;
+                    }
+                }
+            }
+            if (matched == null && d.getMaterialId() != null)
+            {
+                for (PmsPurchaseOrderDetail od : orderDetails)
+                {
+                    if (d.getMaterialId().equals(od.getMaterialId()))
+                    {
+                        matched = od;
+                        break;
+                    }
+                }
+            }
+            if (matched == null)
+            {
+                throw new ServiceException("物料「" + (d.getMaterialName() != null ? d.getMaterialName() : "")
+                    + "」不属于该采购订单，不能收货");
+            }
+            // 补全订单明细关联，确保审核通过后能正确累加已收数量
+            d.setOrderDetailId(matched.getDetailId());
+            BigDecimal unreceivedQty = (matched.getQty() != null ? matched.getQty() : BigDecimal.ZERO)
+                .subtract(matched.getReceivedQty() != null ? matched.getReceivedQty() : BigDecimal.ZERO);
+            BigDecimal sum = receivedMap.getOrDefault(matched.getDetailId(), BigDecimal.ZERO).add(d.getReceiveQty());
+            receivedMap.put(matched.getDetailId(), sum);
+            if (sum.compareTo(unreceivedQty) > 0)
+            {
+                throw new ServiceException("物料「" + (d.getMaterialName() != null ? d.getMaterialName() : "")
+                    + "」的应收数量(" + sum + ")不能大于未收数量(" + unreceivedQty + ")");
+            }
+        }
     }
 
     /**

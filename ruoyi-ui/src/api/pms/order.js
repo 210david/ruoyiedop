@@ -52,3 +52,21 @@ export function auditOrder(orderId, status, auditOpinion) {
     params: { status, auditOpinion }
   })
 }
+
+// 采购订单冲红（红字反冲）：镜像负数入库单 + 库存回退 + 应付冲减，订单回到已下单
+export function redReverseOrder(orderId, redReason) {
+  return request({
+    url: '/pms/order/red/' + orderId,
+    method: 'put',
+    params: { redReason }
+  })
+}
+
+// 采购订单一键入库：按明细直接入库指定仓库，更新已收数量与订单状态，生成已完成入库单
+export function stockInOrder(orderId, warehouseId, items) {
+  return request({
+    url: '/pms/order/stockIn/' + orderId,
+    method: 'post',
+    data: { warehouseId, items }
+  })
+}

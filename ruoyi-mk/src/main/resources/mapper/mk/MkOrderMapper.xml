@@ -2,6 +2,142 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.mk.mapper.MkOrderMapper">
 
+    <!-- 业务单据可选订单：return 可退货（还有未退数量）、exchange 可换货（已发货且未全部退回） -->
+    <select id="selectBizOrderOptions" resultType="java.util.LinkedHashMap">
+        SELECT o.order_id AS orderId, o.order_no AS orderNo, o.order_amount AS orderAmount,
+               o.customer_id AS customerId, c.customer_name AS customerName,
+               o.order_status AS orderStatus, u.nick_name AS userName
+        FROM mk_order o
+        LEFT JOIN mk_customer c ON c.customer_id = o.customer_id
+        LEFT JOIN sys_user u ON u.user_id = o.user_id
+        WHERE o.del_flag = '0'
+        <choose>
+            <when test="bizType == 'return'">
+                AND o.order_status IN ('3', '4', '7')
+                AND (EXISTS (
+                    SELECT 1 FROM mk_order_item i
+                    WHERE i.order_id = o.order_id
+                      AND IFNULL(i.shipped_qty, 0) &gt; IFNULL((
+                          SELECT SUM(ri.return_qty) FROM mk_order_return_item ri
+                          INNER JOIN mk_order_return r ON r.return_id = ri.return_id
+                          WHERE r.order_id = o.order_id AND r.del_flag = '0'
+                            AND r.return_status IN ('0', '1', '3', '5', '6') AND ri.del_flag = '0'
+                            AND (ri.order_item_id = i.item_id OR (ri.material_id IS NULL AND ri.product_name = i.product_name))
+                      ), 0) + IFNULL((
+                          SELECT SUM(ei.quantity) FROM mk_sale_exchange_item ei
+                          INNER JOIN mk_sale_exchange e ON e.exchange_id = ei.exchange_id
+                          WHERE e.del_flag = '0' AND e.order_no = o.order_no
+                            AND e.status IN ('0', '1', '3') AND ei.direction = '0'
+                            AND ei.material_id = i.material_id
+                      ), 0)
+                ) OR EXISTS (
+                    SELECT 1 FROM mk_sale_exchange_item ei2
+                    INNER JOIN mk_sale_exchange e2 ON e2.exchange_id = ei2.exchange_id
+                    WHERE e2.del_flag = '0' AND e2.order_no = o.order_no
+                      AND e2.status = '3' AND ei2.direction = '1'
+                ))
+            </when>
+            <otherwise>
+                AND o.order_status IN ('3', '4')
+                AND (EXISTS (
+                    SELECT 1 FROM mk_order_item i
+                    WHERE i.order_id = o.order_id
+                      AND IFNULL(i.shipped_qty, 0) &gt; IFNULL((
+                          SELECT SUM(ri.return_qty) FROM mk_order_return_item ri
+                          INNER JOIN mk_order_return r ON r.return_id = ri.return_id
+                          WHERE r.order_id = o.order_id AND r.del_flag = '0'
+                            AND r.return_status IN ('0', '1', '3', '5', '6') AND ri.del_flag = '0'
+                            AND (ri.order_item_id = i.item_id OR (ri.material_id IS NULL AND ri.product_name = i.product_name))
+                      ), 0) + IFNULL((
+                          SELECT SUM(ei.quantity) FROM mk_sale_exchange_item ei
+                          INNER JOIN mk_sale_exchange e ON e.exchange_id = ei.exchange_id
+                          WHERE e.del_flag = '0' AND e.order_no = o.order_no
+                            AND e.status IN ('0', '1', '3') AND ei.direction = '0'
+                            AND ei.material_id = i.material_id
+                      ), 0)
+                ) OR EXISTS (
+                    SELECT 1 FROM mk_sale_exchange_item ei2
+                    INNER JOIN mk_sale_exchange e2 ON e2.exchange_id = ei2.exchange_id
+                    WHERE e2.del_flag = '0' AND e2.order_no = o.order_no
+                      AND e2.status = '3' AND ei2.direction = '1'
+                ))
+            </otherwise>
+        </choose>
+        ORDER BY o.order_id DESC
+    </select>
+
+    <!-- 订单可退/可换明细：净量 = 已发货 + 换发 - 已退货 - 已换回（按商品合并） -->
+    <select id="selectOrderReturnableItems" parameterType="Long" resultType="java.util.LinkedHashMap">
+        SELECT
+            t.material_id AS materialId,
+            MAX(t.material_code) AS materialCode,
+            MAX(t.product_name) AS productName,
+            MAX(t.product_spec) AS productSpec,
+            MAX(t.unit) AS unit,
+            MAX(t.unit_price) AS unitPrice,
+            SUM(t.ordered_qty) AS orderQty,
+            SUM(t.shipped_qty) AS shippedQty,
+            SUM(t.exchanged_out) AS exchangedOutQty,
+            SUM(t.exchanged_back) AS exchangedBackQty,
+            IFNULL((SELECT SUM(ri.return_qty) FROM mk_order_return_item ri
+                    INNER JOIN mk_order_return r ON r.return_id = ri.return_id
+                    WHERE r.order_id = #{orderId} AND r.del_flag = '0'
+                      AND r.return_status IN ('0', '1', '3', '5', '6') AND ri.del_flag = '0'
+                      AND (ri.material_id = t.material_id
+                           OR (ri.material_id IS NULL AND ri.order_item_id IN (
+                               SELECT item_id FROM mk_order_item WHERE order_id = #{orderId} AND material_id = t.material_id)))
+            ), 0) AS returnedQty
+        FROM (
+            SELECT i.material_id, i.material_code, i.product_name, i.product_spec, i.unit, i.unit_price,
+                   IFNULL(i.quantity, 0) AS ordered_qty, IFNULL(i.shipped_qty, 0) AS shipped_qty,
+                   0 AS exchanged_out, 0 AS exchanged_back
+            FROM mk_order_item i WHERE i.order_id = #{orderId}
+            UNION ALL
+            SELECT ei.material_id, m.material_code, m.material_name, m.spec_model, m.unit,
+                   IFNULL(MAX(ei.unit_price), 0),
+                   0, 0,
+                   IFNULL(SUM(CASE WHEN ei.direction = '1' THEN ei.quantity ELSE 0 END), 0),
+                   IFNULL(SUM(CASE WHEN ei.direction = '0' THEN ei.quantity ELSE 0 END), 0)
+            FROM mk_sale_exchange_item ei
+            INNER JOIN mk_sale_exchange e ON e.exchange_id = ei.exchange_id
+            LEFT JOIN wms_material m ON m.material_id = ei.material_id
+            WHERE e.del_flag = '0'
+              AND e.order_no = (SELECT order_no FROM mk_order WHERE order_id = #{orderId})
+              AND ((ei.direction = '0' AND e.status IN ('0', '1', '3')) OR (ei.direction = '1' AND e.status = '3'))
+            GROUP BY ei.material_id, m.material_code, m.material_name, m.spec_model, m.unit
+        ) t
+        GROUP BY t.material_id
+    </select>
+
+    <!-- 按订单号查询订单ID -->
+    <select id="selectOrderIdByNo" resultType="java.lang.Long">
+        SELECT order_id FROM mk_order WHERE order_no = #{orderNo} AND del_flag = '0' LIMIT 1
+    </select>
+
+    <!-- 订单某商品当前净可退/可换数量 -->
+    <select id="selectNetReturnableQty" resultType="java.math.BigDecimal">
+        SELECT
+            IFNULL((SELECT SUM(i.shipped_qty) FROM mk_order_item i
+                    WHERE i.order_id = #{orderId} AND i.material_id = #{materialId}), 0)
+          + IFNULL((SELECT SUM(ei.quantity) FROM mk_sale_exchange_item ei
+                    INNER JOIN mk_sale_exchange e ON e.exchange_id = ei.exchange_id
+                    WHERE e.del_flag = '0' AND e.status = '3' AND ei.direction = '1'
+                      AND ei.material_id = #{materialId}
+                      AND e.order_no = (SELECT order_no FROM mk_order WHERE order_id = #{orderId})), 0)
+          - IFNULL((SELECT SUM(ri.return_qty) FROM mk_order_return_item ri
+                    INNER JOIN mk_order_return r ON r.return_id = ri.return_id
+                    WHERE r.order_id = #{orderId} AND r.del_flag = '0'
+                      AND r.return_status IN ('0', '1', '3', '5', '6') AND ri.del_flag = '0'
+                      AND (ri.material_id = #{materialId}
+                           OR (ri.material_id IS NULL AND ri.order_item_id IN (
+                               SELECT item_id FROM mk_order_item WHERE order_id = #{orderId} AND material_id = #{materialId})))), 0)
+          - IFNULL((SELECT SUM(ei.quantity) FROM mk_sale_exchange_item ei
+                    INNER JOIN mk_sale_exchange e ON e.exchange_id = ei.exchange_id
+                    WHERE e.del_flag = '0' AND e.status IN ('0', '1', '3') AND ei.direction = '0'
+                      AND ei.material_id = #{materialId}
+                      AND e.order_no = (SELECT order_no FROM mk_order WHERE order_id = #{orderId})), 0)
+    </select>
+
     <resultMap type="MkOrder" id="MkOrderResult">
         <result property="orderId"           column="order_id"/>
         <result property="orderNo"           column="order_no"/>
@@ -33,6 +169,8 @@
         <result property="updateBy"          column="update_by"/>
         <result property="updateTime"        column="update_time"/>
         <result property="remark"            column="remark"/>
+        <result property="hasReturn"         column="has_return"/>
+        <result property="hasExchange"       column="has_exchange"/>
     </resultMap>
 
     <resultMap type="MkOrderItem" id="MkOrderItemResult">
@@ -59,7 +197,14 @@
                o.audit_by, o.audit_time, o.audit_opinion,
                o.user_id, o.dept_id,
                o.del_flag, o.create_by, o.create_time, o.update_by, o.update_time, o.remark,
-               c.customer_name, ct.contract_no, u.nick_name as user_name, d.dept_name
+               c.customer_name, ct.contract_no, u.nick_name as user_name, d.dept_name,
+               (SELECT COUNT(1) FROM mk_order_return r
+                 WHERE r.order_id = o.order_id AND r.del_flag = '0'
+                   AND r.return_status IN ('1', '3', '5', '6')) AS has_return,
+               (SELECT COUNT(1) FROM mk_sale_exchange e
+                 WHERE e.del_flag = '0' AND e.is_reversed = '0' AND e.status IN ('1', '3')
+                   AND (e.order_id = o.order_id
+                        OR (e.order_id IS NULL AND e.order_no = o.order_no))) AS has_exchange
         FROM mk_order o
         LEFT JOIN mk_customer c ON o.customer_id = c.customer_id
         LEFT JOIN mk_contract ct ON o.contract_id = ct.contract_id

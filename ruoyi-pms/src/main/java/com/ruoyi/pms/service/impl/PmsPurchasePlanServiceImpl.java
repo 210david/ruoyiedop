@@ -198,6 +198,21 @@ public class PmsPurchasePlanServiceImpl implements IPmsPurchasePlanService
     }
 
     /**
+     * 提交采购计划审批（草稿 -> 待审批）
+     *
+     * @param planId 采购计划ID
+     * @return 结果
+     */
+    @Override
+    public int submitPmsPurchasePlan(Long planId)
+    {
+        PmsPurchasePlan submit = new PmsPurchasePlan();
+        submit.setPlanId(planId);
+        submit.setStatus("1");
+        return pmsPurchasePlanMapper.updatePmsPurchasePlan(submit);
+    }
+
+    /**
      * 审核采购计划
      *
      * @param planId 采购计划ID

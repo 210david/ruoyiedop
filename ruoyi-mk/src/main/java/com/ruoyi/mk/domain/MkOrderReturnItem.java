@@ -22,6 +22,19 @@ public class MkOrderReturnItem extends BaseEntity
     /** 订单明细ID */
     private Long orderItemId;
 
+    /** 物料ID（换发商品退货时订单明细为空，用物料ID核销） */
+    private Long materialId;
+
+    public Long getMaterialId()
+    {
+        return materialId;
+    }
+
+    public void setMaterialId(Long materialId)
+    {
+        this.materialId = materialId;
+    }
+
     /** 商品名称（冗余） */
     @Excel(name = "商品名称")
     private String productName;
@@ -45,6 +58,10 @@ public class MkOrderReturnItem extends BaseEntity
     /** 退货数量 */
     @Excel(name = "退货数量")
     private BigDecimal returnQty;
+
+    /** 已入库数量 */
+    @Excel(name = "已入库数量")
+    private BigDecimal stockInQty;
 
     /** 单价 */
     @Excel(name = "单价")
@@ -79,6 +96,8 @@ public class MkOrderReturnItem extends BaseEntity
     public void setShipQty(BigDecimal shipQty) { this.shipQty = shipQty; }
     public BigDecimal getReturnQty() { return returnQty; }
     public void setReturnQty(BigDecimal returnQty) { this.returnQty = returnQty; }
+    public BigDecimal getStockInQty() { return stockInQty; }
+    public void setStockInQty(BigDecimal stockInQty) { this.stockInQty = stockInQty; }
     public BigDecimal getUnitPrice() { return unitPrice; }
     public void setUnitPrice(BigDecimal unitPrice) { this.unitPrice = unitPrice; }
     public BigDecimal getReturnAmount() { return returnAmount; }

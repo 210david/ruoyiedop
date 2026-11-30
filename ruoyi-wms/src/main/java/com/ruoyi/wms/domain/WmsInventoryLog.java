@@ -54,7 +54,7 @@ public class WmsInventoryLog extends BaseEntity
     private String batchNo;
 
     /** 变动类型 */
-    @Excel(name = "变动类型", readConverterExp = "0=入库,1=出库,2=移库入,3=移库出,4=盘盈,5=盘亏,6=锁定,7=解锁")
+    @Excel(name = "变动类型", dictType = "wms_change_type")
     private String changeType;
 
     /** 变动数量 */

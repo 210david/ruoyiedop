@@ -6,21 +6,25 @@
         <div class="filter-title"><span class="glyph"></span> 筛选条件</div>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.bidName" placeholder="投标项目名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.tenderNo" placeholder="招标编号" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.customerName" placeholder="客户名称" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.bidStatus" placeholder="状态" clearable @change="handleQuery">
               <el-option v-for="d in mk_bid_status" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
@@ -190,15 +194,15 @@
             <div class="rd-card-body" v-show="!collapsedCards.c2">
               <div class="item-toolbar">
                 <el-button type="primary" plain icon="Plus" size="small" @click="addItemRow">添加行</el-button>
-                <span class="form-tip">可点击搜索按钮选择物料自动带出，也可直接手工录入；小计 = 数量 × 单价</span>
+                <span class="form-tip">可点击搜索按钮选择商品自动带出，也可直接手工录入；小计 = 数量 × 单价</span>
               </div>
               <el-table :data="form.itemList" border size="small" max-height="320" show-summary :summary-method="getSummaries">
                 <el-table-column type="index" label="行号" width="50" align="center" />
                 <el-table-column width="180">
-                  <template #header><span>物料编码<i class="req-mark">*</i></span></template>
+                  <template #header><span>商品编码<i class="req-mark">*</i></span></template>
                   <template #default="scope">
                     <div class="cell-flex">
-                      <el-input v-model="scope.row.materialCode" size="small" placeholder="物料编码" maxlength="50" />
+                      <el-input v-model="scope.row.materialCode" size="small" placeholder="商品编码" maxlength="50" />
                       <el-button size="small" icon="Search" @click="openItemMaterial(scope.$index)" />
                     </div>
                   </template>
@@ -359,10 +363,12 @@
         <div class="detail-items-title">投标明细</div>
         <el-table :data="detail.itemList || []" border size="small" max-height="300" show-summary :summary-method="getDetailSummaries">
           <el-table-column label="行号" type="index" width="50" align="center" />
-          <el-table-column label="物料编码" prop="materialCode" width="140" show-overflow-tooltip><template #default="scope"><span class="mono">{{ scope.row.materialCode || '—' }}</span></template></el-table-column>
+          <el-table-column label="商品编码" prop="materialCode" width="140" show-overflow-tooltip><template #default="scope"><span class="mono">{{ scope.row.materialCode || '—' }}</span></template></el-table-column>
           <el-table-column label="品名" prop="productName" min-width="130" show-overflow-tooltip />
           <el-table-column label="规格型号" prop="productSpec" width="120" show-overflow-tooltip />
-          <el-table-column label="单位" prop="unit" width="70" align="center" />
+          <el-table-column label="单位" prop="unit" width="70" align="center">
+            <template #default="scope">{{ unitLabel(scope.row.unit) }}</template>
+          </el-table-column>
           <el-table-column label="数量" prop="quantity" width="90" align="right" />
           <el-table-column label="单价" prop="unitPrice" width="100" align="right"><template #default="scope"><span class="mono">{{ scope.row.unitPrice != null ? fmtMoney(scope.row.unitPrice) : '—' }}</span></template></el-table-column>
           <el-table-column label="小计" prop="subtotal" width="110" align="right"><template #default="scope"><span class="mono">{{ scope.row.subtotal != null ? fmtMoney(scope.row.subtotal) : '—' }}</span></template></el-table-column>
@@ -376,8 +382,8 @@
       </template>
     </el-dialog>
 
-    <!-- 物料选择器（明细行选择物料） -->
-    <material-picker ref="materialPickerRef" title="选择物料" @confirm="onMaterialPickerConfirm" />
+    <!-- 商品选择器（明细行选择商品） -->
+    <material-picker ref="materialPickerRef" term="商品" title="选择商品" @confirm="onMaterialPickerConfirm" />
   </div>
 </template>
 
@@ -390,6 +396,13 @@ import { useColumnResize } from '@/composables/useColumnResize'
 const { collapsedCards, toggleCard } = useDetailCard(['c1', 'c2'])
 
 const { proxy } = getCurrentInstance()
+const { wms_unit } = proxy.useDict('wms_unit')
+function unitLabel(unit) {
+  if (unit == null || unit === '') return '-'
+  const item = wms_unit.value.find(d => d.value == unit) || wms_unit.value.find(d => d.label == unit)
+  if (item) return item.label
+  return String(unit).trim() === '' ? '-' : unit
+}
 const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('bid_columns')
 const { mk_bid_status } = proxy.useDict("mk_bid_status")
 
@@ -447,7 +460,7 @@ const selectedCustomerId = ref(null)
 const selectedCustomerRow = ref(null)
 const customerQuery = reactive({ pageNum: 1, pageSize: 10, customerName: undefined })
 
-// 物料选择器（明细行）
+// 商品选择器（明细行）
 const materialPickerRef = ref(null)
 const pickingRowIndex = ref(-1)
 

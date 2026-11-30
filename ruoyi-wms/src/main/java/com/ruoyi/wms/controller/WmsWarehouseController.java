@@ -115,6 +115,11 @@ public class WmsWarehouseController extends BaseController
         // 兼容：前端传 warehouseId 作为父仓库筛选条件
         if (warehouse.getWarehouseId() != null)
         {
+            // 未启用库位管理的仓库没有仓区
+            if (!isLocationModeEnabled(warehouse.getWarehouseId()))
+            {
+                return getDataTable(java.util.Collections.emptyList());
+            }
             warehouse.setParentId(warehouse.getWarehouseId());
             warehouse.setWarehouseId(null);
         }
@@ -129,10 +134,22 @@ public class WmsWarehouseController extends BaseController
     public TableDataInfo locationList(WmsWarehouse warehouse)
     {
         warehouse.setNodeType("3");
-        // 兼容：前端传 warehouseId，仓位是仓库的孙节点，使用 FIND_IN_SET 查询
+        // 兼容：前端传 warehouseId，仓位是仓库的孙节点（或直接子节点），使用 FIND_IN_SET 查询
         // warehouseId 保持不变，mapper 中会通过 FIND_IN_SET(warehouseId, ancestors) 过滤
+        if (warehouse.getWarehouseId() != null && !isLocationModeEnabled(warehouse.getWarehouseId()))
+        {
+            // 未启用库位管理的仓库没有可选库位
+            return getDataTable(java.util.Collections.emptyList());
+        }
         startPage();
         List<WmsWarehouse> list = wmsWarehouseService.selectWarehouseList(warehouse);
         return getDataTable(list);
+    }
+
+    /** 判断仓库是否启用库位管理 */
+    private boolean isLocationModeEnabled(Long warehouseId)
+    {
+        WmsWarehouse wh = wmsWarehouseService.selectWarehouseById(warehouseId);
+        return wh != null && wh.getEnableLocation() != null && wh.getEnableLocation() == 1;
     }
 }

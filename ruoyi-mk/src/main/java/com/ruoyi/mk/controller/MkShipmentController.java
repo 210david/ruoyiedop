@@ -33,7 +33,7 @@ public class MkShipmentController extends BaseController
     private MkShipmentMapper mkShipmentMapper;
 
     /**
-     * 按出库单号查询出库明细批次信息（物料+批次号+数量+到期日+批次状态）
+     * 按出库单号查询出库明细批次信息（商品+批次号+数量+到期日+批次状态）
      */
     @PreAuthorize("@ss.hasPermi('marketing:shipment:list')")
     @GetMapping("/outboundBatches")

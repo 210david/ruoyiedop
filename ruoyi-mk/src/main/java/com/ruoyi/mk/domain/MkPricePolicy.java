@@ -43,12 +43,24 @@ public class MkPricePolicy extends BaseEntity
     @Excel(name = "客户等级", dictType = "marketing_customer_level")
     private String customerLevel;
 
-    /** 物料ID */
+    /** 商品ID */
     private Long materialId;
 
-    /** 物料名称 */
-    @Excel(name = "物料名称")
+    /** 商品名称 */
+    @Excel(name = "商品名称")
     private String materialName;
+
+    /** 商品编号 */
+    @Excel(name = "商品编号")
+    private String materialCode;
+
+    /** 规格型号 */
+    @Excel(name = "规格型号")
+    private String specModel;
+
+    /** 单位 */
+    @Excel(name = "单位")
+    private String unit;
 
     /** 政策单价 */
     @Excel(name = "政策单价")
@@ -63,6 +75,18 @@ public class MkPricePolicy extends BaseEntity
     @JsonFormat(pattern = "yyyy-MM-dd")
     @Excel(name = "失效日期", width = 30, dateFormat = "yyyy-MM-dd")
     private Date endDate;
+
+    /** 价格锁定（0未锁 1锁定，锁定后单据改价不回写；仅 price_type=4 使用） */
+    private String priceLocked;
+
+    /** 最新进价（联查商品档案参考成本价） */
+    private BigDecimal costPrice;
+
+    /** 默认售价（联查该客户×商品价目 mk_customer_price） */
+    private BigDecimal defaultPrice;
+
+    /** 客户价目价格锁定（联查 mk_customer_price，0未锁 1锁定） */
+    private String customerPriceLocked;
 
     /** 状态（0启用 1停用） */
     @Excel(name = "状态")
@@ -89,14 +113,28 @@ public class MkPricePolicy extends BaseEntity
     public void setMaterialId(Long materialId) { this.materialId = materialId; }
     public String getMaterialName() { return materialName; }
     public void setMaterialName(String materialName) { this.materialName = materialName; }
+    public String getMaterialCode() { return materialCode; }
+    public void setMaterialCode(String materialCode) { this.materialCode = materialCode; }
+    public String getSpecModel() { return specModel; }
+    public void setSpecModel(String specModel) { this.specModel = specModel; }
+    public String getUnit() { return unit; }
+    public void setUnit(String unit) { this.unit = unit; }
     public BigDecimal getUnitPrice() { return unitPrice; }
     public void setUnitPrice(BigDecimal unitPrice) { this.unitPrice = unitPrice; }
     public Date getStartDate() { return startDate; }
     public void setStartDate(Date startDate) { this.startDate = startDate; }
     public Date getEndDate() { return endDate; }
     public void setEndDate(Date endDate) { this.endDate = endDate; }
+    public String getPriceLocked() { return priceLocked; }
+    public void setPriceLocked(String priceLocked) { this.priceLocked = priceLocked; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public BigDecimal getCostPrice() { return costPrice; }
+    public void setCostPrice(BigDecimal costPrice) { this.costPrice = costPrice; }
+    public BigDecimal getDefaultPrice() { return defaultPrice; }
+    public void setDefaultPrice(BigDecimal defaultPrice) { this.defaultPrice = defaultPrice; }
+    public String getCustomerPriceLocked() { return customerPriceLocked; }
+    public void setCustomerPriceLocked(String customerPriceLocked) { this.customerPriceLocked = customerPriceLocked; }
     public String getDelFlag() { return delFlag; }
     public void setDelFlag(String delFlag) { this.delFlag = delFlag; }
 }

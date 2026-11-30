@@ -22,4 +22,6 @@ public interface IMkOrderReturnService
     int approveReturn(Long returnId, boolean approved, String opinion);
     /** 退款 */
     int refundReturn(Long returnId, java.math.BigDecimal refundAmount, java.util.Date refundDate);
+    /** 作废退货单（已退款/已入库/部分入库禁止作废） */
+    int voidReturn(Long returnId, String voidReason);
 }

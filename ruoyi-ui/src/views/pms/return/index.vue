@@ -10,49 +10,57 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.returnNo" placeholder="退货单号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.supplierName" placeholder="供应商" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><OfficeBuilding /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleQuery">
               <el-option v-for="d in pms_return_status" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.returnType" placeholder="退货类型" clearable @change="handleQuery">
               <el-option v-for="d in pms_return_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.receiveNo" placeholder="收货单号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Document /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.orderNo" placeholder="采购订单号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Document /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.handlerName" placeholder="经办人" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><User /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="退货日期起" end-placeholder="退货日期止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
@@ -93,9 +101,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['pms:return:add']">新增</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['pms:return:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['pms:return:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>
@@ -143,13 +148,15 @@
           </el-table-column>
           <el-table-column label="经办人" prop="handlerName" key="handlerName" :width="colWidth('handlerName', 100)" resizable v-if="columns.handlerName.visible" />
           <el-table-column label="创建时间" prop="createTime" key="createTime" :width="colWidth('createTime', 160)" resizable align="center" sortable="custom" v-if="columns.createTime.visible" />
-          <el-table-column label="操作" width="140" align="center" fixed="right" class-name="col-action">
+          <el-table-column label="操作" width="200" align="center" fixed="right" class-name="col-action">
             <template #default="scope">
               <div class="action-btn-row">
                 <el-button link type="primary" icon="View" @click="handleView(scope.row)">查看</el-button>
+                <el-button link type="warning" icon="Printer" @click="handlePrintReturn(scope.row)" v-if="['2','3'].includes(String(scope.row.status))">打印</el-button>
                 <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['pms:return:edit']" v-if="scope.row.status === '0' || scope.row.status === '5'">修改</el-button>
                 <el-button link type="success" icon="Promotion" @click="handleSubmit(scope.row)" v-hasPermi="['pms:return:edit']" v-if="scope.row.status === '0' || scope.row.status === '5'">提交</el-button>
                 <el-button link type="warning" icon="Check" @click="handleAudit(scope.row)" v-hasPermi="['pms:return:audit']" v-if="scope.row.status === '1'">审批</el-button>
+                <el-button link type="success" icon="Download" @click="handleStockOut(scope.row)" v-hasPermi="['pms:return:audit']" v-if="scope.row.status === '2'">一键退货出库</el-button>
                 <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['pms:return:remove']" v-if="scope.row.status === '0'">删除</el-button>
               </div>
             </template>
@@ -160,6 +167,59 @@
       <!-- Pagination -->
       <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
     </div>
+
+    <!-- 采购退货单打印预览 -->
+    <el-dialog v-model="printOpen" title="采购退货单" width="880px" append-to-body class="rd-dialog">
+      <div id="pms-return-bill-print" style="font-family:'Microsoft YaHei',sans-serif;padding:16px;color:#111;">
+        <div style="text-align:center;font-size:24px;font-weight:700;letter-spacing:8px;margin-bottom:14px;">采 购 退 货 单</div>
+        <div style="font-size:14px;line-height:2;margin-bottom:6px;">
+          <span style="margin-right:28px;">单据编号：{{ printReturn.returnNo }}</span>
+          <span style="margin-right:28px;">退货日期：{{ printReturn.returnDate || '-' }}</span>
+          <span>关联采购单：{{ printReturn.orderNo || '-' }}</span>
+        </div>
+        <div style="font-size:14px;line-height:2;margin-bottom:10px;">
+          <span style="margin-right:24px;">供应商：{{ printReturn.supplierName || '-' }}</span>
+          <span style="margin-right:24px;">退货类型：{{ printReturn.returnType || '-' }}</span>
+          <span>经办人：{{ printReturn.handlerName || '-' }}</span>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;">
+          <thead>
+            <tr>
+              <th style="border:1px solid #444;padding:6px 10px;background:#eef3f9;">序号</th>
+              <th style="border:1px solid #444;padding:6px 10px;background:#eef3f9;">物料编码</th>
+              <th style="border:1px solid #444;padding:6px 10px;background:#eef3f9;">物料名称</th>
+              <th style="border:1px solid #444;padding:6px 10px;background:#eef3f9;">规格型号</th>
+              <th style="border:1px solid #444;padding:6px 10px;background:#eef3f9;">单位</th>
+              <th style="border:1px solid #444;padding:6px 10px;background:#eef3f9;">退货数量</th>
+              <th style="border:1px solid #444;padding:6px 10px;background:#eef3f9;">单价</th>
+              <th style="border:1px solid #444;padding:6px 10px;background:#eef3f9;">退货金额</th>
+              <th style="border:1px solid #444;padding:6px 10px;background:#eef3f9;">退货原因</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(it, idx) in printReturn.items" :key="idx">
+              <td style="border:1px solid #444;padding:6px 10px;text-align:center;">{{ idx + 1 }}</td>
+              <td style="border:1px solid #444;padding:6px 10px;">{{ it.materialCode || '-' }}</td>
+              <td style="border:1px solid #444;padding:6px 10px;">{{ it.materialName }}</td>
+              <td style="border:1px solid #444;padding:6px 10px;">{{ it.specModel || '-' }}</td>
+              <td style="border:1px solid #444;padding:6px 10px;text-align:center;">{{ unitLabel(it.unit) }}</td>
+              <td style="border:1px solid #444;padding:6px 10px;text-align:right;">{{ it.qty }}</td>
+              <td style="border:1px solid #444;padding:6px 10px;text-align:right;">{{ formatMoney(it.unitPrice) }}</td>
+              <td style="border:1px solid #444;padding:6px 10px;text-align:right;">{{ formatMoney(it.amount) }}</td>
+              <td style="border:1px solid #444;padding:6px 10px;">{{ it.returnReason || printReturn.reason || '-' }}</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr><td colspan="9" style="border:1px solid #444;padding:6px 10px;font-weight:700;">合计数量：{{ printReturn.totalQty }}　　小计：￥{{ formatMoney(printReturn.totalAmount) }}　　总计大写：{{ printReturn.amountCN }}</td></tr>
+          </tfoot>
+        </table>
+        <div style="font-size:13px;margin-top:14px;">制单人：{{ printReturn.operName }}　　经办人：{{ printReturn.handlerName || '—' }}　　供应商签字：＿＿＿＿＿＿　　收货人签字：＿＿＿＿＿＿　　打印日期：{{ printReturn.printDate }}</div>
+      </div>
+      <template #footer>
+        <el-button @click="printOpen = false">关 闭</el-button>
+        <el-button type="primary" @click="printReturnBill">打 印</el-button>
+      </template>
+    </el-dialog>
 
     <!-- ===== 新增/修改弹窗 ===== -->
     <el-dialog v-model="open" width="1080px" append-to-body draggable class="rd-dialog">
@@ -304,8 +364,15 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
+          <template v-if="form.returnId == undefined">
+            <el-button type="primary" plain icon="Document" @click="submitForm('draft')">保存草稿</el-button>
+            <el-button type="primary" plain icon="Promotion" @click="submitForm('submit')">提交审批</el-button>
+            <el-button @click="cancel">取消</el-button>
+          </template>
+          <template v-else>
+            <el-button type="primary" @click="submitForm()">确 定</el-button>
+            <el-button @click="cancel">取 消</el-button>
+          </template>
         </div>
       </template>
     </el-dialog>
@@ -511,7 +578,7 @@
         <el-descriptions :column="1" border>
           <el-descriptions-item label="草稿">新建退货单后的初始状态，可编辑、删除、提交审批。可由收货验收页面"发起退货"自动创建。手动新增时选择采购订单后，系统自动带出已收货物料明细（未收货的物料不显示），填写退货数量后保存</el-descriptions-item>
           <el-descriptions-item label="待审批">已提交审批，等待审批人审核。审批人可【通过】或【驳回】</el-descriptions-item>
-          <el-descriptions-item label="已审批">审批通过，系统自动生成退货出库单（WMS）并提示出库单号。退货出库前需确保关联入库单已完成收货上架，否则出库提交时将提示库存不足并显示关联入库单号</el-descriptions-item>
+          <el-descriptions-item label="已审批">审批通过，等待出库。点击列表「一键退货出库」按FEFO扣减库存并生成已完成的退货出库单；审批通过不再自动生成出库单，避免与一键出库重复扣减库存</el-descriptions-item>
           <el-descriptions-item label="已退货">退货出库已完成（库存已扣减），退货流程结束</el-descriptions-item>
           <el-descriptions-item label="已作废">草稿状态的退货单被删除（软删除）</el-descriptions-item>
           <el-descriptions-item label="已驳回">审批人驳回退货申请，可修改后重新提交审批</el-descriptions-item>
@@ -520,10 +587,10 @@
         <el-timeline>
           <el-timeline-item type="primary" :hollow="true"><strong>新建退货：</strong>手动新增退货单（选择采购订单后自动带出已收物料明细，填写退货数量和原因），或由收货验收页面"发起退货"自动创建（草稿状态）。同一采购订单存在草稿/待审批/已审批/已驳回退货单时不可发起新退货</el-timeline-item>
           <el-timeline-item type="warning" :hollow="true"><strong>提交审批：</strong>草稿或已驳回状态点击"提交"按钮，变为待审批</el-timeline-item>
-          <el-timeline-item type="success" :hollow="true"><strong>审批通过：</strong>审批人点击"审批"并选择"通过"，变为已审批状态，系统<strong style="color: #67c23a;">自动生成退货出库单</strong>（WMS出库单类型为退货出库）并提示出库单号</el-timeline-item>
+          <el-timeline-item type="success" :hollow="true"><strong>审批通过：</strong>审批人点击"审批"并选择"通过"，变为已审批状态；<strong style="color: #67c23a;">不再自动生成出库单</strong>，需点击列表「一键退货出库」完成扣减并生成已完成的退货出库单</el-timeline-item>
           <el-timeline-item type="danger" :hollow="true"><strong>审批驳回：</strong>审批人点击"审批"并选择"驳回"，变为已驳回状态，可修改后重新提交</el-timeline-item>
-          <el-timeline-item type="info" :hollow="true"><strong>出库提交校验：</strong>退货出库单提交时，系统会校验库存是否充足。如果关联的入库单尚未完成收货上架，将提示"物料【xxx】库存不足，关联入库单号：IN2026xxxx，请先在WMS入库管理中完成该入库单的上架操作后重试"，方便用户快速定位需要处理的入库单</el-timeline-item>
-          <el-timeline-item type="info" :hollow="true"><strong>出库完成：</strong>仓库完成退货出库后（库存已扣减），退货单变为已退货状态，流程结束</el-timeline-item>
+          <el-timeline-item type="info" :hollow="true"><strong>一键退货出库：</strong>点击后系统按FEFO顺序扣减所选仓库库存（不允许负库存时库存不足会拦截），生成/完成退货出库单，退货单变为已退货。若关联出库单已完成出库，系统会拦截重复出库，防止重复扣库存</el-timeline-item>
+          <el-timeline-item type="info" :hollow="true"><strong>出库完成：</strong>库存扣减完成后，退货单变为已退货状态，流程结束</el-timeline-item>
           <el-timeline-item type="danger" :hollow="true"><strong>作废：</strong>草稿状态点击"删除"，变为已作废状态</el-timeline-item>
         </el-timeline>
         <h4>四、退货限制规则</h4>
@@ -556,23 +623,121 @@
     </el-dialog>
 
     <supplier-picker ref="supplierPickerRef" title="选择供应商" @confirm="onSupplierPickerConfirm" />
+
+    <!-- 已审批退货单：一键退货出库（仿销售退货一键入库） -->
+    <el-dialog v-model="stockOutOpen" width="860px" append-to-body class="rd-dialog">
+      <template #header>
+        <div class="rd-detail-header">
+          <div class="rd-detail-header-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/>
+            </svg>
+          </div>
+          <span class="rd-detail-header-title">一键退货出库</span>
+          <div class="rd-detail-header-sub">
+            <span class="rd-detail-header-divider"></span>
+            <span class="rd-detail-header-no">退货单号：{{ stockOutForm.returnNo }}</span>
+          </div>
+        </div>
+      </template>
+      <div class="rd-page">
+        <!-- 退货信息 -->
+        <section class="rd-card">
+          <div class="rd-card-header">
+            <div class="rd-card-title">
+              <span class="rd-card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </span>
+              退货信息
+            </div>
+          </div>
+          <div class="rd-card-body" style="display:block">
+            <div class="rd-grid">
+              <div class="rd-item"><span class="rd-label">退货单号</span><div class="rd-value">{{ stockOutForm.returnNo || '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">供应商</span><div class="rd-value">{{ stockOutForm.supplierName || '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">退货数量</span><div class="rd-value">{{ stockOutForm.items.reduce((s, it) => s + Number(it.qty || 0), 0) }}</div></div>
+              <div class="rd-item"><span class="rd-label">退货金额</span><div class="rd-value rd-amount">{{ formatMoney(stockOutForm.totalAmount) }}</div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 出库仓库 -->
+        <section class="rd-card">
+          <div class="rd-card-header">
+            <div class="rd-card-title">
+              <span class="rd-card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+              </span>
+              出库仓库
+            </div>
+          </div>
+          <div class="rd-card-body">
+            <el-select v-model="stockOutForm.warehouseId" filterable placeholder="请选择出库仓库（默认原料库）" style="width:100%">
+              <el-option v-for="w in stockOutWarehouseOptions" :key="w.warehouseId" :label="w.warehouseName" :value="w.warehouseId" />
+            </el-select>
+            <div class="so-field-hint">出库后将按 FEFO 批次顺序扣减所选仓库库存，完成关联出库单，退货单转为已退货，并同步付款管理退货冲减</div>
+            <div class="so-field-hint" style="margin-top:6px">默认仓库为原料库，如退货物料实际存放在其他仓库，请手动切换后再出库</div>
+          </div>
+        </section>
+
+        <!-- 本次出库明细 -->
+        <section class="rd-card">
+          <div class="rd-card-header">
+            <div class="rd-card-title">
+              <span class="rd-card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              </span>
+              本次出库明细
+              <el-tag size="small" effect="plain" type="info">{{ stockOutForm.items.length }} 行物料</el-tag>
+            </div>
+          </div>
+          <div class="rd-card-body" style="display:block">
+            <el-table :data="stockOutForm.items" border size="small" max-height="280" v-loading="stockOutLoading" show-summary :summary-method="stockOutSummary">
+              <el-table-column type="index" label="序号" width="55" align="center" />
+              <el-table-column label="物料名称" prop="materialName" min-width="160" show-overflow-tooltip />
+              <el-table-column label="规格型号" prop="specModel" width="120" show-overflow-tooltip />
+              <el-table-column label="单位" prop="unit" width="70" align="center">
+                <template #default="scope">{{ unitLabel(scope.row.unit) }}</template>
+              </el-table-column>
+              <el-table-column label="退货数量" prop="qty" width="100" align="right" />
+              <el-table-column label="本次出库" prop="thisQty" width="100" align="right" />
+            </el-table>
+            <div v-if="!stockOutForm.items.length && !stockOutLoading" class="so-empty">退货单明细为空，无法出库</div>
+          </div>
+        </section>
+      </div>
+      <template #footer>
+        <div class="so-footer">
+          <span class="so-footer-tip" v-if="stockOutSubmitting">正在出库，请勿关闭窗口…</span>
+          <span style="flex:1"></span>
+          <el-button @click="stockOutOpen = false" :disabled="stockOutSubmitting">取 消</el-button>
+          <el-button type="success" :loading="stockOutSubmitting" @click="submitStockOut">
+            <el-icon style="margin-right:4px"><CircleCheck /></el-icon>确认出库
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
+
     <!-- 采购订单选择弹框 -->
-    <order-picker ref="orderPickerRef" title="选择采购订单" :statuses="['2', '3', '4', '5']" :exclude-ids="inProgressReturnOrderIds" hint="仅显示可退货的采购订单（已审批 / 已下单 / 部分到货 / 已完成，且不存在进行中的退货单）" @confirm="onOrderPickerConfirm" />
+    <order-picker ref="orderPickerRef" title="选择采购订单" :statuses="['4', '5']" :exclude-ids="inProgressReturnOrderIds" hint="仅显示可退货的采购订单（部分到货 / 已完成，即已有入库，且不存在进行中的退货单）" @confirm="onOrderPickerConfirm" />
     <!-- 经办人选择弹窗 -->
     <user-picker ref="userPickerRef" title="选择经办人" @confirm="onHandlerPickerConfirm" />
   </div>
 </template>
 
 <script setup name="PmsReturn">
-import { listReturn, getReturn, addReturn, updateReturn, delReturn, submitReturn, auditReturn, getInProgressReturnOrderIds } from '@/api/pms/return'
+import { listReturn, getReturn, addReturn, updateReturn, delReturn, submitReturn, auditReturn, getInProgressReturnOrderIds, stockOutReturn } from '@/api/pms/return'
+import { listWarehouses } from '@/api/mk/saleBilling'
 import { getOrder } from '@/api/pms/order'
-import { ArrowRight, ArrowDown, QuestionFilled, CircleClose, Plus, Edit, Delete, Download, RefreshLeft, WarningFilled, User, Calendar, OfficeBuilding, Search, Filter, Document } from '@element-plus/icons-vue'
+import { ArrowRight, ArrowDown, QuestionFilled, CircleClose, Plus, Edit, Delete, Download, RefreshLeft, WarningFilled, User, Calendar, OfficeBuilding, Search, Filter, Document, CircleCheck } from '@element-plus/icons-vue'
 import SupplierPicker from '@/components/SupplierPicker/index.vue'
 import OrderPicker from '@/components/OrderPicker/index.vue'
 import UserPicker from '@/components/UserPicker/index.vue'
 import { useColumnResize } from '@/composables/useColumnResize'
 import { useDetailCard, formatAmount, formatMoney } from '@/composables/useDetailCard'
+import { toRmbUpper } from '@/utils/rmb'
 import useUserStore from '@/store/modules/user'
+import { useRoute } from 'vue-router'
 
 const { proxy } = getCurrentInstance()
 const userStore = useUserStore()
@@ -644,7 +809,11 @@ const data = reactive({
   form: {},
   queryParams: { pageNum: 1, pageSize: 10, returnNo: undefined, receiveNo: undefined, orderNo: undefined, supplierName: undefined, status: undefined, returnType: undefined, handlerName: undefined, params: {} },
   auditForm: { returnId: null, auditOpinion: null },
-  rules: { orderId: [{ required: true, message: '请选择采购订单', trigger: 'change' }] },
+  rules: {
+    orderId: [{ required: true, message: '请选择采购订单', trigger: 'change' }],
+    returnDate: [{ required: true, message: '退货日期不能为空', trigger: 'change' }],
+    reason: [{ required: true, message: '退货原因不能为空', trigger: 'blur' }]
+  },
   auditRules: { auditOpinion: [{ required: true, message: '请输入审批意见', trigger: 'blur' }] }
 })
 const { queryParams, form, auditForm, rules, auditRules } = toRefs(data)
@@ -670,7 +839,15 @@ function resetQuery() {
 }
 function handleSortChange(column) { if (column.prop && column.order) { queryParams.value.params.orderByColumn = column.prop; queryParams.value.params.isAsc = column.order === 'ascending' ? 'asc' : 'desc' } else { queryParams.value.params.orderByColumn = undefined; queryParams.value.params.isAsc = undefined }; getList() }
 function handleSelectionChange(selection) { ids.value = selection.map(i => i.returnId); single.value = selection.length !== 1; multiple.value = !selection.length }
-function reset() { form.value = { returnId: undefined, returnNo: undefined, receiveId: undefined, receiveNo: undefined, orderId: undefined, orderNo: undefined, supplierId: undefined, supplierName: undefined, status: '0', returnType: '0', returnDate: undefined, totalQty: 0, totalAmount: 0, reason: undefined, handlerId: userStore.id || undefined, handlerName: userStore.nickName || undefined, remark: undefined, detailList: [] }; proxy.resetForm('returnRef') }
+/** 当天日期（YYYY-MM-DD），用于退货日期默认值 */
+function todayStr() {
+  const d = new Date()
+  const mm = String(d.getMonth() + 1).padStart(2, '0')
+  const dd = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${mm}-${dd}`
+}
+
+function reset() { form.value = { returnId: undefined, returnNo: undefined, receiveId: undefined, receiveNo: undefined, orderId: undefined, orderNo: undefined, supplierId: undefined, supplierName: undefined, status: '0', returnType: '0', returnDate: todayStr(), totalQty: 0, totalAmount: 0, reason: undefined, handlerId: userStore.id || undefined, handlerName: userStore.nickName || undefined, remark: undefined, detailList: [] }; proxy.resetForm('returnRef') }
 function openSupplierPicker() { supplierPickerRef.value.open(form.value.supplierId) }
 function onSupplierPickerConfirm(supplier) { form.value.supplierId = supplier.supplierId; form.value.supplierName = supplier.supplierName }
 function clearSupplier() { form.value.supplierId = undefined; form.value.supplierName = undefined }
@@ -765,7 +942,7 @@ function handleView(row) {
 }
 function calcDetail(row) { if (row.qty != null && row.unitPrice != null) row.amount = parseFloat((row.qty * row.unitPrice).toFixed(2)); let tq = 0, ta = 0; form.value.detailList.forEach(d => { if (d.qty) tq += d.qty; if (d.amount) ta += d.amount }); form.value.totalQty = parseFloat(tq.toFixed(2)); form.value.totalAmount = parseFloat(ta.toFixed(2)) }
 function handleDeleteDetail(index) { form.value.detailList.splice(index, 1); calcDetail({}) }
-function submitForm() { proxy.$refs['returnRef'].validate(valid => { if (valid) { const details = form.value.detailList || []; if (!details.length) { proxy.$modal.msgWarning('请选择采购订单带出退货明细'); return } for (let i = 0; i < details.length; i++) { if (!details[i].qty || Number(details[i].qty) <= 0) { proxy.$modal.msgWarning('第 ' + (i + 1) + ' 行明细请填写退货数量'); return } } if (form.value.returnId != undefined) { updateReturn(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); open.value = false; getList(); loadStatusCounts() }) } else { addReturn(form.value).then(() => { proxy.$modal.msgSuccess('新增成功'); open.value = false; getList(); loadStatusCounts() }) } } }) }
+function submitForm(mode) { proxy.$refs['returnRef'].validate(valid => { if (!valid) return; const details = form.value.detailList || []; if (!details.length) { proxy.$modal.msgWarning('请选择采购订单带出退货明细'); return } for (let i = 0; i < details.length; i++) { if (!details[i].qty || Number(details[i].qty) <= 0) { proxy.$modal.msgWarning('第 ' + (i + 1) + ' 行明细请填写退货数量'); return } } const afterSuccess = () => { open.value = false; getList(); loadStatusCounts() }; if (form.value.returnId != undefined) { updateReturn(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); afterSuccess() }) } else if (mode === 'submit') { addReturn(form.value).then(res => submitReturn(res.data)).then(() => { proxy.$modal.msgSuccess('提交成功，已进入待审批'); afterSuccess() }) } else { addReturn(form.value).then(() => { proxy.$modal.msgSuccess('保存成功（草稿）'); afterSuccess() }) } }) }
 function handleDelete(row) { 
   let returnIds = row && row.returnId ? row.returnId : ids.value;
   if (!returnIds) {
@@ -809,8 +986,81 @@ function submitAudit(passed) { proxy.$refs['auditRef'].validate(valid => { if (v
       auditOpen.value = false;
       return;
     }
-    const status = passed ? '2' : '5'; const actionText = passed ? '通过' : '驳回'; proxy.$modal.confirm(`确认${actionText}该退货单？`).then(() => { return auditReturn(auditForm.value.returnId, status, auditForm.value.auditOpinion) }).then((res) => { if (passed) { const outboundOrderNo = res.outboundOrderNo; const outboundOrderError = res.outboundOrderError; if (outboundOrderError) { proxy.$modal.msgWarning(`审批通过，但出库单生成失败：${outboundOrderError}`); } else if (outboundOrderNo) { proxy.$modal.msgSuccess(`审批通过，已自动生成退货出库单：${outboundOrderNo}`); } else { proxy.$modal.msgSuccess('审批通过'); } } else { proxy.$modal.msgSuccess('已驳回'); } auditOpen.value = false; getList() }).catch((error) => { proxy.$modal.msgError('审批失败: ' + (error.message || '服务器错误')); }) } }) }
+    const status = passed ? '2' : '5'; const actionText = passed ? '通过' : '驳回'; proxy.$modal.confirm(`确认${actionText}该退货单？`).then(() => { return auditReturn(auditForm.value.returnId, status, auditForm.value.auditOpinion) }).then((res) => { proxy.$modal.msgSuccess(passed ? '审批通过，请点击「一键退货出库」完成出库扣减' : '已驳回'); auditOpen.value = false; getList() }).catch((error) => { proxy.$modal.msgError('审批失败: ' + (error.message || '服务器错误')); }) } }) }
 function cancel() { open.value = false; reset() }
+
+// ==================== 一键退货出库（仿销售退货一键入库） ====================
+const stockOutOpen = ref(false)
+const stockOutLoading = ref(false)
+const stockOutSubmitting = ref(false)
+const stockOutForm = ref({ returnId: null, returnNo: '', supplierName: '', totalAmount: 0, warehouseId: null, items: [] })
+const stockOutWarehouseOptions = ref([])
+/** 一键退货出库按钮：已审批(2)的退货单可直接出库 */
+function handleStockOut(row) {
+  stockOutForm.value = { returnId: row.returnId, returnNo: row.returnNo, supplierName: row.supplierName, totalAmount: row.totalAmount, warehouseId: null, items: [] }
+  if (!stockOutWarehouseOptions.value.length) {
+    listWarehouses({ pageNum: 1, pageSize: 99, status: '0' }).then(res => {
+      stockOutWarehouseOptions.value = res.rows || res.data || []
+      applyDefaultStockOutWarehouse()
+    }).catch(() => {})
+  } else {
+    applyDefaultStockOutWarehouse()
+  }
+  stockOutOpen.value = true
+  stockOutLoading.value = true
+  getReturn(row.returnId).then(res => {
+    const data = res.data || res
+    const list = data.detailList || []
+    if (data.supplierName) stockOutForm.value.supplierName = data.supplierName
+    if (data.totalAmount != null) stockOutForm.value.totalAmount = data.totalAmount
+    stockOutForm.value.items = list.map(it => ({
+      detailId: it.detailId, materialName: it.materialName, specModel: it.specModel, unit: it.unit,
+      qty: Number(it.qty || 0), thisQty: Number(it.qty || 0)
+    }))
+    stockOutLoading.value = false
+  }).catch(() => { stockOutLoading.value = false })
+}
+
+/** 出库默认仓库：优先原料库（YLK001），其次名称含「原料」，未配置时保持空由用户选择 */
+function applyDefaultStockOutWarehouse() {
+  if (stockOutForm.value.warehouseId) return
+  const raw = stockOutWarehouseOptions.value.find(w => w.warehouseCode === 'YLK001')
+    || stockOutWarehouseOptions.value.find(w => (w.warehouseName || '').includes('原料'))
+  if (raw) stockOutForm.value.warehouseId = raw.warehouseId
+}
+
+/** 单位显示：unit 存 wms_unit 字典编码，需转成标签，避免明细表直接露出数字 */
+function unitLabel(unit) {
+  if (unit == null || unit === '') return '-'
+  const item = wms_unit.value.find(d => d.value == unit)
+  if (item) return item.label
+  // 未命中字典：非数字视为已是中文单位标签，直接展示；纯数字编码无法翻译则显示「-」
+  return /^\d+$/.test(String(unit)) ? '-' : String(unit)
+}
+
+function stockOutSummary({ columns, data }) {
+  return columns.map((col, i) => {
+    if (i === 0) return '合计'
+    if (['qty', 'thisQty'].includes(col.property)) {
+      const sum = data.reduce((s, it) => s + Number(it[col.property] || 0), 0)
+      return Number(sum.toFixed(2))
+    }
+    return ''
+  })
+}
+
+function submitStockOut() {
+  if (!stockOutForm.value.warehouseId) { proxy.$modal.msgWarning('请选择出库仓库'); return }
+  const id = stockOutForm.value.returnId
+  stockOutSubmitting.value = true
+  stockOutReturn(id, stockOutForm.value.warehouseId).then(res => {
+    const out = (res.data || res) || {}
+    stockOutSubmitting.value = false
+    stockOutOpen.value = false
+    proxy.$modal.msgSuccess('一键退货出库成功，出库单：' + (out.outboundNo || ''))
+    getList(); loadStatusCounts()
+  }).catch(() => { stockOutSubmitting.value = false })
+}
 function loadStatusCounts() {
   listReturn({ pageNum: 1, pageSize: 999 }).then(res => {
     const counts = { all: res.total, '0': 0, '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 }
@@ -820,6 +1070,42 @@ function loadStatusCounts() {
 }
 function handleStatusTabClick(status) { activeStatusTab.value = status; queryParams.value.status = status === 'all' ? undefined : status; handleQuery() }
 function badgeClass(status) { const map = { '0': 'amber', '1': 'blue', '2': 'green', '3': 'green', '4': 'gray', '5': 'red' }; return map[status] || 'gray' }
+/* ===== 采购退货单打印 ===== */
+const printOpen = ref(false)
+const printReturn = ref({})
+/** 已审批/已退货的退货单可打印采购退货单 */
+function handlePrintReturn(row) {
+  getReturn(row.returnId).then(res => {
+    const d = res.data || {}
+    const total = d.totalAmount != null ? d.totalAmount : (row.totalAmount || 0)
+    printReturn.value = {
+      returnNo: d.returnNo || row.returnNo,
+      orderNo: d.orderNo || row.orderNo || '',
+      receiveNo: d.receiveNo || row.receiveNo || '',
+      supplierName: d.supplierName || row.supplierName || '',
+      returnDate: d.returnDate || row.returnDate || '',
+      returnType: returnTypeLabel(d.returnType || row.returnType),
+      handlerName: d.handlerName || row.handlerName || '',
+      reason: d.reason || '',
+      operName: d.createBy || row.createBy || '-',
+      printDate: new Date().toISOString().slice(0, 10),
+      items: d.detailList || [],
+      totalQty: d.totalQty != null ? d.totalQty : row.totalQty,
+      totalAmount: total,
+      amountCN: toRmbUpper(total)
+    }
+    printOpen.value = true
+  })
+}
+function printReturnBill() {
+  const el = document.getElementById('pms-return-bill-print')
+  if (!el) return
+  const w = window.open('', '_blank')
+  w.document.write('<html><head><title>采购退货单</title><style>body{font-family:"Microsoft YaHei",sans-serif;padding:24px}table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid #444;padding:6px 10px}th{background:#eef3f9}tfoot td{font-weight:bold}</style></head><body>' + el.innerHTML + '</body></html>')
+  w.document.close()
+  w.print()
+}
+
 function statusLabel(status) { const item = pms_return_status.value.find(d => d.value == status); return item ? item.label : '-' }
 function returnTypeLabel(type) { const item = pms_return_type.value.find(d => d.value == type); return item ? item.label : '-' }
 function statusTabClass(value) { const map = { '0': 'tab-draft', '1': 'tab-audit', '2': 'tab-approved', '3': 'tab-done', '4': 'tab-void', '5': 'tab-reject' }; return map[value] || '' }
@@ -829,6 +1115,10 @@ function avatarStyle(name) {
   const index = name ? name.charCodeAt(0) % gradients.length : 0
   return { background: gradients[index] }
 }
+
+// 支持经营流水等页面通过 returnNo 查询参数直达本页（自动过滤定位）
+const route = useRoute()
+if (route.query.returnNo) { queryParams.value.returnNo = route.query.returnNo }
 
 getList()
 loadStatusCounts()
@@ -1030,4 +1320,9 @@ onActivated(() => { getList(); loadInProgressReturnOrderIds() })
 .action-btn-row { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0; }
 :deep(.col-action .el-button) { padding: 2px 4px; margin: 0 2px; white-space: nowrap; justify-content: center; }
 :deep(.col-action .el-button + .el-button) { margin-left: 2px; }
+.so-field-hint { margin-top: 6px; font-size: 12px; color: #9ca3af; line-height: 1.5; }
+.so-empty { padding: 24px 0; text-align: center; color: #9ca3af; font-size: 13px; }
+.so-footer { display: flex; align-items: center; }
+.so-footer-tip { font-size: 12px; color: #d97706; }
+:deep(.rd-amount) { font-variant-numeric: tabular-nums; color: #dc2626; font-weight: 700; }
 </style>

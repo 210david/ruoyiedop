@@ -62,6 +62,9 @@ public class MkContentServiceImpl implements IMkContentService
     private IMkNumberRuleService mkNumberRuleService;
 
     @Autowired
+    private com.ruoyi.mk.service.IMkApprovalSwitchService mkApprovalSwitchService;
+
+    @Autowired
     private AiClient aiClient;
 
     @Override
@@ -165,6 +168,11 @@ public class MkContentServiceImpl implements IMkContentService
         log.setAuditBy(SecurityUtils.getUsername());
         log.setAuditRemark("提交审核");
         mkContentAuditLogMapper.insertAuditLog(log);
+        // 审批开关关闭时：直接复用审核逻辑自动通过（写审核日志，内容直接发布）
+        if (!mkApprovalSwitchService.isEnabled("mk_content_audit"))
+        {
+            auditContent(contentId, true, com.ruoyi.mk.service.IMkApprovalSwitchService.AUTO_AUDIT_OPINION);
+        }
         return rows;
     }
 

@@ -11,11 +11,17 @@ public interface WmsWarehouseMapper
     /** 按ID查询 */
     public WmsWarehouse selectWarehouseById(Long warehouseId);
 
+    /** 统计仓库下有效仓位（node_type=3）数量 */
+    public int countLocationsByWarehouseId(Long warehouseId);
+
     /** 查询子节点数量 */
     public int countChildByParentId(Long parentId);
 
     /** 查询直接子节点列表（编码级联更新用） */
-    public List<WmsWarehouse> selectChildByParentId(Long parentId);
+    public java.util.List<WmsWarehouse> selectChildByParentId(Long parentId);
+
+    /** 统计仓库下挂在真实库位的库存行数 */
+    public int countLocationInventory(Long warehouseId);
 
     /** 新增 */
     public int insertWarehouse(WmsWarehouse warehouse);
