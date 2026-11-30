@@ -23,6 +23,15 @@ export function addInbound(data) {
   })
 }
 
+/** 仓库级模式：保存并直接完成入库（保存即入库） */
+export function saveAndReceiveInbound(data) {
+  return request({
+    url: '/wms/inbound/saveAndReceive',
+    method: 'post',
+    data: data
+  })
+}
+
 export function updateInbound(data) {
   return request({
     url: '/wms/inbound',
@@ -50,6 +59,14 @@ export function receiveInbound(orderId, detailId, receivedQty) {
     url: '/wms/inbound/receive/' + orderId + '/' + detailId,
     method: 'put',
     params: { receivedQty }
+  })
+}
+
+/** 仓库级模式一键入库：按计划数量批量收货并自动入库 */
+export function batchReceiveInbound(orderId) {
+  return request({
+    url: '/wms/inbound/receiveAll/' + orderId,
+    method: 'put'
   })
 }
 

@@ -9,6 +9,8 @@ import com.ruoyi.wms.domain.WmsInventory;
 public interface WmsInventoryMapper
 {
     public List<WmsInventory> selectInventoryList(WmsInventory inventory);
+    /** 按物料+仓库汇总 */
+    public List<com.ruoyi.wms.domain.WmsInventorySummary> selectInventorySummaryList(WmsInventory inventory);
     public WmsInventory selectInventoryById(Long inventoryId);
     public WmsInventory selectInventoryByUnique(Long materialId, Long warehouseId, Long locationId, String batchNo);
     /** 按物料+仓库查询可用库存（qty > 0 且未删除），按创建时间升序（FIFO） */

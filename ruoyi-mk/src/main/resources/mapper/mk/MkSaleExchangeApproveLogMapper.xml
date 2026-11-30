@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mk.mapper.MkSaleExchangeApproveLogMapper">
+
+    <resultMap type="MkSaleExchangeApproveLog" id="MkSaleExchangeApproveLogResult">
+        <result property="logId"           column="log_id"/>
+        <result property="exchangeId"      column="exchange_id"/>
+        <result property="actionType"      column="action_type"/>
+        <result property="approveOpinion"  column="approve_opinion"/>
+        <result property="approveBy"       column="approve_by"/>
+        <result property="approveTime"     column="approve_time"/>
+    </resultMap>
+
+    <select id="selectApproveLogByExchangeId" parameterType="Long" resultMap="MkSaleExchangeApproveLogResult">
+        SELECT log_id, exchange_id, action_type, approve_opinion, approve_by, approve_time
+        FROM mk_sale_exchange_approve_log
+        WHERE exchange_id = #{exchangeId}
+        ORDER BY approve_time ASC
+    </select>
+
+    <insert id="insertApproveLog" parameterType="MkSaleExchangeApproveLog" useGeneratedKeys="true" keyProperty="logId">
+        INSERT INTO mk_sale_exchange_approve_log (exchange_id, action_type, approve_opinion, approve_by, approve_time)
+        VALUES (#{exchangeId}, #{actionType}, #{approveOpinion}, #{approveBy}, sysdate())
+    </insert>
+
+    <delete id="deleteApproveLogByExchangeId" parameterType="Long">
+        DELETE FROM mk_sale_exchange_approve_log WHERE exchange_id = #{exchangeId}
+    </delete>
+
+</mapper>

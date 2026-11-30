@@ -10,37 +10,43 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.materialCode" placeholder="物料编码" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.materialName" placeholder="物料名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.locationKeyword" placeholder="仓库/库区/库位" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.batchNo" placeholder="批次号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.specModel" placeholder="规格型号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="更新时间起" end-placeholder="更新时间止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
@@ -102,7 +108,6 @@
           <el-table-column label="有效期" prop="expiryDate" key="expiryDate" :width="colWidth('expiryDate', 130)" resizable align="center" v-if="columns.expiryDate.visible" />
           <el-table-column label="可用数量" prop="qty" key="qty" :width="colWidth('qty', 110)" resizable align="center" class-name="col-num" v-if="columns.qty.visible" />
           <el-table-column label="锁定数量" prop="lockQty" key="lockQty" :width="colWidth('lockQty', 110)" resizable align="center" class-name="col-num" v-if="columns.lockQty.visible" />
-
           <el-table-column v-if="canViewAmount && columns.amount.visible" label="结存金额" prop="amount" key="amount" :width="colWidth('amount', 120)" resizable align="right" class-name="col-num">
             <template #default="scope">
               <span v-if="scope.row.amount != null" class="amount-cell">￥{{ formatAmount(scope.row.amount) }}</span>
@@ -224,13 +229,23 @@ async function handleExport() {
   let rows = await fetchAllPages(listInventory, proxy.addDateRange(queryParams.value, dateRange.value, 'UpdateTime'))
   if (ids.value && ids.value.length) { rows = rows.filter(i => ids.value.includes(i.inventoryId)) }
   if (!rows.length) { proxy.$modal.msgWarning('当前筛选下无数据可导出'); return }
-  const headers = ['物料编码', '物料名称', '规格型号', '单位', '仓库/库区/库位', '批次号', '生产日期', '有效期', '可用数量', '锁定数量', '更新时间']
-  downloadXlsx(`inventory_${new Date().getTime()}`, headers, rows.map(i => [
-    i.materialCode || '', i.materialName || '', i.specModel || '', unitLabel(i.unit),
-    [i.warehouseName, i.areaName, i.locationName].filter(Boolean).join('/'),
-    i.batchNo || '', i.productionDate || '', i.expiryDate || '',
-    i.qty != null ? i.qty : '', i.lockQty != null ? i.lockQty : '', i.updateTime || ''
-  ]))
+  const headers = ['物料编码', '物料名称', '规格型号', '单位', '仓库/库区/库位', '批次号', '生产日期', '有效期', '可用数量', '锁定数量']
+  // 有金额权限才导出金额列，与列表口径一致（无权限时后端不会返回金额）
+  if (canViewAmount.value) { headers.push('结存金额', '金额来源') }
+  headers.push('更新时间')
+  downloadXlsx(`inventory_${new Date().getTime()}`, headers, rows.map(i => {
+    const base = [
+      i.materialCode || '', i.materialName || '', i.specModel || '', unitLabel(i.unit),
+      [i.warehouseName, i.areaName, i.locationName].filter(Boolean).join('/'),
+      i.batchNo || '', i.productionDate || '', i.expiryDate || '',
+      i.qty != null ? i.qty : '', i.lockQty != null ? i.lockQty : ''
+    ]
+    if (canViewAmount.value) {
+      base.push(i.amount != null ? i.amount : '', amountSourceLabel(i.amountSource))
+    }
+    base.push(i.updateTime || '')
+    return base
+  }))
 }
 function handleSelectionChange(sel) { ids.value = sel.map(i => i.inventoryId); multiple.value = !sel.length }
 function handleDelete(row) { const inventoryIds = row.inventoryId || ids.value; proxy.$modal.confirm('确认删除选中的库存记录？').then(() => delInventory(inventoryIds)).then(() => { getList(); proxy.$modal.msgSuccess('删除成功') }).catch(e => { if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError('删除失败：' + (e?.message || e)) }) }

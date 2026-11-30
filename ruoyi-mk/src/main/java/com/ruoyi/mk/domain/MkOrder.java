@@ -49,6 +49,10 @@ public class MkOrder extends BaseEntity
     /** 订单状态列表（用于多状态查询） */
     private java.util.List<String> orderStatusList;
 
+    /** 结算方式（0现结 1账期）；个人客户强制现结 */
+    @Excel(name = "结算方式", dictType = "mk_settle_type")
+    private String settleType;
+
     /** 物流公司 */
     private String logisticsCompany;
 
@@ -110,6 +114,12 @@ private String deptName;
     /** 审核记录列表 */
     private List<MkOrderAuditLog> auditLogList;
 
+    /** 是否存在有效退货单（用于列表标记与冲红前置判断） */
+    private Integer hasReturn;
+
+    /** 是否存在有效换货单（用于列表标记与冲红前置判断） */
+    private Integer hasExchange;
+
     public Long getOrderId() { return orderId; }
     public void setOrderId(Long orderId) { this.orderId = orderId; }
     public String getOrderNo() { return orderNo; }
@@ -128,6 +138,8 @@ private String deptName;
     public void setOrderStatus(String orderStatus) { this.orderStatus = orderStatus; }
     public java.util.List<String> getOrderStatusList() { return orderStatusList; }
     public void setOrderStatusList(java.util.List<String> orderStatusList) { this.orderStatusList = orderStatusList; }
+    public String getSettleType() { return settleType; }
+    public void setSettleType(String settleType) { this.settleType = settleType; }
     public String getLogisticsCompany() { return logisticsCompany; }
     public void setLogisticsCompany(String logisticsCompany) { this.logisticsCompany = logisticsCompany; }
     public String getTrackingNo() { return trackingNo; }
@@ -164,4 +176,8 @@ public void setDeptName(String deptName) { this.deptName = deptName; }
     public void setItemList(List<MkOrderItem> itemList) { this.itemList = itemList; }
     public List<MkOrderAuditLog> getAuditLogList() { return auditLogList; }
     public void setAuditLogList(List<MkOrderAuditLog> auditLogList) { this.auditLogList = auditLogList; }
+    public Integer getHasReturn() { return hasReturn; }
+    public void setHasReturn(Integer hasReturn) { this.hasReturn = hasReturn; }
+    public Integer getHasExchange() { return hasExchange; }
+    public void setHasExchange(Integer hasExchange) { this.hasExchange = hasExchange; }
 }

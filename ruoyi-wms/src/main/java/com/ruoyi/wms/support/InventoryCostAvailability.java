@@ -14,10 +14,6 @@ import org.springframework.stereotype.Component;
  * 但 ruoyi-fin 的 pom 依赖 ruoyi-wms，WMS 若反向依赖财务模块会形成 Maven 循环依赖，
  * 因此 WMS 只能以「只读表」方式取数，且不能假设财务表一定存在。</p>
  *
- * <p>【部署事实】主部署包 deploy/config/sql/EDOP_ALL.sql 共 40 张表，不含任何 fin_* 表；
- * 财务表由独立的 sql/fin/fin_01_schema.sql 安装。因此未上线财务模块的环境里
- * fin_inventory_cost 不存在，直接 JOIN 会导致库存查询整体 SQL 报错。</p>
- *
  * <p>【策略】启动时探测一次并缓存结果；缺表时库存页自动降级到 WMS 自有口径，
  * 不做任何报错，也不影响其他库存功能。</p>
  *

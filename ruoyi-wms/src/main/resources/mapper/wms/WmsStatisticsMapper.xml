@@ -328,6 +328,34 @@
               AND i.expiry_date IS NOT NULL
               AND i.qty > 0
               AND i.expiry_date <![CDATA[ < ]]> NOW()
+
+            UNION ALL
+
+            <!-- 负库存预警（qty < 0，先出库后补货形成的欠货） -->
+            SELECT
+                'negative_stock'  AS alert_type,
+                m.material_id     AS material_id,
+                m.material_code   AS material_code,
+                m.material_name   AS material_name,
+                m.spec_model      AS spec_model,
+                m.unit            AS unit,
+                m.material_type   AS material_type,
+                m.safety_stock_min AS safety_stock_min,
+                m.safety_stock_max AS safety_stock_max,
+                i.warehouse_id    AS warehouse_id,
+                w.warehouse_name  AS warehouse_name,
+                i.qty             AS qty,
+                i.production_date AS production_date,
+                i.expiry_date     AS expiry_date,
+                NULL              AS days_until_expiry,
+                m.expiry_alert_days AS expiry_alert_days,
+                i.batch_no        AS batch_no,
+                m.is_expiry_manage AS is_expiry_manage
+            FROM wms_inventory i
+            INNER JOIN wms_material m ON i.material_id = m.material_id AND m.del_flag = '0'
+            LEFT JOIN wms_warehouse w ON i.warehouse_id = w.warehouse_id AND w.del_flag = '0'
+            WHERE i.del_flag = '0'
+              AND i.qty <![CDATA[ < ]]> 0
         ) t
         <where>
             <if test="alertType != null and alertType != ''"> AND t.alert_type = #{alertType}</if>
@@ -340,8 +368,9 @@
             CASE t.alert_type
                 WHEN 'expired' THEN 1
                 WHEN 'near_expiry' THEN 2
-                WHEN 'low_stock' THEN 3
-                WHEN 'overstock' THEN 4
+                WHEN 'negative_stock' THEN 3
+                WHEN 'low_stock' THEN 4
+                WHEN 'overstock' THEN 5
             END,
             t.days_until_expiry ASC,
             t.material_code ASC
@@ -387,6 +416,13 @@
             WHERE i.del_flag = '0' AND m.is_expiry_manage = '1'
               AND i.expiry_date IS NOT NULL AND i.qty > 0
               AND i.expiry_date <![CDATA[ < ]]> NOW()
+
+            UNION ALL
+
+            SELECT 'negative_stock' AS alert_type
+            FROM wms_inventory i
+            INNER JOIN wms_material m ON i.material_id = m.material_id AND m.del_flag = '0'
+            WHERE i.del_flag = '0' AND i.qty <![CDATA[ < ]]> 0
         ) t
         GROUP BY t.alert_type
     </select>

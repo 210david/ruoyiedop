@@ -55,6 +55,16 @@ public class WmsInventoryController extends BaseController
         }
     }
 
+    /** 按物料+仓库汇总查询（管理视角，展开可看批次明细） */
+    @PreAuthorize("@ss.hasPermi('wms:inventory:list')")
+    @GetMapping("/summary")
+    public TableDataInfo summary(WmsInventory inventory)
+    {
+        startPage();
+        List<com.ruoyi.wms.domain.WmsInventorySummary> list = wmsInventoryService.selectInventorySummaryList(inventory);
+        return getDataTable(list);
+    }
+
     @Log(title = "库存查询", businessType = BusinessType.EXPORT)
     @PreAuthorize("@ss.hasPermi('wms:inventory:export')")
     @PostMapping("/export")
@@ -62,6 +72,8 @@ public class WmsInventoryController extends BaseController
     {
         List<WmsInventory> list = wmsInventoryService.selectInventoryList(inventory);
         list = com.ruoyi.common.utils.ExportIdFilter.filter(list, inventory);
+        // 导出与列表口径一致：有金额权限才带金额列
+        fillAmountIfPermitted(list);
         ExcelUtil<WmsInventory> util = new ExcelUtil<>(WmsInventory.class);
         util.exportExcel(response, list, "库存数据");
     }
@@ -70,7 +82,12 @@ public class WmsInventoryController extends BaseController
     @GetMapping(value = "/{inventoryId}")
     public AjaxResult getInfo(@PathVariable("inventoryId") Long inventoryId)
     {
-        return AjaxResult.success(wmsInventoryService.selectInventoryById(inventoryId));
+        WmsInventory inventory = wmsInventoryService.selectInventoryById(inventoryId);
+        if (inventory != null)
+        {
+            fillAmountIfPermitted(java.util.Collections.singletonList(inventory));
+        }
+        return AjaxResult.success(inventory);
     }
 
     @Log(title = "库存查询", businessType = BusinessType.DELETE)

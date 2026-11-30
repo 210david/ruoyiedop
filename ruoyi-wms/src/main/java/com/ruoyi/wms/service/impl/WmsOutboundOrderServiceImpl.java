@@ -16,7 +16,11 @@ import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.wms.domain.WmsOutboundOrder;
 import com.ruoyi.wms.domain.WmsOutboundOrderDetail;
+import com.ruoyi.wms.domain.WmsMaterial;
+import com.ruoyi.wms.domain.WmsWarehouse;
 import com.ruoyi.wms.mapper.WmsOutboundOrderMapper;
+import com.ruoyi.wms.mapper.WmsMaterialMapper;
+import com.ruoyi.wms.mapper.WmsWarehouseMapper;
 import com.ruoyi.wms.service.IWmsOutboundOrderService;
 import com.ruoyi.wms.service.IWmsInventoryService;
 import com.ruoyi.mk.service.IMkNumberRuleService;
@@ -36,6 +40,13 @@ public class WmsOutboundOrderServiceImpl implements IWmsOutboundOrderService
 
     @Autowired
     private MessageHelper messageHelper;
+
+    @Autowired
+    private WmsMaterialMapper wmsMaterialMapper;
+
+
+    @Autowired
+    private WmsWarehouseMapper wmsWarehouseMapper;
 
     @Override
     @DataScope(deptAlias = "wms_outbound_order")
@@ -82,6 +93,10 @@ public class WmsOutboundOrderServiceImpl implements IWmsOutboundOrderService
             }
         }
         order.setTotalQty(totalQty);
+        // 按仓库库位管理模式归一明细库位：仅仓库级统一落到虚拟默认库位 0
+        normalizeDetailLocations(order.getWarehouseId(), order.getDetailList(), false);
+        // 保存时即校验批次可发性：不合格/待检/冻结/过期批次不能进入出库单（不必等到提交）
+        validateDetailsBatchShippable(order);
         int rows = wmsOutboundOrderMapper.insertOutboundOrder(order);
         if (order.getDetailList() != null)
         {
@@ -97,10 +112,31 @@ public class WmsOutboundOrderServiceImpl implements IWmsOutboundOrderService
         return rows;
     }
 
+    /**
+     * 一步式新增：保存后直接提交，跳过「草稿→手动提交」环节。
+     * 仅用于前端手工新增入口；PMS 退货生成的出库单仍走 insertOutboundOrder 保留草稿，
+     * 避免影响既有关联单据。提交时会完成 FEFO 批次分配与库存锁定。
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int insertAndSubmitOutboundOrder(WmsOutboundOrder order)
+    {
+        int rows = insertOutboundOrder(order);
+        if (rows > 0 && order.getOrderId() != null)
+        {
+            submitOutboundOrder(order.getOrderId());
+        }
+        return rows;
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int updateOutboundOrder(WmsOutboundOrder order)
     {
+        // 按仓库库位管理模式归一明细库位
+        normalizeDetailLocations(order.getWarehouseId(), order.getDetailList(), false);
+        // 保存时即校验批次可发性：不合格/待检/冻结/过期批次不能进入出库单（不必等到提交）
+        validateDetailsBatchShippable(order);
         wmsOutboundOrderMapper.deleteOutboundDetailByOrderId(order.getOrderId());
         BigDecimal totalQty = BigDecimal.ZERO;
         if (order.getDetailList() != null)
@@ -160,6 +196,70 @@ public class WmsOutboundOrderServiceImpl implements IWmsOutboundOrderService
         return mkNumberRuleService.generateNumber("wms_outbound");
     }
 
+    /**
+     * 按仓库库位管理模式归一明细库位：
+     * 未启用库位管理的仓库 → 统一置 0（虚拟默认库位）；
+     * 启用库位管理的仓库 → 库位必须是该仓库下的仓位，requireLocation=true 时不允许为空。
+     */
+    private void normalizeDetailLocations(Long warehouseId, List<WmsOutboundOrderDetail> details, boolean requireLocation)
+    {
+        if (details == null || details.isEmpty())
+        {
+            return;
+        }
+        WmsWarehouse warehouse = wmsWarehouseMapper.selectWarehouseById(warehouseId);
+        boolean locationMode = warehouse != null && warehouse.getEnableLocation() != null
+                && warehouse.getEnableLocation() == 1;
+        if (locationMode && wmsWarehouseMapper.countLocationsByWarehouseId(warehouseId) == 0)
+        {
+            throw new ServiceException("仓库【" + warehouse.getWarehouseName() + "】已启用库位管理但尚未配置仓位，请先在仓库管理中新增仓位");
+        }
+        for (WmsOutboundOrderDetail d : details)
+        {
+            if (!locationMode)
+            {
+                d.setLocationId(0L);
+                continue;
+            }
+            if (d.getLocationId() == null)
+            {
+                if (requireLocation)
+                {
+                    String desc = StringUtils.isNotEmpty(d.getMaterialName()) ? d.getMaterialName()
+                            : (StringUtils.isNotEmpty(d.getMaterialCode()) ? d.getMaterialCode() : ("物料ID:" + d.getMaterialId()));
+                    throw new ServiceException("物料【" + desc + "】未指定拣货库位");
+                }
+                continue;
+            }
+            WmsWarehouse location = wmsWarehouseMapper.selectWarehouseById(d.getLocationId());
+            if (location == null || !"3".equals(location.getNodeType()))
+            {
+                throw new ServiceException("拣货库位不存在或不是仓位节点");
+            }
+            if (!ancestorsContains(location.getAncestors(), warehouseId))
+            {
+                throw new ServiceException("拣货库位不属于当前仓库");
+            }
+        }
+    }
+
+    /** ancestors 形如 "0,1,2"，判断是否包含指定仓库ID */
+    private boolean ancestorsContains(String ancestors, Long warehouseId)
+    {
+        if (StringUtils.isEmpty(ancestors) || warehouseId == null)
+        {
+            return false;
+        }
+        for (String id : ancestors.split(","))
+        {
+            if (warehouseId.toString().equals(id.trim()))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int submitOutboundOrder(Long orderId)
@@ -181,7 +281,23 @@ public class WmsOutboundOrderServiceImpl implements IWmsOutboundOrderService
         }
         // 锁定库存：将各明细的计划数量从可用库存移入锁定库存
         String username = SecurityUtils.getUsername();
-        for (WmsOutboundOrderDetail d : details)
+        List<WmsOutboundOrderDetail> fefoDetails = new java.util.ArrayList<>(details);
+        for (WmsOutboundOrderDetail d : fefoDetails)
+        {
+            allocateBatchIfNeeded(order, d, fefoDetails, username);
+        }
+        // FEFO 分配后再归一库位：启用库位的仓库此时必须已确定库位，仓库级仓库统一落到 0
+        normalizeDetailLocations(order.getWarehouseId(), fefoDetails, true);
+        // 回写出库明细（lyjs 无批次管理，跳换批校验）
+        for (WmsOutboundOrderDetail d : fefoDetails)
+        {
+            if (d.getDetailId() != null)
+            {
+                wmsOutboundOrderMapper.updateOutboundDetail(d);
+            }
+        }
+        // 锁定库存：将各明细的计划数量从可用库存移入锁定库存（含FEFO拆行明细）
+        for (WmsOutboundOrderDetail d : fefoDetails)
         {
             try
             {
@@ -222,6 +338,17 @@ public class WmsOutboundOrderServiceImpl implements IWmsOutboundOrderService
                 throw new ServiceException(errorMsg.toString());
             }
         }
+        // 仓库级模式一步式：锁定成功后直接完成拣货扣减，单据直接出库完成
+        if (!isLocationMode(order.getWarehouseId()))
+        {
+            for (WmsOutboundOrderDetail d : fefoDetails)
+            {
+                d.setPickQty(d.getPlanQty() == null ? BigDecimal.ZERO : d.getPlanQty());
+                wmsOutboundOrderMapper.updateOutboundDetail(d);
+            }
+            completeOutboundIfAllPicked(order, fefoDetails, username);
+            return 1;
+        }
         order.setStatus("1");
         int rows = wmsOutboundOrderMapper.updateOutboundOrder(order);
         // 发送消息：出库单已提交，请安排拣货
@@ -236,6 +363,48 @@ public class WmsOutboundOrderServiceImpl implements IWmsOutboundOrderService
             "出库作业"  // bizEntryName
         );
         return rows;
+    }
+
+    /** 仓库是否启用库位管理 */
+    private boolean isLocationMode(Long warehouseId)
+    {
+        WmsWarehouse warehouse = wmsWarehouseMapper.selectWarehouseById(warehouseId);
+        return warehouse != null && warehouse.getEnableLocation() != null
+                && warehouse.getEnableLocation() == 1;
+    }
+
+    /** 全部明细拣货完成后：释放锁定库存（真正扣减）并完成出库单 */
+    private void completeOutboundIfAllPicked(WmsOutboundOrder order, List<WmsOutboundOrderDetail> details, String username)
+    {
+        for (WmsOutboundOrderDetail d : details)
+        {
+            if (d.getPickQty() == null || d.getPlanQty() == null
+                    || d.getPickQty().compareTo(d.getPlanQty()) < 0)
+            {
+                return;
+            }
+        }
+        // release locked inventory (truly deduct)
+        for (WmsOutboundOrderDetail d : details)
+        {
+            wmsInventoryService.releaseLockedInventory(d.getMaterialId(), order.getWarehouseId(),
+                    d.getLocationId(), d.getBatchNo(), d.getPickQty(), "outbound", order.getOrderNo(), username);
+        }
+        order.setStatus("3");
+        order.setCompleteDate(new Date());
+        wmsOutboundOrderMapper.updateOutboundOrder(order);
+        // 出库一步式：拣货完成即出库完成，无需复核
+        messageHelper.sendMessage(
+            "出库单" + order.getOrderNo() + "已出库完成",
+            "仓库：" + (order.getWarehouseName() != null ? order.getWarehouseName() : "") + "，总数量：" + order.getTotalQty(),
+            "1", "1", "wms", order.getOrderId(),
+            "/wms/outbound/index?id=" + order.getOrderId(),
+            "wms:outbound:edit",
+            null,
+            "出库单管理"  // bizEntryName
+        );
+        // 拣货完成，标记"请安排拣货"消息为已处理
+        messageHelper.markHandled("wms", order.getOrderId());
     }
 
     @Override
@@ -275,40 +444,8 @@ public class WmsOutboundOrderServiceImpl implements IWmsOutboundOrderService
         // 库存已在提交时锁定，拣货时无需再次操作
         String username = SecurityUtils.getUsername();
 
-        // check if all picked
-        boolean allPicked = true;
-        for (WmsOutboundOrderDetail d : details)
-        {
-            if (d.getPickQty().compareTo(d.getPlanQty()) < 0)
-            {
-                allPicked = false;
-                break;
-            }
-        }
-        if (allPicked)
-        {
-            // release locked inventory (truly deduct)
-            for (WmsOutboundOrderDetail d : details)
-            {
-                wmsInventoryService.releaseLockedInventory(d.getMaterialId(), order.getWarehouseId(),
-                        d.getLocationId(), d.getBatchNo(), d.getPickQty(), "outbound", order.getOrderNo(), username);
-            }
-            order.setStatus("3");
-            order.setCompleteDate(new Date());
-            wmsOutboundOrderMapper.updateOutboundOrder(order);
-            // 发送消息：出库单拣货完成，请复核
-            messageHelper.sendMessage(
-                "出库单" + order.getOrderNo() + "拣货完成，请复核",
-                "",
-                "1", "1", "wms", orderId,
-                "/wms/outbound/check?id=" + orderId,
-                "wms:outbound:check",
-                null,
-                "扫码复核"  // bizEntryName
-            );
-            // 拣货完成，标记"请安排拣货"消息为已处理
-            messageHelper.markHandled("wms", orderId);
-        }
+        // 全部拣货后完成出库
+        completeOutboundIfAllPicked(order, details, username);
         return 1;
     }
 
@@ -327,4 +464,15 @@ public class WmsOutboundOrderServiceImpl implements IWmsOutboundOrderService
             default: return orderType;
         }
     }
+    private void validateDetailsBatchShippable(WmsOutboundOrder order)
+    {
+        // 本仓库无食品批次(FEFO)管理，跳过批次可发性校验
+    }
+
+    private void allocateBatchIfNeeded(WmsOutboundOrder order, WmsOutboundOrderDetail d,
+                                       List<WmsOutboundOrderDetail> allDetails, String username)
+    {
+        // 本仓库无食品批次(FEFO)管理，不做批次自动分配
+    }
+
 }

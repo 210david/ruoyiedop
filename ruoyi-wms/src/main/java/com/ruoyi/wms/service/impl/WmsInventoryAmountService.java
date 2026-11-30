@@ -19,9 +19,9 @@ import com.ruoyi.wms.support.InventoryCostAvailability;
 /**
  * 库存金额回填服务
  *
- * <p>【为什么不落库】财务已确认旁路设计：WMS 只管数量，财务只管金额
- * （见 FinInventoryCost 类注释「不修改 wms_inventory」）。因此金额只在查询时回填，
- * 绝不在 wms_inventory 增加金额列，否则移库/盘点会让两个金额账各自漂移。</p>
+ * <p>【为什么不落库】财务已确认旁路设计：WMS 只管数量，财务只管金额。
+ * 因此金额只在查询时回填，绝不在 wms_inventory 增加金额列，
+ * 否则移库/盘点会让两个金额账各自漂移。</p>
  *
  * <p>【三级取数优先级】</p>
  * <ol>
@@ -29,12 +29,11 @@ import com.ruoyi.wms.support.InventoryCostAvailability;
  *       不含税、按物料+仓库+库位+批次四维分账</li>
  *   <li><b>estimate</b>：库存数量 × 物料入库加权均价 —— 降级口径，
  *       按物料拉平、含税，用于台账未覆盖（未计价或财务表未部署）的记录</li>
- *   <li><b>fallback</b>：库存数量 × 物料参考成本价 —— 最后兜底，
- *       不含税，仅在既无台账也无入库均价时使用</li>
+ *   <li><b>fallback</b>：库存数量 × 物料参考成本价 —— 最后兜底，不含税</li>
  * </ol>
  *
  * <p>每行都会回填 amountSource，前端必须据此标注来源，
- * 不允许只显示金额而不说明口径（同一库存可能同时存在三种口径）。</p>
+ * 不允许只显示金额而不说明口径。</p>
  *
  * @author ruoyi
  */
@@ -43,7 +42,7 @@ public class WmsInventoryAmountService
 {
     private static final Logger log = LoggerFactory.getLogger(WmsInventoryAmountService.class);
 
-    /** 金额保留 2 位小数（统一开发规范：金额 DECIMAL(14,2)/2 位） */
+    /** 金额保留 2 位小数（统一开发规范：金额 2 位） */
     private static final int AMOUNT_SCALE = 2;
 
     @Autowired
@@ -56,8 +55,6 @@ public class WmsInventoryAmountService
      * 为库存列表回填金额（就地修改传入对象）。
      *
      * <p>任何异常都不向外抛出：金额是增强信息，取数失败应降级而不是让库存查询整体失败。</p>
-     *
-     * @param list 库存列表
      */
     public void fillAmount(List<WmsInventory> list)
     {
@@ -65,11 +62,7 @@ public class WmsInventoryAmountService
         {
             return;
         }
-
-        // 1. 成本台账（可用时才查，缺表直接跳过）
         Map<String, WmsInventoryCostVO> costMap = loadCostMap(list);
-
-        // 2. 物料取价依据（估算与兜底都用）
         Map<Long, WmsMaterialPriceVO> priceMap = loadPriceMap(list);
 
         for (WmsInventory inv : list)
@@ -84,7 +77,6 @@ public class WmsInventoryAmountService
                 continue;
             }
 
-            // 优先：成本台账
             WmsInventoryCostVO cost = costMap.get(WmsInventoryCostVO.dimensionKey(
                     inv.getMaterialId(), inv.getWarehouseId(), inv.getLocationId(), inv.getBatchNo()));
             if (cost != null && cost.getTotalCost() != null)
@@ -96,8 +88,6 @@ public class WmsInventoryAmountService
             }
 
             WmsMaterialPriceVO price = priceMap.get(inv.getMaterialId());
-
-            // 次选：入库加权均价（含税）
             if (price != null && price.getAvgPrice() != null
                     && price.getAvgPrice().compareTo(BigDecimal.ZERO) > 0)
             {
@@ -106,8 +96,6 @@ public class WmsInventoryAmountService
                 inv.setAmountSource(WmsInventory.AMOUNT_SOURCE_ESTIMATE);
                 continue;
             }
-
-            // 兜底：物料参考成本价（不含税）
             if (price != null && price.getCostPrice() != null
                     && price.getCostPrice().compareTo(BigDecimal.ZERO) > 0)
             {
@@ -136,7 +124,6 @@ public class WmsInventoryAmountService
         }
         try
         {
-            // 分批，规避 IN/OR 条件过长与单次返回体量过大
             final int batchSize = 200;
             for (int i = 0; i < list.size(); i += batchSize)
             {
@@ -154,7 +141,6 @@ public class WmsInventoryAmountService
         }
         catch (Exception e)
         {
-            // 例如财务表刚被下线、权限变更等：降级为估算口径，不影响库存查询
             log.warn("取存货成本台账失败，库存金额降级为估算口径：{}", e.getMessage());
             map.clear();
         }
@@ -162,7 +148,7 @@ public class WmsInventoryAmountService
     }
 
     /**
-     * 加载物料取价依据。去重后批量查询，避免同一物料重复查询。
+     * 加载物料取价依据。去重后批量查询。
      */
     private Map<Long, WmsMaterialPriceVO> loadPriceMap(List<WmsInventory> list)
     {

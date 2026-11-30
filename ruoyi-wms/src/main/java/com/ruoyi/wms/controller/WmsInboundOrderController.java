@@ -55,7 +55,7 @@ public class WmsInboundOrderController extends BaseController
     @PostMapping
     public AjaxResult add(@Validated @RequestBody WmsInboundOrder order)
     {
-        return toAjax(wmsInboundOrderService.insertInboundOrder(order));
+        return toAjax(wmsInboundOrderService.insertAndSubmitInboundOrder(order));
     }
 
     @Log(title = "入库管理", businessType = BusinessType.UPDATE)
@@ -91,11 +91,27 @@ public class WmsInboundOrderController extends BaseController
         return toAjax(wmsInboundOrderService.doReceive(orderId, detailId, receivedQty));
     }
 
+    @Log(title = "入库保存并入库", businessType = BusinessType.INSERT)
+    @PreAuthorize("@ss.hasPermi('wms:inbound:add')")
+    @PostMapping("/saveAndReceive")
+    public AjaxResult saveAndReceive(@Validated @RequestBody WmsInboundOrder order)
+    {
+        return toAjax(wmsInboundOrderService.insertAndReceiveInboundOrder(order));
+    }
+
+    @Log(title = "入库一键入库", businessType = BusinessType.UPDATE)
+    @PreAuthorize("@ss.hasPermi('wms:inbound:edit')")
+    @PutMapping("/receiveAll/{orderId}")
+    public AjaxResult receiveAll(@PathVariable Long orderId)
+    {
+        return toAjax(wmsInboundOrderService.batchReceive(orderId));
+    }
+
     @Log(title = "入库上架", businessType = BusinessType.UPDATE)
     @PreAuthorize("@ss.hasPermi('wms:inbound:edit')")
     @PutMapping("/putaway/{orderId}/{detailId}")
     public AjaxResult putaway(@PathVariable Long orderId, @PathVariable Long detailId,
-                              @RequestParam Long locationId, @RequestParam BigDecimal putawayQty)
+                              @RequestParam(required = false) Long locationId, @RequestParam BigDecimal putawayQty)
     {
         return toAjax(wmsInboundOrderService.doPutaway(orderId, detailId, locationId, putawayQty));
     }

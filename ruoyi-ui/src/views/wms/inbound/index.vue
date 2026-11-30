@@ -10,41 +10,48 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.orderNo" placeholder="入库单号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.supplierName" placeholder="供应商" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.orderType" placeholder="入库类型" clearable @change="handleQuery">
               <el-option v-for="d in wms_inbound_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleStatusChange">
               <el-option v-for="d in wms_inbound_status" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control is-select">
+        <div class="field" v-show="showAdvanced">
+          <div class="control is-select">
             <el-select v-model="queryParams.warehouseId" placeholder="目标仓库" clearable filterable @change="handleQuery">
               <el-option v-for="w in warehouseOptions" :key="w.warehouseId" :label="w.warehouseName" :value="w.warehouseId" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="入库日期起" end-placeholder="入库日期止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-date-picker v-model="dateRangeCreateTime" type="daterange" range-separator="-" start-placeholder="创建时间起" end-placeholder="创建时间止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
@@ -197,7 +204,7 @@
             </div>
           </section>
       </el-form>
-      <template #footer><el-button type="primary" @click="submitForm">确 定</el-button><el-button @click="cancel">取 消</el-button></template>
+      <template #footer><el-button type="primary" @click="submitForm">{{ !form.orderId && !formLocationMode ? '提交并入库' : '确 定' }}</el-button><el-button @click="cancel">取 消</el-button></template>
     </el-dialog>
 
     <!-- 详情对话框 -->
@@ -307,10 +314,6 @@
         <h4>一、状态流转图</h4>
         <div class="status-flow">
           <div class="flow-item">
-            <el-tag type="info">草稿</el-tag>
-            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
-          </div>
-          <div class="flow-item">
             <el-tag type="primary">待收货</el-tag>
             <el-icon class="flow-arrow"><ArrowRight /></el-icon>
           </div>
@@ -325,10 +328,10 @@
 
         <h4>二、各状态说明</h4>
         <el-descriptions :column="1" border>
-          <el-descriptions-item label="草稿">新建入库单后的初始状态，可编辑、删除、提交。提交后单据进入「待收货」状态，无法再修改</el-descriptions-item>
-          <el-descriptions-item label="待收货">已提交的入库单，仓库人员可在「入库作业」中进行收货操作</el-descriptions-item>
-          <el-descriptions-item label="待上架">所有明细收货完成后进入此状态，仓库人员可在「入库作业」中进行上架操作，将货物放到指定库位</el-descriptions-item>
+          <el-descriptions-item label="待收货">手工新增保存后直接进入此状态，无需再点「提交」；仓库人员可在「入库作业」中收货</el-descriptions-item>
+          <el-descriptions-item label="待上架">所有明细收货完成后进入此状态，仓库人员可在「入库作业」中上架到指定库位</el-descriptions-item>
           <el-descriptions-item label="已完成">所有明细上架完成后自动完成，入库流程结束，库存已更新</el-descriptions-item>
+          <el-descriptions-item label="草稿">仅「采购收货单」验收时自动生成的入库单会处于草稿态，可在此提交后进入待收货</el-descriptions-item>
         </el-descriptions>
 
         <h4>三、重点业务规则</h4>
@@ -341,8 +344,8 @@
           </el-col>
           <el-col :span="12">
             <div class="highlight-card highlight-warning">
-              <div class="highlight-card-title">提交后不可修改</div>
-              <div class="highlight-card-body">入库单提交后进入「待收货」状态，<strong>无法再修改单据内容</strong>。如需调整，需删除后重新创建</div>
+              <div class="highlight-card-title">保存后即待收货</div>
+              <div class="highlight-card-body">手工新增保存后直接进入「待收货」状态，<strong>无法再修改单据内容</strong>。如需调整，需删除后重新创建</div>
             </div>
           </el-col>
         </el-row>
@@ -364,15 +367,12 @@
         <h4>四、业务操作流程</h4>
         <el-timeline>
           <el-timeline-item type="primary" :hollow="true">
-            <strong>新建入库单：</strong>选择入库类型、供应商、目标仓库、入库日期，添加入库明细（物料、计划数量、批次号、单价等）
+            <strong>新建并保存：</strong>选择入库类型、供应商、目标仓库、入库日期，添加明细后点「确定」保存，单据直接进入「待收货」（无需再点提交）
           </el-timeline-item>
           <el-timeline-item type="warning" :hollow="true">
-            <strong>提交入库单：</strong>确认无误后点击「提交」按钮，单据进入「待收货」状态，提交后无法修改
-          </el-timeline-item>
-          <el-timeline-item type="success" :hollow="true">
             <strong>收货作业：</strong>在「入库作业」页面对待收货单据进行收货，记录实际到货数量
           </el-timeline-item>
-          <el-timeline-item type="info" :hollow="true">
+          <el-timeline-item type="success" :hollow="true">
             <strong>上架作业：</strong>收货完成后在「入库作业」页面进行上架，选择库位并将货物上架，系统自动更新库存
           </el-timeline-item>
         </el-timeline>
@@ -385,8 +385,8 @@
 </template>
 
 <script setup name="WmsInbound">
-import { listInbound, getInbound, addInbound, updateInbound, delInbound, submitInbound } from '@/api/wms/inbound'
-import { listWarehouse } from '@/api/wms/warehouse'
+import { listInbound, getInbound, addInbound, updateInbound, delInbound, submitInbound, saveAndReceiveInbound } from '@/api/wms/inbound'
+import { listWarehouse, getWarehouse } from '@/api/wms/warehouse'
 import { fetchAllPages, downloadXlsx } from '@/utils/csvExport'
 import SupplierPicker from '@/components/SupplierPicker/index.vue'
 import MaterialPicker from '@/components/MaterialPicker/index.vue'
@@ -400,6 +400,8 @@ const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResiz
 const { wms_inbound_type, wms_inbound_status, wms_unit } = proxy.useDict('wms_inbound_type', 'wms_inbound_status', 'wms_unit')
 const list = ref([]); const open = ref(false); const loading = ref(true); const showSearch = ref(true); const showAdvanced = ref(false); const ids = ref([]); const multiple = ref(true); const total = ref(0); const title = ref(''); const detailOpen = ref(false); const detailData = ref({}); const showStatusHelp = ref(false); const activeStatusTab = ref('all'); const statusCounts = ref({ all: 0 }); const dateRange = ref([]); const dateRangeCreateTime = ref([])
 const warehouseOptions = ref([])
+// 新建入库单时所选仓库是否启用库位管理（关闭=仓库级，保存即入库）
+const formLocationMode = ref(false)
 const supplierPickerRef = ref(null)
 const materialPickerRef = ref(null)
 const warehousePickerRef = ref(null)
@@ -421,9 +423,9 @@ function getList() { loading.value = true; const params = proxy.addDateRange(pro
 function handleQuery() { showAdvanced.value = false; queryParams.value.pageNum = 1; getList() }
 function resetQuery() { queryParams.value.orderNo = undefined; queryParams.value.supplierName = undefined; queryParams.value.orderType = undefined; queryParams.value.warehouseId = undefined; queryParams.value.status = undefined; queryParams.value.params = {}; dateRange.value = []; dateRangeCreateTime.value = []; activeStatusTab.value = 'all'; handleQuery() }
 function handleSelectionChange(sel) { ids.value = sel.map(i => i.orderId); multiple.value = !sel.length }
-function reset() { form.value = { orderNo: undefined, orderType: '0', supplierId: undefined, supplierName: undefined, warehouseId: undefined, warehouseName: undefined, inboundDate: today(), status: '0', remark: undefined, detailList: [] }; proxy.resetForm('inboundRef') }
+function reset() { form.value = { orderNo: undefined, orderType: '0', supplierId: undefined, supplierName: undefined, warehouseId: undefined, warehouseName: undefined, inboundDate: today(), status: '0', remark: undefined, detailList: [] }; formLocationMode.value = false; proxy.resetForm('inboundRef') }
 function handleAdd() { reset(); open.value = true; title.value = '添加入库单' }
-function handleUpdate(row) { reset(); getInbound(row.orderId).then(res => { form.value = res.data; open.value = true; title.value = '修改入库单' }) }
+function handleUpdate(row) { reset(); getInbound(row.orderId).then(res => { form.value = res.data; applyWarehouseMode(res.data.warehouseId); open.value = true; title.value = '修改入库单' }) }
 function handleDetail(row) { getInbound(row.orderId).then(res => { detailData.value = res.data; detailOpen.value = true }) }
 function handleAddDetail() { if (!form.value.detailList) form.value.detailList = []; form.value.detailList.push({ materialId: undefined, materialCode: '', materialName: '', planQty: 0, batchNo: undefined, productionDate: undefined, unitPrice: 0, isBatchManage: '0', isExpiryManage: '0', unit: '' }) }
 /* ===== 物料选择器 ===== */
@@ -437,8 +439,17 @@ function submitForm() {
     if (v) {
       if (form.value.orderId != null) {
         updateInbound(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); open.value = false; getList(); loadStatusCounts() })
+      } else if (!formLocationMode.value) {
+        // 仓库级模式：保存即入库，一步完成
+        saveAndReceiveInbound(form.value).then(() => {
+          proxy.$modal.msgSuccess('入库成功，库存已更新')
+          open.value = false
+          getList()
+          loadStatusCounts()
+          loadOptions()
+        }).catch(e => { if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError(e?.message || '入库失败') })
       } else {
-        addInbound(form.value).then(() => { proxy.$modal.msgSuccess('新增成功'); open.value = false; getList(); loadStatusCounts() })
+        addInbound(form.value).then(() => { proxy.$modal.msgSuccess('新增成功，已进入待收货，请到「入库作业」收货'); open.value = false; getList(); loadStatusCounts() })
       }
     }
   })
@@ -482,8 +493,25 @@ function loadOptions() {
 
 /* ===== 仓库选择器 ===== */
 function openWarehousePicker() { warehousePickerRef.value.open(form.value.warehouseId) }
-function clearWarehouse() { form.value.warehouseId = undefined; form.value.warehouseName = undefined }
-function onWarehousePickerConfirm(warehouse) { form.value.warehouseId = warehouse.warehouseId; form.value.warehouseName = warehouse.warehouseName }
+function clearWarehouse() { form.value.warehouseId = undefined; form.value.warehouseName = undefined; formLocationMode.value = false }
+function onWarehousePickerConfirm(warehouse) {
+  form.value.warehouseId = warehouse.warehouseId
+  form.value.warehouseName = warehouse.warehouseName
+  applyWarehouseMode(warehouse.warehouseId)
+}
+/** 查询所选仓库的库位管理模式（false=仓库级，保存即入库） */
+function applyWarehouseMode(warehouseId) {
+  formLocationMode.value = false
+  if (!warehouseId) return
+  const wh = warehouseOptions.value.find(w => w.warehouseId === warehouseId)
+  if (wh) {
+    formLocationMode.value = wh.enableLocation === 1
+    return
+  }
+  getWarehouse(warehouseId).then(res => {
+    formLocationMode.value = res.data && res.data.enableLocation === 1
+  }).catch(() => { formLocationMode.value = false })
+}
 
 /* ===== 供应商选择器 ===== */
 function openSupplierPicker() { supplierPickerRef.value.open(form.value.supplierId) }

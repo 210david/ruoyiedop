@@ -118,6 +118,15 @@ export function getCreditUsage(customerId) {
   })
 }
 
+// 变更客户类型（企业/经销商/个人）
+export function changeCustomerType(data) {
+  return request({
+    url: '/mk/customer/changeType/' + data.customerId,
+    method: 'put',
+    data: data
+  })
+}
+
 // 客户关联数据（详情卡片：联系人/商机/合同/订单/互动记录/参与活动）
 export function getCustomerRelations(customerId) {
   return request({

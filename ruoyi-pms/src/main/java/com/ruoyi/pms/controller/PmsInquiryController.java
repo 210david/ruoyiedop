@@ -60,7 +60,7 @@ public class PmsInquiryController extends BaseController
     @PostMapping
     public AjaxResult add(@Validated @RequestBody PmsInquiry pmsInquiry)
     {
-        return toAjax(pmsInquiryService.insertPmsInquiry(pmsInquiry));
+        return pmsInquiryService.insertPmsInquiry(pmsInquiry) > 0 ? AjaxResult.success(pmsInquiry.getInquiryId()) : AjaxResult.error();
     }
 
     @PreAuthorize("@ss.hasPermi('pms:inquiry:edit')")

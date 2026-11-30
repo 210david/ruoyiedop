@@ -14,9 +14,16 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="customerLevel" column="customer_level"/>
         <result property="materialId"    column="material_id"/>
         <result property="materialName"  column="material_name"/>
+        <result property="materialCode"  column="material_code"/>
+        <result property="specModel"     column="spec_model"/>
+        <result property="unit"          column="unit"/>
         <result property="unitPrice"     column="unit_price"/>
         <result property="startDate"     column="start_date"/>
         <result property="endDate"       column="end_date"/>
+        <result property="priceLocked"   column="price_locked"/>
+        <result property="costPrice"     column="cost_price"/>
+        <result property="defaultPrice"  column="default_price"/>
+        <result property="customerPriceLocked" column="customer_price_locked"/>
         <result property="status"        column="status"/>
         <result property="delFlag"       column="del_flag"/>
         <result property="createBy"      column="create_by"/>
@@ -28,12 +35,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <sql id="selectPolicyVo">
         SELECT p.policy_id, p.policy_no, p.policy_name, p.price_type, p.customer_id, p.customer_level,
-               p.material_id, p.unit_price, p.start_date, p.end_date, p.status,
+               p.material_id, p.unit_price, p.start_date, p.end_date, p.price_locked, p.status,
                p.del_flag, p.create_by, p.create_time, p.update_by, p.update_time, p.remark,
-               c.customer_name, wms_m.material_name
+               c.customer_name, wms_m.material_name, wms_m.material_code, wms_m.spec_model, wms_m.unit,
+               wms_m.cost_price, cp.default_price, cp.price_locked AS customer_price_locked
         FROM mk_price_policy p
         LEFT JOIN mk_customer c ON p.customer_id = c.customer_id
         LEFT JOIN wms_material wms_m ON p.material_id = wms_m.material_id
+        LEFT JOIN mk_customer_price cp ON cp.customer_id = p.customer_id AND cp.material_id = p.material_id AND cp.del_flag = '0'
     </sql>
 
     <select id="selectPolicyList" parameterType="MkPricePolicy" resultMap="MkPricePolicyResult">
@@ -44,15 +53,39 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="policyName != null and policyName != ''"> AND p.policy_name LIKE CONCAT('%', #{policyName}, '%')</if>
             <if test="priceType != null and priceType != ''"> AND p.price_type = #{priceType}</if>
             <if test="customerId != null"> AND p.customer_id = #{customerId}</if>
+            <if test="customerName != null and customerName != ''"> AND c.customer_name LIKE CONCAT('%', #{customerName}, '%')</if>
+            <if test="materialName != null and materialName != ''"> AND wms_m.material_name LIKE CONCAT('%', #{materialName}, '%')</if>
             <if test="customerLevel != null and customerLevel != ''"> AND p.customer_level = #{customerLevel}</if>
             <if test="materialId != null"> AND p.material_id = #{materialId}</if>
             <if test="status != null and status != ''"> AND p.status = #{status}</if>
+            <if test="params.beginStartDate != null and params.beginStartDate != ''"> AND p.start_date &gt;= #{params.beginStartDate}</if>
+            <if test="params.endStartDate != null and params.endStartDate != ''"> AND p.start_date &lt;= #{params.endStartDate}</if>
         </where>
         ORDER BY p.policy_id DESC
     </select>
 
     <select id="selectPolicyById" parameterType="Long" resultMap="MkPricePolicyResult">
         <include refid="selectPolicyVo"/> WHERE p.policy_id = #{policyId} AND p.del_flag = '0'
+    </select>
+
+    <!-- 唯一性校验：同一客户/等级 + 同一商品只允许一条价格政策（新增/修改时排除自身） -->
+    <select id="selectDuplicatePolicy" resultMap="MkPricePolicyResult">
+        <include refid="selectPolicyVo"/>
+        WHERE p.del_flag = '0' AND p.material_id = #{materialId}
+        <choose>
+            <when test='priceType == "1"'> AND p.price_type IN ('1','4') AND p.customer_id = #{customerId}</when>
+            <otherwise> AND p.price_type = #{priceType} AND p.customer_level = #{customerLevel}</otherwise>
+        </choose>
+        <if test="excludeId != null"> AND p.policy_id &lt;&gt; #{excludeId}</if>
+        ORDER BY p.policy_id DESC LIMIT 1
+    </select>
+
+    <!-- 导入/客户价格维护校验：同一客户+商品是否已存在客户专价政策 -->
+    <select id="selectCustomerPolicyByMaterial" resultMap="MkPricePolicyResult">
+        <include refid="selectPolicyVo"/>
+        WHERE p.del_flag = '0' AND p.price_type = '1'
+          AND p.customer_id = #{customerId} AND p.material_id = #{materialId}
+        ORDER BY p.policy_id DESC LIMIT 1
     </select>
 
     <select id="selectCustomerPrice" resultMap="MkPricePolicyResult">
@@ -70,6 +103,53 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
           AND p.start_date &lt;= CURDATE() AND p.end_date &gt;= CURDATE()
         ORDER BY p.policy_id DESC LIMIT 1
     </select>
+
+    <select id="selectDealerPrice" resultMap="MkPricePolicyResult">
+        <include refid="selectPolicyVo"/>
+        WHERE p.del_flag = '0' AND p.status = '0' AND p.price_type = '3'
+          AND p.customer_level = #{dealerLevel} AND p.material_id = #{materialId}
+          AND p.start_date &lt;= CURDATE() AND p.end_date &gt;= CURDATE()
+        ORDER BY p.policy_id DESC LIMIT 1
+    </select>
+
+    <!-- 取价：客户商品价目价（type=4，切流后最高优先级） -->
+    <select id="selectType4Price" resultMap="MkPricePolicyResult">
+        <include refid="selectPolicyVo"/>
+        WHERE p.del_flag = '0' AND p.status = '0' AND p.price_type = '4'
+          AND p.customer_id = #{customerId} AND p.material_id = #{materialId}
+          AND p.start_date &lt;= CURDATE() AND p.end_date &gt;= CURDATE()
+        ORDER BY p.policy_id DESC LIMIT 1
+    </select>
+
+    <!-- 同步：按客户+商品查 type=4 政策（含已删除，用于 upsert 判断） -->
+    <select id="selectType4ForSync" resultMap="MkPricePolicyResult">
+        <include refid="selectPolicyVo"/>
+        WHERE p.price_type = '4'
+          AND p.customer_id = #{customerId} AND p.material_id = #{materialId}
+        ORDER BY CASE WHEN p.del_flag = '0' THEN 0 ELSE 1 END, p.policy_id DESC LIMIT 1
+    </select>
+
+    <insert id="insertType4Policy" parameterType="MkPricePolicy" useGeneratedKeys="true" keyProperty="policyId">
+        INSERT INTO mk_price_policy (policy_no, policy_name, price_type, customer_id, customer_level,
+            material_id, unit_price, start_date, end_date, status, del_flag, price_locked,
+            create_by, create_time, remark)
+        VALUES (#{policyNo}, #{policyName}, '4', #{customerId}, NULL,
+            #{materialId}, #{unitPrice}, '1900-01-01', '2099-12-31', #{status}, '0', #{priceLocked},
+            #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <update id="updateType4Policy" parameterType="MkPricePolicy">
+        UPDATE mk_price_policy
+        <set>
+            <if test="unitPrice != null">unit_price = #{unitPrice},</if>
+            <if test="priceLocked != null and priceLocked != ''">price_locked = #{priceLocked},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="delFlag != null and delFlag != ''">del_flag = #{delFlag},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        WHERE policy_id = #{policyId}
+    </update>
 
     <insert id="insertPolicy" parameterType="MkPricePolicy" useGeneratedKeys="true" keyProperty="policyId">
         INSERT INTO mk_price_policy (policy_no, policy_name, price_type, customer_id, customer_level,
@@ -94,6 +174,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             update_time = sysdate(),
             <if test="remark != null">remark = #{remark},</if>
         </set>
+        WHERE policy_id = #{policyId}
+    </update>
+
+    <update id="updatePriceLock">
+        UPDATE mk_price_policy
+        SET price_locked = #{priceLocked}, update_by = #{updateBy}, update_time = sysdate()
         WHERE policy_id = #{policyId}
     </update>
 

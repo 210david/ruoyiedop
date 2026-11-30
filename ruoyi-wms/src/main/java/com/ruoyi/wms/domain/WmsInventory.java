@@ -92,7 +92,7 @@ public class WmsInventory extends BaseEntity
 
     // ===== 库存金额（只读回填，不落库）=====
     // 【设计约束】wms_inventory 不新增任何金额列。财务已确认「WMS 只管数量，财务只管金额」的
-    // 旁路设计，金额由查询时回填，避免数量与金额两套生命周期错位。
+    // 旁路设计（见 FinInventoryCost 类注释），金额由查询时回填，避免数量与金额两套生命周期错位。
 
     /** 结存金额（元） */
     @Excel(name = "结存金额(元)")
@@ -109,7 +109,9 @@ public class WmsInventory extends BaseEntity
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     private BigDecimal unitCost;
 
-    /** 金额来源编码常量 */
+    /**
+     * 金额来源编码常量
+     */
     public static final String AMOUNT_SOURCE_COST = "cost";
     public static final String AMOUNT_SOURCE_ESTIMATE = "estimate";
     public static final String AMOUNT_SOURCE_FALLBACK = "fallback";

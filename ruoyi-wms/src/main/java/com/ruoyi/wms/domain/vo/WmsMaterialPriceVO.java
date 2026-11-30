@@ -7,8 +7,7 @@ import java.math.BigDecimal;
  *
  * <p>字段口径：</p>
  * <ul>
- *   <li>avgPrice：入库加权均价 = Σ(上架数量 × 入库单价) / Σ(上架数量)，含税
- *       （与 WmsStatsMapper.materialAvgPrice 保持一致）</li>
+ *   <li>avgPrice：入库加权均价 = Σ(上架数量 × 入库单价) / Σ(上架数量)，含税</li>
  *   <li>costPrice：物料「计价参考成本价」，不含税兜底价</li>
  * </ul>
  *

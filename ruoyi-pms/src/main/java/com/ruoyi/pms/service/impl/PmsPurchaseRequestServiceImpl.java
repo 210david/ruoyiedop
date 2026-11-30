@@ -17,6 +17,7 @@ import com.ruoyi.pms.mapper.PmsPurchaseRequestMapper;
 import com.ruoyi.pms.mapper.PmsRequestAuditLogMapper;
 import com.ruoyi.pms.service.IPmsPurchaseRequestService;
 import com.ruoyi.mk.service.IMkNumberRuleService;
+import com.ruoyi.mk.service.IMkApprovalSwitchService;
 import com.ruoyi.system.utils.MessageHelper;
 
 /**
@@ -35,6 +36,9 @@ public class PmsPurchaseRequestServiceImpl implements IPmsPurchaseRequestService
 
     @Autowired
     private IMkNumberRuleService mkNumberRuleService;
+
+    @Autowired
+    private IMkApprovalSwitchService mkApprovalSwitchService;
 
     @Autowired
     private MessageHelper messageHelper;
@@ -176,6 +180,12 @@ public class PmsPurchaseRequestServiceImpl implements IPmsPurchaseRequestService
         }
         request.setStatus("1");
         int rows = pmsPurchaseRequestMapper.updatePurchaseRequest(request);
+
+        // 审批开关关闭时，系统自动审批通过（仿营销模块）
+        if (!mkApprovalSwitchService.isEnabled("pms_request_audit"))
+        {
+            return auditPurchaseRequest(requestId, "2", IMkApprovalSwitchService.AUTO_AUDIT_OPINION);
+        }
 
         // 发送消息给有审批权限的角色
         String content = "申请部门：" + (request.getDeptName() != null ? request.getDeptName() : "-");

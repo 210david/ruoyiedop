@@ -3,7 +3,11 @@ package com.ruoyi.mk.service.impl;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Date;
+import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.common.exception.ServiceException;
@@ -38,6 +42,11 @@ public class MkShipmentServiceImpl implements IMkShipmentService
 
     @Autowired
     private IMkNumberRuleService mkNumberRuleService;
+
+    private static final Logger log = LoggerFactory.getLogger(MkShipmentServiceImpl.class);
+
+    @Autowired
+    private ApplicationEventPublisher eventPublisher;
 
     @Override
     public List<MkShipment> selectShipmentList(MkShipment shipment)
@@ -97,7 +106,7 @@ public class MkShipmentServiceImpl implements IMkShipmentService
                     {
                         if (d.getOrderItemId().equals(oi.getItemId()))
                         {
-                            BigDecimal orderQty = new BigDecimal(oi.getQuantity() != null ? oi.getQuantity() : 0);
+                            BigDecimal orderQty = oi.getQuantity() != null ? oi.getQuantity() : BigDecimal.ZERO;
                             BigDecimal shippedQty = oi.getShippedQty() != null ? oi.getShippedQty() : BigDecimal.ZERO;
                             BigDecimal unshippedQty = orderQty.subtract(shippedQty);
                             if (d.getShipQty().compareTo(unshippedQty) > 0)
@@ -196,7 +205,7 @@ public class MkShipmentServiceImpl implements IMkShipmentService
                     {
                         if (d.getOrderItemId().equals(oi.getItemId()))
                         {
-                            BigDecimal orderQty = new BigDecimal(oi.getQuantity() != null ? oi.getQuantity() : 0);
+                            BigDecimal orderQty = oi.getQuantity() != null ? oi.getQuantity() : BigDecimal.ZERO;
                             BigDecimal shippedQty = oi.getShippedQty() != null ? oi.getShippedQty() : BigDecimal.ZERO;
                             // 修改时需要排除当前发货单已占用的数量
                             BigDecimal unshippedQty = orderQty.subtract(shippedQty);
@@ -257,6 +266,18 @@ public class MkShipmentServiceImpl implements IMkShipmentService
             }
             // 删除明细
             mkShipmentMapper.deleteShipmentDetailByShipmentId(shipmentId);
+            // 发布谱系撤销事件：QMS 侧删除该发货单写入的 shipment 谱系（幂等，未写过则无影响）
+            try
+            {
+                eventPublisher.publishEvent(new MkShipmentGenealogyEvent(this, MkShipmentGenealogyEvent.ACTION_REVOKE,
+                        shipment.getShipmentId(), shipment.getShipmentNo(), shipment.getOrderId(),
+                        shipment.getCustomerId(), shipment.getCustomerName(), shipment.getOutboundOrderNo(),
+                        shipment.getShipperName(), shipment.getShipmentDate()));
+            }
+            catch (Exception e)
+            {
+                log.error("发货谱系撤销事件发布失败（不阻断删除主流程）：发货单 {}，原因：{}", shipment.getShipmentNo(), e.getMessage(), e);
+            }
         }
         return mkShipmentMapper.deleteShipmentByIds(shipmentIds);
     }
@@ -309,7 +330,7 @@ public class MkShipmentServiceImpl implements IMkShipmentService
         {
             for (MkOrderItem oi : freshOrder.getItemList())
             {
-                BigDecimal orderQty = new BigDecimal(oi.getQuantity() != null ? oi.getQuantity() : 0);
+                BigDecimal orderQty = oi.getQuantity() != null ? oi.getQuantity() : BigDecimal.ZERO;
                 BigDecimal shippedQty = oi.getShippedQty() != null ? oi.getShippedQty() : BigDecimal.ZERO;
                 if (shippedQty.compareTo(BigDecimal.ZERO) > 0)
                 {
@@ -398,7 +419,7 @@ public class MkShipmentServiceImpl implements IMkShipmentService
                 boolean allShipped = true;
                 for (MkOrderItem oi : order.getItemList())
                 {
-                    BigDecimal orderQty = new BigDecimal(oi.getQuantity() != null ? oi.getQuantity() : 0);
+                    BigDecimal orderQty = oi.getQuantity() != null ? oi.getQuantity() : BigDecimal.ZERO;
                     BigDecimal shippedQty = oi.getShippedQty() != null ? oi.getShippedQty() : BigDecimal.ZERO;
                     // 加上本次发货的数量
                     for (MkShipmentDetail d : details)
@@ -429,6 +450,18 @@ public class MkShipmentServiceImpl implements IMkShipmentService
                 updateOrder.setUpdateBy(SecurityUtils.getUsername());
                 mkOrderMapper.updateOrder(updateOrder);
             }
+        }
+        // 发布发货谱系联动事件：QMS 侧事务提交后写"成品批次→发货客户"谱系（失败不阻断发货主流程）
+        try
+        {
+            eventPublisher.publishEvent(new MkShipmentGenealogyEvent(this, MkShipmentGenealogyEvent.ACTION_CONFIRM,
+                    existing.getShipmentId(), existing.getShipmentNo(), existing.getOrderId(),
+                    existing.getCustomerId(), existing.getCustomerName(), existing.getOutboundOrderNo(),
+                    existing.getShipperName(), existing.getShipmentDate()));
+        }
+        catch (Exception e)
+        {
+            log.error("发货谱系事件发布失败（不阻断发货主流程）：发货单 {}，原因：{}", existing.getShipmentNo(), e.getMessage(), e);
         }
         return rows;
     }

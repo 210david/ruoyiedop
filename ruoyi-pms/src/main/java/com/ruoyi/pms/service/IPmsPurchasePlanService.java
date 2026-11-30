@@ -69,6 +69,14 @@ public interface IPmsPurchasePlanService
     public int auditPmsPurchasePlan(Long planId, String status, String auditOpinion);
 
     /**
+     * 提交采购计划审批（草稿 -> 待审批）
+     *
+     * @param planId 采购计划ID
+     * @return 结果
+     */
+    public int submitPmsPurchasePlan(Long planId);
+
+    /**
      * 关闭采购计划
      *
      * @param planId 采购计划ID

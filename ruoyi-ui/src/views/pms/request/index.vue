@@ -10,50 +10,51 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.requestNo" placeholder="申请单号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.title" placeholder="标题" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleQuery">
               <el-option v-for="d in pms_request_status" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.priority" placeholder="优先级" clearable @change="handleQuery">
               <el-option v-for="d in pms_priority" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
-            <el-select v-model="queryParams.purchaseType" placeholder="采购类型" clearable @change="handleQuery">
-              <el-option label="正常采购" value="1" />
-              <el-option label="零散采购" value="2" />
-            </el-select>
-          </div>
-        </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.requesterName" placeholder="申请人" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><User /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.auditBy" placeholder="审批人" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.purpose" placeholder="采购用途" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="创建时间起" end-placeholder="创建时间止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
@@ -98,9 +99,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['pms:request:add']">新增</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['pms:request:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['pms:request:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>
@@ -335,8 +333,15 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
+          <template v-if="form.requestId == undefined">
+            <el-button type="primary" plain icon="Document" @click="submitForm('draft')">保存草稿</el-button>
+            <el-button type="primary" plain icon="Promotion" @click="submitForm('submit')">提交审批</el-button>
+            <el-button @click="cancel">取消</el-button>
+          </template>
+          <template v-else>
+            <el-button type="primary" @click="submitForm()">确 定</el-button>
+            <el-button @click="cancel">取 消</el-button>
+          </template>
         </div>
       </template>
     </el-dialog>
@@ -657,7 +662,7 @@
 </template>
 
 <script setup name="PmsRequest">
-import { listRequest, getRequest, addRequest, updateRequest, delRequest, auditRequest } from '@/api/pms/request'
+import { listRequest, getRequest, addRequest, updateRequest, delRequest, submitRequest, auditRequest } from '@/api/pms/request'
 import { aiRequestAdvice } from '@/api/ai/assist'
 import AiAssistButton from '@/components/AiAssist/AiAssistButton.vue'
 import AiResultPanel from '@/components/AiAssist/AiResultPanel.vue'
@@ -1011,7 +1016,7 @@ function applyPlanDetail(plan) {
 
 function handleDeleteDetail(index) { form.value.detailList.splice(index, 1); calcDetailAmount({}) }
 
-function submitForm() {
+function submitForm(mode) {
   if (!form.value.detailList || form.value.detailList.length === 0) {
     proxy.$modal.msgError('采购明细不能为空，请至少添加一行明细')
     return
@@ -1025,10 +1030,13 @@ function submitForm() {
   }
   proxy.$refs['requestRef'].validate(valid => {
     if (valid) {
+      const afterSuccess = () => { open.value = false; getList(); loadStatusCounts() }
       if (form.value.requestId != undefined) {
-        updateRequest(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); open.value = false; getList(); loadStatusCounts() })
+        updateRequest(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); afterSuccess() })
+      } else if (mode === 'submit') {
+        addRequest(form.value).then(res => submitRequest(res.data)).then(() => { proxy.$modal.msgSuccess('提交成功，已进入待审批'); afterSuccess() })
       } else {
-        addRequest(form.value).then(() => { proxy.$modal.msgSuccess('新增成功'); open.value = false; getList(); loadStatusCounts() })
+        addRequest(form.value).then(() => { proxy.$modal.msgSuccess('保存成功（草稿）'); afterSuccess() })
       }
     }
   })

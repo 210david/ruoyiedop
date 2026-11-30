@@ -57,6 +57,12 @@ public class WmsOutboundOrder extends BaseEntity
     @Excel(name = "总数量")
     private BigDecimal totalQty;
 
+    /** 冲红标识（0正常 1红字反冲） */
+    private String redFlag;
+
+    /** 红冲关联单号（冲红单存原单号；原单非空=已冲红） */
+    private String redRefNo;
+
     /** ★ 来源项目ID（PJM联动） */
     private Long sourceProjectId;
 
@@ -91,6 +97,10 @@ public class WmsOutboundOrder extends BaseEntity
     public void setCompleteDate(Date completeDate) { this.completeDate = completeDate; }
     public BigDecimal getTotalQty() { return totalQty; }
     public void setTotalQty(BigDecimal totalQty) { this.totalQty = totalQty; }
+    public String getRedFlag() { return redFlag; }
+    public void setRedFlag(String redFlag) { this.redFlag = redFlag; }
+    public String getRedRefNo() { return redRefNo; }
+    public void setRedRefNo(String redRefNo) { this.redRefNo = redRefNo; }
     public Long getSourceProjectId() { return sourceProjectId; }
     public void setSourceProjectId(Long sourceProjectId) { this.sourceProjectId = sourceProjectId; }
     public String getSourceProjectNo() { return sourceProjectNo; }

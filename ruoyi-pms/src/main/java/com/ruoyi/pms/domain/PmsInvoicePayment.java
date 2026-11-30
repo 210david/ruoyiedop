@@ -47,8 +47,8 @@ public class PmsInvoicePayment extends BaseEntity
     @Excel(name = "付款日期", width = 20, dateFormat = "yyyy-MM-dd")
     private Date paymentDate;
 
-    /** 付款方式（字典 wms_payment_method） */
-    @Excel(name = "付款方式", readConverterExp = "0=现结,1=月结,2=预付")
+    /** 付款方式（字典 marketing_payment_method：0=银行转账 1=承兑汇票 2=现金 3=其他） */
+    @Excel(name = "付款方式", readConverterExp = "0=银行转账,1=承兑汇票,2=现金,3=其他")
     private String paymentMethod;
 
     /** 开户银行 */

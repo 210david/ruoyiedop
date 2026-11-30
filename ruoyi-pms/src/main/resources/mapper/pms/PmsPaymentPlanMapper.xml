@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.pms.mapper.PmsPaymentPlanMapper">
+
+    <resultMap type="PmsPaymentPlan" id="PmsPaymentPlanResult">
+        <result property="planId"          column="plan_id"/>
+        <result property="contractId"      column="contract_id"/>
+        <result property="contractNo"      column="contract_no"/>
+        <result property="orderId"         column="order_id"/>
+        <result property="orderNo"         column="order_no"/>
+        <result property="supplierId"      column="supplier_id"/>
+        <result property="supplierName"    column="supplier_name"/>
+        <result property="periodNo"        column="period_no"/>
+        <result property="planAmount"      column="plan_amount"/>
+        <result property="returnAmount"    column="return_amount"/>
+        <result property="planDate"        column="plan_date"/>
+        <result property="actualAmount"    column="actual_amount"/>
+        <result property="actualDate"      column="actual_date"/>
+        <result property="productDetail"   column="product_detail"/>
+        <result property="paymentStatus"   column="payment_status"/>
+        <result property="paymentMethod"   column="payment_method"/>
+        <result property="bankAccount"     column="bank_account"/>
+        <result property="payAttachment"   column="pay_attachment"/>
+        <result property="overdueFlag"     column="overdue_flag"/>
+        <result property="sourceType"      column="source_type"/>
+        <result property="sourceNo"        column="source_no"/>
+        <result property="createBy"        column="create_by"/>
+        <result property="createTime"      column="create_time"/>
+        <result property="updateBy"        column="update_by"/>
+        <result property="updateTime"      column="update_time"/>
+        <result property="remark"          column="remark"/>
+        <result property="orderAmount" column="order_amount"/>
+        <result property="netPayableAmount" column="net_payable_amount"/>
+        <result property="refundPendingAmount" column="refund_pending_amount"/>
+        <result property="pendingFlag" column="pending_flag"/>
+        <result property="totalAmount" column="totalAmount"/>
+        <result property="orderDate" column="orderDate"/>
+    </resultMap>
+
+    <sql id="selectPaymentPlanVo">
+        select p.plan_id, p.contract_id, p.contract_no, p.order_id, p.order_no, p.supplier_id,
+               s.supplier_name, p.period_no, p.plan_amount, p.return_amount, p.plan_date, p.actual_amount, p.actual_date,
+               IFNULL(o.total_amount, p.plan_amount) AS order_amount,
+               GREATEST(IFNULL(o.total_amount, p.plan_amount) - IFNULL(p.return_amount, 0), 0) AS net_payable_amount,
+               GREATEST(IFNULL(p.actual_amount, 0) - GREATEST(IFNULL(o.total_amount, p.plan_amount) - IFNULL(p.return_amount, 0), 0), 0) AS refund_pending_amount,
+               p.product_detail, p.payment_method, p.bank_account, p.pay_attachment,
+               case when p.plan_amount - IFNULL(p.return_amount, 0) &lt;= 0 then '1'
+                    when p.actual_amount > 0 and p.actual_amount >= p.plan_amount - IFNULL(p.return_amount, 0) then '1'
+                    when p.actual_amount > 0 then '3' else '0' end AS payment_status,
+               case when p.plan_date &lt; curdate() and p.actual_amount &lt; p.plan_amount - IFNULL(p.return_amount, 0) then '1' else '0' end AS overdue_flag,
+               p.source_type, p.source_no,
+               exists(select 1 from pms_payment_record pr where pr.plan_id = p.plan_id and pr.confirm_status = '0') AS pending_flag,
+               p.create_by, p.create_time, p.update_by, p.update_time, p.remark
+        from pms_payment_plan p
+        left join wms_supplier s on s.supplier_id = p.supplier_id
+        left join pms_purchase_order o on o.order_id = p.order_id
+    </sql>
+
+    <select id="selectPaymentPlanList" parameterType="PmsPaymentPlan" resultMap="PmsPaymentPlanResult">
+        <include refid="selectPaymentPlanVo"/>
+        <where>
+            <if test="orderNo != null and orderNo != ''"> AND p.order_no LIKE CONCAT('%', #{orderNo}, '%')</if>
+            <if test="contractNo != null and contractNo != ''"> AND p.contract_no LIKE CONCAT('%', #{contractNo}, '%')</if>
+            <if test="supplierId != null"> AND p.supplier_id = #{supplierId}</if>
+            <if test="supplierName != null and supplierName != ''"> AND s.supplier_name LIKE CONCAT('%', #{supplierName}, '%')</if>
+            <if test="paymentStatus != null and paymentStatus != ''"> AND p.payment_status = #{paymentStatus}</if>
+            <if test="paymentMethod != null and paymentMethod != ''"> AND p.payment_method = #{paymentMethod}</if>
+            <if test="overdueFlag != null and overdueFlag != ''"> AND p.overdue_flag = #{overdueFlag}</if>
+            <if test="params.beginPlanDate != null and params.beginPlanDate != ''"> AND p.plan_date &gt;= #{params.beginPlanDate}</if>
+            <if test="params.endPlanDate != null and params.endPlanDate != ''"> AND p.plan_date &lt;= #{params.endPlanDate}</if>
+            <if test="planIds != null and planIds != ''">
+                AND p.plan_id IN
+                <foreach item="planId" collection="planIds.split(',')" open="(" separator="," close=")">
+                    #{planId}
+                </foreach>
+            </if>
+        </where>
+        ORDER BY p.plan_id DESC
+    </select>
+
+    <select id="selectPaymentPlanByPlanId" parameterType="Long" resultMap="PmsPaymentPlanResult">
+        <include refid="selectPaymentPlanVo"/>
+        WHERE p.plan_id = #{planId}
+    </select>
+
+    <select id="selectPaymentPlanByOrderId" parameterType="Long" resultMap="PmsPaymentPlanResult">
+        <include refid="selectPaymentPlanVo"/>
+        WHERE p.order_id = #{orderId}
+        LIMIT 1
+    </select>
+
+    <insert id="insertPaymentPlan" parameterType="PmsPaymentPlan" useGeneratedKeys="true" keyProperty="planId">
+        INSERT INTO pms_payment_plan (
+            contract_id, contract_no, order_id, order_no, supplier_id, period_no,
+            plan_amount, return_amount, plan_date, actual_amount, actual_date, product_detail,
+            payment_status, payment_method, bank_account, pay_attachment, overdue_flag,
+            source_type, source_no, create_by, create_time, remark
+        ) VALUES (
+            #{contractId}, #{contractNo}, #{orderId}, #{orderNo}, #{supplierId}, #{periodNo},
+            #{planAmount}, COALESCE(#{returnAmount}, 0), #{planDate}, COALESCE(#{actualAmount}, 0), #{actualDate}, #{productDetail},
+            COALESCE(#{paymentStatus}, '0'), #{paymentMethod}, #{bankAccount}, #{payAttachment}, COALESCE(#{overdueFlag}, '0'),
+            #{sourceType}, #{sourceNo}, #{createBy}, sysdate(), #{remark}
+        )
+    </insert>
+
+    <update id="updatePaymentPlan" parameterType="PmsPaymentPlan">
+        UPDATE pms_payment_plan
+        <set>
+            <if test="contractId != null">contract_id = #{contractId},</if>
+            <if test="contractNo != null">contract_no = #{contractNo},</if>
+            <if test="orderId != null">order_id = #{orderId},</if>
+            <if test="orderNo != null">order_no = #{orderNo},</if>
+            <if test="supplierId != null">supplier_id = #{supplierId},</if>
+            <if test="periodNo != null">period_no = #{periodNo},</if>
+            <if test="planAmount != null">plan_amount = #{planAmount},</if>
+            <if test="returnAmount != null">return_amount = #{returnAmount},</if>
+            <if test="planDate != null">plan_date = #{planDate},</if>
+            <if test="actualAmount != null">actual_amount = #{actualAmount},</if>
+            <if test="actualDate != null">actual_date = #{actualDate},</if>
+            <if test="productDetail != null">product_detail = #{productDetail},</if>
+            <if test="paymentStatus != null">payment_status = #{paymentStatus},</if>
+            <if test="paymentMethod != null">payment_method = #{paymentMethod},</if>
+            <if test="bankAccount != null">bank_account = #{bankAccount},</if>
+            <if test="payAttachment != null">pay_attachment = #{payAttachment},</if>
+            <if test="overdueFlag != null">overdue_flag = #{overdueFlag},</if>
+            <if test="sourceType != null">source_type = #{sourceType},</if>
+            <if test="sourceNo != null">source_no = #{sourceNo},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate(),
+            <if test="remark != null">remark = #{remark},</if>
+        </set>
+        WHERE plan_id = #{planId}
+    </update>
+
+    <delete id="deletePaymentPlanByPlanId" parameterType="Long">
+        DELETE FROM pms_payment_plan WHERE plan_id = #{planId} AND actual_amount = 0
+    </delete>
+
+    <delete id="deletePaymentPlanByPlanIds" parameterType="String">
+        DELETE FROM pms_payment_plan WHERE plan_id IN
+        <foreach item="planId" collection="array" open="(" separator="," close=")">
+            #{planId}
+        </foreach>
+        AND actual_amount = 0
+    </delete>
+
+    <select id="selectPaymentPlanStatistics" parameterType="PmsPaymentPlan" resultType="map">
+        select COALESCE(SUM(IFNULL(o.total_amount, p.plan_amount)), 0)  AS totalOrderAmount,
+               COALESCE(SUM(IFNULL(p.plan_amount, 0)), 0)                 AS totalPlanAmount,
+               COALESCE(SUM(IFNULL(p.return_amount, 0)), 0)               AS totalReturnAmount,
+               COALESCE(SUM(GREATEST(IFNULL(o.total_amount, p.plan_amount) - IFNULL(p.return_amount, 0), 0)), 0) AS totalNetPayable,
+               COALESCE(SUM(p.actual_amount), 0)                          AS totalActualAmount,
+               COALESCE(SUM(GREATEST(IFNULL(o.total_amount, p.plan_amount) - IFNULL(p.return_amount, 0) - p.actual_amount, 0)), 0) AS totalUnpaidAmount,
+               COALESCE(SUM(GREATEST(p.actual_amount - GREATEST(IFNULL(o.total_amount, p.plan_amount) - IFNULL(p.return_amount, 0), 0), 0)), 0) AS totalRefundPending,
+               COALESCE(SUM(case when p.plan_date &lt; curdate() and p.actual_amount &lt; IFNULL(o.total_amount, p.plan_amount) - IFNULL(p.return_amount, 0) then IFNULL(o.total_amount, p.plan_amount) - IFNULL(p.return_amount, 0) - p.actual_amount else 0 end), 0) AS totalOverdueAmount,
+               COALESCE(SUM(case when p.plan_date &lt; curdate() and p.actual_amount &lt; IFNULL(o.total_amount, p.plan_amount) - IFNULL(p.return_amount, 0) then 1 else 0 end), 0) AS overdueCount
+        from pms_payment_plan p
+        left join pms_purchase_order o on o.order_id = p.order_id
+        <where>
+            <if test="orderNo != null and orderNo != ''"> AND p.order_no LIKE CONCAT('%', #{orderNo}, '%')</if>
+            <if test="supplierId != null"> AND p.supplier_id = #{supplierId}</if>
+            <if test="paymentStatus != null and paymentStatus != ''"> AND p.payment_status = #{paymentStatus}</if>
+            <if test="paymentMethod != null and paymentMethod != ''"> AND p.payment_method = #{paymentMethod}</if>
+            <if test="overdueFlag != null and overdueFlag != ''"> AND p.overdue_flag = #{overdueFlag}</if>
+            <if test="params.beginPlanDate != null and params.beginPlanDate != ''"> AND p.plan_date &gt;= #{params.beginPlanDate}</if>
+            <if test="params.endPlanDate != null and params.endPlanDate != ''"> AND p.plan_date &lt;= #{params.endPlanDate}</if>
+        </where>
+    </select>
+
+    <select id="selectPayableOrderOptions" parameterType="PmsPaymentPlan" resultMap="PmsPaymentPlanResult">
+        select o.order_id AS order_id, o.order_no AS order_no, o.contract_id AS contract_id,
+               o.contract_no AS contract_no, o.supplier_id AS supplier_id, o.supplier_name AS supplier_name,
+               o.order_date AS plan_date, o.order_date AS orderDate, o.total_amount AS plan_amount,
+               o.total_amount AS totalAmount, o.payment_method AS payment_method,
+               o.remark AS remark,
+               (select group_concat(d.material_name separator '、')
+                  from pms_purchase_order_detail d
+                 where d.order_id = o.order_id and d.del_flag = '0') AS product_detail
+        from pms_purchase_order o
+        where o.del_flag = '0'
+          and o.status in ('3', '4', '5')
+          and not exists (select 1 from pms_payment_plan p where p.order_id = o.order_id)
+          <if test="orderNo != null and orderNo != ''"> AND o.order_no LIKE CONCAT('%', #{orderNo}, '%')</if>
+          <if test="supplierName != null and supplierName != ''"> AND o.supplier_name LIKE CONCAT('%', #{supplierName}, '%')</if>
+        ORDER BY o.order_id DESC
+    </select>
+
+    <!-- 同步采购订单付款计划的退货冲减金额（有效退货单 = 已审批2/已退货3） -->
+    <update id="syncReturnAmountByOrderId" parameterType="Long">
+        UPDATE pms_payment_plan
+        SET return_amount = (
+            SELECT IFNULL(SUM(r.total_amount), 0)
+            FROM pms_return r
+            WHERE r.order_id = #{orderId} AND r.del_flag = '0' AND r.status IN ('2', '3')
+        )
+        WHERE order_id = #{orderId}
+    </update>
+
+    <!-- 退货金额变化后按净应付（应付-退货冲减）重算付款状态：全额冲减视为已付清 -->
+    <update id="refreshPaymentStatusByOrderId" parameterType="Long">
+        UPDATE pms_payment_plan
+        SET payment_status = CASE
+                WHEN plan_amount - IFNULL(return_amount, 0) &lt;= 0 THEN '1'
+                WHEN IFNULL(actual_amount, 0) &lt;= 0 THEN '0'
+                WHEN IFNULL(actual_amount, 0) &gt;= plan_amount - IFNULL(return_amount, 0) THEN '1'
+                ELSE '3'
+            END
+        WHERE order_id = #{orderId}
+    </update>
+</mapper>

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.mk.domain.MkCustomer;
+import com.ruoyi.mk.domain.MkCustomerChangeLog;
 
 /**
  * 企业客户 Service接口
@@ -44,6 +45,12 @@ public interface IMkCustomerService
 
     /** 导入客户数据 */
     public AjaxResult importCustomer(List<MkCustomer> customerList, Boolean isUpdateSupport, String updateKey, String operName);
+
+    /** 变更客户类型（专用端点，记录变更日志） */
+    public int changeType(MkCustomer change);
+
+    /** 查询客户变更日志 */
+    public List<MkCustomerChangeLog> selectChangeLogList(Long customerId);
 
     /**
      * 查询客户关联数据（联系人/商机/合同/订单/互动记录/参与活动）。
