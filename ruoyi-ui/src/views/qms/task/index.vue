@@ -542,7 +542,7 @@
         <el-table-column label="实测值" min-width="160" align="center">
           <template #default="scope"><el-input v-model="scope.row.measuredVal" placeholder="请输入" size="small" /></template>
         </el-table-column>
-        <el-table-column label="单项判定" width="130" align="center">
+        <el-table-column label="单项判定" width="130" align="center"><template #header><span>单项判定</span><span class="col-required"></span></template>
           <template #default="scope">
             <el-select v-model="scope.row.itemResult" placeholder="选择" size="small" @change="onItemResultChange(scope.row)"><el-option label="合格" value="1" /><el-option label="不合格" value="2" /></el-select>
           </template>

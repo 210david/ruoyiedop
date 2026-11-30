@@ -190,7 +190,7 @@
           <el-table-column label="批次号" width="140">
             <template #default="scope"><el-input v-model="scope.row.batchNo" size="small" /></template>
           </el-table-column>
-          <el-table-column label="数量" width="140">
+          <el-table-column width="140"><template #header><span>数量<i class="req-mark">*</i></span></template>
             <template #default="scope"><el-input-number v-model="scope.row.quantity" :min="0.0001" :precision="4" :controls="false" size="small" style="width: 100%" /></template>
           </el-table-column>
           <el-table-column label="下游类型" width="150">
@@ -381,3 +381,7 @@ function submitDraft() {
 getList()
 loadDealerOptions()
 </script>
+
+<style scoped>
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
+</style>
