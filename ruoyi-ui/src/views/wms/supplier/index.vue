@@ -640,7 +640,7 @@ const data = reactive({
       { required: true, message: '统一社会信用代码不能为空', trigger: 'blur' },
       { pattern: /^[0-9A-HJ-NPQRTUWXY]{18}$/, message: '统一社会信用代码应为18位数字或大写字母', trigger: 'blur' }
     ],
-    contactPerson: [{ message: '联系人不能为空', trigger: 'blur' }],
+    contactPerson: [{ required: true, message: '联系人不能为空', trigger: 'blur' }],
     contactPhone: [
       { pattern: /^[0-9\-]{5,20}$/, message: '请输入正确的电话号码（手机号或座机号，可含短横线）', trigger: 'blur' }
     ],

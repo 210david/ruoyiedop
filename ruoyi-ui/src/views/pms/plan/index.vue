@@ -237,11 +237,11 @@
               </el-row>
               <el-table :data="form.detailList" border size="small">
                 <el-table-column label="序号" type="index" key="序号" :width="colWidth('序号', 85)" align="center" resizable />
-                <el-table-column label="物料" prop="materialId" min-width="200"><template #default="scope"><el-input :model-value="scope.row.materialCode ? scope.row.materialCode + ' - ' + scope.row.materialName : ''" readonly size="small" placeholder="请选择物料" style="width: 100%" @click="openMaterialPicker(scope.$index)"><template v-if="scope.row.materialCode" #append><el-button icon="CircleClose" size="small" @click.stop="clearMaterial(scope.$index)" /></template><template v-else #append><el-button icon="Search" size="small" @click="openMaterialPicker(scope.$index)" /></template></el-input></template></el-table-column>
+                <el-table-column prop="materialId" min-width="200"><template #header><span>物料<i class="req-mark">*</i></span></template><template #default="scope"><el-input :model-value="scope.row.materialCode ? scope.row.materialCode + ' - ' + scope.row.materialName : ''" readonly size="small" placeholder="请选择物料" style="width: 100%" @click="openMaterialPicker(scope.$index)"><template v-if="scope.row.materialCode" #append><el-button icon="CircleClose" size="small" @click.stop="clearMaterial(scope.$index)" /></template><template v-else #append><el-button icon="Search" size="small" @click="openMaterialPicker(scope.$index)" /></template></el-input></template></el-table-column>
                 <el-table-column label="规格型号" prop="specification" min-width="120"><template #default="scope"><span>{{ scope.row.specification }}</span></template></el-table-column>
                 <el-table-column label="单位" prop="unit" width="90"><template #default="scope"><el-select v-model="scope.row.unit" size="small" placeholder="单位" style="width: 100%"><el-option v-for="d in wms_unit" :key="d.value" :label="d.label" :value="d.value" /></el-select></template></el-table-column>
-                <el-table-column label="计划数量" prop="planQuantity" width="110"><template #default="scope"><el-input-number v-model="scope.row.planQuantity" :precision="2" :min="0" :controls="false" size="small" style="width: 90px" @change="calculateAmount(scope.row)" /></template></el-table-column>
-                <el-table-column label="预算单价" prop="budgetPrice" width="110"><template #default="scope"><el-input-number v-model="scope.row.budgetPrice" :precision="2" :min="0" :controls="false" size="small" style="width: 90px" @change="calculateAmount(scope.row)" /></template></el-table-column>
+                <el-table-column prop="planQuantity" width="110"><template #header><span>计划数量<i class="req-mark">*</i></span></template><template #default="scope"><el-input-number v-model="scope.row.planQuantity" :precision="2" :min="0" :controls="false" size="small" style="width: 90px" @change="calculateAmount(scope.row)" /></template></el-table-column>
+                <el-table-column prop="budgetPrice" width="110"><template #header><span>预算单价<i class="req-mark">*</i></span></template><template #default="scope"><el-input-number v-model="scope.row.budgetPrice" :precision="2" :min="0" :controls="false" size="small" style="width: 90px" @change="calculateAmount(scope.row)" /></template></el-table-column>
                 <el-table-column label="预算金额" prop="budgetAmount" width="120" align="right"><template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.budgetAmount) }}</span></template></el-table-column>
                 <el-table-column label="需求日期" prop="requireDate" width="150"><template #default="scope"><el-date-picker v-model="scope.row.requireDate" type="date" placeholder="选择日期" value-format="YYYY-MM-DD" size="small" style="width: 100%" /></template></el-table-column>
                 <el-table-column label="备注" prop="remark" min-width="120"><template #default="scope"><el-input v-model="scope.row.remark" placeholder="备注" size="small" /></template></el-table-column>
@@ -922,6 +922,18 @@ async function handleView(row) {
 function submitForm() {
   proxy.$refs["planRef"].validate(valid => {
     if (valid) {
+      // 计划明细必填校验：物料、计划数量、预算单价
+      const details = form.value.detailList || []
+      if (!details.length) {
+        proxy.$modal.msgWarning('请至少填写一条计划明细')
+        return
+      }
+      for (let i = 0; i < details.length; i++) {
+        const d = details[i]
+        if (!d.materialId) { proxy.$modal.msgWarning('第 ' + (i + 1) + ' 行明细请选择物料'); return }
+        if (!d.planQuantity || Number(d.planQuantity) <= 0) { proxy.$modal.msgWarning('第 ' + (i + 1) + ' 行明细请填写计划数量'); return }
+        if (d.budgetPrice == null || d.budgetPrice === '' || Number(d.budgetPrice) <= 0) { proxy.$modal.msgWarning('第 ' + (i + 1) + ' 行明细请填写预算单价'); return }
+      }
       form.value.budgetAmount = totalBudgetAmount.value;
       if (form.value.planId != null) {
         updatePlan(form.value).then(response => {
@@ -1107,6 +1119,7 @@ onActivated(() => { getList(); })
 </script>
 
 <style scoped>
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
 /* ===== Design Tokens ===== */
 .pms-plan-page {
   padding-top: 10px;

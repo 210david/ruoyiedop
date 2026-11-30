@@ -1112,7 +1112,13 @@ const columns = ref(loadColumnVisibility())
 const data = reactive({
   form: {},
   queryParams: { pageNum: 1, pageSize: 10, invoiceNo: undefined, supplierName: undefined, status: undefined, invoiceType: undefined, invoiceNumber: undefined, params: {} },
-  rules: {}
+  rules: {
+    supplierId: [{ required: true, message: '请选择供应商', trigger: 'change' }],
+    invoiceType: [{ required: true, message: '发票类型不能为空', trigger: 'change' }],
+    invoiceNumber: [{ required: true, message: '发票号码不能为空', trigger: 'blur' }],
+    invoiceDate: [{ required: true, message: '开票日期不能为空', trigger: 'change' }],
+    totalAmount: [{ required: true, message: '开票金额不能为空', trigger: 'blur' }]
+  }
 })
 const { queryParams, form, rules } = toRefs(data)
 

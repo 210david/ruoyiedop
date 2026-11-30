@@ -283,11 +283,11 @@
               </el-row>
               <el-table :data="form.detailList" border size="small">
                 <el-table-column label="序号" type="index" key="序号" :width="colWidth('序号', 85)" align="center" resizable />
-                <el-table-column label="物料" prop="materialId" min-width="200"><template #default="scope"><el-input :model-value="scope.row.materialCode ? scope.row.materialCode + ' - ' + scope.row.materialName : ''" readonly size="small" placeholder="请选择物料" style="width: 100%" @click="openMaterialPicker(scope.$index)"><template v-if="scope.row.materialCode" #append><el-button icon="CircleClose" size="small" @click.stop="clearMaterial(scope.$index)" /></template><template v-else #append><el-button icon="Search" size="small" @click="openMaterialPicker(scope.$index)" /></template></el-input></template></el-table-column>
+                <el-table-column prop="materialId" min-width="200"><template #header><span>物料<i class="req-mark">*</i></span></template><template #default="scope"><el-input :model-value="scope.row.materialCode ? scope.row.materialCode + ' - ' + scope.row.materialName : ''" readonly size="small" placeholder="请选择物料" style="width: 100%" @click="openMaterialPicker(scope.$index)"><template v-if="scope.row.materialCode" #append><el-button icon="CircleClose" size="small" @click.stop="clearMaterial(scope.$index)" /></template><template v-else #append><el-button icon="Search" size="small" @click="openMaterialPicker(scope.$index)" /></template></el-input></template></el-table-column>
                 <el-table-column label="规格型号" prop="specModel" min-width="120"><template #default="scope"><span>{{ scope.row.specModel }}</span></template></el-table-column>
-                <el-table-column label="单位" prop="unit" width="90"><template #default="scope"><el-select v-model="scope.row.unit" size="small" placeholder="单位" style="width: 100%"><el-option v-for="d in wms_unit" :key="d.value" :label="d.label" :value="d.value" /></el-select></template></el-table-column>
-                <el-table-column label="数量" prop="qty" width="100"><template #default="scope"><el-input-number v-model="scope.row.qty" :precision="2" :min="0" :controls="false" size="small" style="width: 90px" @change="calcDetailAmount(scope.row)" /></template></el-table-column>
-                <el-table-column label="预估单价" prop="estimatedPrice" width="110"><template #default="scope"><el-input-number v-model="scope.row.estimatedPrice" :precision="2" :min="0" :controls="false" size="small" style="width: 100px" @change="calcDetailAmount(scope.row)" /></template></el-table-column>
+                <el-table-column prop="unit" width="90"><template #header><span>单位<i class="req-mark">*</i></span></template><template #default="scope"><el-select v-model="scope.row.unit" size="small" placeholder="单位" style="width: 100%"><el-option v-for="d in wms_unit" :key="d.value" :label="d.label" :value="d.value" /></el-select></template></el-table-column>
+                <el-table-column prop="qty" width="100"><template #header><span>数量<i class="req-mark">*</i></span></template><template #default="scope"><el-input-number v-model="scope.row.qty" :precision="2" :min="0" :controls="false" size="small" style="width: 90px" @change="calcDetailAmount(scope.row)" /></template></el-table-column>
+                <el-table-column prop="estimatedPrice" width="110"><template #header><span>预估单价<i class="req-mark">*</i></span></template><template #default="scope"><el-input-number v-model="scope.row.estimatedPrice" :precision="2" :min="0" :controls="false" size="small" style="width: 100px" @change="calcDetailAmount(scope.row)" /></template></el-table-column>
                 <el-table-column label="预估金额" prop="estimatedAmount" width="110" align="right"><template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.estimatedAmount) }}</span></template></el-table-column>
                 <el-table-column label="操作" width="80" align="center"><template #default="scope"><el-button link type="danger" icon="Delete" size="small" @click="handleDeleteDetail(scope.$index)">删除</el-button></template></el-table-column>
               </el-table>
@@ -1105,6 +1105,7 @@ onActivated(() => {
 </script>
 
 <style scoped>
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
 /* ===== Design Tokens ===== */
 .pms-request-page {
   padding-top: 10px;
