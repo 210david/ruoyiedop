@@ -998,7 +998,7 @@
             </div>
             <div class="rd-card-body" v-show="!collapsedCards.voidInfo">
               <el-alert v-if="String(voidSource.status) === '3'" type="warning" :closable="false" show-icon style="margin-bottom: 12px;"
-                title="该换货单已完成，作废将反向过账：换回商品扣回库存、换发商品回补库存，并回滚换货差额；库存不足时按系统参数 mk.stock.checkStock 处理（开启严格校验则拦截，关闭则记负库存欠货）。" />
+                title="该换货单已完成，作废将反向过账：换回商品扣回库存、换发商品回补库存，并回滚换货差额；库存不足时按库存政策 wms.stock.allowNegative 处理（不允许负库存则拦截，允许则记负库存欠货）。" />
               <el-form-item label="作废原因" prop="voidReason">
                 <el-input v-model="voidFormData.voidReason" type="textarea" :rows="3" maxlength="200" show-word-limit placeholder="请填写作废原因" />
               </el-form-item>

@@ -15,17 +15,17 @@
       </div>
 
       <!-- 应付余额表 -->
-      <el-table v-loading="loading" :data="balanceList" border stripe max-height="560" @selection-change="handleSelectionChange">
+      <el-table v-loading="loading" :data="balanceList" border stripe max-height="560" :default-sort="{ prop: 'balance', order: 'descending' }" @selection-change="handleSelectionChange" @sort-change="handleSortChange">
         <el-table-column type="selection" width="55" align="center" />
         <el-table-column type="index" :index="indexMethod" label="序号" width="60" align="center" />
-        <el-table-column prop="supplierName" label="供应商" min-width="220" />
-        <el-table-column prop="totalPayable" label="累计应付" width="130" align="right">
+        <el-table-column prop="supplierName" label="供应商" min-width="220" sortable="custom" />
+        <el-table-column prop="totalPayable" label="累计应付" width="130" align="right" sortable="custom">
           <template #default="scope">{{ fmt(scope.row.totalPayable) }}</template>
         </el-table-column>
-        <el-table-column prop="totalPaid" label="累计已付" width="130" align="right">
+        <el-table-column prop="totalPaid" label="累计已付" width="130" align="right" sortable="custom">
           <template #default="scope">{{ fmt(scope.row.totalPaid) }}</template>
         </el-table-column>
-        <el-table-column label="当前应付余额" width="140" align="right">
+        <el-table-column prop="balance" label="当前应付余额" width="140" align="right" sortable="custom">
           <template #default="scope">
             <b :style="{ color: Number(scope.row.balance) > 0.001 ? '#c0392b' : '#2e8b57' }">{{ fmt(scope.row.balance) }}</b>
           </template>
@@ -145,7 +145,7 @@ const detailOpen = ref(false); const detailRows = ref([])
 const payListOpen = ref(false); const payRows = ref([])
 const ids = ref([])
 const total = ref(0)
-const queryParams = ref({ pageNum: 1, pageSize: 10 })
+const queryParams = ref({ pageNum: 1, pageSize: 10, sortField: undefined, sortOrder: undefined })
 
 function fmt(v) { return v != null ? Number(v).toFixed(2) : '0.00' }
 
@@ -161,6 +161,14 @@ function loadBalance() {
 function handleQuery() { queryParams.value.pageNum = 1; loadBalance() }
 function resetQuery() { supFilter.value = ''; queryParams.value.pageNum = 1; loadBalance() }
 
+/** 列头排序（后端白名单字段） */
+function handleSortChange({ prop, order }) {
+  queryParams.value.sortField = order ? prop : undefined
+  queryParams.value.sortOrder = order === 'ascending' ? 'asc' : (order === 'descending' ? 'desc' : undefined)
+  queryParams.value.pageNum = 1
+  loadBalance()
+}
+
 function handleSelectionChange(selection) { ids.value = selection.map(i => String(i.supplierId)) }
 
 function indexMethod(index) { return (queryParams.value.pageNum - 1) * queryParams.value.pageSize + index + 1 }
@@ -168,7 +176,7 @@ function indexMethod(index) { return (queryParams.value.pageNum - 1) * queryPara
 function handleExport() {
   const selected = ids.value && ids.value.length
   proxy.$modal.confirm(selected ? `已勾选 ${ids.value.length} 家供应商，是否仅导出勾选的应付汇总？` : '未勾选数据，将导出全部供应商应付汇总，是否继续？').then(() => {
-    download('/mk/supplierAp/export', { supplierName: supFilter.value || undefined, supplierIds: selected ? ids.value.join(',') : undefined }, `供应商应付汇总_${new Date().getTime()}.xlsx`)
+    download('/mk/supplierAp/export', { supplierName: supFilter.value || undefined, supplierIds: selected ? ids.value.join(',') : undefined, sortField: queryParams.value.sortField, sortOrder: queryParams.value.sortOrder }, `供应商应付汇总_${new Date().getTime()}.xlsx`)
   }).catch(e => { if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError('导出失败：' + (e?.message || e)) })
 }
 

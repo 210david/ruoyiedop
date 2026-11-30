@@ -18,7 +18,17 @@
             <if test="supplierName != null and supplierName != ''"> AND s.supplier_name LIKE CONCAT('%', #{supplierName}, '%')</if>
         </where>
         GROUP BY s.supplier_id, s.supplier_name
-        ORDER BY balance DESC
+        ORDER BY
+        <choose>
+            <when test="sortField == 'supplierName'">supplierName</when>
+            <when test="sortField == 'totalPayable'">totalPayable</when>
+            <when test="sortField == 'totalPaid'">totalPaid</when>
+            <otherwise>balance</otherwise>
+        </choose>
+        <choose>
+            <when test="sortOrder == 'asc'"> ASC</when>
+            <otherwise> DESC</otherwise>
+        </choose>
     </select>
 
     <!-- 某供应商应付明细：逐笔采购应付，含账龄 -->

@@ -12,8 +12,10 @@ import org.apache.ibatis.annotations.Param;
  */
 public interface MkSupplierApMapper
 {
-    /** 应付余额表：每供应商 累计应付/累计已付/当前余额 */
-    public List<Map<String, Object>> selectApBalanceList(@Param("supplierName") String supplierName);
+    /** 应付余额表：每供应商 累计应付/累计已付/当前余额（支持列头排序） */
+    public List<Map<String, Object>> selectApBalanceList(@Param("supplierName") String supplierName,
+                                                         @Param("sortField") String sortField,
+                                                         @Param("sortOrder") String sortOrder);
 
     /** 某供应商的应付明细（逐笔进货单：金额/已付/未付/账龄） */
     public List<Map<String, Object>> selectApDetailBySupplier(@Param("supplierId") Long supplierId);

@@ -38,7 +38,7 @@ public class MkTradeBillingServiceImpl implements IMkTradeBillingService
     private MkTradeBillingMapper tradeMapper;
 
     @Autowired
-    private com.ruoyi.mk.config.MkStockPolicy mkStockPolicy;
+    private com.ruoyi.mk.config.StockPolicy stockPolicy;
 
     @Autowired
     private IMkNumberRuleService numberRuleService;
@@ -305,10 +305,10 @@ public class MkTradeBillingServiceImpl implements IMkTradeBillingService
         }
         if (remain.compareTo(BigDecimal.ZERO) > 0)
         {
-            if (mkStockPolicy.isCheckStock())
+            if (!stockPolicy.isAllowNegative(warehouseId))
             {
                 throw new ServiceException("物料ID【" + it.getMaterialId() + "】可用库存不足（可用 "
-                        + availableTotal.toPlainString() + "，需 " + it.getQuantity() + "），已开启库存严格校验（mk.stock.checkStock=true），无法完成换货");
+                        + availableTotal.toPlainString() + "，需 " + it.getQuantity() + "），当前仓库不允许负库存（wms.stock.allowNegative=0），无法完成换货");
             }
             // 负库存政策（先出货后补货）：不足部分扣入空批次行（可扣成负数），无该行则插入负数行
             int updated = tradeMapper.deductNegativeStock(it.getMaterialId(), warehouseId, remain, operName);
@@ -837,10 +837,10 @@ public class MkTradeBillingServiceImpl implements IMkTradeBillingService
         }
         if (remain.compareTo(BigDecimal.ZERO) > 0)
         {
-            if (mkStockPolicy.isCheckStock())
+            if (!stockPolicy.isAllowNegative(warehouseId))
             {
                 throw new ServiceException("换回商品（物料ID " + it.getMaterialId() + "）库存不足（可用 "
-                        + availableTotal.toPlainString() + "，需 " + it.getQuantity() + "），已开启库存严格校验（mk.stock.checkStock=true），无法作废该换货单");
+                        + availableTotal.toPlainString() + "，需 " + it.getQuantity() + "），当前仓库不允许负库存（wms.stock.allowNegative=0），无法作废该换货单");
             }
             // 负库存政策：不足部分扣入空批次行（可扣成负数），无该行则插入负数行
             int updated = tradeMapper.deductNegativeStock(it.getMaterialId(), warehouseId, remain, operName);

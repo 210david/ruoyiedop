@@ -10,7 +10,7 @@ import java.util.Map;
  */
 public interface IMkSupplierApService
 {
-    public List<Map<String, Object>> balanceList(String supplierName);
+    public List<Map<String, Object>> balanceList(String supplierName, String sortField, String sortOrder);
 
     public List<Map<String, Object>> detailBySupplier(Long supplierId);
 

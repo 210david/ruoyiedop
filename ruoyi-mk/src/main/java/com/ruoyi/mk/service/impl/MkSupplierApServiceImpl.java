@@ -19,9 +19,9 @@ public class MkSupplierApServiceImpl implements IMkSupplierApService
     private MkSupplierApMapper apMapper;
 
     @Override
-    public List<Map<String, Object>> balanceList(String supplierName)
+    public List<Map<String, Object>> balanceList(String supplierName, String sortField, String sortOrder)
     {
-        return apMapper.selectApBalanceList(supplierName);
+        return apMapper.selectApBalanceList(supplierName, sortField, sortOrder);
     }
 
     @Override

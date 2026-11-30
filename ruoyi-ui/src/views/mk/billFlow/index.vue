@@ -12,7 +12,6 @@
         <el-select v-model="queryParams.billType" placeholder="单据类型" clearable style="width:140px" @change="reload">
           <el-option label="销货清单" value="sale" /><el-option label="销售退货" value="sale_return" />
           <el-option label="销售换货" value="sale_exchange" />
-          <el-option label="采购订单" value="purchase" />
           <el-option label="冲红" value="reverse" />
         </el-select>
         <el-input v-model="queryParams.keyword" placeholder="单据编号/往来单位" clearable style="width:200px" @keyup.enter="reload" />
@@ -28,18 +27,18 @@
       </div>
 
       <!-- 第一层：流水总览 -->
-      <el-table ref="flowTable" v-loading="loading" :data="flowRows" border stripe max-height="520" @selection-change="handleSelectionChange">
+      <el-table ref="flowTable" v-loading="loading" :data="flowRows" border stripe max-height="520" :default-sort="{ prop: 'billDate', order: 'descending' }" @selection-change="handleSelectionChange" @sort-change="handleSortChange">
         <el-table-column type="selection" width="50" align="center" />
         <el-table-column type="index" label="序号" width="60" align="center" :index="indexMethod" />
-        <el-table-column label="日期" width="160" align="center">
+        <el-table-column prop="billDate" label="日期" width="160" align="center" sortable="custom">
           <template #default="s">{{ fmtDate(s.row.billDate) }}</template>
         </el-table-column>
-        <el-table-column label="单据类型" width="130" align="center">
+        <el-table-column prop="billType" label="单据类型" width="130" align="center" sortable="custom">
           <template #default="scope">
             <el-tag :type="typeTag(scope.row)" size="small">{{ scope.row.billType }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="billNo" label="单据编号" width="190">
+        <el-table-column prop="billNo" label="单据编号" width="190" sortable="custom">
           <template #default="s">
             <el-button v-if="billRoute(s.row)" link type="primary" class="drill-link" :title="'查看原单：' + s.row.targetNo" @click="drillBill(s.row)">
               <span class="mono">{{ s.row.billNo }}</span>
@@ -47,21 +46,21 @@
             <span v-else class="mono">{{ s.row.billNo }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="往来单位" min-width="200">
+        <el-table-column prop="partnerName" label="往来单位" min-width="200" sortable="custom">
           <template #default="s">
-            <el-button v-if="s.row.partnerId && s.row.bizGroup !== 'purchase'" link type="primary" class="drill-link" title="查看该客户期间对账单" @click="drillCustomer(s.row)">{{ s.row.partnerName }}</el-button>
+            <el-button v-if="s.row.partnerId" link type="primary" class="drill-link" title="查看该客户期间对账单" @click="drillCustomer(s.row)">{{ s.row.partnerName }}</el-button>
             <span v-else>{{ s.row.partnerName }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="商品" min-width="260" show-overflow-tooltip>
+        <el-table-column prop="goods" label="商品" min-width="260" show-overflow-tooltip sortable="custom">
           <template #default="s">{{ s.row.goods || '-' }}</template>
         </el-table-column>
-        <el-table-column label="金额" width="130" align="right">
+        <el-table-column prop="amount" label="金额" width="130" align="right" sortable="custom">
           <template #default="s">
             <b :style="{ color: Number(s.row.amount) < 0 ? '#c0392b' : '#1a1a2e' }">{{ fmt(s.row.amount) }}</b>
           </template>
         </el-table-column>
-        <el-table-column prop="operName" label="制单人" width="100" align="center" />
+        <el-table-column prop="operName" label="制单人" width="100" align="center" sortable="custom" />
       </el-table>
 
       <el-pagination
@@ -176,7 +175,7 @@ const flowTable = ref()
 const selectedNos = ref([])
 const dateRange = ref([])
 const redFilter = ref('all')
-const queryParams = reactive({ billType: undefined, keyword: undefined, goods: undefined, pageNum: 1, pageSize: 10 })
+const queryParams = reactive({ billType: undefined, keyword: undefined, goods: undefined, sortField: undefined, sortOrder: undefined, pageNum: 1, pageSize: 10 })
 
 const custOpen = ref(false); const custFlowRows = ref([]); const custSummary = ref(null)
 const drillName = ref(''); const drillCustomerId = ref(null)
@@ -187,9 +186,7 @@ const BILL_ROUTE = {
   order: { path: '/mk/order-execution/order', key: 'orderNo' },
   return: { path: '/mk/order-execution/return', key: 'returnNo' },
   exchange: { path: '/mk/order-execution/saleExchangeBilling', key: 'exchangeNo' },
-  outbound: { path: '/wms/outbound/order', key: 'orderNo' },
-  porder: { path: '/pms/contract/order', key: 'orderNo' },
-  inbound: { path: '/wms/inbound/order', key: 'orderNo' }
+  outbound: { path: '/wms/outbound/order', key: 'orderNo' }
 }
 function billRoute(row) {
   const cfg = BILL_ROUTE[row.targetType]
@@ -208,7 +205,7 @@ function fmt(v) { return v != null ? Number(v).toFixed(2) : '0.00' }
 /** 序号跨页连续 */
 function indexMethod(i) { return (queryParams.pageNum - 1) * queryParams.pageSize + i + 1 }function fmtDate(v) { return v ? String(v).replace('T', ' ').slice(0, 19) : '-' }
 function typeTag(row) {
-  const map = { 'sale': 'success', 'sale_return': 'warning', 'sale_exchange': 'primary', 'purchase': 'success', 'reverse': 'danger' }
+  const map = { 'sale': 'success', 'sale_return': 'warning', 'sale_exchange': 'primary', 'reverse': 'danger' }
   return map[row.bizGroup] || 'info'
 }
 
@@ -217,6 +214,8 @@ function buildQuery() {
     billType: queryParams.billType,
     keyword: queryParams.keyword,
     goods: queryParams.goods,
+    sortField: queryParams.sortField,
+    sortOrder: queryParams.sortOrder,
     pageNum: queryParams.pageNum,
     pageSize: queryParams.pageSize
   }
@@ -241,6 +240,14 @@ function reload() {
 }
 
 function handleSizeChange() {
+  queryParams.pageNum = 1
+  loadFlow()
+}
+
+/** 列头排序（后端白名单字段） */
+function handleSortChange({ prop, order }) {
+  queryParams.sortField = order ? prop : undefined
+  queryParams.sortOrder = order === 'ascending' ? 'asc' : (order === 'descending' ? 'desc' : undefined)
   queryParams.pageNum = 1
   loadFlow()
 }

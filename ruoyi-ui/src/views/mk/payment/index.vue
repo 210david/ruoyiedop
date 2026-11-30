@@ -1134,13 +1134,16 @@ function statusTabClass(value) {
   return map[value] || ''
 }
 
+let statusCountsReqSeq = 0
+
 function getList() {
   loading.value = true
+  // 列表与状态计数并行发起，避免首屏先显示 0 等列表回来才补数
+  loadStatusCounts()
   listPayment(queryParams.value).then(res => {
     list.value = res.rows
     total.value = res.total
     loading.value = false
-    loadStatusCounts()
     applySavedWidths()
   }).catch(() => { loading.value = false })
 }
@@ -1148,14 +1151,17 @@ function getList() {
 function loadStatusCounts() {
   // 基于当前筛选条件（剔除状态与分页）拉取全量数据统计，与列表筛选保持一致
   const query = { ...queryParams.value, pageNum: 1, pageSize: 9999, paymentStatus: undefined, params: { ...queryParams.value.params } }
+  // 序号防竞态：快速切换筛选时，只让最后一次请求的结果落地
+  const seq = ++statusCountsReqSeq
   listPayment(query).then(res => {
+    if (seq !== statusCountsReqSeq) return
     const counts = { all: 0 }
     marketing_payment_status.value.forEach(d => { counts[d.value] = 0 })
     const rows = res.rows || []
     rows.forEach(r => { if (counts[r.paymentStatus] !== undefined) counts[r.paymentStatus]++ })
     counts.all = rows.length
     statusCounts.value = counts
-  }).catch(() => { statusCounts.value = { all: 0 } })
+  }).catch(() => { if (seq === statusCountsReqSeq) statusCounts.value = { all: 0 } })
 }
 
 function loadStats() {
@@ -1357,7 +1363,6 @@ function submitConfirm(confirmStatus) {
 
 function handleExport() { proxy.download('mk/payment/export', proxy.withExportIds({ ...proxy.addDateRange(queryParams.value, dateRange.value, 'PlanDate') }, ids.value, 'planId'), `payment_${new Date().getTime()}.xlsx`) }
 
-getList()
 getList()
 loadStats()
 onActivated(() => { getList() })

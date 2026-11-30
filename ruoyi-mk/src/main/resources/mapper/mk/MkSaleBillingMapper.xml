@@ -32,7 +32,7 @@
     <update id="deductNegativeStock">
         UPDATE wms_inventory
         SET qty = qty - #{qty}, update_by = #{operName}, update_time = sysdate()
-        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND batch_no = '' AND del_flag = '0'
+        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = '' AND del_flag = '0'
     </update>
 
     <!-- 负库存政策：无空批次行时插入负数库存行（qty 为负，表示欠货） -->
@@ -58,8 +58,8 @@
     <insert id="insertInventoryLog">
         INSERT INTO wms_inventory_log (material_id, warehouse_id, location_id, batch_no, change_type, change_qty, before_qty, after_qty, ref_order_type, ref_order_no, create_by, create_time, remark)
         SELECT #{materialId}, #{warehouseId}, NULL, IFNULL(#{batchNo}, ''), 'outbound', -#{qty},
-               IFNULL((SELECT qty + #{qty} FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND batch_no = IFNULL(#{batchNo}, '') LIMIT 1), 0),
-               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND batch_no = IFNULL(#{batchNo}, '') LIMIT 1), 0),
+               IFNULL((SELECT qty + #{qty} FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') LIMIT 1), 0),
+               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') LIMIT 1), 0),
                'sale_billing', #{refOrderNo}, #{operName}, NOW(), '销售开单快速出库'
     </insert>
 
@@ -118,7 +118,7 @@
     <!-- 出库单头（冲红校验） -->
     <select id="selectOutboundHeadForRed" parameterType="Long" resultType="java.util.HashMap">
         SELECT order_id AS outboundId, order_no AS orderNo, warehouse_id AS warehouseId,
-               status, total_qty AS totalQty, red_flag AS redFlag, red_ref_no AS redRefNo, del_flag
+               status, total_qty AS totalQty, red_flag AS redFlag, red_ref_no AS redRefNo, del_flag AS delFlag
         FROM wms_outbound_order
         WHERE order_id = #{outboundId}
     </select>
@@ -148,7 +148,7 @@
     <update id="restoreBatchStock">
         UPDATE wms_inventory
         SET qty = qty + #{qty}, update_by = #{operName}, update_time = sysdate()
-        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND batch_no = #{batchNo} AND del_flag = '0'
+        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = #{batchNo} AND del_flag = '0'
     </update>
 
     <!-- 库存回补：批次行不存在时插入正数行 -->
@@ -161,8 +161,8 @@
     <insert id="insertRedInventoryLog">
         INSERT INTO wms_inventory_log (material_id, warehouse_id, location_id, batch_no, change_type, change_qty, before_qty, after_qty, ref_order_type, ref_order_no, create_by, create_time, remark)
         SELECT #{materialId}, #{warehouseId}, NULL, #{batchNo}, 'red_reverse', #{qty},
-               IFNULL((SELECT qty - #{qty} FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND batch_no = #{batchNo} LIMIT 1), 0),
-               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND batch_no = #{batchNo} LIMIT 1), 0),
+               IFNULL((SELECT qty - #{qty} FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = #{batchNo} LIMIT 1), 0),
+               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = #{batchNo} LIMIT 1), 0),
                'sale_billing_red', #{refOrderNo}, #{operName}, NOW(), '【红字反冲】销售开单冲红回补'
     </insert>
 

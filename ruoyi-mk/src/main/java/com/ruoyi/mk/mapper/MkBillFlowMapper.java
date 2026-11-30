@@ -11,11 +11,22 @@ import org.apache.ibatis.annotations.Param;
  */
 public interface MkBillFlowMapper
 {
-    /** 第一层：经营流水总览（销货/退货/换货/进货/冲红/付款，UNION 视图；redFilter：normal仅正常 reverse仅冲红） */
+    /** 第一层：经营流水总览（scope=sale 仅销售 / purchase 仅采购；redFilter：normal仅正常 reverse仅冲红）
+     *  显式分页：offset/limit 为空时不分页（导出场景）。此查询结构复杂，避免走 PageHelper 的 SQL 解析。 */
     public List<Map<String, Object>> selectFlowList(@Param("beginDate") String beginDate, @Param("endDate") String endDate,
                                                     @Param("billType") String billType, @Param("keyword") String keyword,
                                                     @Param("goods") String goods, @Param("redFilter") String redFilter,
-                                                    @Param("billNos") String billNos);
+                                                    @Param("billNos") String billNos, @Param("scope") String scope,
+                                                    @Param("partnerId") Long partnerId, @Param("sortField") String sortField,
+                                                    @Param("sortOrder") String sortOrder, @Param("offset") Integer offset,
+                                                    @Param("limit") Integer limit);
+
+    /** 第一层：经营流水总览总数（与 selectFlowList 共用过滤条件，不走 PageHelper） */
+    public Long selectFlowListCount(@Param("beginDate") String beginDate, @Param("endDate") String endDate,
+                                    @Param("billType") String billType, @Param("keyword") String keyword,
+                                    @Param("goods") String goods, @Param("redFilter") String redFilter,
+                                    @Param("billNos") String billNos, @Param("scope") String scope,
+                                    @Param("partnerId") Long partnerId);
 
     /** 第二层：某客户全部单据流水 */
     public List<Map<String, Object>> selectCustomerFlow(@Param("customerId") Long customerId,

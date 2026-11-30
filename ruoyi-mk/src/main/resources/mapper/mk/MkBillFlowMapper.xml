@@ -5,9 +5,16 @@
     <!-- 数量展示：去掉小数末尾多余的 0 -->
     <sql id="qtyText">TRIM(TRAILING '.' FROM TRIM(TRAILING '0' FROM CAST(IFNULL(${qtyCol}, 0) AS CHAR))) COLLATE utf8mb4_general_ci</sql>
 
-    <!-- 经营流水总览：五类单据 UNION，冲红单以负数金额显示；商品摘要取自各单据明细 -->
-    <select id="selectFlowList" resultType="java.util.HashMap">
-        SELECT * FROM (
+    <!-- 经营流水总览：按 scope 只取销售或采购一侧，冲红单以负数金额显示；商品摘要取自各单据明细 -->
+    <!--
+      性能说明：本查询为 UNION ALL + 多层相关子查询。PageHelper 走 startPage()
+      时会先用 JSqlParser 把整条 SQL 解析成 AST 再生成 count 语句，该解析实测耗时 8 秒以上，
+      导致前端 10s 超时提示“系统接口请求超时”。故此处不使用 PageHelper：
+      Controller 直接传 offset/limit，本 Mapper 用显式 LIMIT 分页，总数由 selectFlowListCount 取。
+    -->
+
+    <!-- 销售侧流水（营销管理）：销货清单/销售退货/销售换货/销售冲红 -->
+    <sql id="saleFlowSegments">
             SELECT o.create_time AS billDate, '销货清单' AS billType, o.order_no AS billNo,
                    c.customer_name AS partnerName,
                    (SELECT GROUP_CONCAT(CONCAT(IFNULL(i.product_name, ''), '×', <include refid="qtyText"><property name="qtyCol" value="i.quantity"/></include>) ORDER BY i.line_no SEPARATOR '；')
@@ -81,22 +88,44 @@
                                 AND hvs.order_id = (SELECT hs2.order_id FROM mk_shipment hs2
                                     JOIN wms_outbound_order hro3 ON hro3.order_id = hs2.outbound_order_id
                                     WHERE hro3.order_no = o.red_ref_no LIMIT 1))
+    </sql>
+
+    <!-- 采购侧流水（采购管理）：采购订单/采购冲红 -->
+    <sql id="purchaseFlowSegments">
             <!-- 采购订单（原进货开单逻辑合并进采购订单管理） -->
-            UNION ALL
-            SELECT po.create_time, '采购订单', po.order_no, s.supplier_name,
+            SELECT po.create_time AS billDate, '采购订单' AS billType, po.order_no AS billNo, s.supplier_name AS partnerName,
                    (SELECT GROUP_CONCAT(CONCAT(IFNULL(d.material_name, ''), '×', <include refid="qtyText"><property name="qtyCol" value="d.qty"/></include>) ORDER BY d.detail_id SEPARATOR '；')
-                    FROM pms_purchase_order_detail d WHERE d.order_id = po.order_id AND d.del_flag = '0'),
-                   po.total_amount, po.status, po.create_by, 'purchase', po.supplier_id,
-                   'porder', po.order_no
+                    FROM pms_purchase_order_detail d WHERE d.order_id = po.order_id AND d.del_flag = '0') AS goods,
+                   po.total_amount AS amount, po.status AS status, po.create_by AS operName, 'purchase' AS bizGroup, po.supplier_id AS partnerId,
+                   'porder' AS targetType, po.order_no AS targetNo
             FROM pms_purchase_order po LEFT JOIN wms_supplier s ON s.supplier_id = po.supplier_id
             WHERE po.del_flag = '0' AND po.status IN ('3', '4', '5')
+            <!-- 采购退货：金额取负 -->
+            UNION ALL
+            SELECT r.create_time AS billDate, '采购退货' AS billType, r.return_no AS billNo, IFNULL(s.supplier_name, r.supplier_name) AS partnerName,
+                   (SELECT GROUP_CONCAT(CONCAT(IFNULL(d.material_name, ''), '×', <include refid="qtyText"><property name="qtyCol" value="d.qty"/></include>) ORDER BY d.detail_id SEPARATOR '；')
+                    FROM pms_return_detail d WHERE d.return_id = r.return_id AND d.del_flag = '0') AS goods,
+                   -r.total_amount AS amount, r.status AS status, IFNULL(NULLIF(r.create_by, ''), r.audit_by) AS operName,
+                   'purchase_return' AS bizGroup, r.supplier_id AS partnerId,
+                   'preturn' AS targetType, r.return_no AS targetNo
+            FROM pms_return r LEFT JOIN wms_supplier s ON s.supplier_id = r.supplier_id
+            WHERE r.del_flag = '0' AND r.status IN ('2', '3')
             <!-- 采购冲红（红字反冲入库单）：金额=原入库单金额取负 -->
             UNION ALL
-            SELECT i.create_time, '采购冲红', i.order_no, s.supplier_name, NULL,
-                   -i.total_amount, i.status, i.create_by, 'reverse', i.supplier_id,
-                   'inbound', i.order_no
+            SELECT i.create_time AS billDate, '采购冲红' AS billType, i.order_no AS billNo, s.supplier_name AS partnerName, NULL AS goods,
+                   -i.total_amount AS amount, i.status AS status, i.create_by AS operName, 'reverse' AS bizGroup, i.supplier_id AS partnerId,
+                   'inbound' AS targetType, i.order_no AS targetNo
             FROM wms_inbound_order i LEFT JOIN wms_supplier s ON s.supplier_id = i.supplier_id
             WHERE i.order_type = '0' AND IFNULL(i.red_flag, '0') = '1' AND i.del_flag = '0'
+    </sql>
+
+    <!-- scope=sale 仅销售业务（营销管理）| scope=purchase 仅采购业务（采购管理） -->
+    <sql id="billFlowQuery">
+        SELECT * FROM (
+            <choose>
+                <when test="scope == 'purchase'"><include refid="purchaseFlowSegments"/></when>
+                <otherwise><include refid="saleFlowSegments"/></otherwise>
+            </choose>
         ) t
         <where>
             <if test="beginDate != null and beginDate != ''"> AND t.billDate &gt;= #{beginDate}</if>
@@ -104,13 +133,41 @@
             <if test="billType != null and billType != ''"> AND t.bizGroup = #{billType}</if>
             <if test="keyword != null and keyword != ''"> AND (t.billNo LIKE CONCAT('%', #{keyword}, '%') OR t.partnerName LIKE CONCAT('%', #{keyword}, '%'))</if>
             <if test="goods != null and goods != ''"> AND t.goods LIKE CONCAT('%', #{goods}, '%')</if>
+            <!-- 往来单位下钻（客户/供应商对账单） -->
+            <if test="partnerId != null"> AND t.partnerId = #{partnerId}</if>
             <!-- 勾选导出：仅导出指定单据编号 -->
             <if test="billNos != null and billNos != ''"> AND FIND_IN_SET(t.billNo, #{billNos})</if>
             <!-- 红冲过滤：normal=仅正常（剔除冲红行） reverse=仅冲红 -->
             <if test="redFilter != null and redFilter == 'normal'"> AND t.bizGroup != 'reverse'</if>
             <if test="redFilter != null and redFilter == 'reverse'"> AND t.bizGroup = 'reverse'</if>
         </where>
-        ORDER BY t.billDate DESC
+    </sql>
+
+    <!-- 第一层：经营流水总览分页查询（显式 LIMIT，不走 PageHelper；列头排序由 sortField 白名单控制） -->
+    <select id="selectFlowList" resultType="java.util.HashMap">
+        <include refid="billFlowQuery"/>
+        ORDER BY
+        <choose>
+            <when test="sortField == 'billType'">t.billType</when>
+            <when test="sortField == 'billNo'">t.billNo</when>
+            <when test="sortField == 'partnerName'">t.partnerName</when>
+            <when test="sortField == 'goods'">t.goods</when>
+            <when test="sortField == 'amount'">t.amount</when>
+            <when test="sortField == 'operName'">t.operName</when>
+            <otherwise>t.billDate</otherwise>
+        </choose>
+        <choose>
+            <when test="sortOrder == 'asc'"> ASC</when>
+            <otherwise> DESC</otherwise>
+        </choose>
+        <if test="limit != null"> LIMIT #{offset}, #{limit}</if>
+    </select>
+
+    <!-- 第一层：经营流水总览总数（与分页查询共用同一过滤条件） -->
+    <select id="selectFlowListCount" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM (
+            <include refid="billFlowQuery"/>
+        ) cnt
     </select>
 
     <!-- 某客户流水 -->

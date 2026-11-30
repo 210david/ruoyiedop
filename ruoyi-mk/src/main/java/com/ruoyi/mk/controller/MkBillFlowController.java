@@ -10,6 +10,9 @@ import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.core.page.PageDomain;
+import com.ruoyi.common.core.page.TableDataInfo;
+import com.ruoyi.common.core.page.TableSupport;
 import com.ruoyi.common.utils.poi.ExcelUtil;
 import com.ruoyi.mk.domain.vo.MkBillFlowVo;
 import com.ruoyi.mk.mapper.MkBillFlowMapper;
@@ -39,11 +42,25 @@ public class MkBillFlowController extends BaseController
                            @RequestParam(required = false) String billType,
                            @RequestParam(required = false) String keyword,
                            @RequestParam(required = false) String goods,
-                           @RequestParam(required = false) String redFilter)
+                           @RequestParam(required = false) String redFilter,
+                           @RequestParam(required = false) String sortField,
+                           @RequestParam(required = false) String sortOrder)
     {
-        startPage();
-        List<Map<String, Object>> list = flowMapper.selectFlowList(beginDate, endDate, billType, keyword, goods, redFilter, null);
-        return getDataTable(list);
+        // 不走 PageHelper：该 UNION 查询会被 PageHelper 用 JSqlParser 解析（实测 8s+ 导致前端超时），此处显式分页
+        PageDomain pageDomain = TableSupport.buildPageRequest();
+        Integer pageNum = pageDomain.getPageNum();
+        Integer pageSize = pageDomain.getPageSize();
+        int pn = (pageNum == null || pageNum < 1) ? 1 : pageNum;
+        int ps = (pageSize == null || pageSize < 1) ? 10 : pageSize;
+
+        Long total = flowMapper.selectFlowListCount(beginDate, endDate, billType, keyword, goods, redFilter, null, "sale", null);
+        List<Map<String, Object>> list = flowMapper.selectFlowList(beginDate, endDate, billType, keyword, goods,
+                redFilter, null, "sale", null, sortField, sortOrder, (pn - 1) * ps, ps);
+
+        TableDataInfo dataTable = new TableDataInfo(list, total == null ? 0L : total);
+        dataTable.setCode(com.ruoyi.common.constant.HttpStatus.SUCCESS);
+        dataTable.setMsg("查询成功");
+        return dataTable;
     }
 
     /** 第一层导出：经营流水 Excel */
@@ -57,9 +74,11 @@ public class MkBillFlowController extends BaseController
                        @RequestParam(required = false) String keyword,
                        @RequestParam(required = false) String goods,
                        @RequestParam(required = false) String billNos,
-                       @RequestParam(required = false) String redFilter)
+                       @RequestParam(required = false) String redFilter,
+                       @RequestParam(required = false) String sortField,
+                       @RequestParam(required = false) String sortOrder)
     {
-        List<Map<String, Object>> rows = flowMapper.selectFlowList(beginDate, endDate, billType, keyword, goods, redFilter, billNos);
+        List<Map<String, Object>> rows = flowMapper.selectFlowList(beginDate, endDate, billType, keyword, goods, redFilter, billNos, "sale", null, sortField, sortOrder, null, null);
         List<MkBillFlowVo> list = new java.util.ArrayList<>(rows.size());
         for (Map<String, Object> row : rows)
         {

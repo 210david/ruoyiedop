@@ -32,7 +32,7 @@
     <update id="deductNegativeStock">
         UPDATE wms_inventory
         SET qty = qty - #{qty}, update_by = #{operName}, update_time = sysdate()
-        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND batch_no = '' AND del_flag = '0'
+        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = '' AND del_flag = '0'
     </update>
 
     <!-- 负库存政策：无空批次行时插入负数库存行（qty 为负，表示欠货） -->
@@ -45,7 +45,7 @@
     <update id="addStock">
         UPDATE wms_inventory
         SET qty = qty + #{qty}, del_flag = '0', update_by = #{operName}, update_time = sysdate()
-        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0'
+        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0'
     </update>
 
     <!-- 入库：直接插入新行（addStock 更新 0 行时调用） -->
@@ -59,9 +59,9 @@
         INSERT INTO wms_inventory_log (material_id, warehouse_id, location_id, batch_no, change_type, change_qty, before_qty, after_qty, ref_order_type, ref_order_no, create_by, create_time, remark)
         SELECT #{materialId}, #{warehouseId}, NULL, IFNULL(#{batchNo}, ''), #{changeType},
                CASE WHEN #{changeType} LIKE '%_out' THEN -#{qty} ELSE #{qty} END,
-               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0' ORDER BY inventory_id LIMIT 1), 0)
+               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0' ORDER BY inventory_id LIMIT 1), 0)
                  - (CASE WHEN #{changeType} LIKE '%_out' THEN -#{qty} ELSE #{qty} END),
-               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0' ORDER BY inventory_id LIMIT 1), 0),
+               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0' ORDER BY inventory_id LIMIT 1), 0),
                'trade_billing', #{refOrderNo}, #{operName}, NOW(), #{remarkTxt}
     </insert>
 

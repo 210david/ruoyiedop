@@ -30,10 +30,12 @@ public class MkSupplierApController extends BaseController
     /** 应付余额表（每供应商：累计应付/已付/余额，实时汇总，分页） */
     @PreAuthorize("@ss.hasPermi('mk:supplierAp:list')")
     @GetMapping("/balance")
-    public TableDataInfo balance(@RequestParam(required = false) String supplierName)
+    public TableDataInfo balance(@RequestParam(required = false) String supplierName,
+                                 @RequestParam(required = false) String sortField,
+                                 @RequestParam(required = false) String sortOrder)
     {
         startPage();
-        List<Map<String, Object>> list = apService.balanceList(supplierName);
+        List<Map<String, Object>> list = apService.balanceList(supplierName, sortField, sortOrder);
         return getDataTable(list);
     }
 
@@ -58,9 +60,11 @@ public class MkSupplierApController extends BaseController
     @Log(title = "供应商应付汇总", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
     public void export(HttpServletResponse response, @RequestParam(required = false) String supplierName,
-            @RequestParam(required = false) String supplierIds)
+            @RequestParam(required = false) String supplierIds,
+            @RequestParam(required = false) String sortField,
+            @RequestParam(required = false) String sortOrder)
     {
-        List<Map<String, Object>> rows = apService.balanceList(supplierName);
+        List<Map<String, Object>> rows = apService.balanceList(supplierName, sortField, sortOrder);
         if (supplierIds != null && !supplierIds.isEmpty())
         {
             java.util.Set<String> idSet = new java.util.HashSet<>(java.util.Arrays.asList(supplierIds.split(",")));

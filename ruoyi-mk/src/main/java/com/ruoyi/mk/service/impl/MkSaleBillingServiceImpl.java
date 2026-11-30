@@ -55,7 +55,7 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
     private com.ruoyi.system.utils.MessageHelper messageHelper;
 
     @Autowired
-    private com.ruoyi.mk.config.MkStockPolicy mkStockPolicy;
+    private com.ruoyi.mk.config.StockPolicy stockPolicy;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -186,11 +186,11 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
         // 剩余部分走负库存：扣入空批次行（可扣成负数），无该行则插入负数行；关闭负库存时直接拦截
         if (remain.compareTo(BigDecimal.ZERO) > 0)
         {
-            if (mkStockPolicy.isCheckStock())
+            if (!stockPolicy.isAllowNegative(warehouseId))
             {
                 throw new ServiceException("物料【" + (StringUtils.isNotEmpty(oi.getProductName()) ? oi.getProductName() : String.valueOf(oi.getMaterialId()))
                         + "】可用库存不足（可用 " + availableTotal.toPlainString()
-                        + "，需 " + oi.getQuantity().toPlainString() + "），已开启库存严格校验（mk.stock.checkStock=true）");
+                        + "，需 " + oi.getQuantity().toPlainString() + "），当前仓库不允许负库存（wms.stock.allowNegative=0）");
             }
             int updated = billingMapper.deductNegativeStock(oi.getMaterialId(), warehouseId, remain, operName);
             if (updated < 1)
