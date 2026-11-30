@@ -257,7 +257,8 @@
             </el-radio-group>
           </template>
         </el-table-column>
-        <el-table-column label="科目" min-width="240">
+        <el-table-column min-width="240">
+          <template #header><span>科目<i class="req-mark">*</i></span></template>
           <template #default="{ row, $index }">
             <el-select
               v-model="row.accountCode"
@@ -274,7 +275,8 @@
             </el-select>
           </template>
         </el-table-column>
-        <el-table-column label="金额（元）" width="160" align="right">
+        <el-table-column width="160" align="right">
+          <template #header><span>金额（元）<i class="req-mark">*</i></span></template>
           <template #default="{ row, $index }">
             <el-input
               v-model="row.amount"
@@ -888,6 +890,7 @@ loadPeriods()
 </script>
 
 <style scoped>
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
 /* ===== Design Tokens ===== */
 .fin-gl-page {
   padding-top: 10px;
