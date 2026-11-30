@@ -42,9 +42,13 @@
             (SELECT COUNT(*) FROM mk_lead WHERE del_flag = '0') AS lead_count,
             (SELECT COUNT(*) FROM mk_opportunity WHERE del_flag = '0') AS opportunity_count,
             (SELECT COUNT(*) FROM mk_contract WHERE del_flag = '0') AS contract_count,
-            (SELECT COUNT(*) FROM mk_order WHERE del_flag = '0') AS order_count,
+            (SELECT COUNT(*) FROM mk_order o WHERE o.del_flag = '0'
+                <include refid="com.ruoyi.mk.mapper.MkBillFlowMapper.excludeRedReversedOrder"><property name="orderAlias" value="o"/></include>
+            ) AS order_count,
             (SELECT IFNULL(SUM(contract_amount),0) FROM mk_contract WHERE del_flag = '0') AS contract_amount,
-            (SELECT IFNULL(SUM(order_amount),0) FROM mk_order WHERE del_flag = '0') AS order_amount,
+            (SELECT IFNULL(SUM(o.order_amount),0) FROM mk_order o WHERE o.del_flag = '0'
+                <include refid="com.ruoyi.mk.mapper.MkBillFlowMapper.excludeRedReversedOrder"><property name="orderAlias" value="o"/></include>
+            ) AS order_amount,
             (SELECT IFNULL(SUM(actual_amount),0) FROM mk_payment_plan WHERE payment_status = '1') AS payment_amount,
             (SELECT IFNULL(SUM(expected_amount),0) FROM mk_opportunity WHERE del_flag = '0' AND opportunity_status = '0') AS expected_amount,
             (SELECT IFNULL(SUM(actual_amount),0) FROM mk_opportunity WHERE del_flag = '0' AND opportunity_status = '1') AS won_amount,
@@ -151,9 +155,13 @@
                (SELECT COUNT(*) FROM mk_opportunity WHERE del_flag = '0' AND user_id = u.user_id AND opportunity_status = '1') AS won_count,
                (SELECT COUNT(*) FROM mk_opportunity WHERE del_flag = '0' AND user_id = u.user_id AND opportunity_status = '2') AS lost_count,
                (SELECT COUNT(DISTINCT contract_id) FROM mk_contract WHERE del_flag = '0' AND user_id = u.user_id) AS contract_count,
-               (SELECT COUNT(DISTINCT order_id) FROM mk_order WHERE del_flag = '0' AND user_id = u.user_id) AS order_count,
+               (SELECT COUNT(DISTINCT o.order_id) FROM mk_order o WHERE o.del_flag = '0' AND o.user_id = u.user_id
+                   <include refid="com.ruoyi.mk.mapper.MkBillFlowMapper.excludeRedReversedOrder"><property name="orderAlias" value="o"/></include>
+               ) AS order_count,
                (SELECT IFNULL(SUM(contract_amount),0) FROM mk_contract WHERE del_flag = '0' AND user_id = u.user_id) AS contract_amount,
-               (SELECT IFNULL(SUM(order_amount),0) FROM mk_order WHERE del_flag = '0' AND user_id = u.user_id) AS order_amount,
+               (SELECT IFNULL(SUM(o.order_amount),0) FROM mk_order o WHERE o.del_flag = '0' AND o.user_id = u.user_id
+                   <include refid="com.ruoyi.mk.mapper.MkBillFlowMapper.excludeRedReversedOrder"><property name="orderAlias" value="o"/></include>
+               ) AS order_amount,
                (SELECT IFNULL(SUM(pp.actual_amount),0) FROM mk_payment_plan pp INNER JOIN mk_contract c ON pp.contract_id = c.contract_id WHERE pp.payment_status = '1' AND c.user_id = u.user_id) AS payment_amount,
                (SELECT IFNULL(SUM(actual_amount),0) FROM mk_opportunity WHERE del_flag = '0' AND user_id = u.user_id AND opportunity_status = '1') AS won_amount
         FROM sys_user u
@@ -187,15 +195,16 @@
             WHERE del_flag = '0' AND user_id = #{userId} AND sign_date IS NOT NULL
             GROUP BY DATE_FORMAT(sign_date, '%Y-%m')
             UNION ALL
-            SELECT DATE_FORMAT(create_time, '%Y-%m') AS dt,
+            SELECT DATE_FORMAT(o.create_time, '%Y-%m') AS dt,
                    0 AS contract_count,
                    0 AS contract_amount,
                    COUNT(*) AS order_count,
-                   IFNULL(SUM(order_amount),0) AS order_amount,
+                   IFNULL(SUM(o.order_amount),0) AS order_amount,
                    0 AS payment_amount
-            FROM mk_order
-            WHERE del_flag = '0' AND user_id = #{userId} AND create_time IS NOT NULL
-            GROUP BY DATE_FORMAT(create_time, '%Y-%m')
+            FROM mk_order o
+            WHERE o.del_flag = '0' AND o.user_id = #{userId} AND o.create_time IS NOT NULL
+                <include refid="com.ruoyi.mk.mapper.MkBillFlowMapper.excludeRedReversedOrder"><property name="orderAlias" value="o"/></include>
+            GROUP BY DATE_FORMAT(o.create_time, '%Y-%m')
             UNION ALL
             SELECT DATE_FORMAT(pp.actual_date, '%Y-%m') AS dt,
                    0 AS contract_count,
@@ -221,6 +230,7 @@
                IFNULL(SUM(o.order_amount), 0) AS order_amount
         FROM mk_customer c
         LEFT JOIN mk_order o ON o.customer_id = c.customer_id AND o.del_flag = '0'
+             <include refid="com.ruoyi.mk.mapper.MkBillFlowMapper.excludeRedReversedOrder"><property name="orderAlias" value="o"/></include>
         WHERE c.del_flag = '0'
         GROUP BY c.customer_type
         ORDER BY c.customer_type
@@ -235,6 +245,7 @@
         FROM mk_order o
         INNER JOIN mk_customer c ON o.customer_id = c.customer_id AND c.del_flag = '0'
         WHERE o.del_flag = '0' AND o.create_time IS NOT NULL
+            <include refid="com.ruoyi.mk.mapper.MkBillFlowMapper.excludeRedReversedOrder"><property name="orderAlias" value="o"/></include>
         GROUP BY DATE_FORMAT(o.create_time, '%Y-%m'), c.customer_type
         ORDER BY dt, c.customer_type
     </select>
@@ -251,6 +262,7 @@
         FROM mk_customer c
         INNER JOIN mk_order o ON o.customer_id = c.customer_id
              AND o.del_flag = '0' AND o.order_status IN ('2', '3', '4')
+             <include refid="com.ruoyi.mk.mapper.MkBillFlowMapper.excludeRedReversedOrder"><property name="orderAlias" value="o"/></include>
         WHERE c.customer_type = '3' AND c.del_flag = '0'
         GROUP BY c.customer_id, c.customer_name, c.contact_phone
         ORDER BY totalAmount DESC

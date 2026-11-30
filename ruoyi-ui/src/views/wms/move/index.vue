@@ -10,37 +10,43 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.moveNo" placeholder="移库单号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.warehouseId" placeholder="目标仓库" clearable filterable @change="handleQuery">
               <el-option v-for="w in warehouseOptions" :key="w.warehouseId" :label="w.warehouseName" :value="w.warehouseId" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.materialCode" placeholder="物料编码" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleStatusChange">
               <el-option v-for="d in wms_move_status" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.materialName" placeholder="物料名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced" style="grid-column: span 2"><div class="control">
+        <div class="field" v-show="showAdvanced" style="grid-column: span 2">
+          <div class="control">
             <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="创建时间起" end-placeholder="创建时间止" value-format="YYYY-MM-DD" style="width: 100%" @change="handleQuery" />
           </div>
         </div>
@@ -91,13 +97,18 @@
           <el-table-column type="selection" width="55" align="center" />
           <el-table-column type="index" label="序号" key="序号" :width="colWidth('序号', 85)" resizable align="center" />
           <el-table-column label="移库单号" prop="moveNo" key="moveNo" :width="colWidth('moveNo', 160)" resizable v-if="columns.moveNo.visible" />
-          <el-table-column label="仓库" prop="warehouseName" key="warehouseName" :width="colWidth('warehouseName', 120)" resizable v-if="columns.warehouseName.visible" />
           <el-table-column label="物料编码" prop="materialCode" key="materialCode" :width="colWidth('materialCode', 120)" resizable v-if="columns.materialCode.visible" />
           <el-table-column label="物料名称" prop="materialName" key="materialName" :min-width="colWidth('materialName', 200)" resizable :show-overflow-tooltip="true" v-if="columns.materialName.visible" />
           <el-table-column label="单位" prop="unit" key="unit" :width="colWidth('unit', 70)" resizable align="center" v-if="columns.unit.visible"><template #default="scope"><dict-tag :options="wms_unit" :value="scope.row.unit" /></template></el-table-column>
           <el-table-column label="批次号" prop="batchNo" key="batchNo" :width="colWidth('batchNo', 100)" resizable v-if="columns.batchNo.visible" />
-          <el-table-column label="源库位" prop="fromLocationName" key="fromLocationName" :width="colWidth('fromLocationName', 180)" resizable :show-overflow-tooltip="true" v-if="columns.fromLocationName.visible" />
-          <el-table-column label="目标库位" prop="toLocationName" key="toLocationName" :width="colWidth('toLocationName', 180)" resizable :show-overflow-tooltip="true" v-if="columns.toLocationName.visible" />
+          <el-table-column label="源仓库" prop="fromWarehouseName" key="fromWarehouseName" :width="colWidth('fromWarehouseName', 120)" resizable :show-overflow-tooltip="true" v-if="columns.fromWarehouseName.visible" />
+          <el-table-column label="目标仓库" prop="toWarehouseName" key="toWarehouseName" :width="colWidth('toWarehouseName', 120)" resizable :show-overflow-tooltip="true" v-if="columns.toWarehouseName.visible" />
+          <el-table-column label="源库位" prop="fromLocationName" key="fromLocationName" :width="colWidth('fromLocationName', 160)" resizable :show-overflow-tooltip="true" v-if="columns.fromLocationName.visible">
+            <template #default="scope">{{ scope.row.fromLocationName || '默认库位' }}</template>
+          </el-table-column>
+          <el-table-column label="目标库位" prop="toLocationName" key="toLocationName" :width="colWidth('toLocationName', 160)" resizable :show-overflow-tooltip="true" v-if="columns.toLocationName.visible">
+            <template #default="scope">{{ scope.row.toLocationName || '默认库位' }}</template>
+          </el-table-column>
           <el-table-column label="移库数量" prop="moveQty" key="moveQty" :width="colWidth('moveQty', 100)" resizable align="center" class-name="col-num" v-if="columns.moveQty.visible" />
           <el-table-column label="状态" prop="status" key="status" :width="colWidth('status', 120)" resizable align="center" v-if="columns.status.visible">
             <template #default="scope"><span class="badge" :class="badgeClass(scope.row.status)"><span class="dot"></span>{{ statusLabel(scope.row.status) }}</span></template>
@@ -131,20 +142,28 @@
         </div>
       </template>
       <el-form ref="moveRef" :model="form" :rules="rules" label-width="100px">
+        <el-alert type="info" :closable="false" show-icon
+          title="支持同仓库库位移动，也支持源仓库 → 目标仓库的跨仓调拨" style="margin-bottom: 10px" />
         <section class="rd-card">
           <div class="rd-card-header" @click="toggleCard('basic')">
             <div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></span>仓库与物料</div>
             <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.basic }" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
           </div>
           <div class="rd-card-body" v-show="!collapsedCards.basic">
-        <el-form-item label="仓库" prop="warehouseId">
-          <el-input v-model="form.warehouseName" readonly placeholder="请选择仓库" style="width:100%" @click="openWarehousePicker">
+        <el-form-item label="源仓库" prop="warehouseId">
+          <el-input v-model="form.warehouseName" readonly placeholder="请选择源仓库" style="width:100%" @click="openWarehousePicker">
             <template v-if="form.warehouseName" #append><el-button icon="CircleClose" @click.stop="clearWarehouse" /></template>
             <template v-else #append><el-button icon="Search" @click="openWarehousePicker" /></template>
           </el-input>
         </el-form-item>
+        <el-form-item label="目标仓库" prop="toWarehouseId">
+          <el-input v-model="form.toWarehouseName" readonly placeholder="请选择目标仓库（默认同源仓库）" style="width:100%" :disabled="!form.warehouseId" @click="openToWarehousePicker">
+            <template v-if="form.toWarehouseName" #append><el-button icon="CircleClose" @click.stop="clearToWarehouse" /></template>
+            <template v-else #append><el-button icon="Search" @click="openToWarehousePicker" /></template>
+          </el-input>
+        </el-form-item>
         <el-form-item label="库存物料" prop="inventoryId">
-          <el-input :model-value="form.materialCode ? form.materialCode + ' - ' + form.materialName : ''" readonly placeholder="请先选择仓库，再选择库存物料" style="width:100%" :disabled="!form.warehouseId" @click="openInventoryPicker">
+          <el-input :model-value="form.materialCode ? form.materialCode + ' - ' + form.materialName : ''" readonly placeholder="请先选择源仓库，再选择库存物料" style="width:100%" :disabled="!form.warehouseId" @click="openInventoryPicker">
             <template v-if="form.materialCode" #append><el-button icon="CircleClose" @click.stop="clearInventory" /></template>
             <template v-else #append><el-button icon="Search" @click="openInventoryPicker" /></template>
           </el-input>
@@ -165,17 +184,20 @@
           </div>
           <div class="rd-card-body" v-show="!collapsedCards.move">
         <el-form-item label="源库位">
-          <el-input :model-value="form.fromLocationName || ''" disabled />
+          <el-input :model-value="form.fromLocationName || (form.warehouseId && !formLocationMode ? '默认库位' : '')" disabled />
         </el-form-item>
         <el-row>
           <el-col :span="12"><el-form-item label="可用数量"><el-input v-model="form.availableQty" disabled /></el-form-item></el-col>
           <el-col :span="12"><el-form-item label="移库数量" prop="moveQty"><el-input-number v-model="form.moveQty" :precision="2" :min="0" :max="form.availableQty || 0" style="width:100%" /></el-form-item></el-col>
         </el-row>
-        <el-form-item label="目标库位" prop="toLocationId">
-          <el-input v-model="form.toLocationName" readonly placeholder="请选择目标库位" style="width:100%" :disabled="!form.warehouseId" @click="openLocationPicker">
+        <el-form-item label="目标库位" prop="toLocationId" v-if="toLocationMode">
+          <el-input v-model="form.toLocationName" readonly placeholder="请选择目标库位" style="width:100%" :disabled="!form.toWarehouseId" @click="openLocationPicker">
             <template v-if="form.toLocationName" #append><el-button icon="CircleClose" @click.stop="clearLocation" /></template>
             <template v-else #append><el-button icon="Search" @click="openLocationPicker" /></template>
           </el-input>
+        </el-form-item>
+        <el-form-item label="目标库位" v-else>
+          <el-input value="默认库位" disabled />
         </el-form-item>
           </div>
         </section>
@@ -226,7 +248,8 @@
           </div>
           <div class="rd-card-body" v-show="!collapsedCards.dMaterial">
             <div class="rd-grid">
-              <div class="rd-item"><span class="rd-label">仓库</span><div class="rd-value">{{ detailData.warehouseName }}</div></div>
+              <div class="rd-item"><span class="rd-label">源仓库</span><div class="rd-value">{{ detailData.fromWarehouseName || detailData.warehouseName }}</div></div>
+              <div class="rd-item"><span class="rd-label">目标仓库</span><div class="rd-value">{{ detailData.toWarehouseName || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">批次号</span><div class="rd-value">{{ detailData.batchNo || '暂无' }}</div></div>
               <div class="rd-item"><span class="rd-label">物料编码</span><div class="rd-value">{{ detailData.materialCode }}</div></div>
               <div class="rd-item"><span class="rd-label">物料名称</span><div class="rd-value">{{ detailData.materialName }}</div></div>
@@ -242,8 +265,8 @@
           </div>
           <div class="rd-card-body" v-show="!collapsedCards.dLocation">
             <div class="rd-grid">
-              <div class="rd-item rd-item--full"><span class="rd-label">源库位</span><div class="rd-value">{{ detailData.fromLocationName || '暂无' }}</div></div>
-              <div class="rd-item rd-item--full"><span class="rd-label">目标库位</span><div class="rd-value">{{ detailData.toLocationName || '暂无' }}</div></div>
+              <div class="rd-item rd-item--full"><span class="rd-label">源库位</span><div class="rd-value">{{ detailData.fromLocationName || '默认库位' }}</div></div>
+              <div class="rd-item rd-item--full"><span class="rd-label">目标库位</span><div class="rd-value">{{ detailData.toLocationName || '默认库位' }}</div></div>
             </div>
           </div>
         </section>
@@ -366,7 +389,8 @@
           </div>
           <div class="rd-card-body" v-show="!collapsedCards.aMaterial">
             <div class="rd-grid">
-              <div class="rd-item"><span class="rd-label">仓库</span><div class="rd-value">{{ approveForm.warehouseName }}</div></div>
+              <div class="rd-item"><span class="rd-label">源仓库</span><div class="rd-value">{{ approveForm.fromWarehouseName || approveForm.warehouseName }}</div></div>
+              <div class="rd-item"><span class="rd-label">目标仓库</span><div class="rd-value">{{ approveForm.toWarehouseName || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">批次号</span><div class="rd-value">{{ approveForm.batchNo || '暂无' }}</div></div>
               <div class="rd-item"><span class="rd-label">物料编码</span><div class="rd-value">{{ approveForm.materialCode }}</div></div>
               <div class="rd-item"><span class="rd-label">物料名称</span><div class="rd-value">{{ approveForm.materialName }}</div></div>
@@ -431,13 +455,14 @@
     <inventory-picker ref="inventoryPickerRef" title="选择库存物料" @confirm="onInventoryPickerConfirm" />
 
     <!-- 仓库选择器 -->
-    <warehouse-picker ref="warehousePickerRef" title="选择仓库" @confirm="onWarehousePickerConfirm" />
+    <warehouse-picker ref="warehousePickerRef" title="选择源仓库" @confirm="onWarehousePickerConfirm" />
+    <warehouse-picker ref="toWarehousePickerRef" title="选择目标仓库" @confirm="onToWarehousePickerConfirm" />
 
     <!-- 目标库位选择器 -->
     <location-picker ref="locationPickerRef" title="选择目标库位" @confirm="onLocationPickerConfirm" />
 
     <!-- 业务操作说明对话框 -->
-    <el-dialog v-model="showStatusHelp" title="移库管理业务操作说明" width="720px" append-to-body>
+    <el-dialog v-model="showStatusHelp" title="移库/调拨管理业务操作说明" width="720px" append-to-body>
       <div class="status-help-content">
         <h4>一、状态流转图</h4>
         <div class="status-flow">
@@ -530,7 +555,7 @@
 
 <script setup name="WmsMove">
 import { listMove, getMove, addMove, delMove, approveMove, rejectMove, executeMove, voidMove } from '@/api/wms/move'
-import { listWarehouse, listLocation } from '@/api/wms/warehouse'
+import { listWarehouse, listLocation, getWarehouse } from '@/api/wms/warehouse'
 import { fetchAllPages, downloadXlsx } from '@/utils/csvExport'
 import InventoryPicker from '@/components/InventoryPicker/index.vue'
 import WarehousePicker from '@/components/WarehousePicker/index.vue'
@@ -543,8 +568,8 @@ const { proxy } = getCurrentInstance()
 const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('wms_move_index')
 const { wms_move_status, wms_unit } = proxy.useDict('wms_move_status', 'wms_unit')
 const list = ref([]); const open = ref(false); const loading = ref(true); const showSearch = ref(true); const showAdvanced = ref(false); const ids = ref([]); const multiple = ref(true); const total = ref(0); const title = ref(''); const activeStatusTab = ref('all'); const statusCounts = ref({ all: 0 }); const dateRange = ref([])
-const warehouseOptions = ref([]); const inventoryPickerRef = ref(null); const warehousePickerRef = ref(null); const locationPickerRef = ref(null); const allLocationOptions = ref([]); const detailOpen = ref(false); const detailData = ref({}); const approveOpen = ref(false); const approveForm = ref({}); const showStatusHelp = ref(false)
-const defaultColumns = { moveNo: { label: '移库单号', visible: true }, warehouseName: { label: '仓库', visible: true }, materialCode: { label: '物料编码', visible: true }, materialName: { label: '物料名称', visible: true }, unit: { label: '单位', visible: true }, batchNo: { label: '批次号', visible: true }, fromLocationName: { label: '源库位', visible: true }, toLocationName: { label: '目标库位', visible: true }, moveQty: { label: '移库数量', visible: true }, status: { label: '状态', visible: true } }
+const warehouseOptions = ref([]); const formLocationMode = ref(true); const toLocationMode = ref(false); const inventoryPickerRef = ref(null); const warehousePickerRef = ref(null); const toWarehousePickerRef = ref(null); const locationPickerRef = ref(null); const allLocationOptions = ref([]); const detailOpen = ref(false); const detailData = ref({}); const approveOpen = ref(false); const approveForm = ref({}); const showStatusHelp = ref(false)
+const defaultColumns = { moveNo: { label: '移库单号', visible: true }, fromWarehouseName: { label: '源仓库', visible: true }, toWarehouseName: { label: '目标仓库', visible: true }, materialCode: { label: '物料编码', visible: true }, materialName: { label: '物料名称', visible: true }, unit: { label: '单位', visible: true }, batchNo: { label: '批次号', visible: true }, fromLocationName: { label: '源库位', visible: true }, toLocationName: { label: '目标库位', visible: true }, moveQty: { label: '移库数量', visible: true }, status: { label: '状态', visible: true } }
 function loadColumnVisibility() { try { const saved = localStorage.getItem('wms_move_columns'); if (saved) { const parsed = JSON.parse(saved); const result = {}; Object.keys(defaultColumns).forEach(key => { result[key] = { label: defaultColumns[key].label, visible: parsed[key] !== undefined ? parsed[key] : defaultColumns[key].visible } }); return result } } catch (e) {} return { ...defaultColumns } }
 const columns = ref(loadColumnVisibility())
 const activeFilterCount = computed(() => { let count = 0; if (queryParams.value.moveNo) count++; if (queryParams.value.warehouseId) count++; if (queryParams.value.materialCode) count++; if (queryParams.value.materialName) count++; if (queryParams.value.status) count++; if (dateRange.value && dateRange.value.length > 0) count++; return count })
@@ -553,9 +578,16 @@ const data = reactive({
   form: {},
   queryParams: { pageNum: 1, pageSize: 10, moveNo: undefined, warehouseId: undefined, materialCode: undefined, materialName: undefined, status: undefined },
   rules: {
-    warehouseId: [{ required: true, message: '仓库不能为空', trigger: 'change' }],
+    warehouseId: [{ required: true, message: '请选择源仓库', trigger: 'change' }],
+    toWarehouseId: [{ required: true, message: '请选择目标仓库', trigger: 'change' }],
     inventoryId: [{ required: true, message: '请选择库存物料', trigger: 'change' }],
-    toLocationId: [{ required: true, message: '目标库位不能为空', trigger: 'change' }],
+    toLocationId: [{
+      validator: (rule, value, callback) => {
+        if (toLocationMode.value && !value) return callback(new Error('请选择目标库位'))
+        callback()
+      },
+      trigger: 'change'
+    }],
     moveQty: [{ required: true, message: '移库数量不能为空', trigger: 'blur' }]
   }
 })
@@ -566,7 +598,9 @@ function handleQuery() { queryParams.value.pageNum = 1; getList() }
 function resetQuery() { queryParams.value.moveNo = undefined; queryParams.value.warehouseId = undefined; queryParams.value.materialCode = undefined; queryParams.value.materialName = undefined; queryParams.value.status = undefined; queryParams.value.params = {}; dateRange.value = []; activeStatusTab.value = 'all'; handleQuery() }
 function handleSelectionChange(sel) { ids.value = sel.map(i => i.moveId); multiple.value = !sel.length }
 function reset() {
-  form.value = { warehouseId: undefined, warehouseName: undefined, inventoryId: undefined, materialId: undefined, materialCode: '', materialName: '', specModel: undefined, unit: undefined, batchNo: undefined, fromLocationId: undefined, fromLocationCode: undefined, fromLocationName: undefined, toLocationId: undefined, toLocationCode: undefined, toLocationName: undefined, moveQty: 0, availableQty: 0, remark: undefined }
+  form.value = { warehouseId: undefined, warehouseName: undefined, fromWarehouseId: undefined, fromWarehouseName: undefined, toWarehouseId: undefined, toWarehouseName: undefined, inventoryId: undefined, materialId: undefined, materialCode: '', materialName: '', specModel: undefined, unit: undefined, batchNo: undefined, fromLocationId: undefined, fromLocationCode: undefined, fromLocationName: undefined, toLocationId: undefined, toLocationCode: undefined, toLocationName: undefined, moveQty: 0, availableQty: 0, remark: undefined }
+  formLocationMode.value = true
+  toLocationMode.value = false
   allLocationOptions.value = []
   proxy.resetForm('moveRef')
 }
@@ -575,8 +609,12 @@ function submitForm() {
   proxy.$refs['moveRef'].validate(v => {
     if (v) {
       if (form.value.moveQty <= 0) { proxy.$modal.msgError('移库数量必须大于0'); return }
-      if (form.value.toLocationId === form.value.fromLocationId) { proxy.$modal.msgError('目标库位不能与源库位相同'); return }
-      addMove(form.value).then(() => { proxy.$modal.msgSuccess('新增成功'); open.value = false; getList(); loadStatusCounts() })
+      const fromWh = form.value.fromWarehouseId || form.value.warehouseId
+      const toWh = form.value.toWarehouseId
+      const fromLoc = form.value.fromLocationId || 0
+      const toLoc = form.value.toLocationId || 0
+      if (fromWh === toWh && fromLoc === toLoc) { proxy.$modal.msgError('源与目标相同，无需移库/调拨'); return }
+      addMove(form.value).then(() => { proxy.$modal.msgSuccess('新增成功'); open.value = false; getList(); loadStatusCounts() }).catch(e => { if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError(e?.message || '新增失败') })
     }
   })
 }
@@ -612,10 +650,11 @@ async function handleExport() {
   let rows = await fetchAllPages(listMove, proxy.addDateRange(queryParams.value, dateRange.value))
   if (ids.value && ids.value.length) { rows = rows.filter(i => ids.value.includes(i.moveId)) }
   if (!rows.length) { proxy.$modal.msgWarning('当前筛选下无数据可导出'); return }
-  const headers = ['移库单号', '仓库', '物料编码', '物料名称', '单位', '批次号', '源库位', '目标库位', '移库数量', '状态']
+  const headers = ['移库单号', '源仓库', '目标仓库', '物料编码', '物料名称', '单位', '批次号', '源库位', '目标库位', '移库数量', '状态']
   downloadXlsx(`move_${new Date().getTime()}`, headers, rows.map(i => [
-    i.moveNo || '', i.warehouseName || '', i.materialCode || '', i.materialName || '',
-    unitText(i.unit), i.batchNo || '', i.fromLocationName || '', i.toLocationName || '',
+    i.moveNo || '', i.fromWarehouseName || i.warehouseName || '', i.toWarehouseName || '',
+    i.materialCode || '', i.materialName || '',
+    unitText(i.unit), i.batchNo || '', i.fromLocationName || '默认库位', i.toLocationName || '默认库位',
     i.moveQty != null ? i.moveQty : '', statusLabel(i.status)
   ]))
 }
@@ -641,38 +680,85 @@ function handleDelete(row) { const moveIds = row.moveId || ids.value; proxy.$mod
 function cancel() { open.value = false; reset() }
 function handleDetail(row) { getMove(row.moveId).then(res => { detailData.value = res.data; detailOpen.value = true }) }
 
-/** 选择仓库后：加载库位列表 */
+/** 选择仓库后：加载库位列表，并判断仓库是否启用库位管理 */
 function onWarehouseChange(warehouseId) {
+  formLocationMode.value = true
+  form.value.fromWarehouseId = warehouseId
+  if (warehouseId) {
+    const wh = warehouseOptions.value.find(w => w.warehouseId === warehouseId)
+    if (wh) {
+      formLocationMode.value = wh.enableLocation === 1
+    } else {
+      getWarehouse(warehouseId).then(res => {
+        formLocationMode.value = res.data && res.data.enableLocation === 1
+      })
+    }
+  }
   form.value.inventoryId = undefined
   form.value.unit = undefined
   form.value.batchNo = undefined
   form.value.fromLocationId = undefined
   form.value.fromLocationCode = undefined
+  form.value.fromLocationName = undefined
   form.value.availableQty = 0
   form.value.moveQty = 0
-form.value.toLocationId = undefined
-form.value.toLocationCode = undefined
-form.value.toLocationName = undefined
-form.value.materialCode = ''
-form.value.materialName = ''
-form.value.specModel = undefined
-allLocationOptions.value = []
-  if (warehouseId) {
+  form.value.materialCode = ''
+  form.value.materialName = ''
+  form.value.specModel = undefined
+  allLocationOptions.value = []
+  if (warehouseId && formLocationMode.value) {
     listLocation({ warehouseId: warehouseId, status: '0', pageSize: 999 }).then(res => {
       allLocationOptions.value = res.rows
     })
   }
+  // 默认目标仓库跟随源仓库，用户可再单独修改
+  form.value.toWarehouseId = warehouseId
+  form.value.toWarehouseName = form.value.warehouseName
+  applyToWarehouseMode(warehouseId)
 }
 
-/* ===== 仓库选择器 ===== */
+/* ===== 源仓库选择器 ===== */
 function openWarehousePicker() { warehousePickerRef.value.open(form.value.warehouseId) }
 function clearWarehouse() { form.value.warehouseId = undefined; form.value.warehouseName = undefined; onWarehouseChange(undefined) }
 function onWarehousePickerConfirm(warehouse) { form.value.warehouseId = warehouse.warehouseId; form.value.warehouseName = warehouse.warehouseName; onWarehouseChange(warehouse.warehouseId) }
 
+/* ===== 目标仓库选择器 ===== */
+function openToWarehousePicker() {
+  if (!form.value.warehouseId) { proxy.$modal.msgWarning('请先选择源仓库'); return }
+  toWarehousePickerRef.value.open(form.value.toWarehouseId)
+}
+function clearToWarehouse() {
+  form.value.toWarehouseId = undefined
+  form.value.toWarehouseName = undefined
+  applyToWarehouseMode(undefined)
+}
+function onToWarehousePickerConfirm(warehouse) {
+  form.value.toWarehouseId = warehouse.warehouseId
+  form.value.toWarehouseName = warehouse.warehouseName
+  applyToWarehouseMode(warehouse.warehouseId)
+}
+/** 判断目标仓库是否启用库位管理，并清空已选目标库位 */
+function applyToWarehouseMode(warehouseId) {
+  toLocationMode.value = false
+  form.value.toLocationId = undefined
+  form.value.toLocationCode = undefined
+  form.value.toLocationName = undefined
+  if (!warehouseId) return
+  const wh = warehouseOptions.value.find(w => w.warehouseId === warehouseId)
+  if (wh) {
+    toLocationMode.value = wh.enableLocation === 1
+    return
+  }
+  getWarehouse(warehouseId).then(res => {
+    toLocationMode.value = res.data && res.data.enableLocation === 1
+  }).catch(() => { toLocationMode.value = false })
+}
+
 /* ===== 目标库位选择器 ===== */
 function openLocationPicker() {
-  if (!form.value.warehouseId) { proxy.$modal.msgWarning('请先选择仓库'); return }
-  locationPickerRef.value.open(form.value.warehouseId, form.value.toLocationId, form.value.fromLocationId)
+  if (!form.value.toWarehouseId) { proxy.$modal.msgWarning('请先选择目标仓库'); return }
+  const excludeId = form.value.toWarehouseId === form.value.warehouseId ? form.value.fromLocationId : undefined
+  locationPickerRef.value.open(form.value.toWarehouseId, form.value.toLocationId, excludeId)
 }
 function clearLocation() {
   form.value.toLocationId = undefined

@@ -19,8 +19,10 @@ import com.ruoyi.wms.domain.WmsInboundOrderDetail;
 import com.ruoyi.wms.domain.WmsMaterial;
 import com.ruoyi.food.domain.FoodBatch;
 import com.ruoyi.food.service.IFoodBatchService;
+import com.ruoyi.wms.domain.WmsWarehouse;
 import com.ruoyi.wms.mapper.WmsInboundOrderMapper;
 import com.ruoyi.wms.mapper.WmsMaterialMapper;
+import com.ruoyi.wms.mapper.WmsWarehouseMapper;
 import com.ruoyi.wms.service.IWmsInboundOrderService;
 import com.ruoyi.wms.service.IWmsInventoryService;
 import com.ruoyi.mk.service.IMkNumberRuleService;
@@ -46,6 +48,9 @@ public class WmsInboundOrderServiceImpl implements IWmsInboundOrderService
 
     @Autowired
     private IFoodBatchService foodBatchService;
+
+    @Autowired
+    private WmsWarehouseMapper wmsWarehouseMapper;
 
     @Override
     @DataScope(deptAlias = "wms_inbound_order")
@@ -96,6 +101,23 @@ public class WmsInboundOrderServiceImpl implements IWmsInboundOrderService
                 d.setDelFlag("0");
                 wmsInboundOrderMapper.insertInboundDetail(d);
             }
+        }
+        return rows;
+    }
+
+    /**
+     * 一步式新增：保存后直接提交，跳过「草稿→手动提交」环节。
+     * 仅用于前端手工新增入口；PMS 采购收货自动生成的入库单仍走 insertInboundOrder 保留草稿，
+     * 由后续验收/上架流程驱动，避免影响既有关联单据。
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int insertAndSubmitInboundOrder(WmsInboundOrder order)
+    {
+        int rows = insertInboundOrder(order);
+        if (rows > 0 && order.getOrderId() != null)
+        {
+            submitInboundOrder(order.getOrderId());
         }
         return rows;
     }
@@ -207,6 +229,8 @@ public class WmsInboundOrderServiceImpl implements IWmsInboundOrderService
         {
             throw new ServiceException("入库单状态不正确，无法收货");
         }
+        // 仓库级模式：收货即入库，不再单独走上架步骤
+        boolean locationMode = isLocationMode(order.getWarehouseId());
         List<WmsInboundOrderDetail> details = wmsInboundOrderMapper.selectInboundDetailByOrderId(orderId);
         WmsInboundOrderDetail target = null;
         for (WmsInboundOrderDetail d : details)
@@ -267,7 +291,92 @@ public class WmsInboundOrderServiceImpl implements IWmsInboundOrderService
             order.setStatus("2");
             wmsInboundOrderMapper.updateInboundOrder(order);
         }
+        // 仓库级模式一步式：本次收货数量直接入库（默认库位 0），全部收货后单据自动完成
+        if (!locationMode)
+        {
+            doPutaway(orderId, detailId, null, receivedQty);
+        }
         return 1;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int insertAndReceiveInboundOrder(WmsInboundOrder order)
+    {
+        if (isLocationMode(order.getWarehouseId()))
+        {
+            throw new ServiceException("该仓库已启用库位管理，请先保存入库单再逐行收货上架");
+        }
+        int rows = insertAndSubmitInboundOrder(order);
+        if (rows > 0 && order.getOrderId() != null)
+        {
+            batchReceive(order.getOrderId());
+        }
+        return rows;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int batchReceive(Long orderId)
+    {
+        WmsInboundOrder order = wmsInboundOrderMapper.selectInboundOrderById(orderId);
+        if (order == null || !"1".equals(order.getStatus()))
+        {
+            throw new ServiceException("入库单状态不正确，无法一键入库");
+        }
+        if (isLocationMode(order.getWarehouseId()))
+        {
+            throw new ServiceException("该仓库已启用库位管理，请逐行收货并按库位上架");
+        }
+        List<WmsInboundOrderDetail> details = wmsInboundOrderMapper.selectInboundDetailByOrderId(orderId);
+        if (details == null || details.isEmpty())
+        {
+            throw new ServiceException("入库单明细不能为空");
+        }
+        int pendingCount = 0;
+        java.util.List<String> missingDateMaterials = new java.util.ArrayList<>();
+        for (WmsInboundOrderDetail d : details)
+        {
+            BigDecimal plan = d.getPlanQty() == null ? BigDecimal.ZERO : d.getPlanQty();
+            BigDecimal received = d.getReceivedQty() == null ? BigDecimal.ZERO : d.getReceivedQty();
+            if (received.compareTo(plan) >= 0)
+            {
+                continue;
+            }
+            pendingCount++;
+            WmsMaterial material = wmsMaterialMapper.selectMaterialById(d.getMaterialId());
+            boolean expiryManage = material != null && "1".equals(material.getIsExpiryManage());
+            if (expiryManage && d.getProductionDate() == null && d.getExpiryDate() == null)
+            {
+                String desc = StringUtils.isNotEmpty(d.getMaterialName()) ? d.getMaterialName()
+                        : (StringUtils.isNotEmpty(d.getMaterialCode()) ? d.getMaterialCode() : String.valueOf(d.getMaterialId()));
+                missingDateMaterials.add(desc);
+            }
+        }
+        if (pendingCount == 0)
+        {
+            throw new ServiceException("没有待收货的明细");
+        }
+        if (!missingDateMaterials.isEmpty())
+        {
+            throw new ServiceException("以下效期物料需填写生产日期或到期日期后才能一键入库："
+                    + String.join("、", missingDateMaterials) + "，请单独收货");
+        }
+        int count = 0;
+        for (WmsInboundOrderDetail d : details)
+        {
+            BigDecimal plan = d.getPlanQty() == null ? BigDecimal.ZERO : d.getPlanQty();
+            BigDecimal received = d.getReceivedQty() == null ? BigDecimal.ZERO : d.getReceivedQty();
+            BigDecimal remain = plan.subtract(received);
+            if (remain.compareTo(BigDecimal.ZERO) <= 0)
+            {
+                continue;
+            }
+            // 收货 + 自动入库（仓库级一步式）
+            doReceive(orderId, d.getDetailId(), remain, null, null, null);
+            count++;
+        }
+        return count;
     }
 
     @Override
@@ -305,15 +414,77 @@ public class WmsInboundOrderServiceImpl implements IWmsInboundOrderService
         return rows;
     }
 
+    /** 仓库是否启用库位管理 */
+    private boolean isLocationMode(Long warehouseId)
+    {
+        WmsWarehouse warehouse = wmsWarehouseMapper.selectWarehouseById(warehouseId);
+        return warehouse != null && warehouse.getEnableLocation() != null
+                && warehouse.getEnableLocation() == 1;
+    }
+
+    /**
+     * 解析上架库位：
+     * 仓库未启用库位管理（enable_location=0）→ 统一落到虚拟默认库位 0，忽略前端传值；
+     * 仓库启用库位管理 → 必须传库位，且库位必须是该仓库下的仓位节点。
+     */
+    private Long resolvePutawayLocation(Long warehouseId, Long locationId)
+    {
+        WmsWarehouse warehouse = wmsWarehouseMapper.selectWarehouseById(warehouseId);
+        boolean locationMode = warehouse != null && warehouse.getEnableLocation() != null
+                && warehouse.getEnableLocation() == 1;
+        if (!locationMode)
+        {
+            return 0L;
+        }
+        if (wmsWarehouseMapper.countLocationsByWarehouseId(warehouseId) == 0)
+        {
+            throw new ServiceException("仓库【" + warehouse.getWarehouseName() + "】已启用库位管理但尚未配置仓位，请先在仓库管理中新增仓位");
+        }
+        if (locationId == null)
+        {
+            throw new ServiceException("该仓库已启用库位管理，请选择上架库位");
+        }
+        WmsWarehouse location = wmsWarehouseMapper.selectWarehouseById(locationId);
+        if (location == null || !"3".equals(location.getNodeType()))
+        {
+            throw new ServiceException("上架库位不存在或不是仓位节点");
+        }
+        String ancestors = location.getAncestors();
+        boolean belongs = false;
+        if (StringUtils.isNotEmpty(ancestors))
+        {
+            for (String id : ancestors.split(","))
+            {
+                if (warehouseId.toString().equals(id.trim()))
+                {
+                    belongs = true;
+                    break;
+                }
+            }
+        }
+        if (!belongs)
+        {
+            throw new ServiceException("上架库位不属于当前仓库");
+        }
+        return locationId;
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int doPutaway(Long orderId, Long detailId, Long locationId, BigDecimal putawayQty)
     {
         WmsInboundOrder order = wmsInboundOrderMapper.selectInboundOrderById(orderId);
-        if (order == null || !"2".equals(order.getStatus()))
+        boolean locationMode = order != null && isLocationMode(order.getWarehouseId());
+        // 仓库级模式允许在待收货阶段由「收货即入库」自动调用
+        boolean statusOk = order != null && (locationMode
+                ? "2".equals(order.getStatus())
+                : ("1".equals(order.getStatus()) || "2".equals(order.getStatus())));
+        if (!statusOk)
         {
             throw new ServiceException("入库单状态不正确，无法上架");
         }
+        // 按仓库库位管理模式解析实际入库库位：仅仓库级统一落到虚拟默认库位 0
+        locationId = resolvePutawayLocation(order.getWarehouseId(), locationId);
         List<WmsInboundOrderDetail> details = wmsInboundOrderMapper.selectInboundDetailByOrderId(orderId);
         WmsInboundOrderDetail target = null;
         for (WmsInboundOrderDetail d : details)
@@ -422,7 +593,19 @@ public class WmsInboundOrderServiceImpl implements IWmsInboundOrderService
                 break;
             }
         }
-        if (allPutaway)
+        // 仓库级「收货即入库」可能发生在部分收货阶段，必须同时满足「全部收货」才允许完成单据
+        boolean allReceived = true;
+        for (WmsInboundOrderDetail d : details)
+        {
+            BigDecimal plan = d.getPlanQty() == null ? BigDecimal.ZERO : d.getPlanQty();
+            BigDecimal received = d.getReceivedQty() == null ? BigDecimal.ZERO : d.getReceivedQty();
+            if (received.compareTo(plan) < 0)
+            {
+                allReceived = false;
+                break;
+            }
+        }
+        if (allPutaway && allReceived)
         {
             order.setStatus("3");
             order.setCompleteDate(new Date());
@@ -430,10 +613,11 @@ public class WmsInboundOrderServiceImpl implements IWmsInboundOrderService
             // 而「已完成入库统计」看的是真实入库金额。
             order.setTotalAmount(calcReceivedAmount(details));
             wmsInboundOrderMapper.updateInboundOrder(order);
-            // 发送消息：入库单已完成
+            // 发送消息：入库单已完成（仓库级为一步式入库，库位级为上架完成）
             messageHelper.sendMessage(
-                "入库单" + order.getOrderNo() + "上架完成",
-                "入库单已完成全部上架，仓库：" + (order.getWarehouseName() != null ? order.getWarehouseName() : ""),
+                "入库单" + order.getOrderNo() + (locationMode ? "上架完成" : "入库完成"),
+                (locationMode ? "入库单已完成全部上架" : "入库单已完成全部入库")
+                        + "，仓库：" + (order.getWarehouseName() != null ? order.getWarehouseName() : ""),
                 "1", "1", "wms", orderId,
                 "/wms/inbound/order?id=" + orderId,
                 "wms:inbound:edit",

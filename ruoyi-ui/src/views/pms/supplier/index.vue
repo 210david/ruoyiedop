@@ -10,45 +10,53 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.supplierCode" placeholder="供应商编码" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.supplierName" placeholder="供应商名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><OfficeBuilding /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.supplierType" placeholder="供应商类型" clearable @change="handleQuery">
               <el-option v-for="d in wms_supplier_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleQuery">
               <el-option v-for="d in sys_normal_disable" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.contactPerson" placeholder="联系人" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><User /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.contactPhone" placeholder="联系电话" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.unifiedCreditCode" placeholder="统一信用码" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="创建时间起" end-placeholder="创建时间止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
@@ -93,9 +101,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['wms:supplier:add']">新增</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['wms:supplier:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['wms:supplier:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>

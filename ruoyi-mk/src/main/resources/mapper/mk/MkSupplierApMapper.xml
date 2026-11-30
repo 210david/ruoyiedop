@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mk.mapper.MkSupplierApMapper">
+
+    <!-- 应付余额表：每供应商一行（累计已付取付款管理中已确认的付款记录） -->
+    <select id="selectApBalanceList" resultType="java.util.HashMap">
+        SELECT s.supplier_id AS supplierId, s.supplier_name AS supplierName,
+               IFNULL(SUM(CASE WHEN a.ref_type IN ('purchase', 'purchase_reverse') THEN a.amount END), 0) AS totalPayable,
+               (SELECT IFNULL(SUM(r.this_amount), 0) FROM pms_payment_record r
+                 WHERE r.supplier_id = s.supplier_id AND r.confirm_status = '1') AS totalPaid,
+               IFNULL(SUM(CASE WHEN a.ref_type IN ('purchase', 'purchase_reverse') THEN a.amount END), 0)
+                 - (SELECT IFNULL(SUM(r.this_amount), 0) FROM pms_payment_record r
+                     WHERE r.supplier_id = s.supplier_id AND r.confirm_status = '1') AS balance
+        FROM wms_supplier s
+        LEFT JOIN mk_supplier_ap a ON a.supplier_id = s.supplier_id
+        <where>
+            s.del_flag = '0'
+            <if test="supplierName != null and supplierName != ''"> AND s.supplier_name LIKE CONCAT('%', #{supplierName}, '%')</if>
+        </where>
+        GROUP BY s.supplier_id, s.supplier_name
+        ORDER BY
+        <choose>
+            <when test="sortField == 'supplierName'">supplierName</when>
+            <when test="sortField == 'totalPayable'">totalPayable</when>
+            <when test="sortField == 'totalPaid'">totalPaid</when>
+            <otherwise>balance</otherwise>
+        </choose>
+        <choose>
+            <when test="sortOrder == 'asc'"> ASC</when>
+            <otherwise> DESC</otherwise>
+        </choose>
+    </select>
+
+    <!-- 某供应商应付明细：逐笔采购应付，含账龄 -->
+    <select id="selectApDetailBySupplier" resultType="java.util.HashMap">
+        SELECT a.ap_id AS apId, a.ref_no AS refNo, a.amount AS amount, a.paid_amount AS paidAmount,
+               (a.amount - a.paid_amount) AS unpaidAmount,
+               DATEDIFF(NOW(), a.create_time) AS agingDays, a.create_time AS createTime,
+               a.ref_no AS billNo
+        FROM mk_supplier_ap a
+        WHERE a.supplier_id = #{supplierId} AND a.ref_type IN ('purchase', 'purchase_reverse')
+        ORDER BY a.ap_id DESC
+    </select>
+
+    <!-- 付款流水（数据源：付款管理模块 pms_payment_record，已登记的付款记录） -->
+    <select id="selectPaymentList" resultType="java.util.HashMap">
+        SELECT r.record_id AS paymentId, r.order_no AS orderNo, r.supplier_id AS supplierId,
+               s.supplier_name AS supplierName, r.this_amount AS payAmount,
+               r.payment_method AS paymentMethod, r.bank_account AS payAccount,
+               r.confirm_status AS confirmStatus, r.payment_date AS payDate,
+               r.create_by AS createBy, r.create_time AS createTime, r.remark
+        FROM pms_payment_record r
+        LEFT JOIN wms_supplier s ON s.supplier_id = r.supplier_id
+        <where>
+            <if test="supplierId != null"> r.supplier_id = #{supplierId}</if>
+        </where>
+        ORDER BY r.record_id DESC
+    </select>
+
+    <!-- 应付流水（经营流水报表用） -->
+    <select id="selectApFlowList" resultType="java.util.HashMap">
+        SELECT a.ap_id AS apId, a.supplier_id AS supplierId, s.supplier_name AS supplierName,
+               a.ref_type AS refType, a.ref_no AS refNo, a.amount AS amount, a.create_time AS createTime, a.remark
+        FROM mk_supplier_ap a
+        LEFT JOIN wms_supplier s ON s.supplier_id = a.supplier_id
+        <where>
+            <if test="supplierId != null"> AND a.supplier_id = #{supplierId}</if>
+        </where>
+        ORDER BY a.ap_id DESC
+        LIMIT 500
+    </select>
+
+    <insert id="insertAp">
+        INSERT INTO mk_supplier_ap (supplier_id, ref_type, ref_no, amount, remark, create_by, create_time)
+        VALUES (#{supplierId}, #{refType}, #{refNo}, #{amount}, #{remark}, #{operName}, NOW())
+    </insert>
+
+</mapper>

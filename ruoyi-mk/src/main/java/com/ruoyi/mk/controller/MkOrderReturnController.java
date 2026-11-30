@@ -61,7 +61,9 @@ public class MkOrderReturnController extends BaseController
     @PostMapping
     public AjaxResult add(@Validated @RequestBody MkOrderReturn orderReturn)
     {
-        return toAjax(mkOrderReturnService.insertReturn(orderReturn));
+        int rows = mkOrderReturnService.insertReturn(orderReturn);
+        // 返回新退货单ID，供表单底部「提交」按钮保存后直接提交审批
+        return rows > 0 ? AjaxResult.success(orderReturn.getReturnId()) : AjaxResult.error("新增退货单失败");
     }
 
     /**
@@ -118,5 +120,17 @@ public class MkOrderReturnController extends BaseController
                             @RequestParam String refundDate)
     {
         return toAjax(mkOrderReturnService.refundReturn(returnId, refundAmount, java.sql.Date.valueOf(refundDate)));
+    }
+
+    /**
+     * 作废退货单（已退款/已入库/部分入库禁止作废）
+     */
+    @Log(title = "订单退货", businessType = BusinessType.UPDATE)
+    @PreAuthorize("@ss.hasPermi('marketing:return:approve')")
+    @PutMapping("/void/{returnId}")
+    public AjaxResult voidReturn(@PathVariable("returnId") Long returnId,
+                                 @RequestParam(required = false) String voidReason)
+    {
+        return toAjax(mkOrderReturnService.voidReturn(returnId, voidReason));
     }
 }

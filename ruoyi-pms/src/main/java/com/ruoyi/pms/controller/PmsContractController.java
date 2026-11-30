@@ -60,7 +60,7 @@ public class PmsContractController extends BaseController
     @PostMapping
     public AjaxResult add(@Validated @RequestBody PmsContract contract)
     {
-        return toAjax(pmsContractService.insertContract(contract));
+        return pmsContractService.insertContract(contract) > 0 ? AjaxResult.success(contract.getContractId()) : AjaxResult.error();
     }
 
     @Log(title = "采购合同", businessType = BusinessType.UPDATE)

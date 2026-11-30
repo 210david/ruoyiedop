@@ -8,6 +8,7 @@ public interface IWmsOutboundOrderService
     public List<WmsOutboundOrder> selectOutboundOrderList(WmsOutboundOrder order);
     public WmsOutboundOrder selectOutboundOrderById(Long orderId);
     public int insertOutboundOrder(WmsOutboundOrder order);
+    public int insertAndSubmitOutboundOrder(WmsOutboundOrder order);
     public int updateOutboundOrder(WmsOutboundOrder order);
     public int deleteOutboundOrderByIds(Long[] orderIds);
     public String generateOrderNo();

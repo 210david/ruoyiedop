@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.pms.mapper.PmsPaymentRecordMapper">
+
+    <resultMap type="PmsPaymentRecord" id="PmsPaymentRecordResult">
+        <result property="recordId"        column="record_id"/>
+        <result property="planId"          column="plan_id"/>
+        <result property="orderId"         column="order_id"/>
+        <result property="orderNo"         column="order_no"/>
+        <result property="supplierId"      column="supplier_id"/>
+        <result property="supplierName"    column="supplier_name"/>
+        <result property="thisAmount"      column="this_amount"/>
+        <result property="paymentMethod"   column="payment_method"/>
+        <result property="bankAccount"     column="bank_account"/>
+        <result property="payAttachment"   column="pay_attachment"/>
+        <result property="paymentDate"     column="payment_date"/>
+        <result property="confirmStatus"   column="confirm_status"/>
+        <result property="confirmBy"       column="confirm_by"/>
+        <result property="confirmTime"     column="confirm_time"/>
+        <result property="createBy"        column="create_by"/>
+        <result property="createTime"      column="create_time"/>
+        <result property="updateBy"        column="update_by"/>
+        <result property="updateTime"      column="update_time"/>
+        <result property="remark"          column="remark"/>
+    </resultMap>
+
+    <sql id="selectPaymentRecordVo">
+        select r.record_id, r.plan_id, r.order_id, r.order_no, r.supplier_id, s.supplier_name,
+               r.this_amount, r.payment_method, r.bank_account, r.pay_attachment, r.payment_date,
+               r.confirm_status, r.confirm_by, r.confirm_time,
+               r.create_by, r.create_time, r.update_by, r.update_time, r.remark
+        from pms_payment_record r
+        left join wms_supplier s on s.supplier_id = r.supplier_id
+    </sql>
+
+    <select id="selectPaymentRecordList" parameterType="PmsPaymentRecord" resultMap="PmsPaymentRecordResult">
+        <include refid="selectPaymentRecordVo"/>
+        <where>
+            <if test="planId != null"> AND r.plan_id = #{planId}</if>
+            <if test="orderId != null"> AND r.order_id = #{orderId}</if>
+            <if test="orderNo != null and orderNo != ''"> AND r.order_no LIKE CONCAT('%', #{orderNo}, '%')</if>
+            <if test="supplierId != null"> AND r.supplier_id = #{supplierId}</if>
+            <if test="paymentMethod != null and paymentMethod != ''"> AND r.payment_method = #{paymentMethod}</if>
+            <if test="confirmStatus != null and confirmStatus != ''"> AND r.confirm_status = #{confirmStatus}</if>
+            <if test="params.beginPayDate != null and params.beginPayDate != ''"> AND r.payment_date &gt;= #{params.beginPayDate}</if>
+            <if test="params.endPayDate != null and params.endPayDate != ''"> AND r.payment_date &lt;= #{params.endPayDate}</if>
+        </where>
+        ORDER BY r.record_id DESC
+    </select>
+
+    <select id="selectPaymentRecordByRecordId" parameterType="Long" resultMap="PmsPaymentRecordResult">
+        <include refid="selectPaymentRecordVo"/>
+        WHERE r.record_id = #{recordId}
+    </select>
+
+    <select id="selectPaymentRecordByPlanId" parameterType="Long" resultMap="PmsPaymentRecordResult">
+        <include refid="selectPaymentRecordVo"/>
+        WHERE r.plan_id = #{planId}
+        ORDER BY r.record_id DESC
+    </select>
+
+    <insert id="insertPaymentRecord" parameterType="PmsPaymentRecord" useGeneratedKeys="true" keyProperty="recordId">
+        INSERT INTO pms_payment_record (
+            plan_id, order_id, order_no, supplier_id, this_amount, payment_method, bank_account,
+            pay_attachment, payment_date, confirm_status, confirm_by, confirm_time,
+            create_by, create_time, remark
+        ) VALUES (
+            #{planId}, #{orderId}, #{orderNo}, #{supplierId}, #{thisAmount}, #{paymentMethod}, #{bankAccount},
+            #{payAttachment}, #{paymentDate}, #{confirmStatus}, #{confirmBy}, #{confirmTime},
+            #{createBy}, sysdate(), #{remark}
+        )
+    </insert>
+
+    <update id="updatePaymentRecord" parameterType="PmsPaymentRecord">
+        UPDATE pms_payment_record
+        <set>
+            <if test="planId != null">plan_id = #{planId},</if>
+            <if test="orderId != null">order_id = #{orderId},</if>
+            <if test="supplierId != null">supplier_id = #{supplierId},</if>
+            <if test="thisAmount != null">this_amount = #{thisAmount},</if>
+            <if test="paymentMethod != null">payment_method = #{paymentMethod},</if>
+            <if test="bankAccount != null">bank_account = #{bankAccount},</if>
+            <if test="payAttachment != null">pay_attachment = #{payAttachment},</if>
+            <if test="paymentDate != null">payment_date = #{paymentDate},</if>
+            <if test="confirmStatus != null">confirm_status = #{confirmStatus},</if>
+            <if test="confirmBy != null">confirm_by = #{confirmBy},</if>
+            <if test="confirmTime != null">confirm_time = #{confirmTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate(),
+            <if test="remark != null">remark = #{remark},</if>
+        </set>
+        WHERE record_id = #{recordId}
+    </update>
+
+    <delete id="deletePaymentRecordByRecordId" parameterType="Long">
+        DELETE FROM pms_payment_record WHERE record_id = #{recordId}
+    </delete>
+
+    <delete id="deletePaymentRecordByRecordIds" parameterType="String">
+        DELETE FROM pms_payment_record WHERE record_id IN
+        <foreach item="recordId" collection="array" open="(" separator="," close=")">
+            #{recordId}
+        </foreach>
+    </delete>
+</mapper>

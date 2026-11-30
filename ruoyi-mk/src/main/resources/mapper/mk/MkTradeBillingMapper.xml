@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mk.mapper.MkTradeBillingMapper">
+
+    <select id="selectMaterialInfo" parameterType="Long" resultType="java.util.HashMap">
+        SELECT material_id AS materialId, material_code AS materialCode, material_name AS materialName,
+               spec_model AS specModel, unit, cost_price AS costPrice, status, is_batch_manage AS isBatchManage
+        FROM wms_material WHERE material_id = #{materialId} AND del_flag = '0'
+    </select>
+
+    <select id="selectAvailableQty" parameterType="Long" resultType="java.math.BigDecimal">
+        SELECT IFNULL(SUM(qty - lock_qty), 0) FROM wms_inventory
+        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND del_flag = '0'
+    </select>
+
+    <select id="selectAvailableBatches" resultType="java.util.HashMap">
+        SELECT inventory_id AS inventoryId, batch_no AS batchNo, (qty - lock_qty) AS available
+        FROM wms_inventory
+        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND del_flag = '0'
+          AND (qty - lock_qty) > 0
+        ORDER BY inventory_id
+        LIMIT 100
+    </select>
+
+    <update id="deductBatchStock">
+        UPDATE wms_inventory
+        SET qty = qty - #{qty}, update_by = #{operName}, update_time = sysdate()
+        WHERE inventory_id = #{inventoryId} AND (qty - lock_qty) >= #{qty} AND del_flag = '0'
+    </update>
+
+    <!-- 负库存政策（先出货后补货）：空批次行无条件扣减，允许扣成负数 -->
+    <update id="deductNegativeStock">
+        UPDATE wms_inventory
+        SET qty = qty - #{qty}, update_by = #{operName}, update_time = sysdate()
+        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = '' AND del_flag = '0'
+    </update>
+
+    <!-- 负库存政策：无空批次行时插入负数库存行（qty 为负，表示欠货） -->
+    <insert id="insertNegativeStock">
+        INSERT INTO wms_inventory (material_id, warehouse_id, location_id, batch_no, qty, lock_qty, del_flag, create_by, create_time, update_by, update_time)
+        VALUES (#{materialId}, #{warehouseId}, 0, '', -#{qty}, 0, '0', #{operName}, NOW(), #{operName}, NOW())
+    </insert>
+
+    <!-- 入库：存在同仓同批次行则加数量 -->
+    <update id="addStock">
+        UPDATE wms_inventory
+        SET qty = qty + #{qty}, del_flag = '0', update_by = #{operName}, update_time = sysdate()
+        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0'
+    </update>
+
+    <!-- 入库：直接插入新行（addStock 更新 0 行时调用） -->
+    <insert id="addStockInsert">
+        INSERT INTO wms_inventory (material_id, warehouse_id, location_id, batch_no, qty, lock_qty, del_flag, create_by, create_time, update_by, update_time)
+        VALUES (#{materialId}, #{warehouseId}, 0, IFNULL(#{batchNo}, ''), #{qty}, 0, '0', #{operName}, NOW(), #{operName}, NOW())
+    </insert>
+
+    <!-- 营销一键出入库流水：出库类 change_qty 记为负数；变动前后数量按同仓同批次当前库存推算 -->
+    <insert id="insertInventoryLog">
+        INSERT INTO wms_inventory_log (material_id, warehouse_id, location_id, batch_no, change_type, change_qty, before_qty, after_qty, ref_order_type, ref_order_no, create_by, create_time, remark)
+        SELECT #{materialId}, #{warehouseId}, NULL, IFNULL(#{batchNo}, ''), #{changeType},
+               CASE WHEN #{changeType} LIKE '%_out' THEN -#{qty} ELSE #{qty} END,
+               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0' ORDER BY inventory_id LIMIT 1), 0)
+                 - (CASE WHEN #{changeType} LIKE '%_out' THEN -#{qty} ELSE #{qty} END),
+               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0' ORDER BY inventory_id LIMIT 1), 0),
+               'trade_billing', #{refOrderNo}, #{operName}, NOW(), #{remarkTxt}
+    </insert>
+
+    <update id="updateMaterialCostPrice">
+        UPDATE wms_material SET cost_price = #{costPrice}, update_by = #{operName}, update_time = sysdate()
+        WHERE material_id = #{materialId}
+    </update>
+
+    <!-- 已通过退货单一键入库明细：订单商品取订单明细，换发商品取退货明细上的物料 -->
+    <select id="selectReturnStockInItems" resultType="java.util.HashMap">
+        SELECT i.item_id AS itemId, i.return_qty AS returnQty, IFNULL(i.stock_in_qty, 0) AS stockInQty,
+               IFNULL(oi.material_id, i.material_id) AS materialId,
+               IFNULL(oi.unit_price, i.unit_price) AS unitPrice,
+               IFNULL(oi.material_code, '') AS materialCode,
+               IFNULL(oi.product_name, i.product_name) AS productName,
+               IFNULL(oi.product_spec, i.product_spec) AS productSpec,
+               IFNULL(oi.unit, i.unit) AS unit
+        FROM mk_order_return_item i
+        LEFT JOIN mk_order_item oi ON oi.item_id = i.order_item_id
+        WHERE i.return_id = #{returnId} AND i.del_flag = '0'
+    </select>
+
+    <update id="updateReturnItemStockInQty">
+        UPDATE mk_order_return_item
+           SET stock_in_qty = IFNULL(stock_in_qty, 0) + #{qty}, update_time = sysdate()
+         WHERE item_id = #{itemId}
+    </update>
+
+    <update id="updateReturnStatus">
+        UPDATE mk_order_return SET return_status = #{status}, update_time = sysdate()
+         WHERE return_id = #{returnId}
+    </update>
+
+    <select id="countStockLog" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM wms_inventory_log
+        WHERE ref_order_no = #{refOrderNo} AND change_type = #{changeType}
+    </select>
+
+    <!-- 一步式退货：生成入库单（状态=已完成，货已入成品库） -->
+    <insert id="insertInboundOrder">
+        INSERT INTO wms_inbound_order
+            (order_no, order_type, warehouse_id, status, inbound_date, complete_date,
+             total_qty, total_amount, del_flag, create_by, create_time, remark)
+        VALUES
+            (#{orderNo}, #{orderType}, #{warehouseId}, '3', NOW(), NOW(),
+             #{totalQty}, #{totalAmount}, '0', #{operName}, NOW(), #{remark})
+    </insert>
+
+    <select id="selectInboundOrderIdByNo" resultType="java.lang.Long">
+        SELECT order_id FROM wms_inbound_order WHERE order_no = #{orderNo} LIMIT 1
+    </select>
+
+    <insert id="insertInboundOrderDetail">
+        INSERT INTO wms_inbound_order_detail
+            (order_id, material_id, plan_qty, received_qty, putaway_qty, batch_no,
+             unit_price, del_flag, create_by, create_time)
+        VALUES
+            (#{orderId}, #{materialId}, #{qty}, #{qty}, #{qty}, '',
+             #{unitPrice}, '0', #{operName}, NOW())
+    </insert>
+
+    <!-- 销售换货换出：生成出库单（状态=已完成） -->
+    <insert id="insertExchangeOutboundOrder">
+        INSERT INTO wms_outbound_order
+            (order_no, order_type, warehouse_id, status, outbound_date, complete_date,
+             total_qty, del_flag, create_by, create_time, remark)
+        VALUES
+            (#{orderNo}, '0', #{warehouseId}, '3', NOW(), NOW(),
+             #{totalQty}, '0', #{operName}, NOW(), #{remark})
+    </insert>
+
+    <select id="selectExchangeOutboundOrderIdByNo" resultType="java.lang.Long">
+        SELECT order_id FROM wms_outbound_order WHERE order_no = #{orderNo} LIMIT 1
+    </select>
+
+    <insert id="insertExchangeOutboundOrderDetail">
+        INSERT INTO wms_outbound_order_detail
+            (order_id, material_id, batch_no, plan_qty, actual_qty, pick_qty, del_flag, create_by, create_time)
+        VALUES
+            (#{orderId}, #{materialId}, '', #{qty}, #{qty}, #{qty}, '0', #{operName}, NOW())
+    </insert>
+
+    <!-- ===== 销售换货 ===== -->
+    <insert id="insertSaleExchange" parameterType="SaleExchangeRequest" useGeneratedKeys="true" keyProperty="exchangeId">
+        INSERT INTO mk_sale_exchange (exchange_no, customer_id, order_id, order_no, out_warehouse_id, in_warehouse_id, out_amount, in_amount, diff_amount, summary, status, is_reversed, del_flag, create_by, create_time)
+        VALUES (#{exchangeNo}, #{customerId}, (SELECT order_id FROM mk_order WHERE order_no = #{orderNo} AND del_flag = '0' LIMIT 1), #{orderNo}, #{outWarehouseId}, #{inWarehouseId}, #{outAmount}, #{inAmount}, #{diffAmount}, #{summary}, '1', '0', '0', #{createBy}, NOW())
+    </insert>
+
+    <select id="selectSaleExchangeIdByNo" parameterType="String" resultType="java.lang.Long">
+        SELECT exchange_id FROM mk_sale_exchange WHERE exchange_no = #{exchangeNo} LIMIT 1
+    </select>
+
+    <insert id="insertSaleExchangeItem">
+        INSERT INTO mk_sale_exchange_item (exchange_id, direction, material_id, quantity, unit_price, subtotal)
+        VALUES (#{exchangeId}, #{direction}, #{materialId}, #{quantity}, #{unitPrice}, #{subtotal})
+    </insert>
+
+    <!-- ===== 换货（订单驱动：草稿/审批/完成） 状态：4草稿 0待审批 1审批通过待换货 2已驳回 3已完成已换货 ===== -->
+    <select id="selectSaleExchangeList" resultType="java.util.HashMap">
+        SELECT e.exchange_id AS exchangeId, e.exchange_no AS exchangeNo, e.order_no AS orderNo,
+               e.customer_id AS customerId, c.customer_name AS customerName,
+               w1.warehouse_name AS outWarehouseName, w2.warehouse_name AS inWarehouseName,
+               e.out_amount AS outAmount, e.in_amount AS inAmount, e.diff_amount AS diffAmount,
+               e.summary, e.status, e.stock_done AS stockDone, e.is_reversed AS isReversed,
+               e.approve_by AS approveBy, e.approve_time AS approveTime,
+               IFNULL(e.refunded_amount, 0) AS refundedAmount,
+               CASE WHEN e.diff_amount &lt; 0 AND IFNULL(e.refunded_amount, 0) &gt;= ABS(e.diff_amount) THEN '1' ELSE '0' END AS refundStatus,
+               e.create_by AS createBy, e.create_time AS createTime
+        FROM mk_sale_exchange e
+        LEFT JOIN mk_customer c ON c.customer_id = e.customer_id
+        LEFT JOIN wms_warehouse w1 ON w1.warehouse_id = e.out_warehouse_id
+        LEFT JOIN wms_warehouse w2 ON w2.warehouse_id = e.in_warehouse_id
+        WHERE e.del_flag = '0'
+        <if test="exchangeNo != null and exchangeNo != ''"> AND e.exchange_no LIKE CONCAT('%', #{exchangeNo}, '%')</if>
+        <if test="customerName != null and customerName != ''"> AND c.customer_name LIKE CONCAT('%', #{customerName}, '%')</if>
+        <if test="orderNo != null and orderNo != ''"> AND e.order_no LIKE CONCAT('%', #{orderNo}, '%')</if>
+        <if test="status != null and status != ''"> AND e.status = #{status}</if>
+        <if test="approveBy != null and approveBy != ''"> AND e.approve_by LIKE CONCAT('%', #{approveBy}, '%')</if>
+        <if test="beginTime != null and beginTime != ''"> AND e.create_time &gt;= #{beginTime}</if>
+        <if test="endTime != null and endTime != ''"> AND e.create_time &lt;= CONCAT(#{endTime}, ' 23:59:59')</if>
+        ORDER BY e.exchange_id DESC
+    </select>
+
+    <select id="selectSaleExchangeHeader" parameterType="Long" resultType="java.util.HashMap">
+        SELECT e.exchange_id AS exchangeId, e.exchange_no AS exchangeNo, e.order_no AS orderNo,
+               e.order_id AS orderId, e.customer_id AS customerId, c.customer_name AS customerName,
+               e.out_warehouse_id AS outWarehouseId, e.in_warehouse_id AS inWarehouseId,
+               w1.warehouse_name AS outWarehouseName, w2.warehouse_name AS inWarehouseName,
+               e.out_amount AS outAmount, e.in_amount AS inAmount, e.diff_amount AS diffAmount,
+               IFNULL(e.refunded_amount, 0) AS refundedAmount, e.refund_date AS refundDate,
+               e.summary, e.status, e.stock_done AS stockDone, e.is_reversed AS isReversed,
+               e.approve_by AS approveBy, e.approve_time AS approveTime
+        FROM mk_sale_exchange e
+        LEFT JOIN mk_customer c ON c.customer_id = e.customer_id
+        LEFT JOIN wms_warehouse w1 ON w1.warehouse_id = e.out_warehouse_id
+        LEFT JOIN wms_warehouse w2 ON w2.warehouse_id = e.in_warehouse_id
+        WHERE e.exchange_id = #{exchangeId} AND e.del_flag = '0'
+    </select>
+
+    <select id="selectSaleExchangeItems" parameterType="Long" resultType="java.util.HashMap">
+        SELECT i.direction, i.material_id AS materialId, m.material_code AS materialCode,
+               m.material_name AS materialName, m.spec_model AS specModel, m.unit,
+               i.quantity, i.unit_price AS unitPrice, i.subtotal
+        FROM mk_sale_exchange_item i
+        LEFT JOIN wms_material m ON m.material_id = i.material_id
+        WHERE i.exchange_id = #{exchangeId}
+        ORDER BY i.direction, i.item_id
+    </select>
+
+    <select id="selectSaleExchangeForSubmit" parameterType="Long" resultType="java.util.HashMap">
+        SELECT exchange_id AS exchangeId, exchange_no AS exchangeNo, status, is_reversed AS isReversed
+        FROM mk_sale_exchange
+        WHERE exchange_id = #{exchangeId} AND del_flag = '0' LIMIT 1
+    </select>
+
+    <!-- 订单下有效换货单号（审批通过1/已完成3，且未冲红），冲红前拦截 -->
+    <select id="selectActiveExchangeNosByOrderId" resultType="java.lang.String">
+        SELECT exchange_no FROM mk_sale_exchange
+        WHERE del_flag = '0' AND is_reversed = '0' AND status IN ('1', '3')
+          AND (order_id = #{orderId}
+               OR (order_id IS NULL AND order_no = (SELECT order_no FROM mk_order WHERE order_id = #{orderId})))
+        ORDER BY exchange_id
+    </select>
+
+    <!-- 作废换货单：状态置 9（已作废），原因追加到备注 -->
+    <update id="markExchangeVoid">
+        UPDATE mk_sale_exchange
+        SET status = '9', update_by = #{operName}, update_time = NOW(),
+            remark = CONCAT(IFNULL(remark, ''), ' [作废]', #{reason})
+        WHERE exchange_id = #{exchangeId} AND del_flag = '0'
+          AND status IN ('4', '0', '1', '2', '3')
+    </update>
+
+    <insert id="insertSaleExchangeDraft" parameterType="SaleExchangeRequest" useGeneratedKeys="true" keyProperty="exchangeId">
+        INSERT INTO mk_sale_exchange (exchange_no, customer_id, order_id, order_no, out_warehouse_id, in_warehouse_id,
+            out_amount, in_amount, diff_amount, summary, status, is_reversed, del_flag, create_by, create_time)
+        VALUES (#{exchangeNo}, #{customerId}, (SELECT order_id FROM mk_order WHERE order_no = #{orderNo} AND del_flag = '0' LIMIT 1), #{orderNo},
+            #{outWarehouseId}, #{inWarehouseId},
+            #{outAmount}, #{inAmount}, #{diffAmount}, #{summary}, '4', '0', '0', #{createBy}, NOW())
+    </insert>
+
+    <update id="updateSaleExchangeDraft" parameterType="SaleExchangeRequest">
+        UPDATE mk_sale_exchange
+        SET customer_id = #{customerId}, order_id = (SELECT order_id FROM mk_order WHERE order_no = #{orderNo} AND del_flag = '0' LIMIT 1), order_no = #{orderNo},
+            out_warehouse_id = #{outWarehouseId},
+            in_warehouse_id = #{inWarehouseId}, out_amount = #{outAmount}, in_amount = #{inAmount},
+            diff_amount = #{diffAmount}, summary = #{summary}, status = '4',
+            update_by = #{createBy}, update_time = NOW()
+        WHERE exchange_id = #{exchangeId} AND status IN ('4', '2')
+    </update>
+
+    <!-- 提交审批：草稿/已驳回 → 待审批（不过账，过账由审批通过后执行） -->
+    <update id="submitSaleExchange" parameterType="SaleExchangeRequest">
+        UPDATE mk_sale_exchange
+        SET customer_id = #{customerId}, order_id = (SELECT order_id FROM mk_order WHERE order_no = #{orderNo} AND del_flag = '0' LIMIT 1), order_no = #{orderNo},
+            out_warehouse_id = #{outWarehouseId},
+            in_warehouse_id = #{inWarehouseId}, out_amount = #{outAmount}, in_amount = #{inAmount},
+            diff_amount = #{diffAmount}, summary = #{summary}, status = '0',
+            approve_opinion = NULL, approve_by = NULL, approve_time = NULL,
+            update_by = #{createBy}, update_time = NOW()
+        WHERE exchange_id = #{exchangeId} AND status IN ('4', '2')
+    </update>
+
+    <!-- 审批：待审批 → 已完成(1)/已驳回(2)，回写审批三字段 -->
+    <update id="approveSaleExchange">
+        UPDATE mk_sale_exchange
+        SET status = #{targetStatus}, approve_opinion = #{approveOpinion}, approve_by = #{approveBy},
+            approve_time = NOW(), update_by = #{approveBy}, update_time = NOW()
+        WHERE exchange_id = #{exchangeId} AND status = '0' AND del_flag = '0'
+    </update>
+
+    <update id="markExchangePosted">
+        UPDATE mk_sale_exchange SET stock_done = '1', status = '3', update_by = #{operName}, update_time = NOW()
+        WHERE exchange_id = #{exchangeId} AND del_flag = '0' AND status = '1'
+    </update>
+
+    <!-- 换货差额退款：累加已退金额，退款记录留在换货单（与退货单口径一致） -->
+    <update id="addExchangeRefund">
+        UPDATE mk_sale_exchange
+        SET refunded_amount = IFNULL(refunded_amount, 0) + #{amount},
+            refund_date = #{refundDate},
+            update_by = #{operName}, update_time = NOW()
+        WHERE exchange_id = #{exchangeId} AND status = '3' AND is_reversed = '0' AND del_flag = '0'
+    </update>
+
+    <delete id="deleteSaleExchangeItems" parameterType="Long">
+        DELETE FROM mk_sale_exchange_item WHERE exchange_id = #{exchangeId}
+    </delete>
+
+    <delete id="deleteSaleExchangeDraft" parameterType="Long">
+        UPDATE mk_sale_exchange SET del_flag = '2', update_time = NOW()
+        WHERE exchange_id = #{exchangeId} AND status IN ('4', '2')
+    </delete>
+
+</mapper>

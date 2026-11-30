@@ -10,39 +10,46 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.orderNo" placeholder="出库单号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.orderType" placeholder="出库类型" clearable @change="handleQuery">
               <el-option v-for="d in wms_outbound_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.warehouseId" placeholder="出库仓库" clearable filterable @change="handleQuery">
               <el-option v-for="w in warehouseOptions" :key="w.warehouseId" :label="w.warehouseName" :value="w.warehouseId" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleStatusChange">
               <el-option v-for="d in wms_outbound_status" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="出库日期起" end-placeholder="出库日期止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-date-picker v-model="dateRangeCreateTime" type="daterange" range-separator="-" start-placeholder="创建时间起" end-placeholder="创建时间止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.createBy" placeholder="创建人" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
@@ -94,7 +101,14 @@
         <el-table ref="tableRef" border v-loading="loading" :data="list" @selection-change="handleSelectionChange" @header-dragend="onHeaderDragEnd" class="app-table">
           <el-table-column type="selection" width="55" align="center" />
           <el-table-column type="index" label="序号" key="序号" :width="colWidth('序号', 85)" resizable align="center" />
-          <el-table-column label="出库单号" prop="orderNo" key="orderNo" :width="colWidth('orderNo', 200)" resizable v-if="columns.orderNo.visible" />
+          <el-table-column label="出库单号" prop="orderNo" key="orderNo" :width="colWidth('orderNo', 220)" resizable v-if="columns.orderNo.visible">
+            <template #default="scope">
+              <span v-if="scope.row.redFlag === '1'" class="red-no">{{ scope.row.orderNo }}</span>
+              <span v-else>{{ scope.row.orderNo }}</span>
+              <el-tag v-if="scope.row.redFlag === '1'" size="small" type="danger" effect="plain" style="margin-left:6px;">红字反冲</el-tag>
+              <el-tag v-else-if="scope.row.redRefNo" size="small" type="warning" effect="plain" style="margin-left:6px;">已冲红</el-tag>
+            </template>
+          </el-table-column>
           <el-table-column label="出库类型" prop="orderType" key="orderType" :width="colWidth('orderType', 100)" resizable align="center" v-if="columns.orderType.visible">
             <template #default="scope"><span class="badge violet">{{ orderTypeLabel(scope.row.orderType) }}</span></template>
           </el-table-column>
@@ -102,7 +116,11 @@
           <el-table-column label="状态" prop="status" key="status" :width="colWidth('status', 120)" resizable align="center" v-if="columns.status.visible">
             <template #default="scope"><span class="badge" :class="badgeClass(scope.row.status)"><span class="dot"></span>{{ statusLabel(scope.row.status) }}</span></template>
           </el-table-column>
-          <el-table-column label="总数量" prop="totalQty" key="totalQty" :width="colWidth('totalQty', 110)" resizable align="center" class-name="col-num" v-if="columns.totalQty.visible" />
+          <el-table-column label="总数量" prop="totalQty" key="totalQty" :width="colWidth('totalQty', 110)" resizable align="center" class-name="col-num" v-if="columns.totalQty.visible">
+            <template #default="scope">
+              <span :class="{ 'red-qty': Number(scope.row.totalQty) < 0 }">{{ scope.row.totalQty }}</span>
+            </template>
+          </el-table-column>
           <el-table-column label="备注" prop="remark" key="remark" :min-width="colWidth('remark', 200)" resizable :show-overflow-tooltip="true" v-if="columns.remark.visible" />
 <el-table-column label="操作" width="140" align="center" fixed="right" class-name="col-action">
 <template #default="scope">
@@ -178,7 +196,7 @@
                 <el-table-column label="规格型号" prop="specModel" :min-width="colWidth('specModel', 120)" resizable show-overflow-tooltip align="center" />
                 <el-table-column label="单位" prop="unit" :width="colWidth('unit', 70)" resizable align="center"><template #default="scope"><dict-tag :options="wms_unit" :value="scope.row.unit" /></template></el-table-column>
                 <el-table-column label="批次号" prop="batchNo" :width="colWidth('batchNo', 110)" resizable align="center" />
-                <el-table-column label="库位" prop="locationName" :width="colWidth('locationName', 90)" resizable show-overflow-tooltip align="center" />
+                <el-table-column v-if="formLocationMode" label="库位" prop="locationName" :width="colWidth('locationName', 90)" resizable show-overflow-tooltip align="center" />
                 <el-table-column label="可用库存" prop="availableQty" :width="colWidth('availableQty', 90)" resizable align="center" />
                 <el-table-column width="130"><template #header><span>出库数量<i class="req-mark">*</i></span></template><template #default="scope"><el-input-number v-model="scope.row.planQty" :precision="2" :min="0" :max="scope.row.availableQty" controls-position="right" style="width:100%" @change="validatePlanQty(scope.$index)" /></template></el-table-column>
                 <el-table-column label="操作" width="70" align="center"><template #default="scope"><el-button link type="danger" icon="Delete" @click="handleDeleteDetail(scope.$index)">删除</el-button></template></el-table-column>
@@ -187,7 +205,7 @@
             </div>
           </section>
       </el-form>
-      <template #footer><el-button type="primary" @click="submitForm">确 定</el-button><el-button @click="cancel">取 消</el-button></template>
+      <template #footer><el-button type="primary" @click="submitForm">{{ !form.orderId && !formLocationMode ? '提交并出库' : '确 定' }}</el-button><el-button @click="cancel">取 消</el-button></template>
     </el-dialog>
 
 <!-- 库存选择器 -->
@@ -254,7 +272,7 @@
               <el-table-column label="批次号" prop="batchNo" :width="colWidth('batchNo', 110)" resizable align="center" />
               <el-table-column label="计划数量" prop="planQty" :width="colWidth('planQty', 90)" resizable align="center" />
               <el-table-column label="已拣货数量" prop="pickQty" :width="colWidth('pickQty', 90)" resizable align="center" />
-              <el-table-column label="拣货库位" prop="locationName" :width="colWidth('locationName', 90)" resizable show-overflow-tooltip align="center" />
+              <el-table-column v-if="detailLocationMode" label="拣货库位" prop="locationName" :width="colWidth('locationName', 90)" resizable show-overflow-tooltip align="center" />
             </el-table>
           </div>
         </section>
@@ -283,15 +301,7 @@
         <h4>一、状态流转图</h4>
         <div class="status-flow">
           <div class="flow-item">
-            <el-tag type="info">草稿</el-tag>
-            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
-          </div>
-          <div class="flow-item">
             <el-tag type="primary">待拣货</el-tag>
-            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
-          </div>
-          <div class="flow-item">
-            <el-tag type="warning">复核中</el-tag>
             <el-icon class="flow-arrow"><ArrowRight /></el-icon>
           </div>
           <div class="flow-item">
@@ -301,10 +311,9 @@
 
         <h4>二、各状态说明</h4>
         <el-descriptions :column="1" border>
-          <el-descriptions-item label="草稿">新建出库单后的初始状态，可编辑、删除、提交。提交后进入「待拣货」状态，无法再修改</el-descriptions-item>
-          <el-descriptions-item label="待拣货">已提交的出库单，仓库人员可在「出库作业」中进行拣货操作</el-descriptions-item>
-          <el-descriptions-item label="复核中">所有明细拣货完成后进入此状态，仓库人员可在「出库复核」中进行复核确认</el-descriptions-item>
-          <el-descriptions-item label="已完成">所有明细复核完成后自动完成，出库流程结束，库存已扣减</el-descriptions-item>
+          <el-descriptions-item label="待拣货">手工新增保存后直接进入此状态（已自动锁定库存），无需再点「提交」；仓库人员可在「出库作业」中拣货</el-descriptions-item>
+          <el-descriptions-item label="已完成">所有明细拣货完成后自动完成并扣减库存，仓管一人操作即可，无需复核</el-descriptions-item>
+          <el-descriptions-item label="草稿">仅「采购退货单」等单据自动生成的出库单会处于草稿态，可在此提交后进入待拣货</el-descriptions-item>
         </el-descriptions>
 
         <h4>三、重点业务规则</h4>
@@ -317,8 +326,8 @@
           </el-col>
           <el-col :span="12">
             <div class="highlight-card highlight-warning">
-              <div class="highlight-card-title">提交后不可修改</div>
-              <div class="highlight-card-body">出库单提交后进入「待拣货」状态，<strong>无法再修改单据内容</strong>。如需调整，需删除后重新创建</div>
+              <div class="highlight-card-title">保存后即待拣货</div>
+              <div class="highlight-card-body">手工新增保存后直接进入「待拣货」并锁定库存，<strong>无法再修改单据内容</strong>。如需调整，需删除后重新创建</div>
             </div>
           </el-col>
         </el-row>
@@ -340,16 +349,10 @@
         <h4>四、业务操作流程</h4>
         <el-timeline>
           <el-timeline-item type="primary" :hollow="true">
-            <strong>新建出库单：</strong>选择出库类型、出库仓库、出库日期，添加出库明细（从库存列表中选择物料并填写出库数量）
-          </el-timeline-item>
-          <el-timeline-item type="warning" :hollow="true">
-            <strong>提交出库单：</strong>确认无误后点击「提交」按钮，单据进入「待拣货」状态，提交后无法修改
+            <strong>新建并保存：</strong>选择出库类型、出库仓库、出库日期，从库存列表选择物料并填写数量，点「确定」保存后单据直接进入「待拣货」并锁定库存（无需再点提交）
           </el-timeline-item>
           <el-timeline-item type="success" :hollow="true">
-            <strong>拣货作业：</strong>在「出库作业」页面对待拣货单据进行拣货，从指定库位取出货物
-          </el-timeline-item>
-          <el-timeline-item type="info" :hollow="true">
-            <strong>复核作业：</strong>在「出库复核」页面对拣货完成的单据进行复核确认，复核完成后出库单自动完成，库存自动扣减
+            <strong>拣货出库：</strong>在「出库作业」页面对待拣货单据拣货，全部拣完后单据自动完成、库存自动扣减，无需复核
           </el-timeline-item>
         </el-timeline>
       </div>
@@ -362,7 +365,7 @@
 
 <script setup name="WmsOutbound">
 import { listOutbound, getOutbound, addOutbound, updateOutbound, delOutbound, submitOutbound } from '@/api/wms/outbound'
-import { listWarehouse } from '@/api/wms/warehouse'
+import { listWarehouse, getWarehouse } from '@/api/wms/warehouse'
 import { fetchAllPages, downloadXlsx } from '@/utils/csvExport'
 import InventoryPicker from '@/components/InventoryPicker/index.vue'
 import WarehousePicker from '@/components/WarehousePicker/index.vue'
@@ -375,6 +378,9 @@ const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResiz
 const { wms_outbound_type, wms_outbound_status, wms_unit } = proxy.useDict('wms_outbound_type', 'wms_outbound_status', 'wms_unit')
 const list = ref([]); const open = ref(false); const loading = ref(true); const showSearch = ref(true); const showAdvanced = ref(false); const ids = ref([]); const multiple = ref(true); const total = ref(0); const title = ref(''); const detailOpen = ref(false); const detailData = ref({}); const showStatusHelp = ref(false); const activeStatusTab = ref('all'); const statusCounts = ref({ all: 0 }); const dateRange = ref([]); const dateRangeCreateTime = ref([])
 const warehouseOptions = ref([])
+// 当前编辑/查看单据的仓库是否启用库位管理
+const formLocationMode = ref(false)
+const detailLocationMode = ref(false)
 const inventoryPickerRef = ref(null)
 const warehousePickerRef = ref(null)
 const currentDetailIndex = ref(-1)
@@ -390,10 +396,21 @@ function getList() { loading.value = true; const params = proxy.addDateRange(pro
 function handleQuery() { showAdvanced.value = false; queryParams.value.pageNum = 1; getList() }
 function resetQuery() { queryParams.value.orderNo = undefined; queryParams.value.orderType = undefined; queryParams.value.warehouseId = undefined; queryParams.value.status = undefined; queryParams.value.createBy = undefined; queryParams.value.params = {}; dateRange.value = []; dateRangeCreateTime.value = []; activeStatusTab.value = 'all'; handleQuery() }
 function handleSelectionChange(sel) { ids.value = sel.map(i => i.orderId); multiple.value = !sel.length }
-function reset() { form.value = { orderNo: undefined, orderType: '0', warehouseId: undefined, warehouseName: undefined, outboundDate: today(), status: '0', remark: undefined, detailList: [] }; proxy.resetForm('outboundRef') }
+function reset() { form.value = { orderNo: undefined, orderType: '0', warehouseId: undefined, warehouseName: undefined, outboundDate: today(), status: '0', remark: undefined, detailList: [] }; formLocationMode.value = false; proxy.resetForm('outboundRef') }
 function handleAdd() { reset(); open.value = true; title.value = '添加出库单' }
 function handleUpdate(row) { reset(); getOutbound(row.orderId).then(res => { form.value = res.data; open.value = true; title.value = '修改出库单'; onWarehouseChange(form.value.warehouseId) }) }
-function handleDetail(row) { getOutbound(row.orderId).then(res => { detailData.value = res.data; detailOpen.value = true }) }
+function handleDetail(row) {
+  getOutbound(row.orderId).then(res => {
+    detailData.value = res.data
+    detailLocationMode.value = false
+    if (res.data.warehouseId) {
+      getWarehouse(res.data.warehouseId).then(w => {
+        detailLocationMode.value = w.data && w.data.enableLocation === 1
+      }).catch(() => {})
+    }
+    detailOpen.value = true
+  })
+}
 
 
 /** 添加明细行 */
@@ -461,7 +478,7 @@ function submitForm() {
       if (form.value.orderId != null) {
         updateOutbound(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); open.value = false; getList(); loadStatusCounts() })
       } else {
-        addOutbound(form.value).then(() => { proxy.$modal.msgSuccess('新增成功'); open.value = false; getList(); loadStatusCounts() })
+        addOutbound(form.value).then(() => { proxy.$modal.msgSuccess(formLocationMode.value ? '新增成功，已进入待拣货，请到「出库作业」拣货' : '出库成功，库存已扣减'); open.value = false; getList(); loadStatusCounts() })
       }
     }
   })
@@ -513,6 +530,18 @@ function cancel() { open.value = false; reset() }
 
 /** 仓库变更时清空明细 */
 function onWarehouseChange(warehouseId) {
+  // 仓库切换后按管理粒度决定是否展示库位相关字段
+  formLocationMode.value = false
+  if (warehouseId) {
+    const wh = warehouseOptions.value.find(w => w.warehouseId === warehouseId)
+    if (wh) {
+      formLocationMode.value = wh.enableLocation === 1
+    } else {
+      getWarehouse(warehouseId).then(res => {
+        formLocationMode.value = res.data && res.data.enableLocation === 1
+      })
+    }
+  }
   if (form.value.detailList) {
     form.value.detailList.forEach(d => {
       d.inventoryId = undefined; d.materialId = undefined; d.materialCode = ''
@@ -579,6 +608,10 @@ onDeactivated(() => { appliedOrderNo = null })
 .highlight-primary .highlight-card-title { color: #409eff; }
 .highlight-warning .highlight-card-title { color: #e6a23c; }
 .highlight-card-body { font-size: 13px; color: #606266; line-height: 1.6; }
+
+/* ===== 红字反冲标识 ===== */
+.red-no { color: #dc2626; font-weight: 600; }
+.red-qty { color: #dc2626; font-weight: 600; font-variant-numeric: tabular-nums; }
 /* 必填标识（明细表头红色星号） */
 .req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
 </style>

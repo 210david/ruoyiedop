@@ -28,6 +28,6 @@ public interface IMkDealerSellFlowService
     /** 按发货单生成流向草稿（不入库，前端确认后提交批量保存） */
     public List<MkDealerSellFlow> generateDraftByShipment(Long shipmentId);
 
-    /** 批量保存草稿（按发货单+物料防重，已登记的跳过），返回保存条数 */
+    /** 批量保存草稿（按发货单+商品防重，已登记的跳过），返回保存条数 */
     public int batchSaveFlows(List<MkDealerSellFlow> flows, String operName);
 }

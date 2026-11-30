@@ -10,35 +10,41 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.takeNo" placeholder="盘点单号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.warehouseId" placeholder="仓库" clearable filterable @change="handleQuery">
               <el-option v-for="w in warehouseOptions" :key="w.warehouseId" :label="w.warehouseName" :value="w.warehouseId" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.takeType" placeholder="盘点类型" clearable @change="handleQuery">
               <el-option v-for="d in wms_take_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleStatusChange">
               <el-option v-for="d in wms_take_status" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced" style="grid-column: span 2"><div class="control">
+        <div class="field" v-show="showAdvanced" style="grid-column: span 2">
+          <div class="control">
             <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="计划日期起" end-placeholder="计划日期止" value-format="YYYY-MM-DD" style="width: 100%" @change="handleQuery" />
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-date-picker v-model="dateRangeCreateTime" type="daterange" range-separator="-" start-placeholder="创建时间起" end-placeholder="创建时间止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
@@ -90,7 +96,9 @@
           <el-table-column type="index" label="序号" key="序号" :width="colWidth('序号', 85)" resizable align="center" />
           <el-table-column label="盘点单号" prop="takeNo" key="takeNo" :width="colWidth('takeNo', 160)" resizable v-if="columns.takeNo.visible" />
           <el-table-column label="仓库" prop="warehouseName" key="warehouseName" :width="colWidth('warehouseName', 120)" resizable v-if="columns.warehouseName.visible" />
-          <el-table-column label="库区" prop="areaName" key="areaName" :width="colWidth('areaName', 120)" resizable v-if="columns.areaName.visible" />
+          <el-table-column label="库区" prop="areaName" key="areaName" :width="colWidth('areaName', 120)" resizable v-if="columns.areaName.visible">
+            <template #default="scope">{{ scope.row.areaName || '-' }}</template>
+          </el-table-column>
           <el-table-column label="盘点类型" prop="takeType" key="takeType" :width="colWidth('takeType', 100)" resizable align="center" v-if="columns.takeType.visible">
             <template #default="scope"><span class="badge violet">{{ takeTypeLabel(scope.row.takeType) }}</span></template>
           </el-table-column>
@@ -137,7 +145,8 @@
             <div class="rd-card-body" v-show="!collapsedCards.basic">
               <el-row :gutter="20">
                 <el-col :span="12"><el-form-item label="仓库" prop="warehouseId"><el-input v-model="form.warehouseName" readonly placeholder="请选择仓库" style="width:100%" @click="openWarehousePicker"><template v-if="form.warehouseName" #append><el-button icon="CircleClose" @click.stop="clearWarehouse" /></template><template v-else #append><el-button icon="Search" @click="openWarehousePicker" /></template></el-input></el-form-item></el-col>
-                <el-col :span="12"><el-form-item label="库区" prop="areaId"><el-input v-model="form.areaName" readonly placeholder="请选择库区（可选）" style="width:100%" :disabled="!form.warehouseId" @click="openAreaPicker"><template v-if="form.areaName" #append><el-button icon="CircleClose" @click.stop="clearArea" /></template><template v-else #append><el-button icon="Search" @click="openAreaPicker" /></template></el-input></el-form-item></el-col>
+                <el-col :span="12" v-if="formLocationMode"><el-form-item label="库区" prop="areaId"><el-input v-model="form.areaName" readonly placeholder="请选择库区（可选）" style="width:100%" :disabled="!form.warehouseId" @click="openAreaPicker"><template v-if="form.areaName" #append><el-button icon="CircleClose" @click.stop="clearArea" /></template><template v-else #append><el-button icon="Search" @click="openAreaPicker" /></template></el-input></el-form-item></el-col>
+                <el-col :span="12" v-else><el-form-item label="盘点范围"><el-input value="仓库级盘点（按物料+批次）" disabled /></el-form-item></el-col>
               </el-row>
             </div>
           </section>
@@ -482,7 +491,7 @@ import { listStockTake, getStockTake, addStockTake, delStockTake, startStockTake
 import { aiStockTakeAnalysis } from '@/api/ai/manage'
 import AiAssistButton from '@/components/AiAssist/AiAssistButton.vue'
 import AiResultPanel from '@/components/AiAssist/AiResultPanel.vue'
-import { listWarehouse, listArea } from '@/api/wms/warehouse'
+import { listWarehouse, listArea, getWarehouse } from '@/api/wms/warehouse'
 import WarehousePicker from '@/components/WarehousePicker/index.vue'
 import AreaPicker from '@/components/AreaPicker/index.vue'
 import { useColumnResize } from '@/composables/useColumnResize'
@@ -508,7 +517,7 @@ const approvePageList = computed(() => {
   const start = (approvePage.pageNum - 1) * approvePage.pageSize
   return list.slice(start, start + approvePage.pageSize)
 })
-const warehouseOptions = ref([]); const areaOptions = ref([]); const showStatusHelp = ref(false); const warehousePickerRef = ref(null); const areaPickerRef = ref(null)
+const warehouseOptions = ref([]); const areaOptions = ref([]); const formLocationMode = ref(false); const showStatusHelp = ref(false); const warehousePickerRef = ref(null); const areaPickerRef = ref(null)
 const defaultColumns = { takeNo: { label: '盘点单号', visible: true }, warehouseName: { label: '仓库', visible: true }, areaName: { label: '库区', visible: true }, takeType: { label: '盘点类型', visible: true }, status: { label: '状态', visible: true }, planDate: { label: '计划日期', visible: true }, remark: { label: '备注', visible: true }, createTime: { label: '创建时间', visible: true } }
 function loadColumnVisibility() { try { const saved = localStorage.getItem('wms_stocktake_columns'); if (saved) { const parsed = JSON.parse(saved); const result = {}; Object.keys(defaultColumns).forEach(key => { result[key] = { label: defaultColumns[key].label, visible: parsed[key] !== undefined ? parsed[key] : defaultColumns[key].visible } }); return result } } catch (e) {} return { ...defaultColumns } }
 const columns = ref(loadColumnVisibility())
@@ -564,11 +573,25 @@ function onTakeTypeChange() {
 function onWarehouseChange(warehouseId) {
   form.value.areaId = undefined
   form.value.areaName = undefined
+  formLocationMode.value = false
   if (warehouseId) {
-    listArea({ warehouseId: warehouseId, status: '0', pageSize: 999 }).then(res => { areaOptions.value = res.rows })
-  } else {
-    areaOptions.value = []
+    const wh = warehouseOptions.value.find(w => w.warehouseId === warehouseId)
+    if (wh) {
+      formLocationMode.value = wh.enableLocation === 1
+    } else {
+      getWarehouse(warehouseId).then(res => {
+        formLocationMode.value = res.data && res.data.enableLocation === 1
+        if (formLocationMode.value) loadAreas(warehouseId)
+      })
+      areaOptions.value = []
+      return
+    }
+    if (formLocationMode.value) loadAreas(warehouseId)
   }
+  areaOptions.value = []
+}
+function loadAreas(warehouseId) {
+  listArea({ warehouseId: warehouseId, status: '0', pageSize: 999 }).then(res => { areaOptions.value = res.rows })
 }
 
 /* ===== 仓库选择器 ===== */

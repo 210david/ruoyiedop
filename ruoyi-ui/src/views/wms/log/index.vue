@@ -10,43 +10,50 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.materialCode" placeholder="物料编码" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.changeType" placeholder="变动类型" clearable @change="handleQuery">
               <el-option v-for="d in wms_change_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.refOrderNo" placeholder="关联单据" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.materialName" placeholder="物料名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control is-select">
+        <div class="field" v-show="showAdvanced">
+          <div class="control is-select">
             <el-select v-model="queryParams.warehouseId" placeholder="仓库" clearable filterable @change="handleQuery">
               <el-option v-for="w in warehouseOptions" :key="w.warehouseId" :label="w.warehouseName" :value="w.warehouseId" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.batchNo" placeholder="批次号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-date-picker v-model="dateRange" style="width: 100%" value-format="YYYY-MM-DD" type="daterange" range-separator="-" start-placeholder="操作时间起" end-placeholder="操作时间止" />
           </div>
         </div>
@@ -180,7 +187,24 @@ const activeFilterCount = computed(() => {
 function getList() { loading.value = true; listInventoryLog(proxy.addDateRange(queryParams.value, dateRange.value)).then(res => { list.value = res.rows; total.value = res.total; loading.value = false; applySavedWidths() }) }
 function handleQuery() { queryParams.value.pageNum = 1; getList() }
 function resetQuery() { dateRange.value = []; queryParams.value.materialCode = undefined; queryParams.value.materialName = undefined; queryParams.value.changeType = undefined; queryParams.value.refOrderNo = undefined; queryParams.value.warehouseId = undefined; queryParams.value.batchNo = undefined; handleQuery() }
-function changeTypeLabel(type) { const item = wms_change_type.value.find(d => d.value == type); return item ? item.label : '-' }
+/* 字典未加载/未配置时，兜底业务类型标签（营销一键出入库写入的字符串类型） */
+const BIZ_CHANGE_LABELS = {
+  outbound: '销售开单出库',
+  sale_billing: '销售开单出库',
+  return_in: '销售退货入库',
+  return_out: '采购退货出库',
+  exchange_out: '销售换货换发出库',
+  exchange_in: '销售换货换回入库',
+  exchange_void_in: '换货作废回补',
+  exchange_void_out: '换货作废扣回',
+  purchase_in: '进货开单入库',
+  reverse_in: '冲红库存回补',
+  reverse_out: '冲红库存退回'
+}
+function changeTypeLabel(type) {
+  const item = wms_change_type.value.find(d => d.value == type)
+  return item ? item.label : (BIZ_CHANGE_LABELS[type] || type || '-')
+}
 
 /* ===== 关联单据跳转：按单据类型路由到对应单据页面并预填单号查询 ===== */
 const router = useRouter()
@@ -189,9 +213,20 @@ const REF_ORDER_ROUTES = {
   outbound: { path: '/wms/outbound/order', key: 'orderNo' },
   move_in: { path: '/wms/move', key: 'moveNo' },
   move_out: { path: '/wms/move', key: 'moveNo' },
-  stocktake: { path: '/wms/stocktake/task', key: 'takeNo' }
+  stocktake: { path: '/wms/stocktake/task', key: 'takeNo' },
+  sale_billing: { path: '/mk/order-execution/order', key: 'orderNo' },
+  bill_reverse: { path: '/mk/order-execution/billFlow', key: 'reverseNo' }
 }
-function refOrderTarget(row) { return row.refOrderNo ? (REF_ORDER_ROUTES[row.refOrderType] || null) : null }
+function refOrderTarget(row) {
+  if (!row.refOrderNo) return null
+  if (row.refOrderType === 'trade_billing') {
+    // XSH=销售换货单，XT=销售退货单，按单号前缀分流（return_no / exchange_no 分别落不同页面）
+    if (String(row.refOrderNo).indexOf('XSH') === 0) return { path: '/mk/order-execution/saleExchangeBilling', key: 'exchangeNo' }
+    if (String(row.refOrderNo).indexOf('XT') === 0) return { path: '/mk/order-execution/return', key: 'returnNo' }
+    return null
+  }
+  return REF_ORDER_ROUTES[row.refOrderType] || null
+}
 function openRefOrder(row) { const t = refOrderTarget(row); if (t) router.push({ path: t.path, query: { [t.key]: row.refOrderNo } }) }
 function handleExport() { proxy.download('wms/log/export', proxy.withExportIds({ ...proxy.addDateRange(queryParams.value, dateRange.value) }, ids.value, 'logId'), `inventory_log_${new Date().getTime()}.xlsx`) }
 function handleSelectionChange(sel) { ids.value = sel.map(i => i.logId); multiple.value = !sel.length }

@@ -65,7 +65,9 @@ public class MkContractController extends BaseController
     @PostMapping
     public AjaxResult add(@Validated @RequestBody MkContract contract)
     {
-        return toAjax(mkContractService.insertContract(contract));
+        int rows = mkContractService.insertContract(contract);
+        // 返回新合同ID，供表单底部「提交」按钮保存后直接提交审批
+        return rows > 0 ? AjaxResult.success(contract.getContractId()) : AjaxResult.error("新增合同失败");
     }
 
     @Log(title = "合同管理", businessType = BusinessType.UPDATE)

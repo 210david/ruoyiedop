@@ -10,44 +10,51 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.shipmentNo" placeholder="发货单号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.orderNo" placeholder="订单编号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.customerName" placeholder="客户名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleQuery">
               <template #prefix><el-icon><Filter /></el-icon></template>
               <el-option v-for="d in marketing_shipment_status" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.logisticsCompany" placeholder="物流公司" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.shipperName" placeholder="发货人" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="发货日期起" end-placeholder="发货日期止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
@@ -88,9 +95,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['marketing:shipment:add']">新增</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['marketing:shipment:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['marketing:shipment:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>
@@ -128,7 +132,6 @@
                 <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['marketing:shipment:edit']" v-if="scope.row.status === '0'">修改</el-button>
                 <el-button link type="success" icon="Promotion" @click="handleConfirm(scope.row)" v-hasPermi="['marketing:shipment:deliver']" v-if="scope.row.status === '0'">发货</el-button>
                 <el-button link type="warning" icon="CircleCheck" @click="handleReceive(scope.row)" v-hasPermi="['marketing:shipment:receive']" v-if="scope.row.status === '1'">签收</el-button>
-                <el-button link type="danger" icon="RefreshLeft" @click="handleReturn(scope.row)" v-hasPermi="['marketing:return:add']" v-if="scope.row.status === '1' || scope.row.status === '2'">退货</el-button>
                 <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['marketing:shipment:remove']">删除</el-button>
               </div>
             </template>
@@ -193,7 +196,7 @@
                 <el-table-column label="序号" type="index" key="序号" :width="colWidth('序号', 85)" align="center" resizable />
                 <el-table-column label="商品名称" prop="productName" min-width="150" show-overflow-tooltip />
                 <el-table-column label="规格型号" prop="productSpec" min-width="120" show-overflow-tooltip />
-                <el-table-column label="单位" prop="unit" width="80" align="center" />
+                <el-table-column label="单位" prop="unit" width="80" align="center"><template #default="scope">{{ unitLabel(scope.row.unit) }}</template></el-table-column>
                 <el-table-column label="订单数量" prop="orderQty" width="100" align="right" />
                 <el-table-column label="已发数量" prop="shippedQty" width="100" align="right" />
                 <el-table-column label="未发数量" prop="unshippedQty" width="100" align="right" />
@@ -301,7 +304,7 @@
               <el-table-column label="序号" type="index" key="序号" :width="colWidth('序号', 85)" align="center" resizable />
               <el-table-column label="商品名称" prop="productName" min-width="150" show-overflow-tooltip />
               <el-table-column label="规格型号" prop="productSpec" min-width="120" show-overflow-tooltip />
-              <el-table-column label="单位" prop="unit" width="80" align="center" />
+              <el-table-column label="单位" prop="unit" width="80" align="center"><template #default="scope">{{ unitLabel(scope.row.unit) }}</template></el-table-column>
               <el-table-column label="订单数量" prop="orderQty" width="100" align="right" />
               <el-table-column label="已发数量" prop="shippedQty" width="100" align="right" />
               <el-table-column label="未发数量" prop="unshippedQty" width="100" align="right" />
@@ -334,13 +337,13 @@
             </div>
           </section>
           <section class="rd-card">
-            <div class="rd-card-header"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>发货物料明细</div></div>
+            <div class="rd-card-header"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>发货商品明细</div></div>
             <div class="rd-card-body">
               <el-table :data="confirmForm.detailList" border size="small" :header-cell-style="{ textAlign: 'center' }">
                 <el-table-column label="序号" type="index" key="序号" :width="colWidth('序号', 85)" align="center" resizable />
                 <el-table-column label="商品名称" prop="productName" min-width="150" show-overflow-tooltip />
                 <el-table-column label="规格型号" prop="productSpec" min-width="120" show-overflow-tooltip />
-                <el-table-column label="单位" prop="unit" width="80" align="center" />
+                <el-table-column label="单位" prop="unit" width="80" align="center"><template #default="scope">{{ unitLabel(scope.row.unit) }}</template></el-table-column>
                 <el-table-column label="发货数量" prop="shipQty" width="100" align="right" />
                 <el-table-column label="单价" prop="unitPrice" width="100" align="right" />
                 <el-table-column label="金额" prop="amount" width="120" align="right"><template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.amount) }}</span></template></el-table-column>
@@ -395,10 +398,10 @@
             发货单创建后的初始状态，可修改、删除。确认发货需填写出库单号、物流公司、物流单号和发货日期
           </el-descriptions-item>
           <el-descriptions-item label="已发货">
-            已确认发货，系统自动更新订单明细的已发货数量。可进行签收操作；已发货或已签收状态可发起退货。删除已发货的发货单将自动回滚订单已发货数量和状态
+            已确认发货，系统自动更新订单明细的已发货数量。可进行签收操作。删除已发货的发货单将自动回滚订单已发货数量和状态
           </el-descriptions-item>
           <el-descriptions-item label="已签收">
-            客户已签收确认，发货流程完成。可从此状态发起退货
+            客户已签收确认，发货流程完成
           </el-descriptions-item>
         </el-descriptions>
 
@@ -416,9 +419,6 @@
           <el-timeline-item type="success" :hollow="true">
             <strong>自动更新订单状态：</strong>确认发货后系统自动更新订单明细的已发货数量。全部发货完成时订单状态变为已完成，部分发货时变为部分发货
           </el-timeline-item>
-          <el-timeline-item type="info" :hollow="true">
-            <strong>发起退货：</strong>已发货或已签收的发货单可点击"退货"按钮直接创建退货单（草稿状态），退货明细从发货明细自动带出，退货数量不能超过发货数量
-          </el-timeline-item>
           <el-timeline-item type="danger" :hollow="true">
             <strong>删除回滚：</strong>删除已发货的发货单将自动回滚关联订单的已发货数量，并重新计算订单状态（已审核/部分发货/已完成）
           </el-timeline-item>
@@ -430,79 +430,10 @@
           <el-descriptions-item label="修改发货">仅待发货状态的发货单可修改</el-descriptions-item>
           <el-descriptions-item label="确认发货">填写出库单号、物流信息后确认发货，需出库权限</el-descriptions-item>
           <el-descriptions-item label="签收">仅已发货状态可签收</el-descriptions-item>
-          <el-descriptions-item label="发起退货">已发货或已签收状态可发起退货</el-descriptions-item>
         </el-descriptions>
       </div>
       <template #footer>
         <el-button type="primary" @click="showStatusHelp = false">我知道了</el-button>
-      </template>
-    </el-dialog>
-
-    <!-- 发起退货对话框 -->
-    <el-dialog v-model="returnOpen" width="1080px" append-to-body draggable class="rd-dialog">
-      <template #header><div class="rd-detail-header"><div class="rd-detail-header-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 31 14 26 9"/><path d="M19 16l4 4"/><path d="M5 8l-2 4 2 4"/><polyline points="15 10 12 7 9 10"/></svg></div><span class="rd-detail-header-title">发起退货</span><div class="rd-detail-header-sub" v-if="returnForm.shipmentNo"><div class="rd-detail-header-divider"></div><span class="rd-detail-header-no">发货单号：{{ returnForm.shipmentNo }}</span></div></div></template>
-      <el-form ref="returnRef" :model="returnForm" :rules="returnRules" label-width="100px">
-        <div class="rd-page">
-          <section class="rd-card">
-            <div class="rd-card-header"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>发货信息</div></div>
-            <div class="rd-card-body">
-              <div class="rd-grid">
-                <div class="rd-item"><span class="rd-label">发货单号</span><div class="rd-value">{{ returnForm.shipmentNo || '-' }}</div></div>
-                <div class="rd-item"><span class="rd-label">订单编号</span><div class="rd-value">{{ returnForm.orderNo || '-' }}</div></div>
-                <div class="rd-item"><span class="rd-label">客户名称</span><div class="rd-value">{{ returnForm.customerName || '-' }}</div></div>
-              </div>
-            </div>
-          </section>
-          <section class="rd-card">
-            <div class="rd-card-header"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>退货明细</div><button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.r2 }" aria-label="折叠" @click.stop="toggleCard('r2')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button></div>
-            <div class="rd-card-body" v-show="!collapsedCards.r2">
-              <el-table :data="returnForm.detailList" border size="small" :header-cell-style="{ textAlign: 'center' }">
-                <el-table-column label="序号" type="index" key="序号" :width="colWidth('序号', 85)" align="center" resizable />
-                <el-table-column label="商品名称" prop="productName" min-width="180" show-overflow-tooltip />
-                <el-table-column label="规格型号" prop="productSpec" min-width="144" show-overflow-tooltip />
-                <el-table-column label="单位" prop="unit" width="96" align="center" />
-                <el-table-column label="订单数量" prop="orderQty" width="120" align="right" />
-                <el-table-column label="发货数量" prop="shipQty" width="120" align="right" />
-                <el-table-column label="退货数量" prop="returnQty" width="168">
-                  <template #default="scope">
-                    <el-input-number v-model="scope.row.returnQty" :precision="2" :min="0" :max="scope.row.shipQty" :controls="false" size="small" style="width: 132px" placeholder="必填" @change="calcReturnAmount(scope.row)" />
-                  </template>
-                </el-table-column>
-                <el-table-column label="单价" prop="unitPrice" width="120" align="right"><template #default="scope"><span>{{ scope.row.unitPrice != null ? Number(scope.row.unitPrice).toFixed(2) : '-' }}</span></template></el-table-column>
-                <el-table-column label="退货金额" prop="returnAmount" width="144" align="right"><template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.returnAmount) }}</span></template></el-table-column>
-                <el-table-column label="退货原因" prop="returnReason" min-width="180">
-                  <template #default="scope">
-                    <el-input v-model="scope.row.returnReason" size="small" placeholder="请输入退货原因" />
-                  </template>
-                </el-table-column>
-                <el-table-column label="操作" width="84" align="center" fixed="right">
-                  <template #default="scope">
-                    <el-button link type="danger" icon="Delete" @click="handleDeleteReturnDetail(scope.$index)" />
-                  </template>
-                </el-table-column>
-              </el-table>
-              <div class="detail-summary" v-if="returnForm.detailList && returnForm.detailList.length > 0">
-                <span>合计：退货总数量 {{ totalReturnQty }} | 退货总金额 {{ formatMoney(totalReturnAmount) }}</span>
-              </div>
-            </div>
-          </section>
-          <section class="rd-card">
-            <div class="rd-card-header"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M9 12h6"/></svg></span>退货信息</div></div>
-            <div class="rd-card-body">
-              <el-row :gutter="20">
-                <el-col :span="12"><el-form-item label="退货金额"><el-input :model-value="formatMoney(totalReturnAmount)" disabled /></el-form-item></el-col>
-                <el-col :span="12"><el-form-item label="退货日期"><el-date-picker v-model="returnForm.returnDate" type="date" value-format="YYYY-MM-DD" placeholder="选择日期" style="width: 100%" /></el-form-item></el-col>
-              </el-row>
-              <el-row :gutter="20">
-                <el-col :span="24"><el-form-item label="退货原因" prop="returnReason"><el-input v-model="returnForm.returnReason" type="textarea" :rows="3" placeholder="请输入退货原因" /></el-form-item></el-col>
-              </el-row>
-            </div>
-          </section>
-        </div>
-      </el-form>
-      <template #footer>
-        <el-button type="primary" @click="submitReturn">确认退货</el-button>
-        <el-button @click="returnOpen = false">取 消</el-button>
       </template>
     </el-dialog>
 
@@ -514,16 +445,22 @@
 <script setup name="MkShipment">
 import { listShipment, getShipment, addShipment, updateShipment, delShipment, confirmShipment, receiveShipment, getInProgressOrderIds } from '@/api/mk/shipment'
 import { listOrder, getOrder } from '@/api/mk/order'
-import { addReturn } from '@/api/mk/returnOrder'
 import { useColumnResize } from '@/composables/useColumnResize'
 import { useDetailCard, formatMoney } from '@/composables/useDetailCard'
 import { ArrowDown, CircleClose, Search } from '@element-plus/icons-vue'
 import OrderPicker from '@/components/OrderPicker/index.vue'
 
 const { proxy } = getCurrentInstance()
+const { wms_unit } = proxy.useDict('wms_unit')
+function unitLabel(unit) {
+  if (unit == null || unit === '') return '-'
+  const item = wms_unit.value.find(d => d.value == unit) || wms_unit.value.find(d => d.label == unit)
+  if (item) return item.label
+  return String(unit).trim() === '' ? '-' : unit
+}
 const { marketing_shipment_status } = proxy.useDict('marketing_shipment_status')
 
-const { collapsedCards, toggleCard } = useDetailCard(["c1", "c2", "c3", "c0", "v1", "v2", "v3", "v4", "v5", "r2"])
+const { collapsedCards, toggleCard } = useDetailCard(["c1", "c2", "c3", "c0", "v1", "v2", "v3", "v4", "v5"])
 const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('mk_shipment_index')
 
 const list = ref([])
@@ -532,8 +469,6 @@ const viewOpen = ref(false)
 const viewData = ref({})
 const confirmOpen = ref(false)
 const confirmForm = ref({})
-const returnOpen = ref(false)
-const returnForm = ref({})
 const showStatusHelp = ref(false)
 const showAdvanced = ref(false)
 const activeStatusTab = ref('all')
@@ -570,10 +505,6 @@ const confirmRules = {
   logisticsCompany: [{ required: true, message: '请输入物流公司', trigger: 'blur' }],
   trackingNo: [{ required: true, message: '请输入物流单号', trigger: 'blur' }],
   shipmentDate: [{ required: true, message: '请选择发货日期', trigger: 'change' }]
-}
-
-const returnRules = {
-  returnReason: [{ required: true, message: '请输入退货原因', trigger: 'blur' }]
 }
 
 const data = reactive({
@@ -988,136 +919,6 @@ function handleReceive(row) {
     getList(); loadStatusCounts()
   }).catch(e => { if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError('签收失败：' + (e?.message || e)) })
 }
-
-/** 合计：退货总数量 */
-const totalReturnQty = computed(() => {
-  if (!returnForm.value.detailList) return '0.00'
-  return returnForm.value.detailList.reduce((sum, item) => sum + (Number(item.returnQty) || 0), 0).toFixed(2)
-})
-
-/** 合计：退货总金额 */
-const totalReturnAmount = computed(() => {
-  if (!returnForm.value.detailList) return 0
-  return returnForm.value.detailList.reduce((sum, item) => sum + (Number(item.returnAmount) || 0), 0)
-})
-
-/** 计算单行退货金额 */
-function calcReturnAmount(row) {
-  if (row && row.returnQty != null && row.unitPrice != null) {
-    row.returnAmount = parseFloat((row.returnQty * row.unitPrice).toFixed(2))
-  } else if (row) {
-    row.returnAmount = 0
-  }
-}
-
-/** 删除退货明细行 */
-function handleDeleteReturnDetail(index) {
-  returnForm.value.detailList.splice(index, 1)
-}
-
-/** 发起退货 — 从发货单直接创建退货单 */
-function handleReturn(row) {
-  getShipment(row.shipmentId).then(res => {
-    const data = res.data
-    returnForm.value = {
-      shipmentId: data.shipmentId,
-      shipmentNo: data.shipmentNo,
-      orderId: data.orderId,
-      orderNo: data.orderNo,
-      customerId: data.customerId,
-      customerName: data.customerName,
-      totalQty: data.totalQty,
-      totalAmount: data.totalAmount,
-      detailList: (data.detailList || []).map(item => ({
-        shipmentItemId: item.shipmentItemId,
-        orderItemId: item.orderItemId,
-        productName: item.productName,
-        productSpec: item.productSpec,
-        unit: item.unit,
-        orderQty: item.orderQty,
-        shipQty: item.shipQty,
-        returnQty: undefined,
-        unitPrice: item.unitPrice,
-        returnAmount: 0,
-        returnReason: undefined
-      })),
-      returnReason: undefined,
-      returnDate: new Date().toISOString().slice(0, 10)
-    }
-    // 加载订单信息以获取订单数量
-    if (data.orderId) {
-      getOrder(data.orderId).then(orderRes => {
-        const order = orderRes.data
-        if (order && order.itemList && returnForm.value.detailList) {
-          returnForm.value.detailList.forEach(d => {
-            if (d.orderItemId) {
-              const oi = order.itemList.find(i => i.itemId === d.orderItemId)
-              if (oi) {
-                d.orderQty = parseFloat((oi.quantity || 0).toFixed(2))
-              }
-            }
-          })
-        }
-        returnOpen.value = true
-      })
-    } else {
-      returnOpen.value = true
-    }
-  })
-}
-
-/** 提交退货 */
-function submitReturn() {
-  proxy.$refs['returnRef'].validate(valid => {
-    if (valid) {
-      // 校验：退货明细不能为空
-      if (!returnForm.value.detailList || returnForm.value.detailList.length === 0) {
-        proxy.$modal.msgError('退货明细不能为空')
-        return
-      }
-      // 校验：每行退货数量必须大于0，且不能超过发货数量
-      for (let i = 0; i < returnForm.value.detailList.length; i++) {
-        const d = returnForm.value.detailList[i]
-        if (d.returnQty == null || parseFloat(d.returnQty) <= 0) {
-          proxy.$modal.msgError(`第${i + 1}行商品「${d.productName || ''}」的退货数量必须大于0，如不退货请删除该行`)
-          return
-        }
-        if (d.shipQty != null && parseFloat(d.returnQty) > parseFloat(d.shipQty)) {
-          proxy.$modal.msgError(`第${i + 1}行商品「${d.productName || ''}」的退货数量(${d.returnQty})不能大于发货数量(${d.shipQty})`)
-          return
-        }
-      }
-      proxy.$modal.confirm('确认发起退货？退货单创建后将保存为草稿状态，可在退货管理页面提交审批。').then(() => {
-        return addReturn({
-          orderId: returnForm.value.orderId,
-          orderNo: returnForm.value.orderNo,
-          customerId: returnForm.value.customerId,
-          customerName: returnForm.value.customerName,
-          returnAmount: parseFloat(totalReturnAmount.value.toFixed(2)),
-          returnReason: returnForm.value.returnReason,
-          returnStatus: '4',
-          detailList: returnForm.value.detailList.map(d => ({
-            orderItemId: d.orderItemId,
-            productName: d.productName,
-            productSpec: d.productSpec,
-            unit: d.unit,
-            orderQty: d.orderQty,
-            shipQty: d.shipQty,
-            returnQty: d.returnQty,
-            unitPrice: d.unitPrice,
-            returnAmount: d.returnAmount,
-            returnReason: d.returnReason
-          }))
-        })
-      }).then(() => {
-        proxy.$modal.msgSuccess('退货单已创建（草稿状态），可前往退货管理提交审批')
-        returnOpen.value = false
-        getList(); loadStatusCounts()
-      }).catch(e => { if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError('创建退货单失败：' + (e?.message || e)) })
-    }
-  })
-}
-
 function handleExport() {
   proxy.download('mk/shipment/export', proxy.withExportIds({ ...proxy.addDateRange(queryParams.value, dateRange.value) }, ids.value, 'shipmentId'), `shipment_${new Date().getTime()}.xlsx`)
 }

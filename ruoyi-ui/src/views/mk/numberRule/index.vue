@@ -7,25 +7,29 @@
         <div class="filter-title"><span class="glyph"></span> 筛选条件</div>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.ruleCode" placeholder="规则编码" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.ruleName" placeholder="规则名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.resetType" placeholder="重置类型" clearable @change="handleQuery">
               <el-option v-for="d in mk_number_reset_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleQuery">
               <template #prefix><el-icon><Filter /></el-icon></template>
               <el-option v-for="d in sys_normal_disable" :key="d.value" :label="d.label" :value="d.value" />
@@ -49,9 +53,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['marketing:numberRule:add']">新增</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['marketing:numberRule:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <div class="toolbar-divider"></div>
           <button type="button" class="btn-soft is-outline" @click="handleExport" v-hasPermi="['marketing:numberRule:export']">
             <el-icon><Download /></el-icon> 导出
@@ -221,7 +222,7 @@
               <el-col :span="24">
                 <el-form-item label="启用动态前缀" prop="prefixFieldEnabled">
                   <el-switch v-model="form.prefixFieldEnabled" active-value="1" inactive-value="0" />
-                  <span style="margin-left: 10px; color: #909399; font-size: 12px;">启用后可根据业务字段值（如物料类型）自动设置不同前缀</span>
+                  <span style="margin-left: 10px; color: #909399; font-size: 12px;">启用后可根据业务字段值（如商品类型）自动设置不同前缀</span>
                 </el-form-item>
               </el-col>
               <template v-if="form.prefixFieldEnabled === '1'">
@@ -586,9 +587,9 @@ function submitForm() {
 }
 /** 规则编码 → 该业务表可选的字典字段列表 */
 const ruleFieldMap = {
-  // 物料：物料类型、计量单位
+  // 商品：商品类型、计量单位
   wms_material: [
-    { field: 'materialType', label: '物料类型', dictType: 'wms_material_type' },
+    { field: 'materialType', label: '商品类型', dictType: 'wms_material_type' },
     { field: 'unit', label: '计量单位', dictType: 'wms_unit' }
   ],
   // 仓库：仓库类型、库区类型、仓位类型

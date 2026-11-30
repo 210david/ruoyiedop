@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mk.mapper.MkTradeQueryMapper">
+
+    <select id="selectSaleReturnForPrint" resultType="java.util.HashMap">
+        SELECT r.return_no AS returnNo, r.create_time AS createTime, c.customer_name AS customerName,
+               r.return_amount AS returnAmount, r.return_reason AS returnReason, r.create_by AS createBy,
+               (SELECT CONCAT('[', GROUP_CONCAT(JSON_OBJECT('name', IF(i.is_fee='1', IFNULL(i.fee_name,'费用行'), m.material_name), 'qty', i.quantity, 'price', i.unit_price, 'subtotal', i.subtotal)), ']')
+                FROM mk_sale_return_item i LEFT JOIN wms_material m ON m.material_id = i.material_id
+                WHERE i.return_id = r.return_id) AS itemsJson
+        FROM mk_sale_return r LEFT JOIN mk_customer c ON c.customer_id = r.customer_id
+        WHERE r.return_no = #{returnNo} AND r.del_flag = '0'
+    </select>
+
+    <select id="selectSaleExchangeForPrint" resultType="java.util.HashMap">
+        SELECT e.exchange_no AS exchangeNo, e.create_time AS createTime, c.customer_name AS customerName,
+               e.summary, e.out_amount AS outAmount, e.in_amount AS inAmount, e.diff_amount AS diffAmount, e.create_by AS createBy,
+               (SELECT CONCAT('[', GROUP_CONCAT(JSON_OBJECT('direction', i.direction, 'name', m.material_name, 'qty', i.quantity, 'price', i.unit_price, 'subtotal', i.subtotal)), ']')
+                FROM mk_sale_exchange_item i LEFT JOIN wms_material m ON m.material_id = i.material_id
+                WHERE i.exchange_id = e.exchange_id) AS itemsJson
+        FROM mk_sale_exchange e LEFT JOIN mk_customer c ON c.customer_id = e.customer_id
+        WHERE e.exchange_no = #{exchangeNo} AND e.del_flag = '0'
+    </select>
+
+    <select id="selectPurchaseForPrint" resultType="java.util.HashMap">
+        SELECT o.order_no AS billNo, o.create_time AS createTime, s.supplier_name AS supplierName,
+               o.total_amount AS totalAmount, NULL AS payAccount, NULL AS payAmount, o.create_by AS createBy,
+               (SELECT CONCAT('[', GROUP_CONCAT(JSON_OBJECT('name', d.material_name, 'spec', d.spec_model, 'unit', d.unit, 'qty', d.qty, 'price', d.unit_price, 'subtotal', d.amount)), ']')
+                FROM pms_purchase_order_detail d
+                WHERE d.order_id = o.order_id AND d.del_flag = '0') AS itemsJson
+        FROM pms_purchase_order o
+        LEFT JOIN wms_supplier s ON s.supplier_id = o.supplier_id
+        WHERE o.order_no = #{billNo} AND o.del_flag = '0'
+    </select>
+
+</mapper>

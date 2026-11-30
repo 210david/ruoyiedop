@@ -21,6 +21,7 @@ import com.ruoyi.pms.mapper.PmsContractMapper;
 import com.ruoyi.pms.mapper.PmsContractAuditLogMapper;
 import com.ruoyi.pms.service.IPmsContractService;
 import com.ruoyi.mk.service.IMkNumberRuleService;
+import com.ruoyi.mk.service.IMkApprovalSwitchService;
 
 /**
  * 采购合同 Service实现
@@ -38,6 +39,9 @@ public class PmsContractServiceImpl implements IPmsContractService
 
     @Autowired
     private IMkNumberRuleService mkNumberRuleService;
+
+    @Autowired
+    private IMkApprovalSwitchService mkApprovalSwitchService;
 
     @Override
     @DataScope(deptAlias = "pms_contract")
@@ -126,6 +130,11 @@ public class PmsContractServiceImpl implements IPmsContractService
         // 将合同状态改为"变更审批中"
         contract.setStatus("2");
         pmsContractMapper.updateContract(contract);
+        // 审批开关关闭时，系统自动审核通过并应用变更内容（合同状态随之恢复"已签订"）
+        if (!mkApprovalSwitchService.isEnabled("pms_contract_change_audit"))
+        {
+            auditContractChangeByContractId(contract.getContractId(), "1", IMkApprovalSwitchService.AUTO_AUDIT_OPINION);
+        }
         return rows;
     }
 
@@ -235,7 +244,13 @@ public class PmsContractServiceImpl implements IPmsContractService
             throw new ServiceException("只有草稿状态的合同才能提交审核");
         }
         contract.setStatus("5"); // 待审核
-        return pmsContractMapper.updateContract(contract);
+        int rows = pmsContractMapper.updateContract(contract);
+        // 审批开关关闭时，系统自动审核通过（仿营销模块）
+        if (!mkApprovalSwitchService.isEnabled("pms_contract_audit"))
+        {
+            return auditContract(contractId, "1", IMkApprovalSwitchService.AUTO_AUDIT_OPINION);
+        }
+        return rows;
     }
 
     @Override

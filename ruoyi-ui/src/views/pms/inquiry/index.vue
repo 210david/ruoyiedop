@@ -10,23 +10,27 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.inquiryNo" placeholder="询价单号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.title" placeholder="询价标题" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleQuery">
               <el-option v-for="dict in pms_inquiry_status" :key="dict.value" :label="dict.label" :value="dict.value" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.inquiryType" placeholder="询价方式" clearable @change="handleQuery">
               <el-option v-for="dict in pms_inquiry_type" :key="dict.value" :label="dict.label" :value="dict.value" />
             </el-select>
@@ -73,9 +77,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['pms:inquiry:add']">新增</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['pms:inquiry:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['pms:inquiry:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>
@@ -174,7 +175,19 @@
           </section>
         </div>
       </el-form>
-      <template #footer><div class="dialog-footer"><el-button type="primary" @click="submitForm">确 定</el-button><el-button @click="cancel">取 消</el-button></div></template>
+      <template #footer>
+        <div class="dialog-footer">
+          <template v-if="form.inquiryId == null">
+            <el-button type="primary" plain icon="Document" @click="submitForm('draft')">保存草稿</el-button>
+            <el-button type="primary" plain icon="Promotion" @click="submitForm('submit')">提交审批</el-button>
+            <el-button @click="cancel">取消</el-button>
+          </template>
+          <template v-else>
+            <el-button type="primary" @click="submitForm()">确 定</el-button>
+            <el-button @click="cancel">取 消</el-button>
+          </template>
+        </div>
+      </template>
     </el-dialog>
 
     <!-- 查看对话框 -->
@@ -225,7 +238,7 @@
               <el-table-column label="报价总额" prop="totalAmount" width="120" align="right"><template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.totalAmount) }}</span></template></el-table-column>
               <el-table-column label="税率(%)" prop="taxRate" width="80" align="center" />
               <el-table-column label="交货期(天)" prop="deliveryDays" width="90" align="center" />
-              <el-table-column label="付款方式" prop="paymentTerms" width="110" align="center"><template #default="scope"><dict-tag :options="wms_payment_method" :value="scope.row.paymentTerms" /></template></el-table-column>
+              <el-table-column label="结算方式" prop="paymentTerms" width="110" align="center"><template #default="scope"><dict-tag :options="wms_payment_method" :value="scope.row.paymentTerms" /></template></el-table-column>
               <el-table-column label="有效期" prop="validDate" width="110" align="center" />
               <el-table-column label="联系人" prop="contactName" width="90" align="center" />
               <el-table-column label="备注" prop="remark" min-width="100" show-overflow-tooltip />
@@ -276,7 +289,7 @@
             <div class="rd-card-header" @click="toggleCard('q3')"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11H1v12h8V11zM23 11h-8v12h8V11zM9 1H1v6h8V1zM23 1h-8v6h8V1z"/></svg></span>商务条款</div><button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.q3 }" type="button" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button></div>
             <div class="rd-card-body" v-show="!collapsedCards.q3">
               <el-row :gutter="20"><el-col :span="12"><el-form-item label="交货期(天)" prop="deliveryDays" :rules="[{ required: true, message: '请输入交货期', trigger: 'blur' }]"><el-input-number v-model="quotationForm.deliveryDays" :min="0" :controls="false" style="width: 100%" /></el-form-item></el-col><el-col :span="12"><el-form-item label="有效期" prop="validDate" :rules="[{ required: true, message: '请选择有效期', trigger: 'change' }]"><el-date-picker v-model="quotationForm.validDate" type="date" placeholder="选择日期" value-format="YYYY-MM-DD" style="width: 100%" /></el-form-item></el-col></el-row>
-              <el-row :gutter="20"><el-col :span="12"><el-form-item label="付款方式" prop="paymentTerms" :rules="[{ required: true, message: '请选择付款方式', trigger: 'change' }]"><el-select v-model="quotationForm.paymentTerms" placeholder="请选择付款方式" style="width: 100%"><el-option v-for="d in wms_payment_method" :key="d.value" :label="d.label" :value="d.value" /></el-select></el-form-item></el-col></el-row>
+              <el-row :gutter="20"><el-col :span="12"><el-form-item label="结算方式" prop="paymentTerms" :rules="[{ required: true, message: '请选择结算方式', trigger: 'change' }]"><el-select v-model="quotationForm.paymentTerms" placeholder="请选择结算方式" style="width: 100%"><el-option v-for="d in wms_payment_method" :key="d.value" :label="d.label" :value="d.value" /></el-select></el-form-item></el-col></el-row>
             </div>
           </section>
           <section class="rd-card">
@@ -454,7 +467,7 @@
                 <el-table-column label="报价总额" prop="totalAmount" width="120" align="right"><template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.totalAmount) }}</span></template></el-table-column>
                 <el-table-column label="税率(%)" prop="taxRate" width="80" align="center" />
                 <el-table-column label="交货期(天)" prop="deliveryDays" width="90" align="center" />
-                <el-table-column label="付款方式" prop="paymentTerms" width="110" align="center"><template #default="scope"><dict-tag :options="wms_payment_method" :value="scope.row.paymentTerms" /></template></el-table-column>
+                <el-table-column label="结算方式" prop="paymentTerms" width="110" align="center"><template #default="scope"><dict-tag :options="wms_payment_method" :value="scope.row.paymentTerms" /></template></el-table-column>
                 <el-table-column label="有效期" prop="validDate" width="110" align="center" />
                 <el-table-column label="联系人" prop="contactName" width="90" align="center" />
               </el-table>
@@ -480,7 +493,7 @@
 </template>
 
 <script setup name="PmsInquiry">
-import { listInquiry, getInquiry, delInquiry, addInquiry, updateInquiry, publishInquiry, closeInquiry, compareInquiry, awardInquiry, addQuotation } from "@/api/pms/inquiry";
+import { listInquiry, getInquiry, delInquiry, addInquiry, updateInquiry, submitInquiry, publishInquiry, closeInquiry, compareInquiry, awardInquiry, addQuotation } from "@/api/pms/inquiry";
 import { aiPriceSummary } from '@/api/ai/assist'
 import AiAssistButton from '@/components/AiAssist/AiAssistButton.vue'
 import AiResultPanel from '@/components/AiAssist/AiResultPanel.vue'
@@ -735,7 +748,7 @@ function handleView(row) {
   });
 }
 
-function submitForm() {
+function submitForm(mode) {
   proxy.$refs["inquiryRef"].validate(valid => {
     if (valid) {
       // 将单物料信息组装为 detailList（后端兼容）
@@ -748,10 +761,13 @@ function submitForm() {
         quantity: form.value.quantity,
         maxPrice: form.value.maxPrice
       }];
+      const afterSuccess = () => { open.value = false; getList(); loadStatusCounts(); };
       if (form.value.inquiryId != null) {
-        updateInquiry(form.value).then(() => { proxy.$modal.msgSuccess("修改成功"); open.value = false; getList(); loadStatusCounts(); });
+        updateInquiry(form.value).then(() => { proxy.$modal.msgSuccess("修改成功"); afterSuccess(); });
+      } else if (mode === "submit") {
+        addInquiry(form.value).then(res => submitInquiry(res.data)).then(() => { proxy.$modal.msgSuccess("提交成功，已进入待审批"); afterSuccess(); });
       } else {
-        addInquiry(form.value).then(() => { proxy.$modal.msgSuccess("新增成功"); open.value = false; getList(); loadStatusCounts(); });
+        addInquiry(form.value).then(() => { proxy.$modal.msgSuccess("保存成功（草稿）"); afterSuccess(); });
       }
     }
   });

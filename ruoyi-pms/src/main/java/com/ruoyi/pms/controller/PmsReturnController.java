@@ -71,7 +71,7 @@ public class PmsReturnController extends BaseController
     @PostMapping
     public AjaxResult add(@Validated @RequestBody PmsReturn pmsReturn)
     {
-        return toAjax(pmsReturnService.insertReturn(pmsReturn));
+        return pmsReturnService.insertReturn(pmsReturn) > 0 ? AjaxResult.success(pmsReturn.getReturnId()) : AjaxResult.error();
     }
 
     @Log(title = "退货管理", businessType = BusinessType.UPDATE)
@@ -115,5 +115,19 @@ public class PmsReturnController extends BaseController
             ajax.put("outboundOrderError", result.get("outboundOrderError"));
         }
         return ajax;
+    }
+
+    /** 采购退货一键出库：FEFO 扣减仓库库存，完成关联出库单（或补建），退货单转已退货并同步付款冲减 */
+    @Log(title = "采购退货一键出库", businessType = BusinessType.UPDATE)
+    @PreAuthorize("@ss.hasPermi('pms:return:audit')")
+    @PostMapping("/stockOut/{returnId}")
+    public AjaxResult stockOut(@PathVariable Long returnId, @RequestBody(required = false) java.util.Map<String, Object> body)
+    {
+        Long warehouseId = null;
+        if (body != null && body.get("warehouseId") != null && !"".equals(String.valueOf(body.get("warehouseId"))))
+        {
+            warehouseId = Long.valueOf(String.valueOf(body.get("warehouseId")));
+        }
+        return AjaxResult.success(pmsReturnService.stockOutReturn(returnId, warehouseId));
     }
 }

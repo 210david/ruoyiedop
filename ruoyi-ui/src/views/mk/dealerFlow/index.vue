@@ -10,39 +10,44 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.dealerId" placeholder="经销商" clearable filterable @change="handleQuery">
               <el-option v-for="c in dealerOptions" :key="c.customerId" :label="c.customerName" :value="c.customerId" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control" @click="materialFilterPickerRef.open(queryParams.materialId)">
-            <el-input :model-value="filterMaterialName" placeholder="物料" readonly>
+        <div class="field">
+          <div class="control" @click="materialFilterPickerRef.open(queryParams.materialId)">
+            <el-input :model-value="filterMaterialName" placeholder="商品" readonly>
               <template #prefix><el-icon><Search /></el-icon></template>
               <template #suffix><el-icon @click.stop="clearMaterialFilter"><CircleClose /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.batchNo" placeholder="批次号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.downstreamType" placeholder="下游类型" clearable @change="handleQuery">
               <el-option v-for="d in mk_downstream_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-date-picker v-model="flowDateRange" type="daterange" range-separator="-" start-placeholder="流向日期起" end-placeholder="流向日期止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
       </div>
       <div class="filter-actions">
         <div class="filter-info">
-          <el-icon><Filter /></el-icon> 同一发货单同一物料仅登记一次，重复项自动跳过
+          <el-icon><Filter /></el-icon> 同一发货单同一商品仅登记一次，重复项自动跳过
         </div>
         <div class="filter-buttons">
           <el-button icon="RefreshLeft" @click="resetQuery">重置</el-button>
@@ -72,9 +77,6 @@
           <button type="button" class="btn-soft is-outline" @click="openDraftDialog" v-hasPermi="['marketing:flow:add']">
             <el-icon><MagicStick /></el-icon> 按发货单生成
           </button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['marketing:flow:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['marketing:flow:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>
@@ -97,7 +99,7 @@
             <template #default="scope">{{ (scope.row.flowDate || '').substring(0, 10) }}</template>
           </el-table-column>
           <el-table-column label="经销商" prop="dealerName" :min-width="colWidth('dealerName', 180)" show-overflow-tooltip />
-          <el-table-column label="物料" prop="materialName" :min-width="colWidth('materialName', 180)" show-overflow-tooltip />
+          <el-table-column label="商品" prop="materialName" :min-width="colWidth('materialName', 180)" show-overflow-tooltip />
           <el-table-column label="批次号" prop="batchNo" :width="colWidth('batchNo', 120)" align="center">
             <template #default="scope"><span class="col-mono">{{ scope.row.batchNo || '—' }}</span></template>
           </el-table-column>
@@ -154,20 +156,20 @@
                 <el-date-picker v-model="form.flowDate" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
               </el-form-item></el-col>
             </el-row>
-            <el-form-item label="物料" prop="materialId">
-              <el-input :model-value="formMaterialName" readonly placeholder="请选择物料" style="width: 100%" @click="materialPickerRef.open(form.materialId)">
+            <el-form-item label="商品" prop="materialId">
+              <el-input :model-value="formMaterialName" readonly placeholder="请选择商品" style="width: 100%" @click="materialPickerRef.open(form.materialId)">
                 <template v-if="formMaterialName" #append><el-button icon="CircleClose" @click.stop="clearFormMaterial" /></template>
                 <template v-else #append><el-button icon="Search" @click="materialPickerRef.open(form.materialId)" /></template>
               </el-input>
             </el-form-item>
             <el-row>
-              <el-col :span="12"><el-form-item label="规格型号"><el-input :model-value="form.specModel" readonly placeholder="选择物料后带出" /></el-form-item></el-col>
+              <el-col :span="12"><el-form-item label="规格型号"><el-input :model-value="form.specModel" readonly placeholder="选择商品后带出" /></el-form-item></el-col>
               <el-col :span="12"><el-form-item label="单位">
                 <dict-tag :options="wms_unit" :value="form.unit" />
               </el-form-item></el-col>
             </el-row>
             <el-row>
-              <el-col :span="12"><el-form-item label="批次号" prop="batchNo"><el-input v-model="form.batchNo" placeholder="启用批次管理的物料必填" /></el-form-item></el-col>
+              <el-col :span="12"><el-form-item label="批次号" prop="batchNo"><el-input v-model="form.batchNo" placeholder="启用批次管理的商品必填" /></el-form-item></el-col>
               <el-col :span="12"><el-form-item label="数量" prop="quantity"><el-input-number v-model="form.quantity" :min="0.0001" :precision="4" :controls="false" style="width: 100%" /></el-form-item></el-col>
             </el-row>
           </div>
@@ -215,7 +217,7 @@
       </el-form>
       <div v-loading="draftLoading">
         <el-table v-if="draftRows.length > 0" :data="draftRows" border size="small">
-          <el-table-column label="物料" prop="materialName" min-width="180" show-overflow-tooltip />
+          <el-table-column label="商品" prop="materialName" min-width="180" show-overflow-tooltip />
           <el-table-column label="发货数量" prop="shipQty" width="100" align="right" />
           <el-table-column label="流向日期" width="160">
             <template #default="scope"><el-date-picker v-model="scope.row.flowDate" type="date" value-format="YYYY-MM-DD" style="width: 100%" size="small" /></template>
@@ -262,15 +264,15 @@
             </div>
             <div class="help-item">
               <div class="help-item-title"><span class="help-item-index">2</span>登记方式一：手工登记</div>
-              <div class="help-item-desc">线下分销未走系统发货时使用。选择经销商（弹框仅可选「经销商」类型客户）、流向日期、物料（自动带出规格型号与单位）、数量及下游信息；启用批次管理的物料批次号为必填（必填星号提示），非批次物料可留空，由登记人按实际情况补录。</div>
+              <div class="help-item-desc">线下分销未走系统发货时使用。选择经销商（弹框仅可选「经销商」类型客户）、流向日期、商品（自动带出规格型号与单位）、数量及下游信息；启用批次管理的商品批次号为必填（必填星号提示），非批次商品可留空，由登记人按实际情况补录。</div>
             </div>
             <div class="help-item">
               <div class="help-item-title"><span class="help-item-index">3</span>登记方式二：按发货单生成</div>
-              <div class="help-item-desc">系统发货后推荐使用。选择经销商客户名下的发货单，系统按发货明细自动生成草稿（带出物料、批次号、发货数量），核对并补录下游信息后批量保存。发货单选择弹框仅列出经销商客户的发货单；发货单客户非经销商类型时无法生成。</div>
+              <div class="help-item-desc">系统发货后推荐使用。选择经销商客户名下的发货单，系统按发货明细自动生成草稿（带出商品、批次号、发货数量），核对并补录下游信息后批量保存。发货单选择弹框仅列出经销商客户的发货单；发货单客户非经销商类型时无法生成。</div>
             </div>
             <div class="help-item">
               <div class="help-item-title"><span class="help-item-index">4</span>关键业务规则</div>
-              <div class="help-item-desc">① 经销商名下：流向只能登记在「经销商」类型客户名下，其他类型客户（企业/个人）不产生流向数据；② 防重：同一发货单同一物料仅登记一次（系统唯一键），重复保存自动跳过；③ 下游类型：二级经销商 / 企业客户 / 个人客户 / 终端不详，下游名称用于召回通知与窜货核查定位。</div>
+              <div class="help-item-desc">① 经销商名下：流向只能登记在「经销商」类型客户名下，其他类型客户（企业/个人）不产生流向数据；② 防重：同一发货单同一商品仅登记一次（系统唯一键），重复保存自动跳过；③ 下游类型：二级经销商 / 企业客户 / 个人客户 / 终端不详，下游名称用于召回通知与窜货核查定位。</div>
             </div>
             <div class="help-item">
               <div class="help-item-title"><span class="help-item-index">5</span>数据用途</div>
@@ -288,8 +290,8 @@
       </template>
     </el-dialog>
 
-    <material-picker ref="materialPickerRef" title="选择物料" @confirm="onMaterialPickerConfirm" />
-    <material-picker ref="materialFilterPickerRef" title="筛选物料" @confirm="onMaterialFilterConfirm" />
+    <material-picker ref="materialPickerRef" term="商品" title="选择商品" @confirm="onMaterialPickerConfirm" />
+    <material-picker ref="materialFilterPickerRef" term="商品" title="筛选商品" @confirm="onMaterialFilterConfirm" />
     <customer-picker ref="dealerPickerRef" title="选择经销商" customer-type="2" @confirm="onDealerPickerConfirm" />
     <shipment-picker ref="shipmentPickerRef" title="选择发货单" customer-type="2" @confirm="onShipmentPickerConfirm" />
   </div>
@@ -342,7 +344,7 @@ const data = reactive({
   rules: {
     dealerId: [{ required: true, message: '请选择经销商', trigger: 'change' }],
     flowDate: [{ required: true, message: '请选择流向日期', trigger: 'change' }],
-    materialId: [{ required: true, message: '请选择物料', trigger: 'change' }],
+    materialId: [{ required: true, message: '请选择商品', trigger: 'change' }],
     quantity: [{ required: true, message: '请填写数量', trigger: 'blur' }],
     downstreamType: [{ required: true, message: '请选择下游类型', trigger: 'change' }]
   }
@@ -351,14 +353,14 @@ const { queryParams, form, rules } = toRefs(data)
 
 const formRules = computed(() => {
   const r = { ...rules.value }
-  // 启用批次管理的物料：批次号必填（红星随物料选择动态显示）
+  // 启用批次管理的商品：批次号必填（红星随商品选择动态显示）
   if (form.value.isBatchManage === '1') {
-    r.batchNo = [{ required: true, message: '启用批次管理的物料必须填写批次号', trigger: 'blur' }]
+    r.batchNo = [{ required: true, message: '启用批次管理的商品必须填写批次号', trigger: 'blur' }]
   }
   return r
 })
 
-/** 表单内物料名称（通过草稿/详情已知则显示） */
+/** 表单内商品名称（通过草稿/详情已知则显示） */
 const formMaterialName = computed(() => form.value.materialName || '')
 
 function dictLabel(listRef, val) { const item = listRef.value.find(d => d.value == val); return item ? item.label : '-' }

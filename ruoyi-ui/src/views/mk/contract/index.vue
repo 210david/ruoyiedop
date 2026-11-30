@@ -10,52 +10,60 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.contractNo" placeholder="合同编号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.contractName" placeholder="合同名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.customerName" placeholder="客户名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.contractStatus" placeholder="合同状态" clearable @change="handleQuery">
               <template #prefix><el-icon><Filter /></el-icon></template>
               <el-option v-for="d in marketing_contract_status" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control is-select">
+        <div class="field" v-show="showAdvanced">
+          <div class="control is-select">
             <el-select v-model="queryParams.contractType" placeholder="合同类型" clearable @change="handleQuery">
               <template #prefix><el-icon><Filter /></el-icon></template>
               <el-option v-for="d in marketing_contract_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control is-select">
+        <div class="field" v-show="showAdvanced">
+          <div class="control is-select">
             <el-select v-model="queryParams.paymentMethod" placeholder="付款方式" clearable @change="handleQuery">
               <template #prefix><el-icon><Filter /></el-icon></template>
               <el-option v-for="d in marketing_payment_method" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.userName" placeholder="负责人" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="签约日期起" end-placeholder="签约日期止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
@@ -400,7 +408,8 @@
         </div>
       </el-form>
       <template #footer>
-        <el-button type="primary" @click="submitForm">确 定</el-button>
+        <el-button type="primary" @click="submitForm('save')">保 存</el-button>
+        <el-button type="warning" @click="submitForm('submit')">提 交</el-button>
         <el-button @click="cancel">取 消</el-button>
       </template>
     </el-dialog>
@@ -1379,6 +1388,7 @@
 
         <h4>三、重点业务规则</h4>
         <div class="highlight-card">
+          <p>• <strong>表单按钮：</strong>「保存」=存为草稿，可继续修改；「提交」=保存后直接进入待审核；「取消」=放弃本次编辑</p>
           <p>• <strong>合同变更：</strong>已审核/执行中的合同可发起变更申请，需审批通过后生效</p>
           <p>• <strong>合同续签：</strong>已完成的合同可发起续签，自动创建新合同</p>
           <p>• <strong>关联商机：</strong>赢单商机可自动创建合同，带入客户和金额信息</p>
@@ -1628,19 +1638,41 @@ function validateContractDates() {
   }
   return true
 }
-function submitForm() {
+function submitForm(action = 'save') {
   proxy.$refs['contractRef'].validate(valid => {
-    if (valid) {
-      if (!validateContractDates()) return
-      const plans = form.value.paymentPlanList || []
-      for (let i = 0; i < plans.length; i++) {
-        const p = plans[i]
-        if (p.planAmount == null || Number(p.planAmount) <= 0) { proxy.$modal.msgWarning('第 ' + (i + 1) + ' 行回款计划请填写计划回款金额'); return }
-        if (!p.planDate) { proxy.$modal.msgWarning('第 ' + (i + 1) + ' 行回款计划请选择计划回款日期'); return }
-      }
-      if (form.value.contractId != undefined) { updateContract(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); open.value = false; getList(); loadStatusCounts() }).catch(e => { if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError('保存失败：' + (e?.message || e)) }) }
-      else { addContract(form.value).then(() => { proxy.$modal.msgSuccess('新增成功'); open.value = false; getList(); loadStatusCounts() }).catch(e => { if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError('保存失败：' + (e?.message || e)) }) }
+    if (!valid) return
+    if (!validateContractDates()) return
+    const plans = form.value.paymentPlanList || []
+    for (let i = 0; i < plans.length; i++) {
+      const p = plans[i]
+      if (p.planAmount == null || Number(p.planAmount) <= 0) { proxy.$modal.msgWarning('第 ' + (i + 1) + ' 行回款计划请填写计划回款金额'); return }
+      if (!p.planDate) { proxy.$modal.msgWarning('第 ' + (i + 1) + ' 行回款计划请选择计划回款日期'); return }
     }
+    const isNew = form.value.contractId == undefined
+    // 保存固定落草稿；提交=先保存，再直接置为审批中(1)
+    form.value.contractStatus = '0'
+    const saveRequest = isNew ? addContract(form.value) : updateContract(form.value)
+    saveRequest.then(res => {
+      const contractId = isNew ? (res && res.data) : form.value.contractId
+      if (action === 'submit') {
+        if (!contractId) {
+          proxy.$modal.msgError('提交失败：未获取到合同ID，请重试')
+          return
+        }
+        return submitContract(contractId).then(() => {
+          proxy.$modal.msgSuccess('提交成功，合同已进入审批中')
+          open.value = false
+          getList()
+        })
+      }
+      proxy.$modal.msgSuccess(isNew ? '保存成功，已存为草稿' : '保存成功，仍为草稿')
+      open.value = false
+      getList()
+    }).catch(e => {
+      if (e !== 'cancel' && e !== 'close') {
+        proxy.$modal.msgError((action === 'submit' ? '提交失败：' : '保存失败：') + (e?.message || e))
+      }
+    })
   })
 }
 function getFileName(url) {

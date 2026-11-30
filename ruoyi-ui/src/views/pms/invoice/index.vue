@@ -10,37 +10,43 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.invoiceNo" placeholder="结算单号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.supplierName" placeholder="供应商" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><OfficeBuilding /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleQuery">
               <el-option v-for="d in pms_invoice_status" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.invoiceType" placeholder="发票类型" clearable @change="handleQuery">
               <el-option v-for="d in pms_invoice_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.invoiceNumber" placeholder="发票号码" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Document /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="开票日期起" end-placeholder="开票日期止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
@@ -81,9 +87,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['pms:invoice:add']">新增</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['pms:invoice:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['pms:invoice:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>
@@ -140,7 +143,6 @@
           <el-table-column label="已付金额" prop="paymentAmount" key="paymentAmount" :width="colWidth('paymentAmount', 130)" resizable align="right" class-name="col-num" v-if="columns.paymentAmount.visible">
             <template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.paymentAmount) }}</span></template>
           </el-table-column>
-          <el-table-column label="付款日期" prop="paymentDate" key="paymentDate" :width="colWidth('paymentDate', 130)" resizable align="center" v-if="columns.paymentDate.visible" />
           <el-table-column label="创建时间" prop="createTime" key="createTime" :width="colWidth('createTime', 180)" resizable align="center" sortable="custom" v-if="columns.createTime.visible" />
           <el-table-column label="操作" width="140" align="center" fixed="right" class-name="col-action">
             <template #default="scope">
@@ -150,7 +152,6 @@
                 <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['pms:invoice:edit']" v-if="scope.row.status === '0' || scope.row.status === '5'">修改</el-button>
                 <el-button link type="success" icon="Promotion" @click="handleSubmit(scope.row)" v-hasPermi="['pms:invoice:edit']" v-if="scope.row.status === '0' || scope.row.status === '5'">提交</el-button>
                 <el-button link type="warning" icon="Check" @click="handleAudit(scope.row)" v-hasPermi="['pms:invoice:audit']" v-if="scope.row.status === '1'">审批</el-button>
-                <el-button link type="success" icon="Wallet" @click="handlePay(scope.row)" v-hasPermi="['pms:invoice:pay']" v-if="scope.row.status === '2' || scope.row.status === '6'">付款</el-button>
                 <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['pms:invoice:remove']" v-if="scope.row.status === '0'">删除</el-button>
               </div>
             </template>
@@ -292,43 +293,6 @@
               </el-row>
             </div>
           </section>
-          <!-- 付款信息 -->
-          <section class="rd-card">
-            <div class="rd-card-header" @click="toggleCard('c3')"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>付款信息</div><button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.c3 }" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button></div>
-            <div class="rd-card-body" v-show="!collapsedCards.c3">
-              <el-row :gutter="20">
-                <el-col :span="12">
-                  <el-form-item label="本次付款金额" prop="payAmount">
-                    <el-input-number v-model="form.payAmount" :precision="2" :min="0" style="width: 100%" />
-                  </el-form-item>
-                </el-col>
-                <el-col :span="12">
-                  <el-form-item label="已付金额" prop="paymentAmount">
-                    <el-input-number v-model="form.paymentAmount" :precision="2" :min="0" disabled style="width: 100%" />
-                  </el-form-item>
-                </el-col>
-              </el-row>
-              <el-row :gutter="20">
-                <el-col :span="12">
-                  <el-form-item label="付款日期" prop="paymentDate">
-                    <el-date-picker v-model="form.paymentDate" type="date" placeholder="请选择" value-format="YYYY-MM-DD" style="width: 100%" />
-                  </el-form-item>
-                </el-col>
-              </el-row>
-              <el-row :gutter="20">
-                <el-col :span="12">
-                  <el-form-item label="开户银行" prop="bankName">
-                    <el-input v-model="form.bankName" placeholder="请输入开户银行" />
-                  </el-form-item>
-                </el-col>
-                <el-col :span="12">
-                  <el-form-item label="银行账号" prop="bankAccount">
-                    <el-input v-model="form.bankAccount" placeholder="请输入银行账号" />
-                  </el-form-item>
-                </el-col>
-              </el-row>
-            </div>
-          </section>
           <section class="rd-card">
             <div class="rd-card-header" @click="toggleCard('c0')"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>其他信息</div><button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.c0 }" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button></div>
             <div class="rd-card-body" v-show="!collapsedCards.c0">
@@ -369,8 +333,15 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
+          <template v-if="form.invoiceId == undefined">
+            <el-button type="primary" plain icon="Document" @click="submitForm('draft')">保存草稿</el-button>
+            <el-button type="primary" plain icon="Promotion" @click="submitForm('submit')">提交审批</el-button>
+            <el-button @click="cancel">取消</el-button>
+          </template>
+          <template v-else>
+            <el-button type="primary" @click="submitForm()">确 定</el-button>
+            <el-button @click="cancel">取 消</el-button>
+          </template>
         </div>
       </template>
     </el-dialog>
@@ -408,17 +379,15 @@
             </div>
           </div>
         </section>
-        <!-- 付款信息 -->
+        <!-- 付款进度（历史付款只读展示，付款操作统一在付款管理模块） -->
         <section class="rd-card">
-          <div class="rd-card-header" @click="toggleCard('v4')"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>付款信息</div><button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.v4 }" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button></div>
+          <div class="rd-card-header" @click="toggleCard('v4')"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>付款进度</div><button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.v4 }" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button></div>
           <div class="rd-card-body" v-show="!collapsedCards.v4">
+            <el-alert type="info" :closable="false" show-icon title="发票付款已统一在「付款管理」模块进行，此处仅展示历史付款记录，不再支持直接付款" style="margin-bottom: 12px" />
             <div class="rd-grid">
               <div class="rd-item"><span class="rd-label">已付金额</span><div class="rd-value rd-amount" :style="{ color: viewData.paymentAmount > 0 ? '#67c23a' : '' }">{{ formatMoney(viewData.paymentAmount) }}</div></div>
               <div class="rd-item"><span class="rd-label">未付金额</span><div class="rd-value rd-amount" :style="{ color: (viewData.totalAmount - viewData.paymentAmount) > 0 ? '#f56c6c' : '#67c23a' }">{{ formatMoney((viewData.totalAmount || 0) - (viewData.paymentAmount || 0)) }}</div></div>
               <div class="rd-item"><span class="rd-label">最近付款日期</span><div class="rd-value">{{ viewData.paymentDate || '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">付款方式</span><div class="rd-value"><dict-tag :options="wms_payment_method" :value="viewData.paymentMethod" /></div></div>
-              <div class="rd-item"><span class="rd-label">开户银行</span><div class="rd-value">{{ viewData.bankName || '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">银行账号</span><div class="rd-value">{{ viewData.bankAccount || '-' }}</div></div>
             </div>
             <!-- 付款记录列表 -->
             <div v-if="viewData.paymentLogList && viewData.paymentLogList.length" style="margin-top: 16px">
@@ -426,7 +395,7 @@
                 <el-table-column label="付款编号" prop="paymentNo" width="150" align="center" />
                 <el-table-column label="付款金额" prop="paymentAmount" width="130" align="right"><template #default="scope"><span class="rd-amount" style="color: #67c23a">{{ formatMoney(scope.row.paymentAmount) }}</span></template></el-table-column>
                 <el-table-column label="付款日期" prop="paymentDate" width="120" align="center" />
-                <el-table-column label="付款方式" prop="paymentMethod" width="100" align="center"><template #default="scope"><dict-tag :options="wms_payment_method" :value="scope.row.paymentMethod" /></template></el-table-column>
+                <el-table-column label="付款方式" prop="paymentMethod" width="100" align="center"><template #default="scope"><dict-tag :options="marketing_payment_method" :value="scope.row.paymentMethod" /></template></el-table-column>
                 <el-table-column label="付款人" prop="payer" width="100" align="center" />
                 <el-table-column label="开户银行" prop="bankName" min-width="120" show-overflow-tooltip />
                 <el-table-column label="银行账号" prop="bankAccount" min-width="120" show-overflow-tooltip />
@@ -522,20 +491,6 @@
             </div>
           </div>
         </section>
-        <!-- 付款信息 -->
-        <section class="rd-card">
-          <div class="rd-card-header"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>付款信息</div></div>
-          <div class="rd-card-body" style="display:block">
-            <div class="rd-grid">
-              <div class="rd-item"><span class="rd-label">本次付款金额</span><div class="rd-value rd-amount">{{ formatMoney(auditData.payAmount) }}</div></div>
-              <div class="rd-item"><span class="rd-label">已付金额</span><div class="rd-value rd-amount">{{ formatMoney(auditData.paymentAmount) }}</div></div>
-              <div class="rd-item"><span class="rd-label">付款日期</span><div class="rd-value">{{ auditData.paymentDate || '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">付款方式</span><div class="rd-value"><dict-tag :options="wms_payment_method" :value="auditData.paymentMethod" /></div></div>
-              <div class="rd-item"><span class="rd-label">开户银行</span><div class="rd-value">{{ auditData.bankName || '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">银行账号</span><div class="rd-value">{{ auditData.bankAccount || '-' }}</div></div>
-            </div>
-          </div>
-        </section>
         <!-- 发票附件 -->
         <section class="rd-card">
           <div class="rd-card-header"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>发票附件</div></div>
@@ -588,118 +543,6 @@
         <el-button type="success" @click="submitAudit(true)">通 过</el-button>
         <el-button type="danger" @click="submitAudit(false)">驳 回</el-button>
         <el-button @click="auditOpen = false">取 消</el-button>
-      </template>
-    </el-dialog>
-
-    <!-- ===== 付款弹窗 ===== -->
-    <el-dialog v-model="payOpen" width="1080px" append-to-body draggable class="rd-dialog">
-      <template #header>
-        <div class="rd-detail-header">
-          <div class="rd-detail-header-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
-          <span class="rd-detail-header-title">发票付款</span>
-          <div class="rd-detail-header-sub" v-if="payData.invoiceNo">
-            <div class="rd-detail-header-divider"></div>
-            <span class="rd-detail-header-no">编号：{{ payData.invoiceNo }}</span>
-          </div>
-        </div>
-      </template>
-      <div class="rd-page">
-        <!-- 结算信息 -->
-        <section class="rd-card">
-          <div class="rd-card-header"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span>结算信息</div></div>
-          <div class="rd-card-body" style="display:block">
-            <div class="rd-grid">
-              <div class="rd-item"><span class="rd-label">结算单号</span><div class="rd-value">{{ payData.invoiceNo || '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">收款单位</span><div class="rd-value">{{ payData.supplierName || '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">关联合同</span><div class="rd-value">{{ payData.contractNo || '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">采购单号</span><div class="rd-value">{{ payData.orderNo || '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">开票金额</span><div class="rd-value rd-amount rd-value--large">{{ formatMoney(payData.totalAmount) }}</div></div>
-              <div class="rd-item"><span class="rd-label">已付金额</span><div class="rd-value rd-amount" style="color: #67c23a">{{ formatMoney(payData.paymentAmount) }}</div></div>
-              <div class="rd-item"><span class="rd-label">未付金额</span><div class="rd-value rd-amount" style="color: #f56c6c">{{ formatMoney(payUnpaid) }}</div></div>
-              <div class="rd-item"><span class="rd-label">发票号码</span><div class="rd-value">{{ payData.invoiceNumber || '-' }}</div></div>
-            </div>
-          </div>
-        </section>
-        <!-- 三方匹配前置提示 -->
-        <el-alert v-if="payMatch && payMatch.matchResult === '匹配成功'" type="success" :closable="false" show-icon title="三方匹配一致，可正常付款" style="margin-bottom:12px" />
-        <el-alert v-else-if="payMatch && payMatch.matchResult" type="error" :closable="false" show-icon style="margin-bottom:12px">
-          <template #title>三方匹配不一致（{{ payMatch.matchResult }}）：订单-发票差异 {{ formatMoney(payMatch.orderInvoiceDiff) }}，收货-发票差异 {{ formatMoney(payMatch.receiveInvoiceDiff) }}，禁止付款</template>
-        </el-alert>
-        <!-- 本次付款 -->
-        <section class="rd-card">
-          <div class="rd-card-header" @click="toggleCard('p1')"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>本次付款</div><button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.p1 }" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button></div>
-          <div class="rd-card-body" v-show="!collapsedCards.p1">
-            <el-form ref="payRef" :model="payForm" :rules="payRules" label-width="132px">
-              <el-row :gutter="20">
-                <el-col :span="12">
-                  <el-form-item label="本次付款金额" prop="paymentAmount">
-                    <el-input-number v-model="payForm.paymentAmount" :precision="2" :min="0.01" :max="payUnpaid" style="width: 100%" />
-                  </el-form-item>
-                </el-col>
-                <el-col :span="12">
-                  <el-form-item label="付款日期" prop="paymentDate">
-                    <el-date-picker v-model="payForm.paymentDate" type="date" placeholder="请选择" value-format="YYYY-MM-DD" style="width: 100%" />
-                  </el-form-item>
-                </el-col>
-              </el-row>
-              <el-row :gutter="20">
-                <el-col :span="12">
-                  <el-form-item label="付款方式" prop="paymentMethod">
-                    <el-select v-model="payForm.paymentMethod" placeholder="请选择" style="width: 100%">
-                      <el-option v-for="d in wms_payment_method" :key="d.value" :label="d.label" :value="d.value" />
-                    </el-select>
-                  </el-form-item>
-                </el-col>
-                <el-col :span="12">
-                  <el-form-item label="开户银行" prop="bankName">
-                    <el-input v-model="payForm.bankName" placeholder="请输入开户银行" />
-                  </el-form-item>
-                </el-col>
-                <el-col :span="12">
-                  <el-form-item label="银行账号" prop="bankAccount">
-                    <el-input v-model="payForm.bankAccount" placeholder="请输入银行账号" />
-                  </el-form-item>
-                </el-col>
-              </el-row>
-              <el-row :gutter="20">
-                <el-col :span="24">
-                  <el-form-item label="付款凭证" prop="attachment">
-                    <file-upload v-model="payForm.attachment" :fileSize="20" :fileType="['pdf','png','jpg','jpeg']" />
-                  </el-form-item>
-                </el-col>
-              </el-row>
-              <el-row :gutter="20">
-                <el-col :span="24">
-                  <el-form-item label="备注" prop="remark">
-                    <el-input v-model="payForm.remark" type="textarea" :rows="2" placeholder="请输入备注" />
-                  </el-form-item>
-                </el-col>
-              </el-row>
-            </el-form>
-          </div>
-        </section>
-        <!-- 付款记录 -->
-        <section class="rd-card" v-if="payData.paymentLogList && payData.paymentLogList.length">
-          <div class="rd-card-header"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>付款记录</div></div>
-          <div class="rd-card-body" style="display:block">
-            <el-table :data="payData.paymentLogList" border size="small">
-              <el-table-column label="付款编号" prop="paymentNo" width="150" align="center" />
-              <el-table-column label="付款金额" prop="paymentAmount" width="130" align="right"><template #default="scope"><span class="rd-amount" style="color: #67c23a">{{ formatMoney(scope.row.paymentAmount) }}</span></template></el-table-column>
-              <el-table-column label="付款日期" prop="paymentDate" width="120" align="center" />
-              <el-table-column label="付款方式" prop="paymentMethod" width="100" align="center"><template #default="scope"><dict-tag :options="wms_payment_method" :value="scope.row.paymentMethod" /></template></el-table-column>
-              <el-table-column label="付款人" prop="payer" width="100" align="center" />
-              <el-table-column label="开户银行" prop="bankName" min-width="120" show-overflow-tooltip />
-              <el-table-column label="银行账号" prop="bankAccount" min-width="120" show-overflow-tooltip />
-              <el-table-column label="付款凭证" prop="attachment" width="130" align="center"><template #default="scope"><div v-if="scope.row.attachment" style="display:flex;gap:4px;justify-content:center"><el-link type="primary" :underline="false" @click="handleFileDownload(scope.row.attachment)">下载</el-link><el-link type="success" :underline="false" @click="handlePreview(scope.row.attachment)">预览</el-link></div><span v-else class="rd-value--muted">-</span></template></el-table-column>
-              <el-table-column label="付款时间" prop="createTime" width="160" align="center" />
-              <el-table-column label="备注" prop="remark" min-width="100" show-overflow-tooltip />
-            </el-table>
-          </div>
-        </section>
-      </div>
-      <template #footer>
-        <el-button type="primary" @click="submitPay" :disabled="payUnpaid <= 0">确认付款</el-button>
-        <el-button @click="payOpen = false">关 闭</el-button>
       </template>
     </el-dialog>
 
@@ -878,10 +721,6 @@
           </div>
           <div class="flow-item">
             <el-tag type="success">已审批</el-tag>
-            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
-          </div>
-          <div class="flow-item">
-            <el-tag type="success">已付款</el-tag>
           </div>
         </div>
         <div class="status-flow" style="margin-top: 8px;">
@@ -891,16 +730,6 @@
             <el-icon class="flow-arrow"><ArrowRight /></el-icon>
             <el-tag type="info">草稿</el-tag>
             <el-tag size="small" type="info">修改后重新提交</el-tag>
-          </div>
-        </div>
-        <div class="status-flow" style="margin-top: 8px;">
-          <div class="flow-item">
-            <el-tag type="success">已审批</el-tag>
-            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
-            <el-tag type="primary">部分付款</el-tag>
-            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
-            <el-tag type="success">已付款</el-tag>
-            <el-tag size="small" type="info">支持多次付款</el-tag>
           </div>
         </div>
 
@@ -913,13 +742,7 @@
             提交后等待审批，可审批通过或驳回
           </el-descriptions-item>
           <el-descriptions-item label="已审批">
-            审批通过，可进行付款操作
-          </el-descriptions-item>
-          <el-descriptions-item label="部分付款">
-            已审批且已部分付款，可继续付款
-          </el-descriptions-item>
-          <el-descriptions-item label="已付款">
-            付款完成（累计付款金额等于开票金额），流程结束
+            审批通过，发票登记完成；付款请前往「付款管理」模块发起
           </el-descriptions-item>
           <el-descriptions-item label="已驳回">
             审批未通过，可修改后重新提交
@@ -953,10 +776,10 @@
           <el-col :span="12">
             <div class="highlight-card highlight-warning">
               <div class="highlight-card-title">
-                <el-icon style="margin-right: 4px;"><CircleClose /></el-icon>付款规则
+                <el-icon style="margin-right: 4px;"><CircleClose /></el-icon>付款管理
               </div>
               <div class="highlight-card-body">
-                已审批的发票可进行付款，<strong>支持多次付款</strong>。每次付款金额不能超过未付金额（开票金额 - 已付金额）。累计付款金额等于开票金额时，自动变为已付款状态
+                发票结算<strong>不直接付款</strong>。审批通过后，请在「付款管理」模块按应付计划登记并确认付款；本页仅展示历史付款记录供参考
               </div>
             </div>
           </el-col>
@@ -984,13 +807,13 @@
             <strong>提交审批：</strong>确认发票信息无误后，点击"提交"按钮，发票进入待审批状态
           </el-timeline-item>
           <el-timeline-item type="success" :hollow="true">
-            <strong>审批通过：</strong>审批人审核发票信息，通过后发票进入已审批状态，可进行付款操作
+            <strong>审批通过：</strong>审批人审核发票信息，通过后发票进入已审批状态，发票登记完成
           </el-timeline-item>
           <el-timeline-item type="danger" :hollow="true">
             <strong>审批驳回：</strong>审批不通过时，需填写审批意见，发票回到草稿状态，可修改后重新提交
           </el-timeline-item>
           <el-timeline-item type="success" :hollow="true">
-            <strong>付款操作：</strong>已审批的发票可点击"付款"按钮进行付款，填写付款金额、付款日期、付款方式等信息。支持多次付款，累计付款等于开票金额时自动变为已付款状态
+            <strong>付款操作：</strong>请前往「付款管理」模块，按应付计划登记付款记录并确认，发票付款进度在详情中只读展示
           </el-timeline-item>
         </el-timeline>
       </div>
@@ -1010,7 +833,7 @@
 </template>
 
 <script setup name="PmsInvoice">
-import { listInvoice, getInvoice, addInvoice, updateInvoice, delInvoice, submitInvoice, auditInvoice, payInvoice, threeWayMatch, recognizeInvoice } from '@/api/pms/invoice'
+import { listInvoice, getInvoice, addInvoice, updateInvoice, delInvoice, submitInvoice, auditInvoice, threeWayMatch, recognizeInvoice } from '@/api/pms/invoice'
 import { getOrder } from '@/api/pms/order'
 import request from '@/utils/request'
 import SupplierPicker from '@/components/SupplierPicker/index.vue'
@@ -1022,9 +845,9 @@ import { downloadFile } from '@/utils/downloadFile'
 import { ArrowDown, Search, OfficeBuilding, Document, Filter, Edit, Delete, Download, WarningFilled, ArrowRight, CircleCheck, CircleClose, QuestionFilled } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()
-const { pms_invoice_status, pms_invoice_type, wms_payment_method } = proxy.useDict('pms_invoice_status', 'pms_invoice_type', 'wms_payment_method')
+const { pms_invoice_status, pms_invoice_type, marketing_payment_method } = proxy.useDict('pms_invoice_status', 'pms_invoice_type', 'marketing_payment_method')
 
-const { collapsedCards, toggleCard } = useDetailCard(["recognize","c1","c2","c3","c0","c4","v1","v3","v4","v5","v6","a1","a2","p1","m1","m2","m3","m4"])
+const { collapsedCards, toggleCard } = useDetailCard(["recognize","c1","c2","c0","c4","v1","v3","v4","v5","v6","a1","a2","m1","m2","m3","m4"])
 const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('pms_invoice_index')
 
 const list = ref([])
@@ -1033,24 +856,10 @@ const viewOpen = ref(false)
 const viewData = ref({})
 const matchOpen = ref(false)
 const matchData = ref({})
-const payMatch = ref({})
 const auditOpen = ref(false)
 const auditData = ref({})
 const auditForm = ref({ invoiceId: undefined, auditOpinion: undefined })
 const auditRules = { auditOpinion: [{ required: true, message: '请输入审批意见', trigger: 'blur' }] }
-const payOpen = ref(false)
-const payData = ref({})
-const payForm = ref({ invoiceId: undefined, paymentAmount: undefined, paymentDate: undefined, paymentMethod: '0', bankName: undefined, bankAccount: undefined, payer: undefined, attachment: undefined, remark: undefined })
-const payRules = {
-  paymentAmount: [{ required: true, message: '请输入付款金额', trigger: 'blur' }],
-  paymentDate: [{ required: true, message: '请选择付款日期', trigger: 'change' }],
-  paymentMethod: [{ required: true, message: '请选择付款方式', trigger: 'change' }]
-}
-const payUnpaid = computed(() => {
-  const total = Number(payData.value.totalAmount) || 0
-  const paid = Number(payData.value.paymentAmount) || 0
-  return Math.max(0, parseFloat((total - paid).toFixed(2)))
-})
 const loading = ref(true)
 const showSearch = ref(true)
 const showAdvanced = ref(false)
@@ -1069,7 +878,7 @@ const total = ref(0)
 const title = ref('')
 const showStatusHelp = ref(false)
 const activeStatusTab = ref('all')
-const statusCounts = ref({ all: 0, '0': 0, '1': 0, '2': 0, '3': 0, '5': 0, '6': 0 })
+const statusCounts = ref({ all: 0, '0': 0, '1': 0, '2': 0, '5': 0 })
 
 // 列显隐配置 - 从 localStorage 恢复保存的设置
 const defaultColumns = {
@@ -1085,7 +894,6 @@ const defaultColumns = {
   taxAmount: { label: '税额', visible: true },
   totalAmount: { label: '开票金额', visible: true },
   paymentAmount: { label: '已付金额', visible: true },
-  paymentDate: { label: '付款日期', visible: true },
   createTime: { label: '创建时间', visible: true }
 }
 
@@ -1142,7 +950,7 @@ function resetQuery() {
 }
 function handleSortChange(column) { if (column.prop && column.order) { queryParams.value.params.orderByColumn = column.prop; queryParams.value.params.isAsc = column.order === 'ascending' ? 'asc' : 'desc' } else { queryParams.value.params.orderByColumn = undefined; queryParams.value.params.isAsc = undefined }; getList() }
 function handleSelectionChange(selection) { ids.value = selection.map(i => i.invoiceId); single.value = selection.length !== 1; multiple.value = !selection.length }
-function reset() { form.value = { invoiceId: undefined, invoiceNo: undefined, contractId: undefined, contractNo: undefined, orderId: undefined, orderNo: undefined, supplierId: undefined, supplierName: undefined, status: '0', invoiceType: '0', invoiceNumber: undefined, invoiceDate: undefined, invoiceTitle: undefined, taxNumber: undefined, invoiceImageUrl: undefined, invoiceAttachment: undefined, taxRate: 0, taxAmount: 0, totalAmount: 0, paymentAmount: 0, payAmount: 0, paymentDate: undefined, paymentMethod: '0', bankName: undefined, bankAccount: undefined, remark: undefined }; proxy.resetForm('invoiceRef'); recognizedFields.value = [] }
+function reset() { form.value = { invoiceId: undefined, invoiceNo: undefined, contractId: undefined, contractNo: undefined, orderId: undefined, orderNo: undefined, supplierId: undefined, supplierName: undefined, status: '0', invoiceType: '0', invoiceNumber: undefined, invoiceDate: undefined, invoiceTitle: undefined, taxNumber: undefined, invoiceImageUrl: undefined, invoiceAttachment: undefined, taxRate: 0, taxAmount: 0, totalAmount: 0, remark: undefined }; proxy.resetForm('invoiceRef'); recognizedFields.value = [] }
 function openSupplierPicker() { supplierPickerRef.value.open(form.value.supplierId) }
 function onSupplierPickerConfirm(supplier) { form.value.supplierId = supplier.supplierId; form.value.supplierName = supplier.supplierName }
 function clearSupplier() { form.value.supplierId = undefined; form.value.supplierName = undefined }
@@ -1197,58 +1005,13 @@ function applyOrderDetail(orderId) {
 function handleAdd() { reset(); open.value = true; title.value = '添加发票结算' }
 function handleUpdate(row) { reset(); getInvoice(row.invoiceId || ids.value[0]).then(res => { form.value = res.data; open.value = true; title.value = '修改发票结算' }) }
 function handleView(row) { getInvoice(row.invoiceId).then(res => { viewData.value = res.data; viewOpen.value = true }) }
-function calcTax() { const total = form.value.totalAmount || 0; const rate = form.value.taxRate || 0; form.value.taxAmount = parseFloat((total * rate / 100).toFixed(2)); form.value.invoiceAmount = parseFloat((total - form.value.taxAmount).toFixed(2)); form.value.payAmount = total }
-function submitForm() { proxy.$refs['invoiceRef'].validate(valid => { if (valid) { if (form.value.invoiceId != undefined) { updateInvoice(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); open.value = false; getList(); loadStatusCounts() }) } else { addInvoice(form.value).then(() => { proxy.$modal.msgSuccess('新增成功'); open.value = false; getList(); loadStatusCounts() }) } } }) }
+function calcTax() { const total = form.value.totalAmount || 0; const rate = form.value.taxRate || 0; form.value.taxAmount = parseFloat((total * rate / 100).toFixed(2)); form.value.invoiceAmount = parseFloat((total - form.value.taxAmount).toFixed(2)) }
+function submitForm(mode) { proxy.$refs['invoiceRef'].validate(valid => { if (!valid) return; const afterSuccess = () => { open.value = false; getList(); loadStatusCounts() }; if (form.value.invoiceId != undefined) { updateInvoice(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); afterSuccess() }) } else if (mode === 'submit') { addInvoice(form.value).then(res => submitInvoice(res.data)).then(() => { proxy.$modal.msgSuccess('提交成功，已进入待审批'); afterSuccess() }) } else { addInvoice(form.value).then(() => { proxy.$modal.msgSuccess('保存成功（草稿）'); afterSuccess() }) } }) }
 function handleDelete(row) { const invoiceIds = row.invoiceId || ids.value; proxy.$modal.confirm('确认删除？').then(() => delInvoice(invoiceIds)).then(() => { getList(); loadStatusCounts(); proxy.$modal.msgSuccess('删除成功') }).catch(() => {}) }
 function handleExport() { proxy.download('pms/invoice/export', proxy.withExportIds({ ...proxy.addDateRange(queryParams.value, dateRange.value) }, ids.value, 'invoiceId'), `invoice_${new Date().getTime()}.xlsx`) }
 function handleAudit(row) { getInvoice(row.invoiceId).then(res => { auditData.value = res.data; auditForm.value = { invoiceId: row.invoiceId, auditOpinion: '' }; auditOpen.value = true }) }
 function submitAudit(passed) { proxy.$refs['auditRef'].validate(valid => { if (valid) { const status = passed ? '2' : '5'; const actionText = passed ? '通过' : '驳回'; proxy.$modal.confirm(`确认${actionText}该发票结算？`).then(() => { return auditInvoice(auditForm.value.invoiceId, status, auditForm.value.auditOpinion) }).then(() => { proxy.$modal.msgSuccess(`${actionText}成功`); auditOpen.value = false; getList() }).catch(() => {}) } }) }
 function handleSubmit(row) { proxy.$modal.confirm('确认提交该发票结算审核？').then(() => submitInvoice(row.invoiceId)).then(() => { getList(); loadStatusCounts(); proxy.$modal.msgSuccess('提交成功') }).catch(() => {}) }
-function handlePay(row) {
-  getInvoice(row.invoiceId).then(res => {
-    payData.value = res.data
-    const total = Number(res.data.totalAmount) || 0
-    const paid = Number(res.data.paymentAmount) || 0
-    const unpaid = parseFloat((total - paid).toFixed(2))
-    payForm.value = {
-      invoiceId: row.invoiceId,
-      paymentAmount: unpaid > 0 ? unpaid : 0,
-      paymentDate: new Date().toISOString().slice(0, 10),
-      paymentMethod: res.data.paymentMethod || '0',
-      bankName: res.data.bankName || undefined,
-      bankAccount: res.data.bankAccount || undefined,
-      payer: undefined,
-      attachment: undefined,
-      remark: undefined
-    }
-    payOpen.value = true
-    // 关联订单的发票：打开付款弹窗前先做三方匹配前置校验
-    payMatch.value = {}
-    if (res.data.orderId) {
-      threeWayMatch(row.invoiceId).then(m => { payMatch.value = m.data || {} }).catch(() => { payMatch.value = {} })
-    }
-  })
-}
-function submitPay() {
-  proxy.$refs['payRef'].validate(valid => {
-    if (!valid) return
-    if (payMatch.value && payMatch.value.matchResult && payMatch.value.matchResult !== '匹配成功') {
-      proxy.$modal.msgError('三方匹配不一致，禁止付款，请先核对订单与收货数据')
-      return
-    }
-    if (payForm.value.paymentAmount > payUnpaid.value) {
-      proxy.$modal.msgError('付款金额不能超过未付金额')
-      return
-    }
-    proxy.$modal.confirm(`确认本次付款 ${formatMoney(payForm.value.paymentAmount)} 元？`).then(() => {
-      return payInvoice(payForm.value)
-    }).then(() => {
-      proxy.$modal.msgSuccess('付款成功')
-      payOpen.value = false
-      getList(); loadStatusCounts()
-    }).catch(() => {})
-  })
-}
 /** 三方匹配 */
 function handleMatch(row) {
   threeWayMatch(row.invoiceId).then(res => {
@@ -1307,16 +1070,16 @@ function handleFileDownload(url) { downloadFile(url) }
 function cancel() { open.value = false; reset() }
 function loadStatusCounts() {
   listInvoice({ pageNum: 1, pageSize: 999 }).then(res => {
-    const counts = { all: res.total, '0': 0, '1': 0, '2': 0, '3': 0, '5': 0, '6': 0 }
+    const counts = { all: res.total, '0': 0, '1': 0, '2': 0, '5': 0 }
     ;(res.rows || []).forEach(r => { if (counts[r.status] !== undefined) counts[r.status]++ })
     statusCounts.value = counts
   }).catch(() => {})
 }
 function handleStatusTabClick(status) { activeStatusTab.value = status; queryParams.value.status = status === 'all' ? undefined : status; handleQuery() }
-function badgeClass(status) { const map = { '0': 'amber', '1': 'blue', '2': 'green', '3': 'green', '5': 'red', '6': 'violet' }; return map[status] || 'gray' }
+function badgeClass(status) { const map = { '0': 'amber', '1': 'blue', '2': 'green', '5': 'red' }; return map[status] || 'gray' }
 function statusLabel(status) { const item = pms_invoice_status.value.find(d => d.value == status); return item ? item.label : '-' }
 function invoiceTypeLabel(type) { const item = pms_invoice_type.value.find(d => d.value == type); return item ? item.label : '-' }
-function statusTabClass(value) { const map = { '0': 'tab-draft', '1': 'tab-audit', '2': 'tab-approved', '3': 'tab-done', '5': 'tab-reject', '6': 'tab-partial' }; return map[value] || '' }
+function statusTabClass(value) { const map = { '0': 'tab-draft', '1': 'tab-audit', '2': 'tab-approved', '5': 'tab-reject' }; return map[value] || '' }
 
 getList()
 onActivated(() => { getList() })

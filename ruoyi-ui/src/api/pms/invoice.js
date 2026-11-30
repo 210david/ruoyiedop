@@ -55,14 +55,6 @@ export function auditInvoice(invoiceId, status, auditOpinion) {
   })
 }
 
-export function payInvoice(data) {
-  return request({
-    url: '/pms/invoice/pay',
-    method: 'put',
-    data: data
-  })
-}
-
 // 三方匹配
 export function threeWayMatch(invoiceId) {
   return request({

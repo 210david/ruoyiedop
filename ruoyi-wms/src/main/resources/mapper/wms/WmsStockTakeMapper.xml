@@ -131,7 +131,7 @@
         FROM wms_stock_take_detail d
         LEFT JOIN wms_material m ON d.material_id = m.material_id
         LEFT JOIN wms_warehouse l ON d.location_id = l.warehouse_id
-        LEFT JOIN wms_warehouse p ON l.parent_id = p.warehouse_id
+        LEFT JOIN wms_warehouse p ON l.parent_id = p.warehouse_id AND p.node_type = '2'
         WHERE d.take_id = #{takeId} AND d.del_flag = '0'
     </select>
 

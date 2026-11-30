@@ -10,19 +10,22 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.warehouseCode" placeholder="编码" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.warehouseName" placeholder="名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.nodeType" placeholder="节点类型" clearable @change="handleQuery">
               <el-option label="仓库" value="1" />
               <el-option label="仓区" value="2" />
@@ -30,20 +33,23 @@
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleQuery">
               <el-option label="正常" value="0" />
               <el-option label="停用" value="1" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control is-select">
+        <div class="field" v-show="showAdvanced">
+          <div class="control is-select">
             <el-select v-model="queryParams.areaType" placeholder="库区类型" clearable @change="handleQuery">
               <el-option v-for="d in wms_area_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control is-select">
+        <div class="field" v-show="showAdvanced">
+          <div class="control is-select">
             <el-select v-model="queryParams.locationType" placeholder="库位类型" clearable @change="handleQuery">
               <el-option v-for="d in wms_location_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
@@ -133,6 +139,14 @@
               <span class="badge amber" v-else-if="scope.row.nodeType === '3'">仓位</span>
             </template>
           </el-table-column>
+          <el-table-column prop="enableLocation" label="管理粒度" key="enableLocation" :width="colWidth('enableLocation', 100)" resizable align="center" v-if="columns.enableLocation.visible">
+            <template #default="scope">
+              <span class="badge" :class="scope.row.enableLocation === 1 ? 'green' : 'gray'" v-if="scope.row.nodeType === '1'">
+                <span class="dot"></span>{{ scope.row.enableLocation === 1 ? '库位级' : '仓库级' }}
+              </span>
+              <span v-else>-</span>
+            </template>
+          </el-table-column>
           <el-table-column prop="areaType" label="库区类型" key="areaType" :width="colWidth('areaType', 100)" resizable align="center" v-if="columns.areaType.visible">
             <template #default="scope">
               <span class="badge blue" v-if="scope.row.nodeType === '2'">{{ areaTypeLabel(scope.row.areaType) }}</span>
@@ -181,7 +195,7 @@
           <el-table-column label="操作" width="140" align="center" fixed="right" class-name="col-action">
             <template #default="scope">
               <div class="action-btn-row">
-                <el-button v-if="scope.row.nodeType !== '3'" link type="primary" icon="Plus" @click="handleAdd(scope.row)" v-hasPermi="['wms:warehouse:add']">新增</el-button>
+                <el-button v-if="scope.row.nodeType !== '3' && (scope.row.nodeType !== '1' || scope.row.enableLocation === 1)" link type="primary" icon="Plus" @click="handleAdd(scope.row)" v-hasPermi="['wms:warehouse:add']">新增</el-button>
                 <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['wms:warehouse:edit']">修改</el-button>
                 <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['wms:warehouse:remove']">删除</el-button>
               </div>
@@ -218,11 +232,12 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="节点类型" prop="nodeType">
-              <el-radio-group v-model="form.nodeType" disabled>
+              <el-radio-group v-model="form.nodeType" :disabled="!allowChooseNodeType">
                 <el-radio value="1">仓库</el-radio>
                 <el-radio value="2">仓区</el-radio>
                 <el-radio value="3">仓位</el-radio>
               </el-radio-group>
+              <span style="font-size:12px;color:#94a3b8;margin-left:8px" v-if="allowChooseNodeType">可直接建仓位（跳过仓区）</span>
             </el-form-item>
           </el-col>
         </el-row>
@@ -269,6 +284,31 @@
               </el-row>
               <el-form-item label="仓库地址" prop="address">
                 <el-input v-model="form.address" type="textarea" placeholder="请输入仓库地址" />
+              </el-form-item>
+            </div>
+          </section>
+
+          <section class="rd-card">
+            <div class="rd-card-header" @click="toggleCard('c5')">
+              <div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></span>库存策略</div>
+              <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.c5 }" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
+            </div>
+            <div class="rd-card-body" v-show="!collapsedCards.c5">
+              <el-form-item label="库位管理" prop="enableLocation">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <el-switch v-model="form.enableLocation" :active-value="1" :inactive-value="0" />
+                  <span style="font-size:12px;color:#94a3b8;line-height:1.4">{{ form.enableLocation === 1 ? '启用：需维护仓区/仓位，上架须选库位' : '关闭：只按仓库记账，无需仓区/仓位' }}</span>
+                </div>
+              </el-form-item>
+              <el-form-item label="负库存策略" prop="allowNegative">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <el-select v-model="form.allowNegative" placeholder="跟随全局" style="width: 160px">
+                    <el-option label="跟随全局" value="" />
+                    <el-option label="允许负库存" value="1" />
+                    <el-option label="不允许负库存" value="0" />
+                  </el-select>
+                  <span style="font-size:12px;color:#94a3b8;line-height:1.4">不单独设置时按系统参数「库存政策-允许负库存」执行</span>
+                </div>
               </el-form-item>
             </div>
           </section>
@@ -364,7 +404,7 @@ import UserPicker from '@/components/UserPicker/index.vue'
 import DeptPicker from '@/components/DeptPicker/index.vue'
 import { useColumnResize } from '@/composables/useColumnResize'
 import { useDetailCard } from '@/composables/useDetailCard'
-const { collapsedCards, toggleCard } = useDetailCard(["c4","c3","c2","c1","c0"])
+const { collapsedCards, toggleCard } = useDetailCard(["c4","c3","c5","c2","c1","c0"])
 
 const { proxy } = getCurrentInstance()
 const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('wms_warehouse_index_v2')
@@ -378,7 +418,8 @@ const showTreePanel = ref(true)
 const open = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
-const title = ref('')
+// 新增时是否允许在仓库下自由选择仓区/仓位（启用库位管理的仓库才允许）
+const allowChooseNodeType = ref(false)
 const isExpandAll = ref(true)
 const refreshTable = ref(true)
 const showAdvanced = ref(false)
@@ -394,10 +435,19 @@ function validateWarehouseCode(rule, value, callback) {
   callback()
 }
 
+// 负责人：新增时必填；编辑历史仓库时允许为空（存量仓库普遍未维护负责人，不能因此阻断其他信息修改）
+function validateManager(rule, value, callback) {
+  if (!form.value.warehouseId && !form.value.managerId) {
+    return callback(new Error('请选择负责人'))
+  }
+  callback()
+}
+
 const defaultColumns = {
   warehouseCode: { label: '编码', visible: true },
   warehouseName: { label: '名称', visible: true },
   nodeType: { label: '类型', visible: true },
+  enableLocation: { label: '管理粒度', visible: true },
   areaType: { label: '库区类型', visible: true },
   locationType: { label: '库位类型', visible: true },
   capacity: { label: '容量', visible: true },
@@ -447,7 +497,7 @@ const data = reactive({
   },
   rules: {
     nodeType: [{ required: true, message: '请选择节点类型', trigger: 'change' }],
-    managerId: [{ required: true, message: '请选择负责人', trigger: 'change' }],
+    managerId: [{ validator: validateManager, trigger: 'change' }],
     deptId: [{ required: true, message: '请选择管理部门', trigger: 'change' }],
     warehouseName: [{ required: true, message: '名称不能为空', trigger: 'blur' }],
     warehouseCode: [{ validator: validateWarehouseCode, trigger: 'blur' }]
@@ -455,6 +505,9 @@ const data = reactive({
 })
 
 const { queryParams, form, rules } = toRefs(data)
+
+const title = computed(() => (form.value.warehouseId ? '修改' : '新增')
+  + (form.value.nodeType === '1' ? '仓库' : form.value.nodeType === '2' ? '仓区' : '仓位'))
 
 function getList() {
   loading.value = true
@@ -557,6 +610,8 @@ function reset() {
     warehouseCode: undefined,
     warehouseName: undefined,
     nodeType: '1',
+    enableLocation: 0,
+    allowNegative: '',
     deptId: undefined,
     deptName: undefined,
     managerId: undefined,
@@ -568,6 +623,7 @@ function reset() {
     status: '0',
     remark: undefined
   }
+  allowChooseNodeType.value = false
   proxy.resetForm('warehouseRef')
 }
 
@@ -576,11 +632,17 @@ function handleAdd(row) {
   // keep-alive 页面缓存下开关状态不会自动刷新，每次打开弹窗前重新加载
   loadAutoCodeEnabled()
   if (row && row.warehouseId) {
+    if (row.nodeType === '1' && row.enableLocation !== 1) {
+      proxy.$modal.msgWarning('该仓库为仓库级管理，请先在仓库编辑中启用库位管理')
+      return
+    }
     form.value.parentId = row.warehouseId
     form.value.parentName = row.warehouseName
     // 根据父节点类型自动设置子节点类型
     if (row.nodeType === '1') {
+      // 启用库位管理的仓库下：可建仓区，也可直接建仓位（跳过仓区）
       form.value.nodeType = '2'
+      allowChooseNodeType.value = true
     } else if (row.nodeType === '2') {
       form.value.nodeType = '3'
     }
@@ -590,7 +652,6 @@ function handleAdd(row) {
     form.value.nodeType = '1'
   }
   open.value = true
-  title.value = '新增' + (form.value.nodeType === '1' ? '仓库' : form.value.nodeType === '2' ? '仓区' : '仓位')
 }
 
 function handleUpdate(row) {
@@ -599,6 +660,9 @@ function handleUpdate(row) {
   loadAutoCodeEnabled()
   getWarehouse(row.warehouseId).then(response => {
     form.value = response.data
+    if (form.value.enableLocation === undefined || form.value.enableLocation === null) {
+      form.value.enableLocation = 0
+    }
     // 查找父节点名称
     if (form.value.parentId && form.value.parentId !== 0) {
       findParentName(warehouseList.value, form.value.parentId)
@@ -606,7 +670,6 @@ function handleUpdate(row) {
       form.value.parentName = '无（顶级仓库）'
     }
     open.value = true
-    title.value = '修改' + (form.value.nodeType === '1' ? '仓库' : form.value.nodeType === '2' ? '仓区' : '仓位')
   })
 }
 
@@ -632,14 +695,14 @@ function submitForm() {
           open.value = false
           getList()
           loadTreeData()
-        })
+        }).catch(e => { if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError(e?.message || '保存失败') })
       } else {
         addWarehouse(form.value).then(() => {
           proxy.$modal.msgSuccess('新增成功')
           open.value = false
           getList()
           loadTreeData()
-        })
+        }).catch(e => { if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError(e?.message || '保存失败') })
       }
     }
   })
@@ -842,5 +905,7 @@ loadTreeData()
 .wms-warehouse-page .rd-page { max-width: 1008px; }
 .wms-warehouse-page .clear-icon { cursor: pointer; color: #c0c4cc; font-size: 14px; }
 .wms-warehouse-page .clear-icon:hover { color: #909399; }
+.wms-warehouse-page .switch-line { display: flex; align-items: center; gap: 10px; }
+.wms-warehouse-page .switch-tip { font-size: 12px; color: var(--ink-400); line-height: 1.4; }
 .wms-warehouse-page :deep(.el-input.is-disabled .el-input__inner) { cursor: pointer; }
 </style>

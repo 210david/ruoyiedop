@@ -73,7 +73,7 @@ public class PmsPriceCompareVo extends BaseEntity
     private Integer deliveryDays;
 
     /** 付款方式 */
-    @Excel(name = "付款方式")
+    @Excel(name = "结算方式")
     private String paymentTerms;
 
     /** 是否中标（0-未中标 1-已中标） */

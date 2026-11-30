@@ -15,6 +15,7 @@ import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.mk.service.IMkNumberRuleService;
+import com.ruoyi.mk.service.IMkApprovalSwitchService;
 import com.ruoyi.pms.domain.PmsInquiry;
 import com.ruoyi.pms.domain.PmsInquiryDetail;
 import com.ruoyi.pms.domain.PmsInquiryAuditLog;
@@ -50,6 +51,9 @@ public class PmsInquiryServiceImpl implements IPmsInquiryService
 
     @Autowired
     private IMkNumberRuleService mkNumberRuleService;
+
+    @Autowired
+    private IMkApprovalSwitchService mkApprovalSwitchService;
 
     @Autowired
     private IWmsMaterialService wmsMaterialService;
@@ -310,7 +314,13 @@ public class PmsInquiryServiceImpl implements IPmsInquiryService
         inquiry.setStatus("5"); // 待审核
         inquiry.setUpdateTime(DateUtils.getNowDate());
         inquiry.setUpdateBy(SecurityUtils.getUsername());
-        return pmsInquiryMapper.updatePmsInquiry(inquiry);
+        int rows = pmsInquiryMapper.updatePmsInquiry(inquiry);
+        // 审批开关关闭时，系统自动审核通过（仿营销模块）
+        if (!mkApprovalSwitchService.isEnabled("pms_inquiry_audit"))
+        {
+            return auditInquiry(inquiryId, "1", IMkApprovalSwitchService.AUTO_AUDIT_OPINION);
+        }
+        return rows;
     }
 
     @Transactional(rollbackFor = Exception.class)

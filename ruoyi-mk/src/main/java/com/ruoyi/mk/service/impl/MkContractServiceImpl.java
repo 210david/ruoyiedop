@@ -53,6 +53,12 @@ public class MkContractServiceImpl implements IMkContractService
     @Autowired
     private MkContractChangeLogMapper mkContractChangeLogMapper;
 
+    @Autowired
+    private IMkContractChangeService mkContractChangeService;
+
+    @Autowired
+    private com.ruoyi.mk.service.IMkApprovalSwitchService mkApprovalSwitchService;
+
     @Override
     @DataScope(deptAlias = "co", userAlias = "co")
     public List<MkContract> selectContractList(MkContract contract)
@@ -268,6 +274,11 @@ public class MkContractServiceImpl implements IMkContractService
         approveLog.setApproveOpinion("提交审批");
         approveLog.setApproveBy(SecurityUtils.getUsername());
         mkContractApproveLogMapper.insertApproveLog(approveLog);
+        // 审批开关关闭时：直接复用审批逻辑自动通过（写审批日志、发通知，合同生效）
+        if (!mkApprovalSwitchService.isEnabled("mk_contract_approve"))
+        {
+            return approveContract(contractId, com.ruoyi.mk.service.IMkApprovalSwitchService.AUTO_AUDIT_OPINION);
+        }
         return 1;
     }
 
@@ -542,6 +553,12 @@ public class MkContractServiceImpl implements IMkContractService
         int rows = mkContractChangeLogMapper.insertChangeLog(changeLog);
         // 将合同状态改为"变更审批中"
         mkContractMapper.updateContractStatus(changeLog.getContractId(), "5");
+        // 审批开关关闭时：变更申请自动审批通过并立即应用变更内容
+        if (!mkApprovalSwitchService.isEnabled("mk_contract_change"))
+        {
+            mkContractChangeService.approveChangesByContractId(changeLog.getContractId(), true,
+                    com.ruoyi.mk.service.IMkApprovalSwitchService.AUTO_AUDIT_OPINION);
+        }
         return rows;
     }
 
@@ -579,6 +596,12 @@ public class MkContractServiceImpl implements IMkContractService
         }
         // 将合同状态改为"变更审批中"
         mkContractMapper.updateContractStatus(contractId, "5");
+        // 审批开关关闭时：批量变更申请自动审批通过并立即应用变更内容
+        if (!mkApprovalSwitchService.isEnabled("mk_contract_change"))
+        {
+            mkContractChangeService.approveChangesByContractId(contractId, true,
+                    com.ruoyi.mk.service.IMkApprovalSwitchService.AUTO_AUDIT_OPINION);
+        }
         return rows;
     }
 }

@@ -59,7 +59,7 @@ public class PmsPurchaseRequestController extends BaseController
     @PostMapping
     public AjaxResult add(@Validated @RequestBody PmsPurchaseRequest request)
     {
-        return toAjax(pmsPurchaseRequestService.insertPurchaseRequest(request));
+        return pmsPurchaseRequestService.insertPurchaseRequest(request) > 0 ? AjaxResult.success(request.getRequestId()) : AjaxResult.error();
     }
 
     @Log(title = "采购申请", businessType = BusinessType.UPDATE)

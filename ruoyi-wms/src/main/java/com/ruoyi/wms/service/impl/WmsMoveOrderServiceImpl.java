@@ -12,8 +12,10 @@ import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.wms.domain.WmsInventory;
 import com.ruoyi.wms.domain.WmsMoveOrder;
+import com.ruoyi.wms.domain.WmsWarehouse;
 import com.ruoyi.wms.mapper.WmsInventoryMapper;
 import com.ruoyi.wms.mapper.WmsMoveOrderMapper;
+import com.ruoyi.wms.mapper.WmsWarehouseMapper;
 import com.ruoyi.wms.service.IWmsMoveOrderService;
 import com.ruoyi.wms.service.IWmsInventoryService;
 import com.ruoyi.mk.service.IMkNumberRuleService;
@@ -37,6 +39,9 @@ public class WmsMoveOrderServiceImpl implements IWmsMoveOrderService
     @Autowired
     private MessageHelper messageHelper;
 
+    @Autowired
+    private WmsWarehouseMapper wmsWarehouseMapper;
+
     @Override
     @DataScope(deptAlias = "wms_move_order")
     public List<WmsMoveOrder> selectMoveOrderList(WmsMoveOrder move)
@@ -54,39 +59,65 @@ public class WmsMoveOrderServiceImpl implements IWmsMoveOrderService
     @Transactional(rollbackFor = Exception.class)
     public int insertMoveOrder(WmsMoveOrder move)
     {
-        if (StringUtils.isEmpty(move.getMoveNo()))
+        Long fromWarehouseId = move.getFromWarehouseId() != null ? move.getFromWarehouseId() : move.getWarehouseId();
+        Long toWarehouseId = move.getToWarehouseId() != null ? move.getToWarehouseId() : fromWarehouseId;
+        if (fromWarehouseId == null)
         {
-            move.setMoveNo(mkNumberRuleService.generateNumber("wms_move"));
+            throw new ServiceException("请选择源仓库");
         }
-        // 校验移库数量
+        if (toWarehouseId == null)
+        {
+            throw new ServiceException("请选择目标仓库");
+        }
+        if (move.getMaterialId() == null)
+        {
+            throw new ServiceException("请选择调拨物料");
+        }
+        WmsWarehouse fromWarehouse = requireWarehouse(fromWarehouseId, "源仓库");
+        WmsWarehouse toWarehouse = requireWarehouse(toWarehouseId, "目标仓库");
+        Long fromLocationId = resolveTransferLocation(fromWarehouse, move.getFromLocationId(), "源库位");
+        Long toLocationId = resolveTransferLocation(toWarehouse, move.getToLocationId(), "目标库位");
+        if (fromWarehouseId.equals(toWarehouseId) && fromLocationId.equals(toLocationId))
+        {
+            throw new ServiceException("源与目标相同，无需移库/调拨");
+        }
+        // 校验调拨数量
         if (move.getMoveQty() == null || move.getMoveQty().compareTo(BigDecimal.ZERO) <= 0)
         {
             throw new ServiceException("移库数量必须大于0");
         }
-        // 校验源库位和目标库位不能相同
-        if (move.getFromLocationId() != null && move.getFromLocationId().equals(move.getToLocationId()))
-        {
-            throw new ServiceException("目标库位不能与源库位相同");
-        }
-        // 校验源库位库存是否充足
+        move.setBatchNo(move.getBatchNo() == null ? "" : move.getBatchNo());
+        // 校验源仓库/库位库存是否充足
         WmsInventory queryInv = new WmsInventory();
-        queryInv.setWarehouseId(move.getWarehouseId());
+        queryInv.setWarehouseId(fromWarehouseId);
         queryInv.setMaterialId(move.getMaterialId());
-        queryInv.setLocationId(move.getFromLocationId());
-        if (move.getBatchNo() != null && !move.getBatchNo().isEmpty())
+        queryInv.setLocationId(fromLocationId);
+        if (StringUtils.isNotEmpty(move.getBatchNo()))
         {
             queryInv.setBatchNo(move.getBatchNo());
         }
         List<WmsInventory> invList = wmsInventoryMapper.selectInventoryList(queryInv);
         if (invList == null || invList.isEmpty())
         {
-            throw new ServiceException("源库位不存在该物料库存");
+            throw new ServiceException("源仓库/库位不存在该物料库存");
         }
         WmsInventory inv = invList.get(0);
         if (inv.getQty().compareTo(move.getMoveQty()) < 0)
         {
-            throw new ServiceException("源库位库存不足，可用数量：" + inv.getQty() + "，移库数量：" + move.getMoveQty());
+            throw new ServiceException("源仓库/库位库存不足，可用数量：" + inv.getQty() + "，移库数量：" + move.getMoveQty());
         }
+        if (StringUtils.isEmpty(move.getMoveNo()))
+        {
+            move.setMoveNo(mkNumberRuleService.generateNumber("wms_move"));
+        }
+        move.setWarehouseId(fromWarehouseId);
+        move.setFromWarehouseId(fromWarehouseId);
+        move.setToWarehouseId(toWarehouseId);
+        move.setFromWarehouseName(fromWarehouse.getWarehouseName());
+        move.setToWarehouseName(toWarehouse.getWarehouseName());
+        move.setWarehouseName(fromWarehouse.getWarehouseName());
+        move.setFromLocationId(fromLocationId);
+        move.setToLocationId(toLocationId);
         move.setDelFlag("0");
         move.setCreateBy(SecurityUtils.getUsername());
         move.setCreateTime(new Date());
@@ -95,10 +126,13 @@ public class WmsMoveOrderServiceImpl implements IWmsMoveOrderService
             move.setStatus("0");
         }
         int rows = wmsMoveOrderMapper.insertMoveOrder(move);
-        // 发送消息：移库单待审批
+        // 发送消息：移库/调拨单待审批
         messageHelper.sendMessage(
             "移库单" + move.getMoveNo() + "待审批",
-            "物料：" + (move.getMaterialName() != null ? move.getMaterialName() : "") + "，源库位：" + (move.getFromLocationCode() != null ? move.getFromLocationCode() : "") + " → 目标库位：" + (move.getToLocationCode() != null ? move.getToLocationCode() : "") + "，移库数量：" + move.getMoveQty(),
+            "物料：" + (move.getMaterialName() != null ? move.getMaterialName() : "")
+                    + "，源仓库：" + transferWarehouseText(fromWarehouse, fromLocationId)
+                    + " → 目标仓库：" + transferWarehouseText(toWarehouse, toLocationId)
+                    + "，数量：" + move.getMoveQty(),
             "3", "2", "wms", move.getMoveId(),
             "/wms/move?id=" + move.getMoveId(),
             "wms:move:edit",
@@ -106,6 +140,72 @@ public class WmsMoveOrderServiceImpl implements IWmsMoveOrderService
             "移库管理"  // bizEntryName
 );
         return rows;
+    }
+
+    /** 校验并返回仓库（必须是仓库级节点） */
+    private WmsWarehouse requireWarehouse(Long warehouseId, String label)
+    {
+        WmsWarehouse warehouse = wmsWarehouseMapper.selectWarehouseById(warehouseId);
+        if (warehouse == null || !"1".equals(warehouse.getNodeType()))
+        {
+            throw new ServiceException(label + "不存在");
+        }
+        return warehouse;
+    }
+
+    /**
+     * 解析调拨库位：仓库未启用库位管理返回 0（默认库位）；
+     * 启用库位管理时必须选择属于该仓库的仓位。
+     */
+    private Long resolveTransferLocation(WmsWarehouse warehouse, Long locationId, String label)
+    {
+        boolean locationMode = warehouse.getEnableLocation() != null && warehouse.getEnableLocation() == 1;
+        if (!locationMode)
+        {
+            return 0L;
+        }
+        if (wmsWarehouseMapper.countLocationsByWarehouseId(warehouse.getWarehouseId()) == 0)
+        {
+            throw new ServiceException("仓库【" + warehouse.getWarehouseName() + "】已启用库位管理但尚未配置仓位，请先在仓库管理中新增仓位");
+        }
+        if (locationId == null)
+        {
+            throw new ServiceException("请选择" + label);
+        }
+        WmsWarehouse location = wmsWarehouseMapper.selectWarehouseById(locationId);
+        if (location == null || !"3".equals(location.getNodeType()))
+        {
+            throw new ServiceException(label + "不存在或不是仓位节点");
+        }
+        String ancestors = location.getAncestors();
+        boolean belongs = false;
+        if (StringUtils.isNotEmpty(ancestors))
+        {
+            for (String id : ancestors.split(","))
+            {
+                if (warehouse.getWarehouseId().toString().equals(id.trim()))
+                {
+                    belongs = true;
+                    break;
+                }
+            }
+        }
+        if (!belongs)
+        {
+            throw new ServiceException(label + "不属于仓库【" + warehouse.getWarehouseName() + "】");
+        }
+        return locationId;
+    }
+
+    /** 调拨仓库描述：仓库（默认库位）或 仓库 / 库位 */
+    private String transferWarehouseText(WmsWarehouse warehouse, Long locationId)
+    {
+        if (locationId == null || locationId == 0L)
+        {
+            return warehouse.getWarehouseName() + "（默认库位）";
+        }
+        WmsWarehouse location = wmsWarehouseMapper.selectWarehouseById(locationId);
+        return warehouse.getWarehouseName() + " / " + (location != null ? location.getWarehouseName() : locationId);
     }
 
     @Override
@@ -143,7 +243,12 @@ public class WmsMoveOrderServiceImpl implements IWmsMoveOrderService
         // 发送消息：移库单已审批通过
         messageHelper.sendMessage(
             "移库单" + move.getMoveNo() + "已审批通过，请执行移库",
-            "物料：" + (move.getMaterialName() != null ? move.getMaterialName() : "") + "，源库位：" + (move.getFromLocationCode() != null ? move.getFromLocationCode() : "") + " → 目标库位：" + (move.getToLocationCode() != null ? move.getToLocationCode() : "") + "，移库数量：" + move.getMoveQty(),
+            "物料：" + (move.getMaterialName() != null ? move.getMaterialName() : "")
+                    + "，源仓库：" + (move.getFromWarehouseName() != null ? move.getFromWarehouseName() : "")
+                    + (move.getFromLocationName() != null ? " / " + move.getFromLocationName() : "（默认库位）")
+                    + " → 目标仓库：" + (move.getToWarehouseName() != null ? move.getToWarehouseName() : "")
+                    + (move.getToLocationName() != null ? " / " + move.getToLocationName() : "（默认库位）")
+                    + "，数量：" + move.getMoveQty(),
             "1", "1", "wms", moveId,
             "/wms/move?id=" + moveId,
             "wms:move:edit",
@@ -193,17 +298,59 @@ public class WmsMoveOrderServiceImpl implements IWmsMoveOrderService
         {
             throw new ServiceException("移库单状态不正确，无法执行");
         }
+        Long fromWarehouseId = move.getFromWarehouseId() != null ? move.getFromWarehouseId() : move.getWarehouseId();
+        Long toWarehouseId = move.getToWarehouseId() != null ? move.getToWarehouseId() : fromWarehouseId;
+        Long fromLocationId = move.getFromLocationId() == null ? 0L : move.getFromLocationId();
+        Long toLocationId = move.getToLocationId() == null ? 0L : move.getToLocationId();
+        if (fromWarehouseId.equals(toWarehouseId) && fromLocationId.equals(toLocationId))
+        {
+            throw new ServiceException("源与目标相同，无需移库/调拨");
+        }
         String username = SecurityUtils.getUsername();
-        // reduce from source location
-        wmsInventoryService.reduceInventory(move.getMaterialId(), move.getWarehouseId(),
-                move.getFromLocationId(), move.getBatchNo(), move.getMoveQty(), "3", "move_out", move.getMoveNo(), username);
-        // add to target location
-        wmsInventoryService.addInventory(move.getMaterialId(), move.getWarehouseId(),
-                move.getToLocationId(), move.getBatchNo(), move.getMoveQty(), "2", "move_in", move.getMoveNo(), username, null, null);
+        // 移库/调拨属于库存位置调整，不适用负库存政策：执行前再校验一次源库位实际可用量，避免移出负库存
+        validateSourceInventoryEnough(move, fromWarehouseId, fromLocationId);
+        // 源仓库扣减
+        wmsInventoryService.reduceInventory(move.getMaterialId(), fromWarehouseId,
+                fromLocationId, move.getBatchNo(), move.getMoveQty(), "3", "move_out", move.getMoveNo(), username);
+        // 目标仓库增加
+        wmsInventoryService.addInventory(move.getMaterialId(), toWarehouseId,
+                toLocationId, move.getBatchNo(), move.getMoveQty(), "2", "move_in", move.getMoveNo(), username, null, null);
         // update status
         move.setStatus("2");
         move.setCompleteTime(new Date());
         return wmsMoveOrderMapper.updateMoveOrder(move);
+    }
+
+    /**
+     * 移库执行前严格校验源库位库存（移库/调拨不适用负库存政策，避免凭空产生库存）
+     */
+    private void validateSourceInventoryEnough(WmsMoveOrder move, Long fromWarehouseId, Long fromLocationId)
+    {
+        WmsInventory query = new WmsInventory();
+        query.setMaterialId(move.getMaterialId());
+        query.setWarehouseId(fromWarehouseId);
+        query.setLocationId(fromLocationId);
+        List<WmsInventory> list = wmsInventoryService.selectInventoryList(query);
+        String sourceBatch = move.getBatchNo() == null ? "" : move.getBatchNo();
+        BigDecimal available = BigDecimal.ZERO;
+        if (list != null)
+        {
+            for (WmsInventory inv : list)
+            {
+                String batch = inv.getBatchNo() == null ? "" : inv.getBatchNo();
+                if (!sourceBatch.equals(batch))
+                {
+                    continue;
+                }
+                BigDecimal qty = inv.getQty() == null ? BigDecimal.ZERO : inv.getQty();
+                BigDecimal lockQty = inv.getLockQty() == null ? BigDecimal.ZERO : inv.getLockQty();
+                available = available.add(qty.subtract(lockQty));
+            }
+        }
+        if (available.compareTo(move.getMoveQty()) < 0)
+        {
+            throw new ServiceException("源库位库存不足（可用 " + available + "，移库数量 " + move.getMoveQty() + "），移库/调拨不支持负库存");
+        }
     }
 
     @Override
@@ -236,4 +383,5 @@ public class WmsMoveOrderServiceImpl implements IWmsMoveOrderService
         messageHelper.markHandled("wms", moveId);
         return rows;
     }
+
 }

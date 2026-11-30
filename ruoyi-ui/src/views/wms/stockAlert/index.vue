@@ -2,7 +2,7 @@
   <div class="app-container">
     <!-- 汇总卡片 -->
     <el-row :gutter="16" class="mb8">
-      <el-col :span="6" v-for="item in summaryCards" :key="item.type">
+      <el-col :span="4" v-for="item in summaryCards" :key="item.type">
         <el-card shadow="hover" :body-style="{ padding: '16px 20px' }" @click="handleTabClick(item.type)">
           <div class="summary-card" :class="{ active: activeTab === item.type }">
             <div class="summary-icon" :style="{ background: item.bg }">
@@ -23,6 +23,7 @@
       <el-tab-pane label="过期预警" name="expired" />
       <el-tab-pane label="临期预警" name="near_expiry" />
       <el-tab-pane label="库存不足" name="low_stock" />
+      <el-tab-pane label="负库存" name="negative_stock" />
       <el-tab-pane label="库存积压" name="overstock" />
     </el-tabs>
 
@@ -87,7 +88,7 @@
       </el-table-column>
       <el-table-column label="当前库存" prop="qty" :width="colWidth('qty', 100)" resizable align="center">
         <template #default="scope">
-          <span :style="{ color: scope.row.alertType === 'low_stock' ? '#f56c6c' : scope.row.alertType === 'overstock' ? '#e6a23c' : '#409eff', fontWeight: 'bold' }">{{ scope.row.qty }}</span>
+          <span :style="{ color: (scope.row.alertType === 'low_stock' || scope.row.alertType === 'negative_stock') ? '#f56c6c' : scope.row.alertType === 'overstock' ? '#e6a23c' : '#409eff', fontWeight: 'bold' }">{{ scope.row.qty }}</span>
         </template>
       </el-table-column>
       <el-table-column label="安全下限" prop="safetyStockMin" :width="colWidth('safetyStockMin', 100)" resizable align="center" />
@@ -114,7 +115,7 @@
       </el-table-column>
       <el-table-column label="操作" width="80" align="center">
         <template #default="scope">
-          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['wms:stockAlert:remove']">删除</el-button>
+          <el-button v-if="scope.row.alertType !== 'negative_stock'" link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['wms:stockAlert:remove']">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -143,12 +144,18 @@ const summaryData = ref({})
 const ids = ref([])
 const multiple = ref(true)
 
-const summaryCards = computed(() => [
-  { type: 'expired', label: '过期预警', count: summaryData.value.expired || 0, icon: 'Warning', color: '#fff', bg: '#f56c6c' },
-  { type: 'near_expiry', label: '临期预警', count: summaryData.value.near_expiry || 0, icon: 'Clock', color: '#fff', bg: '#e6a23c' },
-  { type: 'low_stock', label: '库存不足', count: summaryData.value.low_stock || 0, icon: 'Goods', color: '#fff', bg: '#f56c6c' },
-  { type: 'overstock', label: '库存积压', count: summaryData.value.overstock || 0, icon: 'Box', color: '#fff', bg: '#909399' }
-])
+const summaryCards = computed(() => {
+  const allCount = ['expired', 'near_expiry', 'low_stock', 'negative_stock', 'overstock']
+    .reduce((sum, key) => sum + (Number(summaryData.value[key]) || 0), 0)
+  return [
+    { type: '', label: '全部预警', count: allCount, icon: 'Bell', color: '#fff', bg: '#409eff' },
+    { type: 'expired', label: '过期预警', count: summaryData.value.expired || 0, icon: 'Warning', color: '#fff', bg: '#f56c6c' },
+    { type: 'near_expiry', label: '临期预警', count: summaryData.value.near_expiry || 0, icon: 'Clock', color: '#fff', bg: '#e6a23c' },
+    { type: 'low_stock', label: '库存不足', count: summaryData.value.low_stock || 0, icon: 'Goods', color: '#fff', bg: '#f56c6c' },
+    { type: 'negative_stock', label: '负库存', count: summaryData.value.negative_stock || 0, icon: 'Warning', color: '#fff', bg: '#c03639' },
+    { type: 'overstock', label: '库存积压', count: summaryData.value.overstock || 0, icon: 'Box', color: '#fff', bg: '#909399' }
+  ]
+})
 
 const data = reactive({
   queryParams: {
@@ -251,8 +258,13 @@ function handleBatchDelete() {
     proxy.$modal.msgWarning('请先选择要删除的预警记录')
     return
   }
-  proxy.$modal.confirm('确认批量删除选中的 ' + ids.value.length + ' 条预警记录？').then(() => {
-    return Promise.all(ids.value.map(item => delStockAlert(item)))
+  const deletable = ids.value.filter(i => i.alertType !== 'negative_stock')
+  if (!deletable.length) {
+    proxy.$modal.msgWarning('负库存为业务欠货，需通过入库补货冲抵，不支持删除')
+    return
+  }
+  proxy.$modal.confirm('确认批量删除选中的 ' + deletable.length + ' 条预警记录？').then(() => {
+    return Promise.all(deletable.map(item => delStockAlert(item)))
   }).then(() => {
     getList()
     getSummary()
@@ -261,16 +273,19 @@ function handleBatchDelete() {
 }
 
 function alertLabel(type) {
-  const map = { low_stock: '库存不足', overstock: '库存积压', near_expiry: '临期预警', expired: '过期预警' }
+  const map = { low_stock: '库存不足', overstock: '库存积压', near_expiry: '临期预警', expired: '过期预警', negative_stock: '负库存' }
   return map[type] || type
 }
 
 function alertTagType(type) {
-  const map = { low_stock: 'danger', overstock: 'warning', near_expiry: 'warning', expired: 'danger' }
+  const map = { low_stock: 'danger', overstock: 'warning', near_expiry: 'warning', expired: 'danger', negative_stock: 'danger' }
   return map[type] || 'info'
 }
 
 function alertDesc(row) {
+  if (row.alertType === 'negative_stock') {
+    return `当前库存 ${row.qty}（负库存欠货），需通过入库补货冲抵`
+  }
   if (row.alertType === 'low_stock') {
     return `当前库存 ${row.qty}，低于安全下限 ${row.safetyStockMin}，缺口 ${(Number(row.safetyStockMin) - Number(row.qty)).toFixed(2)}`
   }
@@ -290,6 +305,7 @@ function rowClassName({ row }) {
   if (row.alertType === 'expired') return 'alert-row-expired'
   if (row.alertType === 'near_expiry') return 'alert-row-near'
   if (row.alertType === 'low_stock') return 'alert-row-low'
+  if (row.alertType === 'negative_stock') return 'alert-row-negative'
   if (row.alertType === 'overstock') return 'alert-row-over'
   return ''
 }
@@ -343,6 +359,9 @@ getSummary()
 }
 :deep(.alert-row-low) {
   background-color: #fef0f0;
+}
+:deep(.alert-row-negative) {
+  background-color: #fde2e2;
 }
 :deep(.alert-row-over) {
   background-color: #f4f4f5;
