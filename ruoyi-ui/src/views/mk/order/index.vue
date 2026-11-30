@@ -286,14 +286,16 @@
                     </el-select>
                   </template>
                 </el-table-column>
-                <el-table-column label="数量" width="100" align="center">
+                <el-table-column width="100" align="center">
+                  <template #header><span>数量<i class="req-mark">*</i></span></template>
                   <template #default="scope">
                     <el-form-item :prop="'itemList.' + scope.$index + '.quantity'" :rules="[{ required: true, message: '请输入数量', trigger: 'blur' }]" style="margin-bottom: 0" label-width="0">
                       <el-input-number v-model="scope.row.quantity" :min="1" :controls="false" size="small" placeholder="请输入" style="width: 100%" @change="calcSubtotal(scope.$index)" />
                     </el-form-item>
                   </template>
                 </el-table-column>
-                <el-table-column label="单价" width="150" align="center">
+                <el-table-column width="150" align="center">
+                  <template #header><span>单价<i class="req-mark">*</i></span></template>
                   <template #default="scope">
                     <el-form-item :prop="'itemList.' + scope.$index + '.unitPrice'" :rules="[{ required: true, message: '请输入单价', trigger: 'blur' }]" style="margin-bottom: 0" label-width="0">
                       <el-input-number v-model="scope.row.unitPrice" :min="0" :precision="2" :controls="false" size="small" placeholder="请输入" style="width: 100%" @change="calcSubtotal(scope.$index)" />
@@ -1182,6 +1184,8 @@ function onAiText(d, title) {
 </script>
 
 <style scoped>
+/* 必填标识（红色星号） */
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
 /* ===== 订单页面卡片式样式（遵循 detail-page-style-guide 规范） ===== */
 :deep(.order-cancel-dialog .el-dialog__header) { padding: 0; margin: 0; border: none; }
 :deep(.order-cancel-dialog .el-dialog__headerbtn) { top: 10px; right: 12px; z-index: 10; }
