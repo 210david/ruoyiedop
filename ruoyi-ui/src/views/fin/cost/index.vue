@@ -112,7 +112,7 @@
               </el-table-column>
               <el-table-column prop="locationId" key="locationId" label="库位"
                                :width="costCol.colWidth('locationId', 110)" resizable align="center" v-if="columns.locationId.visible">
-                <template #default="{ row }">{{ warehouseLabel(row.locationId) }}</template>
+                <template #default="{ row }">{{ row.locationId ? warehouseLabel(row.locationId) : '默认库位' }}</template>
               </el-table-column>
               <el-table-column prop="batchNo" key="batchNo" label="批次号"
                                :width="costCol.colWidth('batchNo', 130)" resizable align="center" v-if="columns.batchNo.visible">

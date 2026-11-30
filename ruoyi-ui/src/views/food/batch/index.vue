@@ -338,7 +338,9 @@
           <el-tab-pane label="批次库存" name="stock">
             <el-table :data="stockList" size="small" border>
               <el-table-column label="仓库" prop="warehouseName" min-width="120" />
-              <el-table-column label="库位" prop="locationName" min-width="120" />
+              <el-table-column label="库位" prop="locationName" min-width="120">
+                <template #default="scope">{{ scope.row.locationName || '默认库位' }}</template>
+              </el-table-column>
               <el-table-column label="库存量" prop="qty" width="100" align="right" />
               <el-table-column label="锁定/预留" prop="qtyLocked" width="100" align="right" />
               <el-table-column label="可用量" width="100" align="right">

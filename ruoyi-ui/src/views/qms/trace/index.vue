@@ -111,7 +111,9 @@
             <el-table-column label="物料编码" prop="materialCode" min-width="120" />
             <el-table-column label="物料名称" prop="materialName" min-width="150" />
             <el-table-column label="仓库" prop="warehouseName" min-width="120" />
-            <el-table-column label="库位" prop="locationName" min-width="120" />
+            <el-table-column label="库位" prop="locationName" min-width="120">
+              <template #default="scope">{{ scope.row.locationName || '默认库位' }}</template>
+            </el-table-column>
             <el-table-column label="批次号" prop="batchNo" min-width="120" />
             <el-table-column label="可用数量" prop="qty" min-width="90" align="center" />
             <el-table-column label="锁定数量" prop="lockQty" min-width="90" align="center" />
@@ -128,7 +130,7 @@
             <el-table-column label="变动类型" min-width="80">
               <template #default="s">
                 <el-tag :type="invChangeTypeColor(s.row.changeType)" size="small">
-                  {{ { '0': '入库', '1': '出库', '2': '移库入', '3': '移库出', '4': '盘盈', '5': '盘亏', '6': '锁定', '7': '解锁' }[s.row.changeType] || s.row.changeType }}
+                  {{ wmsChangeTypeLabel(s.row.changeType) }}
                 </el-tag>
               </template>
             </el-table-column>
@@ -520,7 +522,7 @@ import { forwardTrace, backwardTrace, fallbackTrace } from '@/api/qms/trace'
 import { useRouter, useRoute } from 'vue-router'
 
 const { proxy } = getCurrentInstance()
-const { qms_genealogy_source } = proxy.useDict('qms_genealogy_source')
+const { qms_genealogy_source, wms_change_type: wmsChangeType } = proxy.useDict('qms_genealogy_source', 'wms_change_type')
 const router = useRouter()
 const route = useRoute()
 
@@ -570,6 +572,25 @@ function inspTypeColor(type) {
   return { 'IQC': 'warning', 'IPQC': 'primary', 'FQC': 'success', 'OQC': 'info' }[type] || ''
 }
 
+/* 库存变动类型：优先取 wms_change_type 字典，字典未命中时回退业务兜底表 */
+const INV_CHANGE_FALLBACK = {
+  outbound: '销售开单出库',
+  return_in: '销售退货入库',
+  return_out: '采购退货出库',
+  exchange_out: '销售换货换发出库',
+  exchange_in: '销售换货换回入库',
+  exchange_void_in: '换货作废回补',
+  exchange_void_out: '换货作废扣回',
+  purchase_in: '进货开单入库',
+  reverse_in: '冲红库存回补',
+  reverse_out: '冲红库存退回'
+}
+function wmsChangeTypeLabel(type) {
+  const key = String(type ?? '')
+  const dict = wmsChangeType.value || []
+  const hit = dict.find(d => String(d.value) === key)
+  return hit ? hit.label : (INV_CHANGE_FALLBACK[key] || key || '-')
+}
 function invChangeTypeColor(type) {
   return { '0': 'success', '1': 'danger', '2': 'primary', '3': 'info', '4': 'success', '5': 'danger', '6': 'warning', '7': 'info' }[type] || ''
 }
