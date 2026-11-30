@@ -296,6 +296,12 @@
         WHERE ref_type = 'purchase' AND ref_no = #{orderNo}
     </select>
 
+    <!-- 删除订单对应的供应商应付往来账（含冲红记录） -->
+    <delete id="deleteApByRefNo" parameterType="String">
+        DELETE FROM mk_supplier_ap
+        WHERE ref_no = #{orderNo} AND ref_type IN ('purchase', 'purchase_reverse')
+    </delete>
+
     <!-- 采购冲红应付冲减（负数记账） -->
     <insert id="insertApNegative">
         INSERT INTO mk_supplier_ap (supplier_id, ref_type, ref_no, amount, remark, create_by, create_time)

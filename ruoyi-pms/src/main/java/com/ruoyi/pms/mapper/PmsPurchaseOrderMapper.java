@@ -75,6 +75,9 @@ public interface PmsPurchaseOrderMapper
     /** 采购应付已记账金额（ref_type=purchase） */
     public BigDecimal selectApAmountByRefNo(String orderNo);
 
+    /** 删除订单对应的供应商应付往来账（含冲红记录） */
+    public int deleteApByRefNo(String orderNo);
+
     /** 采购冲红应付冲减（负数记账） */
     public int insertApNegative(@Param("supplierId") Long supplierId, @Param("refType") String refType,
                                 @Param("refNo") String refNo, @Param("amount") BigDecimal amount,

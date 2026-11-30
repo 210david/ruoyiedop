@@ -83,6 +83,7 @@ public class PmsPurchaseOrderServiceImpl implements IPmsPurchaseOrderService
     @Transactional(rollbackFor = Exception.class)
     public int insertPurchaseOrder(PmsPurchaseOrder order)
     {
+        validateDetailPrice(order.getDetailList());
         if (StringUtils.isEmpty(order.getOrderNo()))
         {
             Map<String, String> params = new HashMap<>();
@@ -141,6 +142,7 @@ public class PmsPurchaseOrderServiceImpl implements IPmsPurchaseOrderService
     @Transactional(rollbackFor = Exception.class)
     public int updatePurchaseOrder(PmsPurchaseOrder order)
     {
+        validateDetailPrice(order.getDetailList());
         // 驳回状态修改后重置为待审批，清空审核信息（审核日志保留）
         PmsPurchaseOrder existing = pmsPurchaseOrderMapper.selectPurchaseOrderById(order.getOrderId());
         if (existing != null && "7".equals(existing.getStatus()))
@@ -181,10 +183,49 @@ public class PmsPurchaseOrderServiceImpl implements IPmsPurchaseOrderService
         return pmsPurchaseOrderMapper.updatePurchaseOrder(order);
     }
 
+    /**
+     * 校验采购明细单价必填且必须大于0（保存与修改时统一拦截）
+     */
+    private void validateDetailPrice(List<PmsPurchaseOrderDetail> detailList)
+    {
+        if (detailList == null || detailList.isEmpty())
+        {
+            return;
+        }
+        for (int i = 0; i < detailList.size(); i++)
+        {
+            PmsPurchaseOrderDetail d = detailList.get(i);
+            if (d.getUnitPrice() == null || d.getUnitPrice().compareTo(BigDecimal.ZERO) <= 0)
+            {
+                throw new ServiceException("第" + (i + 1) + "行明细单价必填且必须大于0");
+            }
+        }
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int deletePurchaseOrderByIds(Long[] orderIds)
     {
+        // 删除订单前同步清理审批通过时生成的应付信息与供应商应付往来账，避免统计残留
+        for (Long orderId : orderIds)
+        {
+            PmsPurchaseOrder order = pmsPurchaseOrderMapper.selectPurchaseOrderById(orderId);
+            if (order == null)
+            {
+                continue;
+            }
+            // 清理付款管理应付信息（含未确认付款记录；已有确认付款会被拦截）
+            PmsPaymentPlan plan = pmsPaymentPlanService.selectPaymentPlanByOrderId(orderId);
+            if (plan != null)
+            {
+                pmsPaymentPlanService.deletePaymentPlanByIds(new Long[]{ plan.getPlanId() });
+            }
+            // 清理供应商应付往来账（含冲红记录）
+            if (order.getOrderNo() != null)
+            {
+                pmsPurchaseOrderMapper.deleteApByRefNo(order.getOrderNo());
+            }
+        }
         int rows = pmsPurchaseOrderMapper.deletePurchaseOrderByIds(orderIds);
         // 采购订单删除后同步关闭关联消息提醒，避免消息中心残留"孤儿消息"
         for (Long orderId : orderIds)

@@ -63,7 +63,8 @@
         <el-table-column prop="unit" label="单位" width="70" align="center">
           <template #default="scope">{{ unitLabel(scope.row.unit) }}</template>
         </el-table-column>
-        <el-table-column label="数量" width="160" align="center">
+        <el-table-column width="160" align="center">
+          <template #header><span>数量<i class="req-mark">*</i></span></template>
           <template #default="scope">
             <el-input-number v-model="scope.row.quantity" :min="0" :precision="2" controls-position="right" size="small" style="width:110px" @change="onBaseQtyChange(scope.row)" />
             <div v-if="scope.row.auxUnit && scope.row.auxRate" style="margin-top:2px; display:flex; align-items:center; justify-content:center; gap:4px;">
@@ -73,7 +74,8 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="单价" width="160" align="center">
+        <el-table-column width="160" align="center">
+          <template #header><span>单价<i class="req-mark">*</i></span></template>
           <template #default="scope">
             <el-input-number v-model="scope.row.unitPrice" :min="0" :precision="2" :controls="false" size="small" style="width:120px" @change="recalc(scope.row)" />
           </template>
@@ -264,6 +266,8 @@ function handleSubmit() {
       proxy.$modal.msgWarning('请先添加商品明细')
       return
     }
+    const invalidIndex = form.items.findIndex(i => i.quantity == null || i.quantity === '' || i.unitPrice == null || i.unitPrice === '')
+    if (invalidIndex > -1) { proxy.$modal.msgWarning('第 ' + (invalidIndex + 1) + ' 行明细请填写数量与单价'); return }
     submitting.value = true
     createBilling({
       customerId: form.customerId,
@@ -320,6 +324,8 @@ listWarehouses({ pageNum: 1, pageSize: 99, status: '0' }).then(res => { warehous
 </script>
 
 <style scoped>
+/* 必填标识（红色星号） */
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
 .panel-header { display: flex; justify-content: space-between; align-items: center; }
 .tip { font-size: 12px; color: #999; font-weight: normal; }
 .add-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; }

@@ -471,12 +471,14 @@
                     </el-select>
                   </template>
                 </el-table-column>
-                <el-table-column label="数量" width="100" align="center">
+                <el-table-column width="100" align="center">
+                  <template #header><span>数量<i class="req-mark">*</i></span></template>
                   <template #default="scope">
                     <el-input-number v-model="scope.row.quantity" :min="1" :controls="false" size="small" placeholder="请输入" style="width: 100%" @change="calcSubtotal(scope.$index)" />
                   </template>
                 </el-table-column>
-                <el-table-column label="单价" width="150" align="center">
+                <el-table-column width="150" align="center">
+                  <template #header><span>单价<i class="req-mark">*</i></span></template>
                   <template #default="scope">
                     <el-input-number v-model="scope.row.unitPrice" :min="0" :precision="2" :controls="false" size="small" placeholder="请输入" style="width: 100%" @change="calcSubtotal(scope.$index)" />
                     <el-tag v-if="scope.row.priceSource" size="small" effect="plain" type="success" style="margin-top:2px">{{ scope.row.priceSource }}</el-tag>
@@ -1845,6 +1847,9 @@ function onAiText(d, title) {
 </script>
 
 <style scoped>
+/* 必填标识（红色星号） */
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
+
 /* 视图切换 Tab */
 
 /* ===== 订单页面卡片式样式（遵循 detail-page-style-guide 规范） ===== */

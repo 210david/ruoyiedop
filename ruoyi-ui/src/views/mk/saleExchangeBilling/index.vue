@@ -329,7 +329,8 @@
                 <el-table-column label="可换数量" width="90" align="center">
                   <template #default="scope">{{ scope.row.orderQty != null ? scope.row.orderQty : '-' }}</template>
                 </el-table-column>
-                <el-table-column label="换回数量" width="145" align="center">
+                <el-table-column width="145" align="center">
+                  <template #header><span>换回数量<i class="req-mark">*</i></span></template>
                   <template #default="scope">
                     <el-input-number v-model="scope.row.quantity" :min="1" :max="scope.row.orderQty != null ? scope.row.orderQty : undefined" :precision="0" controls-position="right" size="small" style="width:115px" @change="recalc(scope.row)" />
                   </template>
@@ -375,7 +376,8 @@
                 <el-table-column label="单位" width="70" align="center">
                   <template #default="scope">{{ unitLabel(scope.row.unit) }}</template>
                 </el-table-column>
-                <el-table-column label="数量" width="130" align="center">
+                <el-table-column width="130" align="center">
+                  <template #header><span>数量<i class="req-mark">*</i></span></template>
                   <template #default="scope">
                     <el-input-number v-model="scope.row.quantity" :min="1" :precision="0" controls-position="right" size="small" style="width:105px" @change="recalc(scope.row)" />
                   </template>
@@ -1713,6 +1715,8 @@ onActivated(openExchangeByRoute)
 </script>
 
 <style scoped>
+/* 必填标识（红色星号） */
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
 .mono { font-family: Consolas, ui-monospace, monospace; }
 .diff-in { color: #c0392b; font-weight: 600; }
 .diff-out { color: #2e8b57; font-weight: 600; }

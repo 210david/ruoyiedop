@@ -374,7 +374,8 @@
                     <span :class="Number(scope.row.returnableQty || 0) <= 0 ? 'rd-amount rd-zero' : 'rd-amount'">{{ formatAmount(scope.row.returnableQty) }}</span>
                   </template>
                 </el-table-column>
-                <el-table-column label="退货数量" width="120" align="center">
+                <el-table-column width="120" align="center">
+                  <template #header><span>退货数量<i class="req-mark">*</i></span></template>
                   <template #default="scope">
                     <el-input-number v-model="scope.row.returnQty" :min="0" :max="scope.row.returnableQty" :precision="2" :controls="false" size="small" style="width: 90px" placeholder="必填" @change="calcReturnAmount" />
                   </template>
@@ -1730,6 +1731,9 @@ onActivated(openReturnByRoute)
 </script>
 
 <style scoped>
+/* 必填标识（红色星号） */
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
+
 /* 视图切换 Tab */
 .order-view-tip { margin-left: auto; font-size: 12px; color: #9ca3af; padding-bottom: 6px; }
 
