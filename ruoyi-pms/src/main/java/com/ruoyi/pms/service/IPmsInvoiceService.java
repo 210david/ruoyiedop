@@ -23,9 +23,6 @@ public interface IPmsInvoiceService
     /** 审核发票 */
     public int auditInvoice(Long invoiceId, String status, String auditOpinion);
 
-    /** 付款登记（支持多次付款） */
-    public int payInvoice(com.ruoyi.pms.domain.dto.InvoicePaymentDTO paymentDTO);
-
     /**
      * 三方匹配：采购订单、收货验收、发票金额比对
      * @param invoiceId 发票ID

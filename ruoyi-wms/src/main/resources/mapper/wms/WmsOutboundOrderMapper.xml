@@ -14,6 +14,8 @@
         <result property="outboundDate"  column="outbound_date"/>
         <result property="completeDate"  column="complete_date"/>
         <result property="totalQty"      column="total_qty"/>
+        <result property="redFlag"       column="red_flag"/>
+        <result property="redRefNo"      column="red_ref_no"/>
         <result property="delFlag"       column="del_flag"/>
         <result property="createBy"      column="create_by"/>
         <result property="createTime"    column="create_time"/>
@@ -54,7 +56,7 @@
     <sql id="selectOutboundOrderVo">
         SELECT o.order_id, o.order_no, o.order_type, o.warehouse_id, w.warehouse_name,
                o.status, o.wave_id, v.wave_no, o.outbound_date, o.complete_date,
-               o.total_qty, o.del_flag, o.create_by, o.create_time, o.update_by, o.update_time, o.remark
+               o.total_qty, o.red_flag, o.red_ref_no, o.del_flag, o.create_by, o.create_time, o.update_by, o.update_time, o.remark
         FROM wms_outbound_order o
         LEFT JOIN wms_warehouse w ON o.warehouse_id = w.warehouse_id
         LEFT JOIN wms_wave v ON o.wave_id = v.wave_id
@@ -65,9 +67,11 @@
         <where>
             o.del_flag = '0'
             <if test="orderNo != null and orderNo != ''"> AND o.order_no LIKE CONCAT('%', #{orderNo}, '%')</if>
+            <if test="remark != null and remark != ''"> AND o.remark LIKE CONCAT('%', #{remark}, '%')</if>
             <if test="orderType != null and orderType != ''"> AND o.order_type = #{orderType}</if>
             <if test="warehouseId != null"> AND o.warehouse_id = #{warehouseId}</if>
             <if test="status != null and status != ''"> AND o.status = #{status}</if>
+            <if test="redFlag != null and redFlag != ''"> AND o.red_flag = #{redFlag}</if>
             <if test="createBy != null and createBy != ''"> AND o.create_by LIKE CONCAT('%', #{createBy}, '%')</if>
             <if test="params.excludeStatus != null and params.excludeStatus != ''"> AND o.status != #{params.excludeStatus}</if>
             <if test="waveId != null"> AND o.wave_id = #{waveId}</if>

@@ -11,50 +11,44 @@
       </div>
       <div class="filter-bar">
         <div class="field">
-          <label>客户名称</label>
           <div class="control">
-            <el-input v-model="queryParams.customerName" placeholder="请输入" clearable @keyup.enter="handleQuery">
+            <el-input v-model="queryParams.customerName" placeholder="客户名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
         <div class="field">
-          <label>互动类型</label>
           <div class="control is-select">
-            <el-select v-model="queryParams.interactType" placeholder="请选择" clearable>
+            <el-select v-model="queryParams.interactType" placeholder="互动类型" clearable>
               <template #prefix><el-icon><Filter /></el-icon></template>
               <el-option v-for="d in marketing_interaction_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
         <div class="field">
-          <label>跟进人</label>
           <div class="control">
-            <el-input v-model="queryParams.userName" placeholder="请输入" clearable @keyup.enter="handleQuery">
+            <el-input v-model="queryParams.userName" placeholder="跟进人" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
         <div class="field">
-          <label>联系人</label>
           <div class="control">
-            <el-input v-model="queryParams.contactName" placeholder="请输入" clearable @keyup.enter="handleQuery">
+            <el-input v-model="queryParams.contactName" placeholder="联系人" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
         <div class="field" v-show="showAdvanced">
-          <label>互动内容</label>
           <div class="control">
-            <el-input v-model="queryParams.content" placeholder="请输入" clearable @keyup.enter="handleQuery">
+            <el-input v-model="queryParams.content" placeholder="互动内容" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
         <div class="field" v-show="showAdvanced">
-          <label>互动时间</label>
           <div class="control">
-            <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" style="width: 100%" />
+            <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="互动时间起" end-placeholder="互动时间止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
       </div>
@@ -75,9 +69,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['marketing:interaction:add']">新增</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['marketing:interaction:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['marketing:interaction:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>
@@ -92,7 +83,7 @@
         <el-table ref="tableRef" border v-loading="loading" :data="list" @selection-change="handleSelectionChange" @header-dragend="onHeaderDragEnd" @sort-change="handleSortChange" class="app-table">
           <el-table-column type="selection" width="55" align="center" />
           <el-table-column type="index" label="序号" key="序号" :width="colWidth('序号', 85)" align="center" resizable />
-          <el-table-column label="客户名称" prop="customerName" key="customerName" show-overflow-tooltip v-if="columns.customerName.visible">
+          <el-table-column label="客户名称" prop="customerName" key="customerName" :min-width="colWidth('customerName', 180)" resizable show-overflow-tooltip v-if="columns.customerName.visible">
             <template #default="scope">
               <el-button link type="primary" @click="handleView(scope.row)">{{ scope.row.customerName }}</el-button>
             </template>
@@ -106,10 +97,10 @@
             </template>
           </el-table-column>
           <el-table-column label="互动时间" prop="interactTime" key="interactTime" :width="colWidth('interactTime', 160)" resizable sortable="custom" v-if="columns.interactTime.visible" />
-          <el-table-column label="互动内容" prop="content" key="content" show-overflow-tooltip v-if="columns.content.visible" />
+          <el-table-column label="互动内容" prop="content" key="content" :min-width="colWidth('content', 200)" resizable show-overflow-tooltip v-if="columns.content.visible" />
           <el-table-column label="跟进人" prop="userName" key="userName" :width="colWidth('userName', 100)" resizable v-if="columns.userName.visible" />
           <el-table-column label="下次跟进" prop="nextTime" key="nextTime" :width="colWidth('nextTime', 160)" resizable sortable="custom" v-if="columns.nextTime.visible" />
-          <el-table-column label="操作" width="140" align="center" fixed="right" class-name="col-action">
+          <el-table-column label="操作" :width="colWidth('操作', 140)" resizable align="center" fixed="right" class-name="col-action">
             <template #default="scope">
               <div class="action-btn-row">
                 <el-button link type="primary" icon="View" @click="handleView(scope.row)">详情</el-button>

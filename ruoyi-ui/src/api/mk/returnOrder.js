@@ -10,7 +10,7 @@ export function getReturn(returnId) {
   return request({ url: '/mk/return/' + returnId, method: 'get' })
 }
 
-// 新增退货
+// 新增退货（返回新退货单ID，供表单底部「提交」按钮保存后直接提交审批）
 export function addReturn(data) {
   return request({ url: '/mk/return', method: 'post', data: data })
 }
@@ -38,4 +38,9 @@ export function approveReturn(returnId, approved, opinion) {
 // 退款
 export function refundReturn(returnId, refundAmount, refundDate) {
   return request({ url: '/mk/return/refund/' + returnId, method: 'put', params: { refundAmount, refundDate } })
+}
+
+// 作废退货单（已退款/已入库/部分入库禁止作废）
+export function voidReturn(returnId, voidReason) {
+  return request({ url: '/mk/return/void/' + returnId, method: 'put', params: { voidReason } })
 }

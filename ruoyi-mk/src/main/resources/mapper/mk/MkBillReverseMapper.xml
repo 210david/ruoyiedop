@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mk.mapper.MkBillReverseMapper">
+
+    <!-- 原单金额（按类型路由） -->
+    <select id="selectOrigBill" resultType="java.util.HashMap">
+        <choose>
+            <when test="bizType == 'sale_billing'">
+                SELECT order_id AS bizId, order_no AS origNo, total_qty AS totalQty, warehouse_id AS warehouseId, is_reversed AS isReversed FROM wms_outbound_order WHERE order_no = #{origNo} AND del_flag = '0'
+            </when>
+            <when test="bizType == 'sale_return'">
+                SELECT return_id AS bizId, return_no AS origNo, return_amount AS amount, warehouse_id AS warehouseId, is_reversed AS isReversed FROM mk_sale_return WHERE return_no = #{origNo} AND del_flag = '0'
+            </when>
+            <when test="bizType == 'sale_exchange'">
+                SELECT exchange_id AS bizId, exchange_no AS origNo, out_amount AS outAmount, in_amount AS inAmount, diff_amount AS amount, out_warehouse_id AS outWarehouseId, in_warehouse_id AS inWarehouseId, is_reversed AS isReversed FROM mk_sale_exchange WHERE exchange_no = #{origNo} AND del_flag = '0'
+            </when>
+            <otherwise>
+                SELECT NULL AS bizId WHERE 1 = 0
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="countReversed" resultType="int">
+        SELECT COUNT(1) FROM mk_bill_reverse WHERE biz_type = #{bizType} AND orig_no = #{origNo}
+    </select>
+
+    <insert id="insertReverse">
+        INSERT INTO mk_bill_reverse (reverse_no, biz_type, orig_no, reverse_amount, reverse_reason, status, create_by, create_time)
+        VALUES (#{reverseNo}, #{bizType}, #{origNo}, #{amount}, #{reason}, '1', #{operName}, NOW())
+    </insert>
+
+    <update id="markOrigReversed">
+        <choose>
+            <when test="bizType == 'sale_billing'">
+                UPDATE wms_outbound_order SET remark = CONCAT(IFNULL(remark,''), '；【红字反冲】已冲红') WHERE order_no = #{origNo}
+            </when>
+            <when test="bizType == 'sale_return'">
+                UPDATE mk_sale_return SET is_reversed = '1' WHERE return_no = #{origNo}
+            </when>
+            <when test="bizType == 'sale_exchange'">
+                UPDATE mk_sale_exchange SET is_reversed = '1' WHERE exchange_no = #{origNo}
+            </when>
+            <otherwise>
+                UPDATE mk_bill_reverse SET status = '1' WHERE 1 = 0
+            </otherwise>
+        </choose>
+    </update>
+
+    <!-- 销货原单明细 -->
+    <select id="selectOutboundDetails" resultType="java.util.HashMap">
+        SELECT d.material_id AS materialId, d.material_code AS materialCode, d.material_name AS materialName,
+               d.spec_model AS specModel, d.unit, d.batch_no AS batchNo, d.plan_qty AS qty, o.warehouse_id AS warehouseId
+        FROM wms_outbound_order_detail d
+        JOIN wms_outbound_order o ON o.order_id = d.order_id
+        WHERE o.order_no = #{orderNo} AND d.del_flag = '0'
+    </select>
+
+    <insert id="insertOutboundReverse">
+        INSERT INTO wms_outbound_order (order_no, order_type, warehouse_id, status, outbound_date, complete_date, total_qty, del_flag, create_by, create_time, remark)
+        VALUES (CONCAT(#{orderNo}, '-R'), '0', #{warehouseId}, '3', NOW(), NOW(), -#{totalQty}, '0', #{operName}, NOW(), #{remark})
+    </insert>
+
+    <select id="selectOutboundIdByNo" parameterType="String" resultType="java.lang.Long">
+        SELECT order_id FROM wms_outbound_order WHERE order_no = #{orderNo} LIMIT 1
+    </select>
+
+    <insert id="insertOutboundReverseDetail">
+        INSERT INTO wms_outbound_order_detail (order_id, material_id, material_code, material_name, spec_model, unit,
+            batch_no, plan_qty, actual_qty, pick_qty, del_flag)
+        VALUES (#{orderId}, #{materialId}, #{materialCode}, #{materialName}, #{specModel}, #{unit},
+            IFNULL(#{batchNo}, ''), -#{qty}, -#{qty}, -#{qty}, '0')
+    </insert>
+
+    <update id="reverseStock">
+        UPDATE wms_inventory
+        SET qty = qty + #{qty}, update_by = #{operName}, update_time = sysdate()
+        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0'
+    </update>
+
+    <insert id="reverseStockInsert">
+        INSERT INTO wms_inventory (material_id, warehouse_id, location_id, batch_no, qty, lock_qty, del_flag, create_by, create_time, update_by, update_time)
+        VALUES (#{materialId}, #{warehouseId}, 0, IFNULL(#{batchNo}, ''), #{qty}, 0, '0', #{operName}, NOW(), #{operName}, NOW())
+    </insert>
+
+    <!-- 冲红流水：出库类 change_qty 记为负数，变动前后数量按当前库存推算 -->
+    <insert id="insertInventoryLog">
+        INSERT INTO wms_inventory_log (material_id, warehouse_id, location_id, batch_no, change_type, change_qty, before_qty, after_qty, ref_order_type, ref_order_no, create_by, create_time, remark)
+        SELECT #{materialId}, #{warehouseId}, NULL, IFNULL(#{batchNo}, ''), #{changeType},
+               CASE WHEN #{changeType} LIKE '%_out' THEN -#{qty} ELSE #{qty} END,
+               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0' ORDER BY inventory_id LIMIT 1), 0)
+                 - (CASE WHEN #{changeType} LIKE '%_out' THEN -#{qty} ELSE #{qty} END),
+               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0' ORDER BY inventory_id LIMIT 1), 0),
+               'bill_reverse', #{refOrderNo}, #{operName}, NOW(), #{remarkTxt}
+    </insert>
+
+    <!-- 退货行 -->
+    <select id="selectReturnItems" resultType="java.util.HashMap">
+        SELECT i.material_id AS materialId, i.quantity, i.is_fee AS isFee, r.warehouse_id AS warehouseId
+        FROM mk_sale_return_item i
+        JOIN mk_sale_return r ON r.return_id = i.return_id
+        WHERE r.return_no = #{returnNo}
+    </select>
+
+    <!-- 换货行 -->
+    <select id="selectExchangeOrderIdByNo" resultType="java.lang.Long">
+        SELECT order_id FROM mk_sale_exchange WHERE exchange_no = #{exchangeNo} AND del_flag = '0' LIMIT 1
+    </select>
+
+    <select id="selectExchangeItems" resultType="java.util.HashMap">
+        SELECT i.material_id AS materialId, i.quantity, i.direction, i.unit_price AS unitPrice
+        FROM mk_sale_exchange_item i
+        JOIN mk_sale_exchange e ON e.exchange_id = i.exchange_id
+        WHERE e.exchange_no = #{exchangeNo}
+    </select>
+
+    <select id="selectExchangeHeader" resultType="java.util.HashMap">
+        SELECT out_warehouse_id AS outWarehouseId, in_warehouse_id AS inWarehouseId, out_amount AS outAmount, in_amount AS inAmount
+        FROM mk_sale_exchange WHERE exchange_no = #{exchangeNo} AND del_flag = '0'
+    </select>
+
+    <!-- 进货冲红已合并进采购订单管理（PmsPurchaseOrderMapper），此处不再处理 -->
+
+    <!-- ===== 冲红红字出入库单：以原单为模板镜像负数单 ===== -->
+    <select id="selectInboundOrdersByRemark" resultType="java.util.HashMap">
+        SELECT order_id AS orderId, order_no AS orderNo, warehouse_id AS warehouseId,
+               total_qty AS totalQty, total_amount AS totalAmount
+        FROM wms_inbound_order
+        WHERE remark LIKE CONCAT(#{remarkPrefix}, '%') AND IFNULL(red_flag, '0') = '0' AND del_flag = '0'
+        ORDER BY order_id
+    </select>
+
+    <insert id="insertInboundReverse">
+        INSERT INTO wms_inbound_order
+            (order_no, order_type, warehouse_id, status, inbound_date, complete_date,
+             total_qty, total_amount, red_flag, red_ref_no, del_flag, create_by, create_time, remark)
+        SELECT CONCAT(order_no, '-R'), order_type, warehouse_id, '3', NOW(), NOW(),
+               -total_qty, -total_amount, '1', order_no, '0', #{operName}, NOW(), #{remark}
+        FROM wms_inbound_order WHERE order_no = #{origOrderNo}
+    </insert>
+
+    <select id="selectInboundIdByNo" resultType="java.lang.Long">
+        SELECT order_id FROM wms_inbound_order WHERE order_no = #{orderNo} LIMIT 1
+    </select>
+
+    <insert id="insertInboundReverseDetails">
+        INSERT INTO wms_inbound_order_detail
+            (order_id, material_id, plan_qty, received_qty, putaway_qty, batch_no,
+             unit_price, del_flag, create_by, create_time)
+        SELECT #{redOrderId}, material_id, -plan_qty, -received_qty, -putaway_qty, batch_no,
+               unit_price, '0', #{operName}, NOW()
+        FROM wms_inbound_order_detail WHERE order_id = #{origOrderId} AND del_flag = '0'
+    </insert>
+
+    <update id="markInboundReversed">
+        UPDATE wms_inbound_order SET remark = CONCAT(IFNULL(remark, ''), '；【红字反冲】已冲红')
+        WHERE order_no = #{orderNo}
+    </update>
+
+    <select id="selectOutboundOrdersByRemark" resultType="java.util.HashMap">
+        SELECT order_id AS orderId, order_no AS orderNo, warehouse_id AS warehouseId, total_qty AS totalQty
+        FROM wms_outbound_order
+        WHERE remark LIKE CONCAT(#{remarkPrefix}, '%') AND IFNULL(red_flag, '0') = '0' AND del_flag = '0'
+        ORDER BY order_id
+    </select>
+
+    <insert id="insertOutboundReverseByOrder">
+        INSERT INTO wms_outbound_order
+            (order_no, order_type, warehouse_id, status, outbound_date, complete_date,
+             total_qty, red_flag, red_ref_no, del_flag, create_by, create_time, remark)
+        SELECT CONCAT(order_no, '-R'), order_type, warehouse_id, '3', NOW(), NOW(),
+               -total_qty, '1', order_no, '0', #{operName}, NOW(), #{remark}
+        FROM wms_outbound_order WHERE order_no = #{origOrderNo}
+    </insert>
+
+    <insert id="insertOutboundReverseDetailsByOrder">
+        INSERT INTO wms_outbound_order_detail
+            (order_id, material_id, material_code, material_name, spec_model, unit,
+             batch_no, plan_qty, actual_qty, pick_qty, del_flag, create_by, create_time)
+        SELECT #{redOrderId}, material_id, material_code, material_name, spec_model, unit,
+               batch_no, -plan_qty, -actual_qty, -pick_qty, '0', #{operName}, NOW()
+        FROM wms_outbound_order_detail WHERE order_id = #{origOrderId} AND del_flag = '0'
+    </insert>
+
+    <update id="markOutboundReversed">
+        UPDATE wms_outbound_order SET remark = CONCAT(IFNULL(remark, ''), '；【红字反冲】已冲红')
+        WHERE order_no = #{orderNo}
+    </update>
+
+</mapper>

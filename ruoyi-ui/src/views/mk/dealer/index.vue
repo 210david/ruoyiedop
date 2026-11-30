@@ -7,25 +7,22 @@
       </div>
       <div class="filter-bar">
         <div class="field">
-          <label>经销商名称</label>
           <div class="control">
-            <el-input v-model="queryParams.customerName" placeholder="请输入" clearable @keyup.enter="handleQuery">
+            <el-input v-model="queryParams.customerName" placeholder="经销商名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
         <div class="field">
-          <label>经销层级</label>
           <div class="control is-select">
-            <el-select v-model="queryParams.dealerLevel" placeholder="全部" clearable @change="handleQuery">
+            <el-select v-model="queryParams.dealerLevel" placeholder="经销层级" clearable @change="handleQuery">
               <el-option v-for="d in mk_dealer_level" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
         <div class="field">
-          <label>档案状态</label>
           <div class="control is-select">
-            <el-select v-model="queryParams.status" placeholder="全部" clearable @change="handleQuery">
+            <el-select v-model="queryParams.status" placeholder="档案状态" clearable @change="handleQuery">
               <el-option v-for="d in mk_dealer_profile_status" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
@@ -64,9 +61,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['marketing:dealer:add']">新增档案</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['marketing:dealer:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['marketing:dealer:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>
@@ -339,7 +333,7 @@
             </div>
             <div class="help-item">
               <div class="help-item-title"><span class="help-item-index">4</span>流向登记</div>
-              <div class="help-item-desc">经销商分销流向在「流向登记」页维护，可按发货单一键生成草稿，同一发货单同一物料防重复登记。</div>
+              <div class="help-item-desc">经销商分销流向在「流向登记」页维护，可按发货单一键生成草稿，同一发货单同一商品防重复登记。</div>
             </div>
             <div class="help-item">
               <div class="help-item-title"><span class="help-item-index">5</span>档案状态</div>

@@ -279,7 +279,7 @@ public class MkQuotationServiceImpl implements IMkQuotationService
             item.setProductName(detail.getProductName());
             item.setProductSpec(detail.getProductSpec());
             item.setUnit(detail.getUnit());
-            item.setQuantity(detail.getQuantity());
+            item.setQuantity(detail.getQuantity() == null ? null : new BigDecimal(detail.getQuantity()));
             item.setUnitPrice(detail.getUnitPrice());
             item.setSubtotal(detail.getSubtotal());
             itemList.add(item);

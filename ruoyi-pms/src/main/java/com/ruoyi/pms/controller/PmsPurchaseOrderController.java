@@ -59,7 +59,7 @@ public class PmsPurchaseOrderController extends BaseController
     @PostMapping
     public AjaxResult add(@Validated @RequestBody PmsPurchaseOrder order)
     {
-        return toAjax(pmsPurchaseOrderService.insertPurchaseOrder(order));
+        return pmsPurchaseOrderService.insertPurchaseOrder(order) > 0 ? AjaxResult.success(order.getOrderId()) : AjaxResult.error();
     }
 
     @Log(title = "采购订单", businessType = BusinessType.UPDATE)
@@ -93,5 +93,26 @@ public class PmsPurchaseOrderController extends BaseController
                             @RequestParam(required = false) String auditOpinion)
     {
         return toAjax(pmsPurchaseOrderService.auditPurchaseOrder(orderId, status, auditOpinion));
+    }
+
+    /** 采购订单冲红（红字反冲）：镜像负数入库单 + 库存回退 + 应付冲减，订单回到已下单 */
+    @Log(title = "采购订单冲红", businessType = BusinessType.UPDATE)
+    @PreAuthorize("@ss.hasPermi('pms:order:red')")
+    @PutMapping("/red/{orderId}")
+    public AjaxResult redReverse(@PathVariable Long orderId, @RequestParam("redReason") String redReason)
+    {
+        return AjaxResult.success(pmsPurchaseOrderService.redReverseOrder(orderId, redReason));
+    }
+
+    /** 采购订单一键入库：按明细直接入库指定仓库，更新已收数量与订单状态，生成已完成入库单 */
+    @Log(title = "采购订单一键入库", businessType = BusinessType.UPDATE)
+    @PreAuthorize("@ss.hasPermi('pms:order:edit')")
+    @PostMapping("/stockIn/{orderId}")
+    public AjaxResult stockIn(@PathVariable Long orderId, @RequestBody java.util.Map<String, Object> body)
+    {
+        Long warehouseId = body.get("warehouseId") != null ? Long.valueOf(String.valueOf(body.get("warehouseId"))) : null;
+        @SuppressWarnings("unchecked")
+        java.util.List<java.util.Map<String, Object>> items = (java.util.List<java.util.Map<String, Object>>) body.get("items");
+        return AjaxResult.success(pmsPurchaseOrderService.stockInOrder(orderId, warehouseId, items));
     }
 }

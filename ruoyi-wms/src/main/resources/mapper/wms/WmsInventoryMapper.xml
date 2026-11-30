@@ -42,7 +42,7 @@
         LEFT JOIN wms_material m ON i.material_id = m.material_id
         LEFT JOIN wms_warehouse w ON i.warehouse_id = w.warehouse_id
         LEFT JOIN wms_warehouse l ON i.location_id = l.warehouse_id
-        LEFT JOIN wms_warehouse a ON l.parent_id = a.warehouse_id
+        LEFT JOIN wms_warehouse a ON l.parent_id = a.warehouse_id AND a.node_type = '2'
         LEFT JOIN food_batch fb ON i.batch_no != '' AND fb.batch_code = i.batch_no AND fb.del_flag = '0'
     </sql>
 

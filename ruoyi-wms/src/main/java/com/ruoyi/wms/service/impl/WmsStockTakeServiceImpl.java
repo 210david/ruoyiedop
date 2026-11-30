@@ -21,8 +21,10 @@ import com.ruoyi.wms.domain.WmsStockTake;
 import com.ruoyi.wms.domain.WmsStockTakeDetail;
 import com.ruoyi.wms.domain.WmsStockTakeSnapshot;
 import com.ruoyi.wms.domain.WmsStockTakeApproveLog;
+import com.ruoyi.wms.domain.WmsWarehouse;
 import com.ruoyi.wms.mapper.WmsInventoryMapper;
 import com.ruoyi.wms.mapper.WmsStockTakeMapper;
+import com.ruoyi.wms.mapper.WmsWarehouseMapper;
 import com.ruoyi.wms.service.IWmsStockTakeService;
 import com.ruoyi.wms.service.IWmsInventoryService;
 import com.ruoyi.mk.service.IMkNumberRuleService;
@@ -45,6 +47,9 @@ public class WmsStockTakeServiceImpl implements IWmsStockTakeService
 
     @Autowired
     private MessageHelper messageHelper;
+
+    @Autowired
+    private WmsWarehouseMapper wmsWarehouseMapper;
 
     @Override
     @DataScope(deptAlias = "wms_stock_take")
@@ -77,6 +82,14 @@ public class WmsStockTakeServiceImpl implements IWmsStockTakeService
         if (take.getStatus() == null)
         {
             take.setStatus("0");
+        }
+        // 未启用库位管理的仓库：盘点只按仓库+批次，忽略库区筛选
+        WmsWarehouse warehouse = wmsWarehouseMapper.selectWarehouseById(take.getWarehouseId());
+        boolean locationMode = warehouse != null && warehouse.getEnableLocation() != null
+                && warehouse.getEnableLocation() == 1;
+        if (!locationMode)
+        {
+            take.setAreaId(null);
         }
         int rows = wmsStockTakeMapper.insertStockTake(take);
         // generate detail from inventory snapshot

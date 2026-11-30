@@ -11,53 +11,46 @@
       </div>
       <div class="filter-bar">
         <div class="field">
-          <label>预购单号</label>
           <div class="control">
-            <el-input v-model="queryParams.planNo" placeholder="请输入" clearable @keyup.enter="handleQuery">
+            <el-input v-model="queryParams.planNo" placeholder="计划单号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
         <div class="field">
-          <label>预购标题</label>
           <div class="control">
-            <el-input v-model="queryParams.title" placeholder="请输入" clearable @keyup.enter="handleQuery" />
+            <el-input v-model="queryParams.title" placeholder="计划标题" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
         <div class="field">
-          <label>状态</label>
           <div class="control is-select">
-            <el-select v-model="queryParams.status" placeholder="全部" clearable @change="handleQuery">
+            <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleQuery">
               <el-option v-for="dict in pms_plan_status" :key="dict.value" :label="dict.label" :value="dict.value" />
             </el-select>
           </div>
         </div>
         <div class="field">
-          <label>预购类型</label>
           <div class="control is-select">
-            <el-select v-model="queryParams.planType" placeholder="全部" clearable @change="handleQuery">
+            <el-select v-model="queryParams.planType" placeholder="计划类型" clearable @change="handleQuery">
               <el-option v-for="dict in pms_plan_type" :key="dict.value" :label="dict.label" :value="dict.value" />
             </el-select>
           </div>
         </div>
         <div class="field" v-show="showAdvanced">
-          <label>编制人</label>
           <div class="control">
-            <el-input v-model="queryParams.plannerName" placeholder="请输入" clearable @keyup.enter="handleQuery">
+            <el-input v-model="queryParams.plannerName" placeholder="编制人" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><User /></el-icon></template>
             </el-input>
           </div>
         </div>
         <div class="field" v-show="showAdvanced">
-          <label>编制部门</label>
           <div class="control">
-            <el-input v-model="queryParams.deptName" placeholder="请输入" clearable @keyup.enter="handleQuery" />
+            <el-input v-model="queryParams.deptName" placeholder="编制部门" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
         <div class="field" v-show="showAdvanced">
-          <label>创建时间</label>
           <div class="control">
-            <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" style="width: 100%" />
+            <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="创建时间起" end-placeholder="创建时间止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
       </div>
@@ -101,9 +94,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['pms:plan:add']">新增</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['pms:plan:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['pms:plan:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>
@@ -254,7 +244,7 @@
                 <el-table-column prop="materialId" min-width="200"><template #header><span>物料<i class="req-mark">*</i></span></template><template #default="scope"><el-input :model-value="scope.row.materialCode ? scope.row.materialCode + ' - ' + scope.row.materialName : ''" readonly size="small" placeholder="请选择物料" style="width: 100%" @click="openMaterialPicker(scope.$index)"><template v-if="scope.row.materialCode" #append><el-button icon="CircleClose" size="small" @click.stop="clearMaterial(scope.$index)" /></template><template v-else #append><el-button icon="Search" size="small" @click="openMaterialPicker(scope.$index)" /></template></el-input></template></el-table-column>
                 <el-table-column label="规格型号" prop="specification" min-width="120"><template #default="scope"><span>{{ scope.row.specification }}</span></template></el-table-column>
                 <el-table-column label="单位" prop="unit" width="90"><template #default="scope"><el-select v-model="scope.row.unit" size="small" placeholder="单位" style="width: 100%"><el-option v-for="d in wms_unit" :key="d.value" :label="d.label" :value="d.value" /></el-select></template></el-table-column>
-                <el-table-column prop="planQuantity" width="110"><template #header><span>预购数量<i class="req-mark">*</i></span></template><template #default="scope"><el-input-number v-model="scope.row.planQuantity" :precision="2" :min="0" :controls="false" size="small" style="width: 90px" @change="calculateAmount(scope.row)" /></template></el-table-column>
+                <el-table-column prop="planQuantity" width="110"><template #header><span>计划数量<i class="req-mark">*</i></span></template><template #default="scope"><el-input-number v-model="scope.row.planQuantity" :precision="2" :min="0" :controls="false" size="small" style="width: 90px" @change="calculateAmount(scope.row)" /></template></el-table-column>
                 <el-table-column prop="budgetPrice" width="110"><template #header><span>预算单价<i class="req-mark">*</i></span></template><template #default="scope"><el-input-number v-model="scope.row.budgetPrice" :precision="2" :min="0" :controls="false" size="small" style="width: 90px" @change="calculateAmount(scope.row)" /></template></el-table-column>
                 <el-table-column label="预算金额" prop="budgetAmount" width="120" align="right"><template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.budgetAmount) }}</span></template></el-table-column>
                 <el-table-column label="需求日期" prop="requireDate" width="150"><template #default="scope"><el-date-picker v-model="scope.row.requireDate" type="date" placeholder="选择日期" value-format="YYYY-MM-DD" size="small" style="width: 100%" /></template></el-table-column>
@@ -314,8 +304,15 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
+          <template v-if="form.planId == null">
+            <el-button type="primary" plain icon="Document" @click="submitForm('draft')">保存草稿</el-button>
+            <el-button type="primary" plain icon="Promotion" @click="submitForm('submit')">提交审批</el-button>
+            <el-button @click="cancel">取消</el-button>
+          </template>
+          <template v-else>
+            <el-button type="primary" @click="submitForm()">确 定</el-button>
+            <el-button @click="cancel">取 消</el-button>
+          </template>
         </div>
       </template>
     </el-dialog>
@@ -636,7 +633,7 @@
 </template>
 
 <script setup name="PmsPlan">
-import { listPlan, getPlan, delPlan, addPlan, updatePlan, auditPlan, closePlan } from "@/api/pms/plan";
+import { listPlan, getPlan, delPlan, addPlan, updatePlan, submitPlan, auditPlan, closePlan } from "@/api/pms/plan";
 import { getUserProfile } from "@/api/system/user";
 import { useColumnResize } from '@/composables/useColumnResize'
 import { useDetailCard, formatAmount, formatMoney } from '@/composables/useDetailCard'
@@ -933,7 +930,7 @@ async function handleView(row) {
 }
 
 /** 提交按钮 */
-function submitForm() {
+function submitForm(mode) {
   proxy.$refs["planRef"].validate(valid => {
     if (valid) {
       // 计划明细必填校验：物料、计划数量、预算单价
@@ -949,17 +946,21 @@ function submitForm() {
         if (d.budgetPrice == null || d.budgetPrice === '' || Number(d.budgetPrice) <= 0) { proxy.$modal.msgWarning('第 ' + (i + 1) + ' 行明细请填写预算单价'); return }
       }
       form.value.budgetAmount = totalBudgetAmount.value;
+      const afterSuccess = () => { open.value = false; getList(); loadStatusCounts(); };
       if (form.value.planId != null) {
-        updatePlan(form.value).then(response => {
+        updatePlan(form.value).then(() => {
           proxy.$modal.msgSuccess("修改成功");
-          open.value = false;
-          getList();
+          afterSuccess();
+        });
+      } else if (mode === "submit") {
+        addPlan(form.value).then(res => submitPlan(res.data)).then(() => {
+          proxy.$modal.msgSuccess("提交成功，已进入待审批");
+          afterSuccess();
         });
       } else {
-        addPlan(form.value).then(response => {
-          proxy.$modal.msgSuccess("新增成功");
-          open.value = false;
-          getList();
+        addPlan(form.value).then(() => {
+          proxy.$modal.msgSuccess("保存成功（草稿）");
+          afterSuccess();
         });
       }
     }

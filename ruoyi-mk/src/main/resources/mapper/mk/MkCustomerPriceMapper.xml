@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mk.mapper.MkCustomerPriceMapper">
+
+    <resultMap type="MkCustomerPrice" id="MkCustomerPriceResult">
+        <result property="priceId"       column="price_id"/>
+        <result property="customerId"    column="customer_id"/>
+        <result property="customerName"  column="customer_name"/>
+        <result property="materialId"    column="material_id"/>
+        <result property="materialName"  column="material_name"/>
+        <result property="materialCode"  column="material_code"/>
+        <result property="specModel"     column="spec_model"/>
+        <result property="unit"          column="unit"/>
+        <result property="defaultPrice"  column="default_price"/>
+        <result property="effectiveDate" column="effective_date"/>
+        <result property="priceLocked"   column="price_locked"/>
+        <result property="status"        column="status"/>
+        <result property="delFlag"       column="del_flag"/>
+        <result property="createBy"      column="create_by"/>
+        <result property="createTime"    column="create_time"/>
+        <result property="updateBy"      column="update_by"/>
+        <result property="updateTime"    column="update_time"/>
+        <result property="remark"        column="remark"/>
+    </resultMap>
+
+    <sql id="selectPriceVo">
+        SELECT p.price_id, p.customer_id, c.customer_name, p.material_id,
+               m.material_name, m.material_code, m.spec_model, m.unit,
+               p.default_price, p.effective_date, p.price_locked, p.status, p.del_flag,
+               p.create_by, p.create_time, p.update_by, p.update_time, p.remark
+        FROM mk_customer_price p
+        LEFT JOIN mk_customer c ON c.customer_id = p.customer_id
+        LEFT JOIN wms_material m ON m.material_id = p.material_id
+    </sql>
+
+    <select id="selectPriceList" parameterType="MkCustomerPrice" resultMap="MkCustomerPriceResult">
+        <include refid="selectPriceVo"/>
+        <where>
+            p.del_flag = '0'
+            <if test="customerId != null"> AND p.customer_id = #{customerId}</if>
+            <!-- 价格权限：params.customerIds 非空 = 仅可见授权客户；params.priceNoCustomerScope = 无任何授权（不可见） -->
+            <if test="params.customerIds != null and params.customerIds.size() > 0"> AND p.customer_id IN <foreach item="cid" collection="params.customerIds" open="(" separator="," close=")">#{cid}</foreach></if>
+            <if test="params.priceNoCustomerScope != null and params.priceNoCustomerScope != ''"> AND 1 = 0</if>
+            <if test="materialId != null"> AND p.material_id = #{materialId}</if>
+            <if test="materialName != null and materialName != ''"> AND m.material_name LIKE CONCAT('%', #{materialName}, '%')</if>
+            <if test="status != null and status != ''"> AND p.status = #{status}</if>
+        </where>
+        ORDER BY p.customer_id, m.material_code
+    </select>
+
+    <select id="selectPriceById" parameterType="Long" resultMap="MkCustomerPriceResult">
+        <include refid="selectPriceVo"/> WHERE p.price_id = #{priceId} AND p.del_flag = '0'
+    </select>
+
+    <select id="selectByCustomerAndMaterial" resultMap="MkCustomerPriceResult">
+        <include refid="selectPriceVo"/>
+        WHERE p.customer_id = #{customerId} AND p.material_id = #{materialId} AND p.del_flag = '0' AND p.status = '0'
+    </select>
+
+    <insert id="insertPrice" parameterType="MkCustomerPrice" useGeneratedKeys="true" keyProperty="priceId">
+        INSERT INTO mk_customer_price (customer_id, material_id, default_price, effective_date, price_locked, status, create_by, create_time, remark)
+        VALUES (#{customerId}, #{materialId}, #{defaultPrice}, #{effectiveDate}, #{priceLocked}, #{status}, #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <update id="updatePrice" parameterType="MkCustomerPrice">
+        UPDATE mk_customer_price
+        <set>
+            <if test="defaultPrice != null">default_price = #{defaultPrice},</if>
+            <if test="effectiveDate != null">effective_date = #{effectiveDate},</if>
+            <if test="priceLocked != null and priceLocked != ''">price_locked = #{priceLocked},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        WHERE price_id = #{priceId}
+    </update>
+
+    <update id="updateDefaultPrice">
+        UPDATE mk_customer_price SET default_price = #{defaultPrice}, update_by = #{updateBy}, update_time = sysdate()
+        WHERE price_id = #{priceId}
+    </update>
+
+    <update id="updatePriceLockByCustomerMaterial">
+        UPDATE mk_customer_price SET price_locked = #{priceLocked}, update_by = #{updateBy}, update_time = sysdate()
+        WHERE customer_id = #{customerId} AND material_id = #{materialId}
+    </update>
+
+    <delete id="deletePriceByIds">
+        UPDATE mk_customer_price SET del_flag = '2' WHERE price_id IN
+        <foreach item="priceId" collection="priceIds" open="(" separator="," close=")">#{priceId}</foreach>
+    </delete>
+
+    <insert id="upsertPrice" parameterType="MkCustomerPrice">
+        INSERT INTO mk_customer_price (customer_id, material_id, default_price, effective_date, price_locked, status, create_by, create_time, remark)
+        VALUES (#{customerId}, #{materialId}, #{defaultPrice}, #{effectiveDate}, #{priceLocked}, '0', #{createBy}, sysdate(), #{remark})
+        ON DUPLICATE KEY UPDATE default_price = VALUES(default_price), effective_date = VALUES(effective_date),
+            price_locked = VALUES(price_locked),
+            update_by = VALUES(create_by), update_time = sysdate(), del_flag = '0', status = '0'
+    </insert>
+
+    <select id="selectCustomerIdByName" parameterType="String" resultType="Long">
+        SELECT customer_id FROM mk_customer
+        WHERE customer_name = #{customerName} AND del_flag = '0'
+        ORDER BY customer_id LIMIT 1
+    </select>
+
+    <select id="selectMaterialIdByCode" parameterType="String" resultType="Long">
+        SELECT material_id FROM wms_material
+        WHERE material_code = #{materialCode} AND del_flag = '0'
+        LIMIT 1
+    </select>
+
+    <select id="selectMaterialSalePrice" parameterType="Long" resultType="java.math.BigDecimal">
+        SELECT sale_price FROM wms_material
+        WHERE material_id = #{materialId} AND del_flag = '0'
+    </select>
+
+    <select id="selectAuthCategoryIds" parameterType="Long" resultType="Long">
+        SELECT category_id FROM mk_price_role_auth WHERE role_id = #{roleId}
+    </select>
+
+    <delete id="deleteAuthByRoleId">
+        DELETE FROM mk_price_role_auth WHERE role_id = #{roleId}
+    </delete>
+
+    <insert id="batchInsertAuth">
+        INSERT INTO mk_price_role_auth (role_id, category_id, create_by, create_time)
+        VALUES
+        <foreach item="cid" collection="categoryIds" separator=",">
+            (#{roleId}, #{cid}, #{createBy}, sysdate())
+        </foreach>
+    </insert>
+
+    <select id="selectCustomerIdsByCategoryIds" resultType="Long">
+        SELECT DISTINCT customer_id FROM mk_customer
+        WHERE del_flag = '0' AND category_id IN
+        <foreach item="cid" collection="categoryIds" open="(" separator="," close=")">#{cid}</foreach>
+    </select>
+
+</mapper>

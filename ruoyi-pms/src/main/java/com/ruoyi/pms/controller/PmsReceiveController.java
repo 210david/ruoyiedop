@@ -82,7 +82,7 @@ public class PmsReceiveController extends BaseController
     @PostMapping
     public AjaxResult add(@Validated @RequestBody PmsReceive receive)
     {
-        return toAjax(pmsReceiveService.insertReceive(receive));
+        return pmsReceiveService.insertReceive(receive) > 0 ? AjaxResult.success(receive.getReceiveId()) : AjaxResult.error();
     }
 
     @Log(title = "收货验收", businessType = BusinessType.UPDATE)
@@ -115,17 +115,5 @@ public class PmsReceiveController extends BaseController
     public AjaxResult submit(@PathVariable Long receiveId)
     {
         return toAjax(pmsReceiveService.submitReceive(receiveId));
-    }
-
-    @Log(title = "收货验收审核", businessType = BusinessType.UPDATE)
-    @PreAuthorize("@ss.hasPermi('pms:receive:audit')")
-    @PutMapping("/audit/{receiveId}")
-    public AjaxResult audit(@PathVariable Long receiveId, @RequestParam String status,
-                           @RequestParam(required = false) String auditOpinion)
-    {
-        java.util.Map<String, Object> result = pmsReceiveService.auditReceiveWithInboundOrder(receiveId, status, auditOpinion);
-        AjaxResult ajax = AjaxResult.success("审核成功");
-        ajax.putAll(result);
-        return ajax;
     }
 }

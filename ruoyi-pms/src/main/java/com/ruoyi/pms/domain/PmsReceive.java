@@ -40,6 +40,9 @@ public class PmsReceive extends BaseEntity
     /** 入库仓库ID */
     private Long warehouseId;
 
+    /** 入库仓库名称（关联查询，非数据库字段） */
+    private String warehouseName;
+
     /** 状态（字典 pms_receive_status） */
     @Excel(name = "状态", readConverterExp = "0=待验收,1=部分验收,2=已验收,3=已入库,4=已作废")
     private String status;
@@ -109,6 +112,8 @@ public class PmsReceive extends BaseEntity
     public void setSupplierName(String supplierName) { this.supplierName = supplierName; }
     public Long getWarehouseId() { return warehouseId; }
     public void setWarehouseId(Long warehouseId) { this.warehouseId = warehouseId; }
+    public String getWarehouseName() { return warehouseName; }
+    public void setWarehouseName(String warehouseName) { this.warehouseName = warehouseName; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public Date getReceiveDate() { return receiveDate; }

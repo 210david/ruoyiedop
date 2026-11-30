@@ -22,10 +22,24 @@ public class WmsMoveOrder extends BaseEntity
     @Excel(name = "移库单号")
     private String moveNo;
 
-    /** 仓库ID */
+    /** 源仓库ID（兼容保留 warehouseId 为源仓库） */
     private Long warehouseId;
 
-    /** 仓库名称 */
+    /** 源仓库ID */
+    private Long fromWarehouseId;
+
+    /** 源仓库名称 */
+    @Excel(name = "源仓库")
+    private String fromWarehouseName;
+
+    /** 目标仓库ID */
+    private Long toWarehouseId;
+
+    /** 目标仓库名称 */
+    @Excel(name = "目标仓库")
+    private String toWarehouseName;
+
+    /** 仓库名称（源仓库，兼容字段） */
     @Excel(name = "仓库")
     private String warehouseName;
 
@@ -102,6 +116,14 @@ public class WmsMoveOrder extends BaseEntity
     public void setMoveNo(String moveNo) { this.moveNo = moveNo; }
     public Long getWarehouseId() { return warehouseId; }
     public void setWarehouseId(Long warehouseId) { this.warehouseId = warehouseId; }
+    public Long getFromWarehouseId() { return fromWarehouseId; }
+    public void setFromWarehouseId(Long fromWarehouseId) { this.fromWarehouseId = fromWarehouseId; }
+    public String getFromWarehouseName() { return fromWarehouseName; }
+    public void setFromWarehouseName(String fromWarehouseName) { this.fromWarehouseName = fromWarehouseName; }
+    public Long getToWarehouseId() { return toWarehouseId; }
+    public void setToWarehouseId(Long toWarehouseId) { this.toWarehouseId = toWarehouseId; }
+    public String getToWarehouseName() { return toWarehouseName; }
+    public void setToWarehouseName(String toWarehouseName) { this.toWarehouseName = toWarehouseName; }
     public String getWarehouseName() { return warehouseName; }
     public void setWarehouseName(String warehouseName) { this.warehouseName = warehouseName; }
     public Long getMaterialId() { return materialId; }

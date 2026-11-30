@@ -52,6 +52,14 @@ export function auditPlan(planId, status, auditOpinion) {
   })
 }
 
+// 提交采购计划审批（草稿 -> 待审批）
+export function submitPlan(planId) {
+  return request({
+    url: '/pms/plan/submit/' + planId,
+    method: 'put'
+  })
+}
+
 // 关闭采购计划
 export function closePlan(planId) {
   return request({

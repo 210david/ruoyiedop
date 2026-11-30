@@ -48,6 +48,9 @@ public class MkLeadServiceImpl implements IMkLeadService
     @Autowired
     private IMkNumberRuleService mkNumberRuleService;
 
+    @Autowired
+    private com.ruoyi.mk.service.IMkApprovalSwitchService mkApprovalSwitchService;
+
     /**
      * 记录线索操作日志
      */
@@ -155,6 +158,12 @@ public class MkLeadServiceImpl implements IMkLeadService
                 desc += "，申请人：" + lead.getReceiveApplyUserName();
             }
             logLeadAction(lead.getLeadId(), "apply", desc);
+        }
+        // 审批开关关闭时：直接复用审批逻辑自动通过（线索移出公海，分配给申请人）
+        if (rows > 0 && !mkApprovalSwitchService.isEnabled("mk_lead_pool_claim"))
+        {
+            lead.setReceiveRemark(com.ruoyi.mk.service.IMkApprovalSwitchService.AUTO_AUDIT_OPINION);
+            approveReceive(lead);
         }
         return rows;
     }

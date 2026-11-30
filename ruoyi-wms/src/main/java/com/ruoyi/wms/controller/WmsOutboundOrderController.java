@@ -81,7 +81,7 @@ public class WmsOutboundOrderController extends BaseController
     @PostMapping
     public AjaxResult add(@Validated @RequestBody WmsOutboundOrder order)
     {
-        return toAjax(wmsOutboundOrderService.insertOutboundOrder(order));
+        return toAjax(wmsOutboundOrderService.insertAndSubmitOutboundOrder(order));
     }
 
     @Log(title = "出库管理", businessType = BusinessType.UPDATE)

@@ -108,6 +108,11 @@ public class WmsStatisticsServiceImpl implements IWmsStatisticsService
             // 库存不足/积压预警：清除物料的安全库存上下限设置
             return wmsStatisticsMapper.clearSafetyStock(alert.getMaterialId());
         }
+        else if ("negative_stock".equals(alertType))
+        {
+            // 负库存为实际欠货，需通过入库补货冲抵，不允许直接删除库存记录
+            throw new ServiceException("负库存为业务欠货，需通过入库补货冲抵，不支持删除");
+        }
         else
         {
             throw new ServiceException("不支持的预警类型：" + alertType);
