@@ -586,7 +586,7 @@ const title = ref("");
 const data = reactive({
   form: { inquiryId: null, inquiryNo: null, title: null, status: '0', inquiryType: '0', purchaseType: '0', deadline: null, estimateAmount: 0, description: null, inquirerId: null, inquirerName: null, deptId: null, deptName: null, materialId: null, materialCode: '', materialName: '', specification: '', unit: '', quantity: 1, maxPrice: 0, remark: null },
   queryParams: { pageNum: 1, pageSize: 10, inquiryNo: null, title: null, status: null, inquiryType: null, params: {} },
-  rules: { title: [{ required: true, message: "询价标题不能为空", trigger: "blur" }], inquiryType: [{ required: true, message: "询价方式不能为空", trigger: "change" }], deadline: [{ required: true, message: "报价截止日期不能为空", trigger: "change" }] }
+  rules: { title: [{ required: true, message: "询价标题不能为空", trigger: "blur" }], inquiryType: [{ required: true, message: "询价方式不能为空", trigger: "change" }], purchaseType: [{ required: true, message: "采购类型不能为空", trigger: "change" }], deadline: [{ required: true, message: "报价截止日期不能为空", trigger: "change" }] }
 });
 
 const awardForm = reactive({ inquiryId: null, inquiryNo: null, title: null, deadline: null, estimateAmount: 0, materialName: '', specification: '', quantity: 0, maxPrice: 0, quotationList: [], supplierId: null, supplierName: null, amount: 0 });

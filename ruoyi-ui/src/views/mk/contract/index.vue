@@ -342,12 +342,14 @@
                     <el-input-number v-model="scope.row.periodNo" :min="1" :controls="false" size="small" style="width: 100%" />
                   </template>
                 </el-table-column>
-                <el-table-column label="计划回款金额" min-width="160" align="center">
+                <el-table-column min-width="160" align="center">
+                  <template #header><span>计划回款金额<i class="req-mark">*</i></span></template>
                   <template #default="scope">
                     <el-input-number v-model="scope.row.planAmount" :min="0" :precision="2" :controls="false" size="small" style="width: 100%" />
                   </template>
                 </el-table-column>
-                <el-table-column label="计划回款日期" min-width="180" align="center">
+                <el-table-column min-width="180" align="center">
+                  <template #header><span>计划回款日期<i class="req-mark">*</i></span></template>
                   <template #default="scope">
                     <el-date-picker v-model="scope.row.planDate" type="date" value-format="YYYY-MM-DD" placeholder="选择日期" size="small" style="width: 100%" />
                   </template>
@@ -1630,6 +1632,12 @@ function submitForm() {
   proxy.$refs['contractRef'].validate(valid => {
     if (valid) {
       if (!validateContractDates()) return
+      const plans = form.value.paymentPlanList || []
+      for (let i = 0; i < plans.length; i++) {
+        const p = plans[i]
+        if (p.planAmount == null || Number(p.planAmount) <= 0) { proxy.$modal.msgWarning('第 ' + (i + 1) + ' 行回款计划请填写计划回款金额'); return }
+        if (!p.planDate) { proxy.$modal.msgWarning('第 ' + (i + 1) + ' 行回款计划请选择计划回款日期'); return }
+      }
       if (form.value.contractId != undefined) { updateContract(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); open.value = false; getList(); loadStatusCounts() }).catch(e => { if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError('保存失败：' + (e?.message || e)) }) }
       else { addContract(form.value).then(() => { proxy.$modal.msgSuccess('新增成功'); open.value = false; getList(); loadStatusCounts() }).catch(e => { if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError('保存失败：' + (e?.message || e)) }) }
     }
@@ -1962,6 +1970,8 @@ const showStatusHelp = ref(false)
 </script>
 
 <style scoped>
+/* 必填标识（红色星号） */
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
 .clear-icon {
   cursor: pointer;
   color: #c0c4cc;

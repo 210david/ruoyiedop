@@ -221,7 +221,8 @@
               </el-row>
               <el-table :data="form.detailList" border size="small" :header-cell-style="{ textAlign: 'center' }">
                 <el-table-column label="序号" type="index" key="序号" :width="colWidth('序号', 85)" align="center" resizable />
-                <el-table-column label="物料" prop="materialId" min-width="200">
+                <el-table-column prop="materialId" min-width="200">
+                  <template #header><span>物料<i class="req-mark">*</i></span></template>
                   <template #default="scope">
                     <el-input :model-value="scope.row.materialCode ? scope.row.materialCode + ' - ' + scope.row.materialName : ''" readonly size="small" placeholder="请选择物料" style="width: 100%" @click="openMaterialPicker(scope.$index)">
                       <template v-if="scope.row.materialCode" #append><el-button icon="CircleClose" size="small" @click.stop="clearMaterial(scope.$index)" /></template>
@@ -239,7 +240,7 @@
                     </el-select>
                   </template>
                 </el-table-column>
-                <el-table-column label="应收数量" prop="receiveQty" width="120"><template #default="scope"><el-input-number v-model="scope.row.receiveQty" :precision="2" :min="0" :max="scope.row.unreceivedQty" :controls="false" size="small" style="width: 100px" @change="calcDetail(scope.row)" /><div v-if="scope.row.unreceivedQty != null" style="font-size: 11px; color: #909399; line-height: 1.4; margin-top: 2px;">未收: {{ scope.row.unreceivedQty }}</div></template></el-table-column>
+                <el-table-column prop="receiveQty" width="120"><template #header><span>应收数量<i class="req-mark">*</i></span></template><template #default="scope"><el-input-number v-model="scope.row.receiveQty" :precision="2" :min="0" :max="scope.row.unreceivedQty" :controls="false" size="small" style="width: 100px" @change="calcDetail(scope.row)" /><div v-if="scope.row.unreceivedQty != null" style="font-size: 11px; color: #909399; line-height: 1.4; margin-top: 2px;">未收: {{ scope.row.unreceivedQty }}</div></template></el-table-column>
                 <el-table-column label="合格数量" prop="qualifiedQty" width="100">
                   <template #default="scope">
                     <el-input-number v-model="scope.row.qualifiedQty" :precision="2" :min="0" :controls="false" size="small" style="width: 90px" :disabled="!isInspectMode" @change="calcDetail(scope.row)" />
@@ -1579,6 +1580,7 @@ onActivated(() => { getList() })
 </script>
 
 <style scoped>
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
 /* ===== Design Tokens ===== */
 .pms-receive-page {
   padding-top: 10px;

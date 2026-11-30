@@ -691,7 +691,7 @@ const requestPickerRef = ref(null)
 const data = reactive({
   form: {},
   queryParams: { pageNum: 1, pageSize: 10, contractNo: undefined, contractName: undefined, supplierName: undefined, status: undefined, contractType: undefined, signBy: undefined, params: {} },
-  rules: { contractName: [{ required: true, message: '合同名称不能为空', trigger: 'blur' }], supplierId: [{ required: true, message: '供应商不能为空', trigger: 'change' }] }
+  rules: { contractName: [{ required: true, message: '合同名称不能为空', trigger: 'blur' }], supplierId: [{ required: true, message: '供应商不能为空', trigger: 'change' }], contractType: [{ required: true, message: '合同类型不能为空', trigger: 'change' }], contractAmount: [{ required: true, message: '合同金额不能为空', trigger: 'blur' }] }
 })
 const { queryParams, form, rules } = toRefs(data)
 

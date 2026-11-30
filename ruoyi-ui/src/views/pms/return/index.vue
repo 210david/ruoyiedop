@@ -243,7 +243,7 @@
                 <el-table-column label="规格型号" prop="specModel" min-width="120" show-overflow-tooltip />
                 <el-table-column label="单位" width="80" align="center"><template #default="scope"><dict-tag :options="wms_unit" :value="scope.row.unit" /></template></el-table-column>
                 <el-table-column label="已收数量" prop="receivedQty" width="100" align="right" />
-                <el-table-column label="退货数量" width="100"><template #default="scope"><el-input-number v-model="scope.row.qty" :precision="2" :min="0" :max="scope.row.receivedQty" :controls="false" size="small" style="width: 90px" @change="calcDetail(scope.row)" /></template></el-table-column>
+                <el-table-column width="100"><template #header><span>退货数量<i class="req-mark">*</i></span></template><template #default="scope"><el-input-number v-model="scope.row.qty" :precision="2" :min="0" :max="scope.row.receivedQty" :controls="false" size="small" style="width: 90px" @change="calcDetail(scope.row)" /></template></el-table-column>
                 <el-table-column label="单价" width="110" align="right"><template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.unitPrice) }}</span></template></el-table-column>
                 <el-table-column label="退货金额" width="110" align="right"><template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.amount) }}</span></template></el-table-column>
                 <el-table-column label="退货原因" min-width="150"><template #default="scope"><el-input v-model="scope.row.returnReason" placeholder="原因" size="small" /></template></el-table-column>
@@ -765,7 +765,7 @@ function handleView(row) {
 }
 function calcDetail(row) { if (row.qty != null && row.unitPrice != null) row.amount = parseFloat((row.qty * row.unitPrice).toFixed(2)); let tq = 0, ta = 0; form.value.detailList.forEach(d => { if (d.qty) tq += d.qty; if (d.amount) ta += d.amount }); form.value.totalQty = parseFloat(tq.toFixed(2)); form.value.totalAmount = parseFloat(ta.toFixed(2)) }
 function handleDeleteDetail(index) { form.value.detailList.splice(index, 1); calcDetail({}) }
-function submitForm() { proxy.$refs['returnRef'].validate(valid => { if (valid) { if (form.value.returnId != undefined) { updateReturn(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); open.value = false; getList(); loadStatusCounts() }) } else { addReturn(form.value).then(() => { proxy.$modal.msgSuccess('新增成功'); open.value = false; getList(); loadStatusCounts() }) } } }) }
+function submitForm() { proxy.$refs['returnRef'].validate(valid => { if (valid) { const details = form.value.detailList || []; if (!details.length) { proxy.$modal.msgWarning('请选择采购订单带出退货明细'); return } for (let i = 0; i < details.length; i++) { if (!details[i].qty || Number(details[i].qty) <= 0) { proxy.$modal.msgWarning('第 ' + (i + 1) + ' 行明细请填写退货数量'); return } } if (form.value.returnId != undefined) { updateReturn(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); open.value = false; getList(); loadStatusCounts() }) } else { addReturn(form.value).then(() => { proxy.$modal.msgSuccess('新增成功'); open.value = false; getList(); loadStatusCounts() }) } } }) }
 function handleDelete(row) { 
   let returnIds = row && row.returnId ? row.returnId : ids.value;
   if (!returnIds) {
@@ -837,6 +837,7 @@ onActivated(() => { getList(); loadInProgressReturnOrderIds() })
 </script>
 
 <style scoped>
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
 /* ===== Design Tokens ===== */
 .pms-return-page {
   padding-top: 10px;
