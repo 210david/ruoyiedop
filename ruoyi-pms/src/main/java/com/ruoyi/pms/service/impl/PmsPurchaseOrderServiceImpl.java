@@ -66,6 +66,7 @@ public class PmsPurchaseOrderServiceImpl implements IPmsPurchaseOrderService
     @Transactional(rollbackFor = Exception.class)
     public int insertPurchaseOrder(PmsPurchaseOrder order)
     {
+        validateDetailPrice(order.getDetailList());
         if (StringUtils.isEmpty(order.getOrderNo()))
         {
             Map<String, String> params = new HashMap<>();
@@ -124,6 +125,7 @@ public class PmsPurchaseOrderServiceImpl implements IPmsPurchaseOrderService
     @Transactional(rollbackFor = Exception.class)
     public int updatePurchaseOrder(PmsPurchaseOrder order)
     {
+        validateDetailPrice(order.getDetailList());
         // 驳回状态修改后重置为待审批，清空审核信息（审核日志保留）
         PmsPurchaseOrder existing = pmsPurchaseOrderMapper.selectPurchaseOrderById(order.getOrderId());
         if (existing != null && "7".equals(existing.getStatus()))
@@ -162,6 +164,25 @@ public class PmsPurchaseOrderServiceImpl implements IPmsPurchaseOrderService
         order.setTotalQty(totalQty);
         order.setTotalAmount(totalAmount);
         return pmsPurchaseOrderMapper.updatePurchaseOrder(order);
+    }
+
+    /**
+     * 校验采购明细单价必填且必须大于0（保存与修改时统一拦截）
+     */
+    private void validateDetailPrice(List<PmsPurchaseOrderDetail> detailList)
+    {
+        if (detailList == null || detailList.isEmpty())
+        {
+            return;
+        }
+        for (int i = 0; i < detailList.size(); i++)
+        {
+            PmsPurchaseOrderDetail d = detailList.get(i);
+            if (d.getUnitPrice() == null || d.getUnitPrice().compareTo(BigDecimal.ZERO) <= 0)
+            {
+                throw new ServiceException("第" + (i + 1) + "行明细单价必填且必须大于0");
+            }
+        }
     }
 
     @Override
