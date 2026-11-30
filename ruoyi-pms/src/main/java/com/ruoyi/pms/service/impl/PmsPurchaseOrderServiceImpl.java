@@ -17,9 +17,13 @@ import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.pms.domain.PmsPurchaseOrder;
 import com.ruoyi.pms.domain.PmsPurchaseOrderDetail;
 import com.ruoyi.pms.domain.PmsOrderAuditLog;
+import com.ruoyi.pms.domain.PmsReceive;
+import com.ruoyi.pms.domain.PmsReceiveDetail;
+import com.ruoyi.pms.domain.PmsReceiveAuditLog;
 import com.ruoyi.pms.mapper.PmsPurchaseOrderMapper;
 import com.ruoyi.pms.mapper.PmsOrderAuditLogMapper;
 import com.ruoyi.pms.mapper.PmsReceiveMapper;
+import com.ruoyi.pms.mapper.PmsReceiveAuditLogMapper;
 import com.ruoyi.pms.service.IPmsPurchaseOrderService;
 import com.ruoyi.pms.service.IPmsPaymentPlanService;
 import com.ruoyi.pms.domain.PmsPaymentPlan;
@@ -56,6 +60,9 @@ public class PmsPurchaseOrderServiceImpl implements IPmsPurchaseOrderService
 
     @Autowired
     private PmsReceiveMapper pmsReceiveMapper;
+
+    @Autowired
+    private PmsReceiveAuditLogMapper pmsReceiveAuditLogMapper;
 
     @Autowired
     private MkSupplierApMapper supplierApMapper;
@@ -575,6 +582,12 @@ public class PmsPurchaseOrderServiceImpl implements IPmsPurchaseOrderService
         {
             throw new ServiceException("入库仓库不能为空");
         }
+        // 存在进行中的收货单（待验收/待审核/已驳回）时禁止一键入库，避免同一批货"收货审核"与"直接入库"重复计量
+        List<Long> inProgressOrderIds = pmsReceiveMapper.selectInProgressReceiveOrderIds();
+        if (inProgressOrderIds != null && inProgressOrderIds.contains(orderId))
+        {
+            throw new ServiceException("该订单存在进行中的收货单（待验收/待审核/已驳回），请先完成或作废该收货单后再一键入库");
+        }
 
         // 本次入库数量 detailId -> quantity；为空表示按剩余数量全量入库（兼容旧调用）
         Map<Long, BigDecimal> reqMap = new HashMap<>();
@@ -596,6 +609,7 @@ public class PmsPurchaseOrderServiceImpl implements IPmsPurchaseOrderService
             throw new ServiceException("采购订单明细为空，无法入库");
         }
         BigDecimal totalQty = BigDecimal.ZERO;
+        BigDecimal totalAmount = BigDecimal.ZERO;
         List<PmsPurchaseOrderDetail> pending = new java.util.ArrayList<>();
         for (PmsPurchaseOrderDetail src : allItems)
         {
@@ -611,6 +625,7 @@ public class PmsPurchaseOrderServiceImpl implements IPmsPurchaseOrderService
             }
             pending.add(src);
             totalQty = totalQty.add(thisQty);
+            totalAmount = totalAmount.add(thisQty.multiply(src.getUnitPrice() == null ? BigDecimal.ZERO : src.getUnitPrice()));
         }
         if (pending.isEmpty())
         {
@@ -621,9 +636,9 @@ public class PmsPurchaseOrderServiceImpl implements IPmsPurchaseOrderService
             throw new ServiceException("存在无效的入库明细，请核对本次入库数量");
         }
 
-        // 生成已完成入库单（货已入库，可在入库单列表追溯）
+        // 生成已完成入库单（货已入库，可在入库单列表追溯；单头写入供应商，便于入库单详情溯源）
         String inboundNo = mkNumberRuleService.generateNumber("wms_inbound");
-        pmsPurchaseOrderMapper.insertFastInboundHead(inboundNo, warehouseId, totalQty,
+        pmsPurchaseOrderMapper.insertFastInboundHead(inboundNo, warehouseId, order.getSupplierId(), totalQty, totalAmount,
                 "采购订单一键入库，关联订单：" + order.getOrderNo(), operName);
         Long inboundId = pmsPurchaseOrderMapper.selectInboundIdByNo(inboundNo);
 
@@ -649,13 +664,128 @@ public class PmsPurchaseOrderServiceImpl implements IPmsPurchaseOrderService
             updateOrderReceivedQty(orderId, d.getDetailId(), thisQty, thisQty.multiply(d.getUnitPrice() == null ? BigDecimal.ZERO : d.getUnitPrice()));
         }
 
+        // 同步生成收货验收单：既然货物已入库，即视为已完成收货验收，单据状态直接置为「已入库」
+        PmsReceive receive = createReceiveForStockIn(order, warehouseId, inboundNo, inboundId, pending, reqMap, partialMode);
+
         PmsPurchaseOrder after = pmsPurchaseOrderMapper.selectPurchaseOrderById(orderId);
         Map<String, Object> result = new HashMap<>();
         result.put("inboundNo", inboundNo);
+        result.put("receiveNo", receive != null ? receive.getReceiveNo() : null);
+        result.put("receiveId", receive != null ? receive.getReceiveId() : null);
         result.put("orderNo", order.getOrderNo());
         result.put("orderStatus", after != null ? after.getStatus() : null);
         result.put("totalQty", totalQty);
-        result.put("message", "一键入库成功，货已入所选仓库");
+        result.put("message", "一键入库成功，货已入所选仓库" + (receive != null ? "，已同步生成收货验收单 " + receive.getReceiveNo() : ""));
         return result;
+    }
+
+    /**
+     * 一键入库时同步生成收货验收单（状态=已入库3）
+     *
+     * 业务口径：货物已实际入库即视为收货验收完成，故收货单直接以「已入库」归档，
+     * 不再走「待验收→待审核→已验收」流程，避免同一批货在收货验收模块重复录入。
+     * 明细按本次实际入库数量写入合格数量（不合格数量为0），并回填关联入库单ID。
+     */
+    private PmsReceive createReceiveForStockIn(PmsPurchaseOrder order, Long warehouseId, String inboundNo, Long inboundId,
+                                               List<PmsPurchaseOrderDetail> pending,
+                                               Map<Long, BigDecimal> reqMap, boolean partialMode)
+    {
+        String operName = SecurityUtils.getUsername();
+        Date now = new Date();
+        PmsReceive receive = new PmsReceive();
+        receive.setReceiveNo(mkNumberRuleService.generateNumber("pms_receive"));
+        receive.setOrderId(order.getOrderId());
+        receive.setOrderNo(order.getOrderNo());
+        receive.setSupplierId(order.getSupplierId());
+        receive.setSupplierName(order.getSupplierName());
+        receive.setWarehouseId(warehouseId);
+        receive.setStatus("3"); // 已入库：货已入库，验收视为完成
+        receive.setReceiveDate(now);
+        receive.setInboundOrderId(inboundId);
+        // 验收人=当前操作人
+        receive.setInspectorId(SecurityUtils.getUserId());
+        try
+        {
+            receive.setInspectorName(SecurityUtils.getLoginUser().getUser().getNickName());
+        }
+        catch (Exception ignore)
+        {
+            receive.setInspectorName(operName);
+        }
+        if (StringUtils.isEmpty(receive.getInspectorName()))
+        {
+            receive.setInspectorName(operName);
+        }
+        receive.setAuditBy(operName);
+        receive.setAuditTime(now);
+        receive.setAuditOpinion("一键入库自动确认收货验收");
+        receive.setRemark("由采购订单「" + order.getOrderNo() + "」一键入库自动生成，入库单已同步归档");
+        receive.setCreateBy(operName);
+        receive.setDelFlag("0");
+
+        BigDecimal totalQty = BigDecimal.ZERO;
+        List<PmsReceiveDetail> details = new java.util.ArrayList<>();
+        for (PmsPurchaseOrderDetail d : pending)
+        {
+            BigDecimal ordered = d.getQty() == null ? BigDecimal.ZERO : d.getQty();
+            BigDecimal received = d.getReceivedQty() == null ? BigDecimal.ZERO : d.getReceivedQty();
+            BigDecimal thisQty = partialMode ? reqMap.get(d.getDetailId()) : ordered.subtract(received);
+            if (thisQty == null || thisQty.compareTo(BigDecimal.ZERO) <= 0)
+            {
+                continue;
+            }
+            PmsReceiveDetail rd = new PmsReceiveDetail();
+            rd.setOrderDetailId(d.getDetailId());
+            rd.setMaterialId(d.getMaterialId());
+            rd.setMaterialCode(d.getMaterialCode());
+            rd.setMaterialName(d.getMaterialName());
+            rd.setSpecModel(d.getSpecModel());
+            rd.setUnit(d.getUnit());
+            rd.setReceiveQty(thisQty);
+            rd.setQualifiedQty(thisQty); // 已入库即视为全部合格
+            rd.setUnqualifiedQty(BigDecimal.ZERO);
+            rd.setUnitPrice(d.getUnitPrice());
+            if (d.getUnitPrice() != null)
+            {
+                rd.setAmount(thisQty.multiply(d.getUnitPrice()));
+            }
+            rd.setBatchNo("");
+            rd.setCreateBy(operName);
+            rd.setDelFlag("0");
+            details.add(rd);
+            totalQty = totalQty.add(thisQty);
+        }
+        if (details.isEmpty())
+        {
+            return null;
+        }
+        receive.setTotalQty(totalQty);
+        receive.setQualifiedQty(totalQty);
+        receive.setUnqualifiedQty(BigDecimal.ZERO);
+        receive.setDetailList(details);
+
+        pmsReceiveMapper.insertReceive(receive);
+        for (PmsReceiveDetail rd : details)
+        {
+            rd.setReceiveId(receive.getReceiveId());
+            pmsReceiveMapper.insertReceiveDetail(rd);
+        }
+
+        // 写入收货验收审核留痕（动作=通过），与人工审核通过的记录保持一致的追溯口径
+        try
+        {
+            PmsReceiveAuditLog log = new PmsReceiveAuditLog();
+            log.setReceiveId(receive.getReceiveId());
+            log.setAuditAction("1");
+            log.setAuditBy(operName);
+            log.setAuditTime(now);
+            log.setAuditRemark("一键入库自动确认收货验收（入库单：" + (StringUtils.isNotEmpty(inboundNo) ? inboundNo : "-") + "）");
+            pmsReceiveAuditLogMapper.insertAuditLog(log);
+        }
+        catch (Exception e)
+        {
+            System.err.println("一键入库写入收货验收审核日志失败：" + e.getMessage());
+        }
+        return receive;
     }
 }

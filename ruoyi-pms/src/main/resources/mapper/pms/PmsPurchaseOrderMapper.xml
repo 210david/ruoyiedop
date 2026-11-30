@@ -219,9 +219,10 @@
 
     <!-- 入库单明细（按实收数量冲减库存） -->
     <select id="selectInboundDetailsForRed" parameterType="Long" resultType="java.util.HashMap">
-        SELECT d.material_id AS materialId, d.material_code AS materialCode, d.material_name AS materialName,
-               d.spec_model AS specModel, d.unit, d.batch_no AS batchNo, d.received_qty AS qty, d.unit_price AS unitPrice
+        SELECT d.material_id AS materialId, m.material_code AS materialCode, m.material_name AS materialName,
+               m.spec_model AS specModel, m.unit, d.batch_no AS batchNo, d.received_qty AS qty, d.unit_price AS unitPrice
         FROM wms_inbound_order_detail d
+        LEFT JOIN wms_material m ON m.material_id = d.material_id
         WHERE d.order_id = #{inboundOrderId} AND d.del_flag = '0'
     </select>
 
@@ -241,11 +242,10 @@
 
     <insert id="insertRedInboundDetails">
         INSERT INTO wms_inbound_order_detail
-            (order_id, material_id, material_code, material_name, spec_model, unit,
-             plan_qty, received_qty, putaway_qty, batch_no, unit_price, del_flag, create_by, create_time)
-        SELECT #{redOrderId}, material_id, material_code, material_name, spec_model, unit,
-               -plan_qty, -received_qty, -putaway_qty, batch_no, unit_price, '0', #{operName}, NOW()
-        FROM wms_inbound_order_detail WHERE order_id = #{origOrderId} AND del_flag = '0'
+            (order_id, material_id, plan_qty, received_qty, putaway_qty, batch_no, unit_price, del_flag, create_by, create_time)
+        SELECT #{redOrderId}, d.material_id,
+               -d.plan_qty, -d.received_qty, -d.putaway_qty, d.batch_no, d.unit_price, '0', #{operName}, NOW()
+        FROM wms_inbound_order_detail d WHERE d.order_id = #{origOrderId} AND d.del_flag = '0'
     </insert>
 
     <update id="markInboundReversed" parameterType="String">
@@ -260,7 +260,7 @@
             remark = CONCAT(IFNULL(remark, ''), '；【采购冲红】已冲红，冲红原因：', #{reason}),
             update_by = #{operName},
             update_time = sysdate()
-        WHERE order_id = #{orderId} AND del_flag = '0' AND status IN ('1', '2')
+        WHERE order_id = #{orderId} AND del_flag = '0' AND status IN ('1', '2', '3')
     </update>
 
     <!-- 订单明细已收数量清零，订单可重新收货 -->
@@ -273,7 +273,7 @@
     <update id="reverseStock">
         UPDATE wms_inventory
         SET qty = qty + #{qty}, update_by = #{operName}, update_time = sysdate()
-        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0'
+        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0'
     </update>
 
     <insert id="reverseStockInsert">
@@ -285,8 +285,8 @@
     <insert id="insertRedInventoryLog">
         INSERT INTO wms_inventory_log (material_id, warehouse_id, location_id, batch_no, change_type, change_qty, before_qty, after_qty, ref_order_type, ref_order_no, create_by, create_time, remark)
         SELECT #{materialId}, #{warehouseId}, NULL, IFNULL(#{batchNo}, ''), 'reverse_out', -#{qty},
-               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0' ORDER BY inventory_id LIMIT 1), 0) + #{qty},
-               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0' ORDER BY inventory_id LIMIT 1), 0),
+               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0' ORDER BY inventory_id LIMIT 1), 0) + #{qty},
+               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0' ORDER BY inventory_id LIMIT 1), 0),
                'purchase_red', #{refOrderNo}, #{operName}, NOW(), #{remarkTxt}
     </insert>
 
@@ -314,7 +314,7 @@
     <update id="addStock">
         UPDATE wms_inventory
         SET qty = qty + #{qty}, del_flag = '0', update_by = #{operName}, update_time = sysdate()
-        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0'
+        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0'
     </update>
 
     <!-- 入库：直接插入新行（addStock 更新 0 行时调用） -->
@@ -327,18 +327,18 @@
     <insert id="insertPurchaseInventoryLog">
         INSERT INTO wms_inventory_log (material_id, warehouse_id, location_id, batch_no, change_type, change_qty, before_qty, after_qty, ref_order_type, ref_order_no, create_by, create_time, remark)
         SELECT #{materialId}, #{warehouseId}, NULL, IFNULL(#{batchNo}, ''), #{changeType}, #{qty},
-               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0' ORDER BY inventory_id LIMIT 1), 0) - #{qty},
-               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0' ORDER BY inventory_id LIMIT 1), 0),
+               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0' ORDER BY inventory_id LIMIT 1), 0) - #{qty},
+               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0' ORDER BY inventory_id LIMIT 1), 0),
                #{refOrderType}, #{refOrderNo}, #{operName}, NOW(), #{remarkTxt}
     </insert>
 
     <!-- 一步式入库单（状态=已完成，采购入库） -->
     <insert id="insertFastInboundHead">
         INSERT INTO wms_inbound_order
-            (order_no, order_type, warehouse_id, status, inbound_date, complete_date,
-             total_qty, del_flag, create_by, create_time, remark)
+            (order_no, order_type, supplier_id, warehouse_id, status, inbound_date, complete_date,
+             total_qty, total_amount, del_flag, create_by, create_time, remark)
         VALUES
-            (#{orderNo}, '0', #{warehouseId}, '3', NOW(), NOW(), #{totalQty}, '0', #{operName}, NOW(), #{remark})
+            (#{orderNo}, '0', #{supplierId}, #{warehouseId}, '3', NOW(), NOW(), #{totalQty}, #{totalAmount}, '0', #{operName}, NOW(), #{remark})
     </insert>
 
     <!-- 一步式入库单明细（plan=received=putaway=qty，空批次） -->

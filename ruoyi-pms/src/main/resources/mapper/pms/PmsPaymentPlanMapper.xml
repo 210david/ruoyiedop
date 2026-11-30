@@ -31,6 +31,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="updateBy"        column="update_by"/>
         <result property="updateTime"      column="update_time"/>
         <result property="remark"          column="remark"/>
+        <result property="orderAmount" column="order_amount"/>
+        <result property="netPayableAmount" column="net_payable_amount"/>
+        <result property="refundPendingAmount" column="refund_pending_amount"/>
         <result property="pendingFlag" column="pending_flag"/>
         <result property="totalAmount" column="totalAmount"/>
         <result property="orderDate" column="orderDate"/>
@@ -39,6 +42,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <sql id="selectPaymentPlanVo">
         select p.plan_id, p.contract_id, p.contract_no, p.order_id, p.order_no, p.supplier_id,
                s.supplier_name, p.period_no, p.plan_amount, p.return_amount, p.plan_date, p.actual_amount, p.actual_date,
+               IFNULL(o.total_amount, p.plan_amount) AS order_amount,
+               GREATEST(IFNULL(o.total_amount, p.plan_amount) - IFNULL(p.return_amount, 0), 0) AS net_payable_amount,
+               GREATEST(IFNULL(p.actual_amount, 0) - GREATEST(IFNULL(o.total_amount, p.plan_amount) - IFNULL(p.return_amount, 0), 0), 0) AS refund_pending_amount,
                p.product_detail, p.payment_method, p.bank_account, p.pay_attachment,
                case when p.plan_amount - IFNULL(p.return_amount, 0) &lt;= 0 then '1'
                     when p.actual_amount > 0 and p.actual_amount >= p.plan_amount - IFNULL(p.return_amount, 0) then '1'
@@ -49,6 +55,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                p.create_by, p.create_time, p.update_by, p.update_time, p.remark
         from pms_payment_plan p
         left join wms_supplier s on s.supplier_id = p.supplier_id
+        left join pms_purchase_order o on o.order_id = p.order_id
     </sql>
 
     <select id="selectPaymentPlanList" parameterType="PmsPaymentPlan" resultMap="PmsPaymentPlanResult">
@@ -140,12 +147,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </delete>
 
     <select id="selectPaymentPlanStatistics" parameterType="PmsPaymentPlan" resultType="map">
-        select COALESCE(SUM(p.plan_amount), 0)              AS totalPlanAmount,
-               COALESCE(SUM(p.actual_amount), 0)            AS totalActualAmount,
-               COALESCE(SUM(GREATEST(p.plan_amount - IFNULL(p.return_amount, 0) - p.actual_amount, 0)), 0) AS totalUnpaidAmount,
-               COALESCE(SUM(case when p.plan_date &lt; curdate() and p.actual_amount &lt; p.plan_amount - IFNULL(p.return_amount, 0) then p.plan_amount - IFNULL(p.return_amount, 0) - p.actual_amount else 0 end), 0) AS totalOverdueAmount,
-               COALESCE(SUM(case when p.plan_date &lt; curdate() and p.actual_amount &lt; p.plan_amount - IFNULL(p.return_amount, 0) then 1 else 0 end), 0) AS overdueCount
+        select COALESCE(SUM(IFNULL(o.total_amount, p.plan_amount)), 0)  AS totalOrderAmount,
+               COALESCE(SUM(IFNULL(p.plan_amount, 0)), 0)                 AS totalPlanAmount,
+               COALESCE(SUM(IFNULL(p.return_amount, 0)), 0)               AS totalReturnAmount,
+               COALESCE(SUM(GREATEST(IFNULL(o.total_amount, p.plan_amount) - IFNULL(p.return_amount, 0), 0)), 0) AS totalNetPayable,
+               COALESCE(SUM(p.actual_amount), 0)                          AS totalActualAmount,
+               COALESCE(SUM(GREATEST(IFNULL(o.total_amount, p.plan_amount) - IFNULL(p.return_amount, 0) - p.actual_amount, 0)), 0) AS totalUnpaidAmount,
+               COALESCE(SUM(GREATEST(p.actual_amount - GREATEST(IFNULL(o.total_amount, p.plan_amount) - IFNULL(p.return_amount, 0), 0), 0)), 0) AS totalRefundPending,
+               COALESCE(SUM(case when p.plan_date &lt; curdate() and p.actual_amount &lt; IFNULL(o.total_amount, p.plan_amount) - IFNULL(p.return_amount, 0) then IFNULL(o.total_amount, p.plan_amount) - IFNULL(p.return_amount, 0) - p.actual_amount else 0 end), 0) AS totalOverdueAmount,
+               COALESCE(SUM(case when p.plan_date &lt; curdate() and p.actual_amount &lt; IFNULL(o.total_amount, p.plan_amount) - IFNULL(p.return_amount, 0) then 1 else 0 end), 0) AS overdueCount
         from pms_payment_plan p
+        left join pms_purchase_order o on o.order_id = p.order_id
         <where>
             <if test="orderNo != null and orderNo != ''"> AND p.order_no LIKE CONCAT('%', #{orderNo}, '%')</if>
             <if test="supplierId != null"> AND p.supplier_id = #{supplierId}</if>

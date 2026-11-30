@@ -104,7 +104,9 @@ public interface PmsPurchaseOrderMapper
 
     /** 一步式入库单（状态=已完成，货已入库） */
     public int insertFastInboundHead(@Param("orderNo") String orderNo, @Param("warehouseId") Long warehouseId,
-                                     @Param("totalQty") BigDecimal totalQty, @Param("remark") String remark,
+                                     @Param("supplierId") Long supplierId,
+                                     @Param("totalQty") BigDecimal totalQty, @Param("totalAmount") BigDecimal totalAmount,
+                                     @Param("remark") String remark,
                                      @Param("operName") String operName);
 
     /** 一步式入库单明细（plan=received=putaway=qty，空批次） */

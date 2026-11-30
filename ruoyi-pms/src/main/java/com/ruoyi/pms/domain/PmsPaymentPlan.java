@@ -95,6 +95,15 @@ public class PmsPaymentPlan extends BaseEntity
     /** 未付金额（查询返回，不入库） */
     private BigDecimal unpaidAmount;
 
+    /** 订单金额（关联 pms_purchase_order.total_amount，查询返回不入库） */
+    private BigDecimal orderAmount;
+
+    /** 净应付 = 订单金额 - 退货冲减（查询返回，不入库） */
+    private BigDecimal netPayableAmount;
+
+    /** 多付待退 = 已付 - 净应付（>0 表示退货后应付减少，供应商应退款，查询返回不入库） */
+    private BigDecimal refundPendingAmount;
+
     /** 付款记录明细 */
     private List<PmsPaymentRecord> recordList;
 
@@ -374,6 +383,36 @@ public class PmsPaymentPlan extends BaseEntity
     public void setUnpaidAmount(BigDecimal unpaidAmount)
     {
         this.unpaidAmount = unpaidAmount;
+    }
+
+    public BigDecimal getOrderAmount()
+    {
+        return orderAmount;
+    }
+
+    public void setOrderAmount(BigDecimal orderAmount)
+    {
+        this.orderAmount = orderAmount;
+    }
+
+    public BigDecimal getNetPayableAmount()
+    {
+        return netPayableAmount;
+    }
+
+    public void setNetPayableAmount(BigDecimal netPayableAmount)
+    {
+        this.netPayableAmount = netPayableAmount;
+    }
+
+    public BigDecimal getRefundPendingAmount()
+    {
+        return refundPendingAmount;
+    }
+
+    public void setRefundPendingAmount(BigDecimal refundPendingAmount)
+    {
+        this.refundPendingAmount = refundPendingAmount;
     }
 
     public List<PmsPaymentRecord> getRecordList()

@@ -203,9 +203,17 @@ public class PmsPaymentPlanServiceImpl implements IPmsPaymentPlanService
         update.setPlanId(planId);
         update.setActualAmount(actualAmount);
         update.setActualDate(actualDate);
-        // 状态：已付≥应付 → 已付款(1)；部分付款(3)；否则待付款(0)
-        if (actualAmount.compareTo(BigDecimal.ZERO) > 0 && plan.getPlanAmount() != null
-            && actualAmount.compareTo(plan.getPlanAmount()) >= 0)
+        // 状态按「应付净额 = 应付金额 - 退货冲减」判定：退货冲减后已付超出净额视为已结清，
+        // 多付部分（actualAmount - 净额）属供应商应退款，不再挂为未付
+        BigDecimal baseAmount = plan.getPlanAmount() != null ? plan.getPlanAmount() : BigDecimal.ZERO;
+        BigDecimal returnAmt = plan.getReturnAmount() != null ? plan.getReturnAmount() : BigDecimal.ZERO;
+        BigDecimal netPayable = baseAmount.subtract(returnAmt).max(BigDecimal.ZERO);
+        if (netPayable.compareTo(BigDecimal.ZERO) <= 0)
+        {
+            // 退货全额冲减：应付清零，无论是否已付都视为已结清
+            update.setPaymentStatus("1");
+        }
+        else if (actualAmount.compareTo(BigDecimal.ZERO) > 0 && actualAmount.compareTo(netPayable) >= 0)
         {
             update.setPaymentStatus("1");
         }

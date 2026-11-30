@@ -192,7 +192,7 @@
     <update id="deductNegativeStock">
         UPDATE wms_inventory
         SET qty = qty - #{qty}, update_by = #{operName}, update_time = sysdate()
-        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND batch_no = '' AND del_flag = '0'
+        WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = '' AND del_flag = '0'
     </update>
 
     <!-- 负库存政策：无空批次行时插入负数库存行 -->
@@ -206,8 +206,8 @@
         INSERT INTO wms_inventory_log (material_id, warehouse_id, location_id, batch_no, change_type, change_qty, before_qty, after_qty, ref_order_type, ref_order_no, create_by, create_time, remark)
         SELECT #{materialId}, #{warehouseId}, NULL, IFNULL(#{batchNo}, ''), #{changeType},
                -#{qty},
-               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0' ORDER BY inventory_id LIMIT 1), 0) + #{qty},
-               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0' ORDER BY inventory_id LIMIT 1), 0),
+               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0' ORDER BY inventory_id LIMIT 1), 0) + #{qty},
+               IFNULL((SELECT qty FROM wms_inventory WHERE material_id = #{materialId} AND warehouse_id = #{warehouseId} AND location_id = 0 AND batch_no = IFNULL(#{batchNo}, '') AND del_flag = '0' ORDER BY inventory_id LIMIT 1), 0),
                #{refOrderType}, #{refOrderNo}, #{operName}, NOW(), #{remarkTxt}
     </insert>
 
@@ -218,10 +218,17 @@
         WHERE order_id = #{outboundOrderId} AND del_flag = '0' AND status != '3'
     </update>
 
-    <!-- 退货出库单明细实拣=计划 -->
+    <!-- 退货出库单明细实拣=计划（同步回写实出数量，保证单据与库存流水一致） -->
     <update id="completeOutboundOrderDetails">
         UPDATE wms_outbound_order_detail
-        SET pick_qty = plan_qty, update_time = sysdate()
+        SET pick_qty = plan_qty, actual_qty = plan_qty, update_time = sysdate()
+        WHERE order_id = #{outboundOrderId} AND del_flag = '0'
+    </update>
+
+    <!-- 退货出库时将出库单头仓库同步为实际扣减仓库 -->
+    <update id="updateOutboundWarehouse">
+        UPDATE wms_outbound_order
+        SET warehouse_id = #{warehouseId}, update_by = #{operName}, update_time = NOW()
         WHERE order_id = #{outboundOrderId} AND del_flag = '0'
     </update>
 

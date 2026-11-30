@@ -2,44 +2,41 @@
 <template>
   <div class="app-container pms-payment-page">
     <!-- 应付统计卡片 -->
-    <el-row :gutter="12" class="mb8" v-if="stats">
-      <el-col :span="4">
-        <div class="stat-card">
-          <div class="stat-label">应付总额</div>
-          <div class="stat-value">{{ formatMoney(stats.totalPlanAmount) }}</div>
-        </div>
-      </el-col>
-      <el-col :span="4">
-        <div class="stat-card stat-success">
-          <div class="stat-label">已付金额</div>
-          <div class="stat-value">{{ formatMoney(stats.totalActualAmount) }}</div>
-        </div>
-      </el-col>
-      <el-col :span="4">
-        <div class="stat-card stat-warning">
-          <div class="stat-label">未付金额</div>
-          <div class="stat-value">{{ formatMoney(stats.totalUnpaidAmount) }}</div>
-        </div>
-      </el-col>
-      <el-col :span="4">
-        <div class="stat-card stat-danger">
-          <div class="stat-label">逾期金额</div>
-          <div class="stat-value">{{ formatMoney(stats.totalOverdueAmount) }}</div>
-        </div>
-      </el-col>
-      <el-col :span="4">
-        <div class="stat-card">
-          <div class="stat-label">付款率</div>
-          <div class="stat-value">{{ paymentRate }}%</div>
-        </div>
-      </el-col>
-      <el-col :span="4">
-        <div class="stat-card">
-          <div class="stat-label">逾期笔数</div>
-          <div class="stat-value">{{ stats.overdueCount || 0 }}</div>
-        </div>
-      </el-col>
-    </el-row>
+    <div class="stat-row" v-if="stats">
+      <div class="stat-card">
+        <div class="stat-label">订单金额</div>
+        <div class="stat-value">{{ formatMoney(stats.totalOrderAmount) }}</div>
+        <div class="stat-sub">采购订单签约总额</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">应付净额</div>
+        <div class="stat-value">{{ formatMoney(stats.totalNetPayable) }}</div>
+        <div class="stat-sub">订单金额 - 退货冲减</div>
+      </div>
+      <div class="stat-card stat-success">
+        <div class="stat-label">已付金额</div>
+        <div class="stat-value">{{ formatMoney(stats.totalActualAmount) }}</div>
+      </div>
+      <div class="stat-card stat-warning">
+        <div class="stat-label">未付金额</div>
+        <div class="stat-value">{{ formatMoney(stats.totalUnpaidAmount) }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">付款率</div>
+        <div class="stat-value">{{ paymentRate }}%</div>
+        <div class="stat-sub">已付 / 净应付</div>
+      </div>
+      <div class="stat-card stat-success">
+        <div class="stat-label">退货冲减</div>
+        <div class="stat-value stat-value--minus">-{{ formatMoney(stats.totalReturnAmount) }}</div>
+        <div class="stat-sub">已审批退货冲减</div>
+      </div>
+      <div class="stat-card stat-danger" v-if="Number(stats.totalRefundPending || 0) > 0">
+        <div class="stat-label">多付待退</div>
+        <div class="stat-value">{{ formatMoney(stats.totalRefundPending) }}</div>
+        <div class="stat-sub">已付超出净应付，供应商应退</div>
+      </div>
+    </div>
 
     <!-- ===== 筛选卡片 ===== -->
     <div class="surface filter-card" v-show="showSearch">
@@ -158,8 +155,8 @@
           </el-table-column>
           <el-table-column label="供应商" prop="supplierName" key="supplierName" :min-width="colWidth('supplierName', 180)" resizable show-overflow-tooltip v-if="columns.supplierName.visible" />
           <el-table-column label="商品明细" prop="productDetail" key="productDetail" :min-width="colWidth('productDetail', 200)" resizable show-overflow-tooltip v-if="columns.productDetail.visible" />
-          <el-table-column label="应付金额" prop="planAmount" key="planAmount" :width="colWidth('planAmount', 120)" resizable align="right" class-name="col-num" v-if="columns.planAmount.visible">
-            <template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.planAmount) }}</span></template>
+          <el-table-column label="订单金额" prop="orderAmount" key="orderAmount" :width="colWidth('orderAmount', 130)" resizable align="right" class-name="col-num" v-if="columns.orderAmount.visible">
+            <template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.orderAmount ?? scope.row.planAmount) }}</span></template>
           </el-table-column>
           <el-table-column label="退货冲减" prop="returnAmount" key="returnAmount" :width="colWidth('returnAmount', 110)" resizable align="right" class-name="col-num" v-if="columns.returnAmount.visible">
             <template #default="scope">
@@ -167,7 +164,7 @@
               <span v-else style="color: var(--ink-400)">-</span>
             </template>
           </el-table-column>
-          <el-table-column label="净应付" prop="netPayable" key="netPayable" :width="colWidth('netPayable', 110)" resizable align="right" class-name="col-num" v-if="columns.netPayable.visible">
+          <el-table-column label="应付净额" prop="netPayable" key="netPayable" :width="colWidth('netPayable', 120)" resizable align="right" class-name="col-num" v-if="columns.netPayable.visible">
             <template #default="scope"><span class="rd-amount">{{ formatMoney(netPayableOf(scope.row)) }}</span></template>
           </el-table-column>
           <el-table-column label="已付金额" prop="actualAmount" key="actualAmount" :width="colWidth('actualAmount', 120)" resizable align="right" class-name="col-num" v-if="columns.actualAmount.visible">
@@ -175,6 +172,12 @@
           </el-table-column>
           <el-table-column label="未付金额" prop="unpaidAmount" key="unpaidAmount" :width="colWidth('unpaidAmount', 120)" resizable align="right" class-name="col-num" v-if="columns.unpaidAmount.visible">
             <template #default="scope"><span class="rd-amount" :style="unpaidOf(scope.row) > 0 ? 'color:#b45309' : ''">{{ formatMoney(unpaidOf(scope.row)) }}</span></template>
+          </el-table-column>
+          <el-table-column label="多付待退" prop="refundPending" key="refundPending" :width="colWidth('refundPending', 120)" resizable align="right" class-name="col-num" v-if="columns.refundPending.visible">
+            <template #default="scope">
+              <span v-if="refundPendingOf(scope.row) > 0" class="rd-amount" style="color:#dc2626">{{ formatMoney(refundPendingOf(scope.row)) }}</span>
+              <span v-else style="color: var(--ink-400)">-</span>
+            </template>
           </el-table-column>
           <el-table-column label="应付日期" prop="planDate" key="planDate" :width="colWidth('planDate', 120)" resizable align="center" v-if="columns.planDate.visible" />
           <el-table-column label="付款方式" prop="paymentMethod" key="paymentMethod" :width="colWidth('paymentMethod', 100)" resizable align="center" v-if="columns.paymentMethod.visible">
@@ -286,6 +289,7 @@
                 <el-col :span="8"><el-form-item label="应付金额" prop="planAmount"><el-input-number v-model="addForm.planAmount" :min="0.01" :precision="2" style="width: 100%" /></el-form-item></el-col>
                 <el-col :span="8"><el-form-item label="应付日期" prop="planDate"><el-date-picker v-model="addForm.planDate" type="date" value-format="YYYY-MM-DD" placeholder="默认取订单日期" style="width: 100%" /></el-form-item></el-col>
               </el-row>
+              <div style="margin-top:2px;font-size:12px;color:#9ca3af;line-height:1.6">应付金额默认取订单签约总额；退货审批通过后系统会自动扣减排「退货冲减」，实际应付以「应付净额 = 订单金额 - 退货冲减」为准。</div>
             </div>
           </section>
 
@@ -829,11 +833,13 @@ const defaultColumns = {
   contractNo: { label: '合同编号', visible: true },
   supplierName: { label: '供应商', visible: true },
   productDetail: { label: '商品明细', visible: true },
-  planAmount: { label: '应付金额', visible: true },
+  orderAmount: { label: '订单金额', visible: true },
+  planAmount: { label: '应付金额', visible: false },
   actualAmount: { label: '已付金额', visible: true },
   unpaidAmount: { label: '未付金额', visible: true },
   returnAmount: { label: '退货冲减', visible: true },
-  netPayable: { label: '净应付', visible: true },
+  netPayable: { label: '应付净额', visible: true },
+  refundPending: { label: '多付待退', visible: true },
   planDate: { label: '应付日期', visible: true },
   paymentMethod: { label: '付款方式', visible: true },
   paymentStatus: { label: '状态', visible: true },
@@ -890,10 +896,11 @@ const activeFilterCount = computed(() => {
   return count
 })
 const paymentRate = computed(() => {
-  const plan = Number(stats.value?.totalPlanAmount || 0)
+  // 分母取「净应付」（应付总额 - 退货冲减），退货后付款率才不会被稀释
+  const net = Number(stats.value?.totalNetPayable ?? 0)
   const paid = Number(stats.value?.totalActualAmount || 0)
-  if (plan <= 0) return 0
-  return Math.round((paid / plan) * 1000) / 10
+  if (net <= 0) return paid > 0 ? 100 : 0
+  return Math.round((paid / net) * 1000) / 10
 })
 
 // badge样式方法
@@ -902,13 +909,19 @@ function methodLabel(method) {
   return item ? item.label : '-'
 }
 function payStatusBadgeClass(row) {
-  if (Number(row.actualAmount || 0) >= Number(row.planAmount || 0) && Number(row.planAmount || 0) > 0) return 'green'
-  if (Number(row.actualAmount || 0) > 0) return 'violet'
+  const net = netPayableOf(row)
+  const paid = Number(row.actualAmount || 0)
+  if (net <= 0) return 'green'          // 退货全额冲减：视为已结清
+  if (paid >= net && net > 0) return 'green'
+  if (paid > 0) return 'violet'
   if (row.overdueFlag === '1') return 'red'
   return 'amber'
 }
 function payStatusText(row) {
-  if (Number(row.actualAmount || 0) >= Number(row.planAmount || 0) && Number(row.planAmount || 0) > 0) return '已付款'
+  const net = netPayableOf(row)
+  const paid = Number(row.actualAmount || 0)
+  if (net <= 0) return paid > 0 ? '已付超净额(待退)' : '已结清'
+  if (paid >= net) return '已付款'
   if (Number(row.actualAmount || 0) > 0) return '部分付款'
   if (row.overdueFlag === '1') return '已逾期'
   return '待付款'
@@ -923,18 +936,26 @@ function statusTabClass(value) {
   const map = { '0': 'tab-draft', '1': 'tab-done', '3': 'tab-partial', '2': 'tab-overdue' }
   return map[value] || ''
 }
+/** 应付基数：优先取采购订单金额（订单签约总额），无关联订单时回退应付金额 */
+function payableBaseOf(row) {
+  return Number(row?.orderAmount ?? row?.planAmount ?? 0)
+}
+/** 未付金额 = 应付净额 - 已付 */
 function unpaidOf(row) {
-  const plan = Number(row?.planAmount || 0)
+  const base = payableBaseOf(row)
   const paid = Number(row?.actualAmount || 0)
   const ret = Number(row?.returnAmount || 0)
-  return Math.max(0, plan - ret - paid)
+  return Math.max(0, base - ret - paid)
 }
-
-/** 净应付 = 应付金额 - 退货冲减 */
+/** 应付净额 = 订单金额 - 退货冲减 */
 function netPayableOf(row) {
-  const plan = Number(row?.planAmount || 0)
+  const base = payableBaseOf(row)
   const ret = Number(row?.returnAmount || 0)
-  return Math.max(0, plan - ret)
+  return Math.max(0, base - ret)
+}
+/** 多付待退 = 已付 - 应付净额（>0 表示供应商应退款） */
+function refundPendingOf(row) {
+  return Math.max(0, Number(row?.actualAmount || 0) - netPayableOf(row))
 }
 
 /** 付款凭证下载 */
@@ -1152,6 +1173,12 @@ onActivated(() => { getList() })
 }
 
 /* ===== Stat Cards ===== */
+.pms-payment-page .stat-row {
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));
+  gap:12px;
+  margin-bottom:8px;
+}
 .pms-payment-page .stat-card {
   background:#fff;
   border:1px solid var(--ink-200);
@@ -1170,6 +1197,8 @@ onActivated(() => { getList() })
 .pms-payment-page .stat-card.stat-success .stat-value { color:var(--green-500); }
 .pms-payment-page .stat-card.stat-warning .stat-value { color:var(--amber-500); }
 .pms-payment-page .stat-card.stat-danger .stat-value { color:var(--red-500); }
+.pms-payment-page .stat-card .stat-value--minus { color:var(--green-600, #059669); }
+.pms-payment-page .stat-card .stat-sub { margin-top:4px; font-size:11px; color:var(--ink-400); line-height:1.4; overflow:hidden; }
 
 /* ===== Surface Card ===== */
 .pms-payment-page .surface { background:#fff; border:1px solid var(--ink-200); border-radius:var(--r-lg); box-shadow:var(--shadow-card); overflow:hidden; margin-bottom:8px; }

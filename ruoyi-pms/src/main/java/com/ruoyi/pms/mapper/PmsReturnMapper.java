@@ -68,6 +68,11 @@ public interface PmsReturnMapper
     /** 退货出库单明细实拣=计划 */
     public int completeOutboundOrderDetails(@Param("outboundOrderId") Long outboundOrderId);
 
+    /** 退货出库时将出库单头仓库同步为实际扣减仓库 */
+    public int updateOutboundWarehouse(@Param("outboundOrderId") Long outboundOrderId,
+                                       @Param("warehouseId") Long warehouseId,
+                                       @Param("operName") String operName);
+
     /** 补建已完成退货出库单（审批时未生成出库单的场景） */
     public int insertReturnOutboundHead(@Param("orderNo") String orderNo, @Param("warehouseId") Long warehouseId,
                                         @Param("totalQty") BigDecimal totalQty, @Param("remark") String remark,
