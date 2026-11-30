@@ -195,7 +195,7 @@
                     </el-select>
                   </template>
                 </el-table-column>
-                <el-table-column label="物料" min-width="220">
+                <el-table-column min-width="220"><template #header><span>物料<i class="req-mark">*</i></span></template>
                   <template #default="scope">
                     <el-input :model-value="scope.row.materialCode ? scope.row.materialCode + ' ' + scope.row.materialName : ''" placeholder="请选择物料" readonly size="small" @click="openMaterialPicker(scope.$index)">
                       <template #append>
@@ -213,7 +213,7 @@
                 <el-table-column label="单位" width="80" align="center">
                   <template #default="scope">{{ unitLabel(scope.row.unit) }}</template>
                 </el-table-column>
-                <el-table-column label="用量" width="120">
+                <el-table-column width="120"><template #header><span>用量<i class="req-mark">*</i></span></template>
                   <template #default="scope">
                     <el-input-number v-model="scope.row.usageQty" :min="0" :precision="4" :controls="false" size="small" style="width: 100%" placeholder="用量" />
                   </template>
@@ -871,6 +871,7 @@ loadStatusCounts()
 
 <style src="@/composables/mms-list-styles.scss" lang="scss" scoped></style>
 <style scoped>
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
 .pdm-designbom-page { padding-top: 10px; --brand-50:#eef2ff; --brand-100:#e0e7ff; --brand-200:#c7d2fe; --brand-500:#6366f1; --brand-600:#4f46e5; --brand-700:#4338ca; --ink-900:#0f172a; --ink-700:#334155; --ink-500:#64748b; --ink-400:#94a3b8; --ink-300:#cbd5e1; --ink-200:#e2e8f0; --ink-100:#f1f5f9; --ink-50:#f8fafc; --blue-50:#eff6ff; --blue-500:#3b82f6; --blue-700:#1d4ed8; --green-50:#ecfdf5; --green-500:#10b981; --green-700:#047857; --red-50:#fef2f2; --red-500:#ef4444; --red-700:#b91c1c; --r-sm:6px; --r-md:10px; --r-lg:14px; --shadow-card:0 1px 0 rgba(15,23,42,.04), 0 1px 2px rgba(15,23,42,.04); --ease-out:cubic-bezier(.16,.84,.44,1); font-feature-settings:"tnum" 1; color:var(--ink-900); }
 .pdm-designbom-page .surface { background:#fff; border:1px solid var(--ink-200); border-radius:var(--r-lg); box-shadow:var(--shadow-card); overflow:hidden; margin-bottom:8px; }
 .pdm-designbom-page .filter-card { padding:14px 20px 16px; }

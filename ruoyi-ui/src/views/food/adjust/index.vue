@@ -160,7 +160,7 @@
                 <el-col :span="1.5"><el-button type="primary" plain icon="Plus" @click="addItem">添加明细行</el-button></el-col>
               </el-row>
               <el-table :data="form.itemList" size="small" border>
-                <el-table-column label="源批次" min-width="260">
+                <el-table-column min-width="260"><template #header><span>源批次<i class="req-mark">*</i></span></template>
                   <template #default="scope">
                     <el-input :model-value="scope.row.sourceBatchCode || ''" readonly size="small" placeholder="点击选择批次" @click="openBatchPicker('item', scope.$index)">
                       <template v-if="scope.row.sourceBatchId" #append><el-button size="small" icon="CircleClose" @click.stop="clearItemBatch(scope.$index)" /></template>
@@ -168,7 +168,7 @@
                     </el-input>
                   </template>
                 </el-table-column>
-                <el-table-column label="数量" width="140">
+                <el-table-column width="140"><template #header><span>数量<i class="req-mark">*</i></span></template>
                   <template #default="scope">
                     <el-input-number v-model="scope.row.qty" :min="0.01" :precision="2" size="small" controls-position="right" style="width: 100%" />
                   </template>
@@ -607,6 +607,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
 .status-help-content { max-height: 500px; overflow-y: auto; padding-right: 10px; }
 .status-help-content h4 { margin: 20px 0 12px 0; color: #303133; font-weight: 600; border-left: 4px solid #409eff; padding-left: 10px; }
 .status-help-content h4:first-child { margin-top: 0; }

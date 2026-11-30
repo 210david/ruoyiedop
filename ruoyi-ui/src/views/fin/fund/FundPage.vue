@@ -502,7 +502,7 @@
 
       <el-divider content-position="left"><span class="divider-text">银行流水明细</span></el-divider>
       <el-table :data="impForm.items" size="small" border>
-        <el-table-column label="日期" width="140" align="center">
+        <el-table-column width="140" align="center"><template #header><span>日期<i class="req-mark">*</i></span></template>
           <template #default="{ row }">
             <el-date-picker v-model="row.transDate" type="date" value-format="YYYY-MM-DD"
                             style="width: 100%" />
@@ -519,7 +519,7 @@
             </el-select>
           </template>
         </el-table-column>
-        <el-table-column label="金额（收+/支-）" width="140" align="right">
+        <el-table-column width="140" align="right"><template #header><span>金额（收+/支-）<i class="req-mark">*</i></span></template>
           <template #default="{ row }">
             <el-input v-model="row.transAmount" placeholder="-2000.00"
                       :class="Number(row.transAmount) < 0 ? 'text-out' : 'text-in'" />
@@ -1198,6 +1198,7 @@ getFlowList()
 </script>
 
 <style scoped>
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
 .hint-text { font-size: 12px; }
 .form-tip { font-size: 11px; color: var(--color-text-tertiary); line-height: 1.4; margin-top: 2px; }
 

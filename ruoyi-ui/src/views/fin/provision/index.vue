@@ -198,7 +198,7 @@
               <span class="amount-cell text-muted">{{ fmt(row.alreadyProvision) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="跌价比例" width="120" align="center">
+          <el-table-column width="120" align="center"><template #header><span>跌价比例<i class="req-mark">*</i></span></template>
             <template #default="{ row }">
               <el-input v-model="ratioMap[row.materialId]" placeholder="如 0.05" size="small" />
             </template>
@@ -582,6 +582,7 @@ getList()
 </script>
 
 <style scoped>
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
 /* ===== design tokens（list guide 7.1） ===== */
 .fin-provision-page {
   padding-top: 10px;
