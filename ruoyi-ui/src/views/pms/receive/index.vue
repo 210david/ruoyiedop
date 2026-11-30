@@ -241,7 +241,7 @@
                   </template>
                 </el-table-column>
                 <el-table-column prop="receiveQty" width="120"><template #header><span>应收数量<i class="req-mark">*</i></span></template><template #default="scope"><el-input-number v-model="scope.row.receiveQty" :precision="2" :min="0" :max="scope.row.unreceivedQty" :controls="false" size="small" style="width: 100px" @change="calcDetail(scope.row)" /><div v-if="scope.row.unreceivedQty != null" style="font-size: 11px; color: #909399; line-height: 1.4; margin-top: 2px;">未收: {{ scope.row.unreceivedQty }}</div></template></el-table-column>
-                <el-table-column label="合格数量" prop="qualifiedQty" width="100">
+                <el-table-column prop="qualifiedQty" width="100"><template #header><span>合格数量<i class="req-mark">*</i></span></template>
                   <template #default="scope">
                     <el-input-number v-model="scope.row.qualifiedQty" :precision="2" :min="0" :controls="false" size="small" style="width: 90px" :disabled="!isInspectMode" @change="calcDetail(scope.row)" />
                   </template>
@@ -411,7 +411,7 @@
               <el-table-column label="规格型号" prop="specModel" min-width="100" show-overflow-tooltip />
               <el-table-column label="单位" prop="unit" width="80" align="center"><template #default="scope"><dict-tag :options="wms_unit" :value="scope.row.unit" /></template></el-table-column>
               <el-table-column label="应收数量" prop="receiveQty" width="100" align="right" />
-              <el-table-column label="合格数量" prop="qualifiedQty" width="120">
+              <el-table-column prop="qualifiedQty" width="120"><template #header><span>合格数量<i class="req-mark">*</i></span></template>
                 <template #default="scope">
                   <el-input-number v-model="scope.row.qualifiedQty" :precision="2" :min="0" :max="scope.row.receiveQty" :controls="false" size="small" style="width: 100px" @change="calcInspectDetail(scope.row)" />
                 </template>
