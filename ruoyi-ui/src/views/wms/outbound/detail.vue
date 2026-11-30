@@ -163,7 +163,9 @@
         <el-table-column label="剩余天数" prop="daysRemain" :width="colWidth('daysRemain', 90)" resizable align="center"><template #default="scope"><span :class="{ 'expiry-warn': scope.row.daysRemain != null && scope.row.daysRemain <= 30 }">{{ scope.row.daysRemain != null ? scope.row.daysRemain + ' 天' : '-' }}</span></template></el-table-column>
         <el-table-column label="计划数量" prop="planQty" :width="colWidth('planQty', 100)" resizable align="center" />
         <el-table-column label="已拣货数量" prop="pickQty" :width="colWidth('pickQty', 100)" resizable align="center" />
-        <el-table-column label="拣货库位" prop="locationName" :width="colWidth('locationName', 100)" resizable show-overflow-tooltip />
+        <el-table-column label="拣货库位" prop="locationName" :width="colWidth('locationName', 100)" resizable show-overflow-tooltip>
+          <template #default="scope">{{ scope.row.locationName || '默认库位' }}</template>
+        </el-table-column>
         <el-table-column label="操作" width="100" align="center" v-if="currentOrder.status === '1'">
           <template #default="scope">
             <el-button plain type="warning" icon="HandTaking" size="small" @click="openPick(scope.row)" v-if="scope.row.planQty > scope.row.pickQty">拣货</el-button>
@@ -205,7 +207,7 @@
               <div class="rd-item"><span class="rd-label">单位</span><div class="rd-value"><dict-tag :options="wms_unit" :value="pickForm.unit" /></div></div>
               <div class="rd-item rd-item--full"><span class="rd-label">物料名称</span><div class="rd-value">{{ pickForm.materialName }}</div></div>
               <div class="rd-item"><span class="rd-label">批次号</span><div class="rd-value">{{ pickForm.batchNo || '-' }}</div></div>
-              <div class="rd-item rd-item--full"><span class="rd-label">拣货库位</span><div class="rd-value">{{ pickForm.locationName || pickForm.locationCode || '-' }}</div></div>
+              <div class="rd-item rd-item--full"><span class="rd-label">拣货库位</span><div class="rd-value">{{ pickForm.locationName || pickForm.locationCode || '默认库位' }}</div></div>
             </div>
           </div>
         </section>

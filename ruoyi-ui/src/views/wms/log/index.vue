@@ -189,10 +189,14 @@ function handleQuery() { queryParams.value.pageNum = 1; getList() }
 function resetQuery() { dateRange.value = []; queryParams.value.materialCode = undefined; queryParams.value.materialName = undefined; queryParams.value.changeType = undefined; queryParams.value.refOrderNo = undefined; queryParams.value.warehouseId = undefined; queryParams.value.batchNo = undefined; handleQuery() }
 /* 字典未加载/未配置时，兜底业务类型标签（营销一键出入库写入的字符串类型） */
 const BIZ_CHANGE_LABELS = {
+  outbound: '销售开单出库',
   sale_billing: '销售开单出库',
   return_in: '销售退货入库',
+  return_out: '采购退货出库',
   exchange_out: '销售换货换发出库',
   exchange_in: '销售换货换回入库',
+  exchange_void_in: '换货作废回补',
+  exchange_void_out: '换货作废扣回',
   purchase_in: '进货开单入库',
   reverse_in: '冲红库存回补',
   reverse_out: '冲红库存退回'

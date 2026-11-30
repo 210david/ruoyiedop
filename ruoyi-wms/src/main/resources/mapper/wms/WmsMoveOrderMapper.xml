@@ -6,6 +6,10 @@
         <result property="moveId"           column="move_id"/>
         <result property="moveNo"           column="move_no"/>
         <result property="warehouseId"      column="warehouse_id"/>
+        <result property="fromWarehouseId"  column="from_warehouse_id"/>
+        <result property="fromWarehouseName" column="from_warehouse_name"/>
+        <result property="toWarehouseId"    column="to_warehouse_id"/>
+        <result property="toWarehouseName"  column="to_warehouse_name"/>
         <result property="warehouseName"    column="warehouse_name"/>
         <result property="materialId"       column="material_id"/>
         <result property="materialCode"     column="material_code"/>
@@ -33,7 +37,10 @@
     </resultMap>
 
     <sql id="selectMoveOrderVo">
-        SELECT mo.move_id, mo.move_no, mo.warehouse_id, w.warehouse_name,
+        SELECT mo.move_id, mo.move_no, mo.warehouse_id,
+               mo.from_warehouse_id, fw.warehouse_name as from_warehouse_name,
+               mo.to_warehouse_id, tw.warehouse_name as to_warehouse_name,
+               fw.warehouse_name as warehouse_name,
                mo.material_id, m.material_code, m.material_name, m.unit, mo.batch_no,
                mo.from_location_id,
                CONCAT_WS(' / ',
@@ -48,7 +55,8 @@
                mo.move_qty, mo.status, mo.approve_by, mo.approve_time, mo.approve_opinion, mo.complete_time,
                mo.del_flag, mo.create_by, mo.create_time, mo.update_by, mo.update_time, mo.remark
         FROM wms_move_order mo
-        LEFT JOIN wms_warehouse w ON mo.warehouse_id = w.warehouse_id
+        LEFT JOIN wms_warehouse fw ON mo.from_warehouse_id = fw.warehouse_id
+        LEFT JOIN wms_warehouse tw ON mo.to_warehouse_id = tw.warehouse_id
         LEFT JOIN wms_material m ON mo.material_id = m.material_id
         LEFT JOIN wms_warehouse lf ON mo.from_location_id = lf.warehouse_id
         LEFT JOIN wms_warehouse lt ON mo.to_location_id = lt.warehouse_id
@@ -59,7 +67,7 @@
         <where>
             mo.del_flag = '0'
             <if test="moveNo != null and moveNo != ''"> AND mo.move_no LIKE CONCAT('%', #{moveNo}, '%')</if>
-            <if test="warehouseId != null"> AND mo.warehouse_id = #{warehouseId}</if>
+            <if test="warehouseId != null"> AND (mo.from_warehouse_id = #{warehouseId} OR mo.to_warehouse_id = #{warehouseId})</if>
             <if test="materialId != null"> AND mo.material_id = #{materialId}</if>
             <if test="materialCode != null and materialCode != ''"> AND m.material_code LIKE CONCAT('%', #{materialCode}, '%')</if>
             <if test="materialName != null and materialName != ''"> AND m.material_name LIKE CONCAT('%', #{materialName}, '%')</if>
@@ -76,9 +84,11 @@
     </select>
 
     <insert id="insertMoveOrder" parameterType="WmsMoveOrder" useGeneratedKeys="true" keyProperty="moveId">
-        INSERT INTO wms_move_order (move_no, warehouse_id, material_id, batch_no, from_location_id, to_location_id,
+        INSERT INTO wms_move_order (move_no, warehouse_id, from_warehouse_id, to_warehouse_id,
+            material_id, batch_no, from_location_id, to_location_id,
             move_qty, status, create_by, create_time, remark)
-        VALUES (#{moveNo}, #{warehouseId}, #{materialId}, #{batchNo}, #{fromLocationId}, #{toLocationId},
+        VALUES (#{moveNo}, #{warehouseId}, #{fromWarehouseId}, #{toWarehouseId},
+            #{materialId}, #{batchNo}, #{fromLocationId}, #{toLocationId},
             #{moveQty}, #{status}, #{createBy}, sysdate(), #{remark})
     </insert>
 

@@ -9,6 +9,8 @@
         <result property="warehouseCode"  column="warehouse_code"/>
         <result property="warehouseName"  column="warehouse_name"/>
         <result property="nodeType"       column="node_type"/>
+        <result property="enableLocation" column="enable_location"/>
+        <result property="allowNegative"  column="allow_negative"/>
         <result property="deptId"         column="dept_id"/>
         <result property="deptName"       column="dept_name"/>
         <result property="managerId"      column="manager_id"/>
@@ -28,7 +30,7 @@
     </resultMap>
 
     <sql id="selectWarehouseVo">
-        SELECT w.warehouse_id, w.parent_id, w.ancestors, w.warehouse_code, w.warehouse_name, w.node_type,
+        SELECT w.warehouse_id, w.parent_id, w.ancestors, w.warehouse_code, w.warehouse_name, w.node_type, w.enable_location, w.allow_negative,
                w.dept_id, d.dept_name, w.manager_id, u.nick_name as manager_name, w.address,
                w.area_type, w.location_type, w.capacity, w.location_status,
                w.status, w.del_flag, w.create_by, w.create_time, w.update_by, w.update_time, w.remark
@@ -44,6 +46,7 @@
             <if test="warehouseCode != null and warehouseCode != ''"> AND w.warehouse_code LIKE CONCAT('%', #{warehouseCode}, '%')</if>
             <if test="warehouseName != null and warehouseName != ''"> AND w.warehouse_name LIKE CONCAT('%', #{warehouseName}, '%')</if>
             <if test="nodeType != null and nodeType != ''"> AND w.node_type = #{nodeType}</if>
+            <if test="enableLocation != null"> AND w.enable_location = #{enableLocation}</if>
             <if test="parentId != null"> AND w.parent_id = #{parentId}</if>
             <if test="warehouseId != null and parentId == null"> AND FIND_IN_SET(#{warehouseId}, w.ancestors) </if>
             <if test="status != null and status != ''"> AND w.status = #{status}</if>
@@ -56,6 +59,12 @@
 
     <select id="selectWarehouseById" parameterType="Long" resultMap="WmsWarehouseResult">
         <include refid="selectWarehouseVo"/> WHERE w.warehouse_id = #{warehouseId}
+    </select>
+
+    <select id="countLocationsByWarehouseId" parameterType="Long" resultType="int">
+        SELECT COUNT(1) FROM wms_warehouse
+        WHERE node_type = '3' AND status = '0' AND del_flag = '0'
+          AND FIND_IN_SET(#{warehouseId}, ancestors)
     </select>
 
     <select id="countChildByParentId" parameterType="Long" resultType="int">
@@ -79,6 +88,13 @@
         ORDER BY warehouse_code DESC LIMIT 1
     </select>
 
+    <!-- 统计仓库下挂在真实库位（location_id > 0）的库存行数：用于关闭库位管理前的拦截 -->
+    <select id="countLocationInventory" resultType="int">
+        SELECT COUNT(1) FROM wms_inventory
+        WHERE warehouse_id = #{warehouseId} AND location_id &gt; 0
+          AND (del_flag IS NULL OR del_flag = '0')
+    </select>
+
     <select id="checkWarehouseCodeUnique" resultType="Long">
         SELECT COUNT(1) FROM wms_warehouse
         WHERE warehouse_code = #{warehouseCode} AND del_flag = '0'
@@ -90,11 +106,11 @@
 
     <insert id="insertWarehouse" parameterType="WmsWarehouse" useGeneratedKeys="true" keyProperty="warehouseId">
         INSERT INTO wms_warehouse (
-            parent_id, ancestors, warehouse_code, warehouse_name, node_type,
+            parent_id, ancestors, warehouse_code, warehouse_name, node_type, enable_location, allow_negative,
             dept_id, manager_id, address, area_type, location_type,
             capacity, location_status, status, create_by, create_time, remark
         ) VALUES (
-            #{parentId}, #{ancestors}, #{warehouseCode}, #{warehouseName}, #{nodeType},
+            #{parentId}, #{ancestors}, #{warehouseCode}, #{warehouseName}, #{nodeType}, #{enableLocation}, #{allowNegative},
             #{deptId}, #{managerId}, #{address}, #{areaType}, #{locationType},
             #{capacity}, #{locationStatus}, #{status}, #{createBy}, sysdate(), #{remark}
         )
@@ -108,6 +124,8 @@
             <if test="warehouseCode != null and warehouseCode != ''">warehouse_code = #{warehouseCode},</if>
             <if test="warehouseName != null and warehouseName != ''">warehouse_name = #{warehouseName},</if>
             <if test="nodeType != null and nodeType != ''">node_type = #{nodeType},</if>
+            <if test="enableLocation != null">enable_location = #{enableLocation},</if>
+            <if test="allowNegative != null">allow_negative = #{allowNegative},</if>
             <if test="deptId != null">dept_id = #{deptId},</if>
             <if test="managerId != null">manager_id = #{managerId},</if>
             <if test="address != null">address = #{address},</if>

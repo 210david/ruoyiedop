@@ -196,7 +196,7 @@
                 <el-table-column label="规格型号" prop="specModel" :min-width="colWidth('specModel', 120)" resizable show-overflow-tooltip align="center" />
                 <el-table-column label="单位" prop="unit" :width="colWidth('unit', 70)" resizable align="center"><template #default="scope"><dict-tag :options="wms_unit" :value="scope.row.unit" /></template></el-table-column>
                 <el-table-column label="批次号" prop="batchNo" :width="colWidth('batchNo', 110)" resizable align="center" />
-                <el-table-column label="库位" prop="locationName" :width="colWidth('locationName', 90)" resizable show-overflow-tooltip align="center" />
+                <el-table-column v-if="formLocationMode" label="库位" prop="locationName" :width="colWidth('locationName', 90)" resizable show-overflow-tooltip align="center" />
                 <el-table-column label="可用库存" prop="availableQty" :width="colWidth('availableQty', 90)" resizable align="center" />
                 <el-table-column width="130"><template #header><span>出库数量<i class="req-mark">*</i></span></template><template #default="scope"><el-input-number v-model="scope.row.planQty" :precision="2" :min="0" :max="scope.row.availableQty" controls-position="right" style="width:100%" @change="validatePlanQty(scope.$index)" /></template></el-table-column>
                 <el-table-column label="操作" width="70" align="center"><template #default="scope"><el-button link type="danger" icon="Delete" @click="handleDeleteDetail(scope.$index)">删除</el-button></template></el-table-column>
@@ -205,7 +205,7 @@
             </div>
           </section>
       </el-form>
-      <template #footer><el-button type="primary" @click="submitForm">确 定</el-button><el-button @click="cancel">取 消</el-button></template>
+      <template #footer><el-button type="primary" @click="submitForm">{{ !form.orderId && !formLocationMode ? '提交并出库' : '确 定' }}</el-button><el-button @click="cancel">取 消</el-button></template>
     </el-dialog>
 
 <!-- 库存选择器 -->
@@ -272,7 +272,7 @@
               <el-table-column label="批次号" prop="batchNo" :width="colWidth('batchNo', 110)" resizable align="center" />
               <el-table-column label="计划数量" prop="planQty" :width="colWidth('planQty', 90)" resizable align="center" />
               <el-table-column label="已拣货数量" prop="pickQty" :width="colWidth('pickQty', 90)" resizable align="center" />
-              <el-table-column label="拣货库位" prop="locationName" :width="colWidth('locationName', 90)" resizable show-overflow-tooltip align="center" />
+              <el-table-column v-if="detailLocationMode" label="拣货库位" prop="locationName" :width="colWidth('locationName', 90)" resizable show-overflow-tooltip align="center" />
             </el-table>
           </div>
         </section>
@@ -365,7 +365,7 @@
 
 <script setup name="WmsOutbound">
 import { listOutbound, getOutbound, addOutbound, updateOutbound, delOutbound, submitOutbound } from '@/api/wms/outbound'
-import { listWarehouse } from '@/api/wms/warehouse'
+import { listWarehouse, getWarehouse } from '@/api/wms/warehouse'
 import { fetchAllPages, downloadXlsx } from '@/utils/csvExport'
 import InventoryPicker from '@/components/InventoryPicker/index.vue'
 import WarehousePicker from '@/components/WarehousePicker/index.vue'
@@ -378,6 +378,9 @@ const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResiz
 const { wms_outbound_type, wms_outbound_status, wms_unit } = proxy.useDict('wms_outbound_type', 'wms_outbound_status', 'wms_unit')
 const list = ref([]); const open = ref(false); const loading = ref(true); const showSearch = ref(true); const showAdvanced = ref(false); const ids = ref([]); const multiple = ref(true); const total = ref(0); const title = ref(''); const detailOpen = ref(false); const detailData = ref({}); const showStatusHelp = ref(false); const activeStatusTab = ref('all'); const statusCounts = ref({ all: 0 }); const dateRange = ref([]); const dateRangeCreateTime = ref([])
 const warehouseOptions = ref([])
+// 当前编辑/查看单据的仓库是否启用库位管理
+const formLocationMode = ref(false)
+const detailLocationMode = ref(false)
 const inventoryPickerRef = ref(null)
 const warehousePickerRef = ref(null)
 const currentDetailIndex = ref(-1)
@@ -393,10 +396,21 @@ function getList() { loading.value = true; const params = proxy.addDateRange(pro
 function handleQuery() { showAdvanced.value = false; queryParams.value.pageNum = 1; getList() }
 function resetQuery() { queryParams.value.orderNo = undefined; queryParams.value.orderType = undefined; queryParams.value.warehouseId = undefined; queryParams.value.status = undefined; queryParams.value.createBy = undefined; queryParams.value.params = {}; dateRange.value = []; dateRangeCreateTime.value = []; activeStatusTab.value = 'all'; handleQuery() }
 function handleSelectionChange(sel) { ids.value = sel.map(i => i.orderId); multiple.value = !sel.length }
-function reset() { form.value = { orderNo: undefined, orderType: '0', warehouseId: undefined, warehouseName: undefined, outboundDate: today(), status: '0', remark: undefined, detailList: [] }; proxy.resetForm('outboundRef') }
+function reset() { form.value = { orderNo: undefined, orderType: '0', warehouseId: undefined, warehouseName: undefined, outboundDate: today(), status: '0', remark: undefined, detailList: [] }; formLocationMode.value = false; proxy.resetForm('outboundRef') }
 function handleAdd() { reset(); open.value = true; title.value = '添加出库单' }
 function handleUpdate(row) { reset(); getOutbound(row.orderId).then(res => { form.value = res.data; open.value = true; title.value = '修改出库单'; onWarehouseChange(form.value.warehouseId) }) }
-function handleDetail(row) { getOutbound(row.orderId).then(res => { detailData.value = res.data; detailOpen.value = true }) }
+function handleDetail(row) {
+  getOutbound(row.orderId).then(res => {
+    detailData.value = res.data
+    detailLocationMode.value = false
+    if (res.data.warehouseId) {
+      getWarehouse(res.data.warehouseId).then(w => {
+        detailLocationMode.value = w.data && w.data.enableLocation === 1
+      }).catch(() => {})
+    }
+    detailOpen.value = true
+  })
+}
 
 
 /** 添加明细行 */
@@ -464,7 +478,7 @@ function submitForm() {
       if (form.value.orderId != null) {
         updateOutbound(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); open.value = false; getList(); loadStatusCounts() })
       } else {
-        addOutbound(form.value).then(() => { proxy.$modal.msgSuccess('新增成功，已进入待拣货，请到「出库作业」拣货'); open.value = false; getList(); loadStatusCounts() })
+        addOutbound(form.value).then(() => { proxy.$modal.msgSuccess(formLocationMode.value ? '新增成功，已进入待拣货，请到「出库作业」拣货' : '出库成功，库存已扣减'); open.value = false; getList(); loadStatusCounts() })
       }
     }
   })
@@ -516,6 +530,18 @@ function cancel() { open.value = false; reset() }
 
 /** 仓库变更时清空明细 */
 function onWarehouseChange(warehouseId) {
+  // 仓库切换后按管理粒度决定是否展示库位相关字段
+  formLocationMode.value = false
+  if (warehouseId) {
+    const wh = warehouseOptions.value.find(w => w.warehouseId === warehouseId)
+    if (wh) {
+      formLocationMode.value = wh.enableLocation === 1
+    } else {
+      getWarehouse(warehouseId).then(res => {
+        formLocationMode.value = res.data && res.data.enableLocation === 1
+      })
+    }
+  }
   if (form.value.detailList) {
     form.value.detailList.forEach(d => {
       d.inventoryId = undefined; d.materialId = undefined; d.materialCode = ''

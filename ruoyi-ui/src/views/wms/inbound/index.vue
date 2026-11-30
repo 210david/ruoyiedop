@@ -204,7 +204,7 @@
             </div>
           </section>
       </el-form>
-      <template #footer><el-button type="primary" @click="submitForm">确 定</el-button><el-button @click="cancel">取 消</el-button></template>
+      <template #footer><el-button type="primary" @click="submitForm">{{ !form.orderId && !formLocationMode ? '提交并入库' : '确 定' }}</el-button><el-button @click="cancel">取 消</el-button></template>
     </el-dialog>
 
     <!-- 详情对话框 -->
@@ -385,8 +385,8 @@
 </template>
 
 <script setup name="WmsInbound">
-import { listInbound, getInbound, addInbound, updateInbound, delInbound, submitInbound } from '@/api/wms/inbound'
-import { listWarehouse } from '@/api/wms/warehouse'
+import { listInbound, getInbound, addInbound, updateInbound, delInbound, submitInbound, saveAndReceiveInbound } from '@/api/wms/inbound'
+import { listWarehouse, getWarehouse } from '@/api/wms/warehouse'
 import { fetchAllPages, downloadXlsx } from '@/utils/csvExport'
 import SupplierPicker from '@/components/SupplierPicker/index.vue'
 import MaterialPicker from '@/components/MaterialPicker/index.vue'
@@ -400,6 +400,8 @@ const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResiz
 const { wms_inbound_type, wms_inbound_status, wms_unit } = proxy.useDict('wms_inbound_type', 'wms_inbound_status', 'wms_unit')
 const list = ref([]); const open = ref(false); const loading = ref(true); const showSearch = ref(true); const showAdvanced = ref(false); const ids = ref([]); const multiple = ref(true); const total = ref(0); const title = ref(''); const detailOpen = ref(false); const detailData = ref({}); const showStatusHelp = ref(false); const activeStatusTab = ref('all'); const statusCounts = ref({ all: 0 }); const dateRange = ref([]); const dateRangeCreateTime = ref([])
 const warehouseOptions = ref([])
+// 新建入库单时所选仓库是否启用库位管理（关闭=仓库级，保存即入库）
+const formLocationMode = ref(false)
 const supplierPickerRef = ref(null)
 const materialPickerRef = ref(null)
 const warehousePickerRef = ref(null)
@@ -421,9 +423,9 @@ function getList() { loading.value = true; const params = proxy.addDateRange(pro
 function handleQuery() { showAdvanced.value = false; queryParams.value.pageNum = 1; getList() }
 function resetQuery() { queryParams.value.orderNo = undefined; queryParams.value.supplierName = undefined; queryParams.value.orderType = undefined; queryParams.value.warehouseId = undefined; queryParams.value.status = undefined; queryParams.value.params = {}; dateRange.value = []; dateRangeCreateTime.value = []; activeStatusTab.value = 'all'; handleQuery() }
 function handleSelectionChange(sel) { ids.value = sel.map(i => i.orderId); multiple.value = !sel.length }
-function reset() { form.value = { orderNo: undefined, orderType: '0', supplierId: undefined, supplierName: undefined, warehouseId: undefined, warehouseName: undefined, inboundDate: today(), status: '0', remark: undefined, detailList: [] }; proxy.resetForm('inboundRef') }
+function reset() { form.value = { orderNo: undefined, orderType: '0', supplierId: undefined, supplierName: undefined, warehouseId: undefined, warehouseName: undefined, inboundDate: today(), status: '0', remark: undefined, detailList: [] }; formLocationMode.value = false; proxy.resetForm('inboundRef') }
 function handleAdd() { reset(); open.value = true; title.value = '添加入库单' }
-function handleUpdate(row) { reset(); getInbound(row.orderId).then(res => { form.value = res.data; open.value = true; title.value = '修改入库单' }) }
+function handleUpdate(row) { reset(); getInbound(row.orderId).then(res => { form.value = res.data; applyWarehouseMode(res.data.warehouseId); open.value = true; title.value = '修改入库单' }) }
 function handleDetail(row) { getInbound(row.orderId).then(res => { detailData.value = res.data; detailOpen.value = true }) }
 function handleAddDetail() { if (!form.value.detailList) form.value.detailList = []; form.value.detailList.push({ materialId: undefined, materialCode: '', materialName: '', planQty: 0, batchNo: undefined, productionDate: undefined, unitPrice: 0, isBatchManage: '0', isExpiryManage: '0', unit: '' }) }
 /* ===== 物料选择器 ===== */
@@ -437,6 +439,15 @@ function submitForm() {
     if (v) {
       if (form.value.orderId != null) {
         updateInbound(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); open.value = false; getList(); loadStatusCounts() })
+      } else if (!formLocationMode.value) {
+        // 仓库级模式：保存即入库，一步完成
+        saveAndReceiveInbound(form.value).then(() => {
+          proxy.$modal.msgSuccess('入库成功，库存已更新')
+          open.value = false
+          getList()
+          loadStatusCounts()
+          loadOptions()
+        }).catch(e => { if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError(e?.message || '入库失败') })
       } else {
         addInbound(form.value).then(() => { proxy.$modal.msgSuccess('新增成功，已进入待收货，请到「入库作业」收货'); open.value = false; getList(); loadStatusCounts() })
       }
@@ -482,8 +493,25 @@ function loadOptions() {
 
 /* ===== 仓库选择器 ===== */
 function openWarehousePicker() { warehousePickerRef.value.open(form.value.warehouseId) }
-function clearWarehouse() { form.value.warehouseId = undefined; form.value.warehouseName = undefined }
-function onWarehousePickerConfirm(warehouse) { form.value.warehouseId = warehouse.warehouseId; form.value.warehouseName = warehouse.warehouseName }
+function clearWarehouse() { form.value.warehouseId = undefined; form.value.warehouseName = undefined; formLocationMode.value = false }
+function onWarehousePickerConfirm(warehouse) {
+  form.value.warehouseId = warehouse.warehouseId
+  form.value.warehouseName = warehouse.warehouseName
+  applyWarehouseMode(warehouse.warehouseId)
+}
+/** 查询所选仓库的库位管理模式（false=仓库级，保存即入库） */
+function applyWarehouseMode(warehouseId) {
+  formLocationMode.value = false
+  if (!warehouseId) return
+  const wh = warehouseOptions.value.find(w => w.warehouseId === warehouseId)
+  if (wh) {
+    formLocationMode.value = wh.enableLocation === 1
+    return
+  }
+  getWarehouse(warehouseId).then(res => {
+    formLocationMode.value = res.data && res.data.enableLocation === 1
+  }).catch(() => { formLocationMode.value = false })
+}
 
 /* ===== 供应商选择器 ===== */
 function openSupplierPicker() { supplierPickerRef.value.open(form.value.supplierId) }
