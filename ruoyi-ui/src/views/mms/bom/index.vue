@@ -88,7 +88,7 @@
               <div class="detail-toolbar"><el-button type="primary" plain icon="Plus" size="small" @click="handleAddDetail">添加物料行</el-button><span class="detail-tip">选择物料后，若该物料为半成品且有已发布BOM，系统自动关联引用BOM，支持多层级展开</span></div>
               <el-table :data="form.detailList" border size="small" class="detail-table" max-height="400">
                 <el-table-column label="序号" width="55" align="center"><template #default="scope">{{ scope.$index + 1 }}</template></el-table-column>
-                <el-table-column label="物料编码" width="140"><template #default="scope"><el-input v-model="scope.row.materialCode" readonly size="small" placeholder="选择物料" @click="openMaterialPicker(scope.$index)"><template v-if="scope.row.materialCode" #append><el-button icon="CircleClose" size="small" @click.stop="clearMaterial(scope.$index)" /></template><template v-else #append><el-button icon="Search" size="small" @click="openMaterialPicker(scope.$index)" /></template></el-input></template></el-table-column>
+                <el-table-column width="140"><template #header><span>物料编码<i class="req-mark">*</i></span></template><template #default="scope"><el-input v-model="scope.row.materialCode" readonly size="small" placeholder="选择物料" @click="openMaterialPicker(scope.$index)"><template v-if="scope.row.materialCode" #append><el-button icon="CircleClose" size="small" @click.stop="clearMaterial(scope.$index)" /></template><template v-else #append><el-button icon="Search" size="small" @click="openMaterialPicker(scope.$index)" /></template></el-input></template></el-table-column>
                 <el-table-column label="物料名称" width="150" show-overflow-tooltip><template #default="scope"><span>{{ scope.row.materialName }}</span></template></el-table-column>
                 <el-table-column label="规格型号" width="110" show-overflow-tooltip><template #default="scope"><span>{{ scope.row.specModel }}</span></template></el-table-column>
                 <el-table-column label="单位" width="60" align="center"><template #default="scope"><span>{{ unitLabel(scope.row.unit) }}</span></template></el-table-column>
@@ -562,6 +562,7 @@ getList();
 </script>
 
 <style scoped>
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
 .mms-bom-page{padding-top:10px;--brand-50:#eef2ff;--brand-100:#e0e7ff;--brand-200:#c7d2fe;--brand-500:#6366f1;--brand-600:#4f46e5;--brand-700:#4338ca;--ink-900:#0f172a;--ink-700:#334155;--ink-500:#64748b;--ink-400:#94a3b8;--ink-300:#cbd5e1;--ink-200:#e2e8f0;--ink-100:#f1f5f9;--ink-50:#f8fafc;--amber-50:#fffbeb;--amber-500:#f59e0b;--amber-700:#b45309;--blue-50:#eff6ff;--blue-500:#3b82f6;--blue-700:#1d4ed8;--green-50:#ecfdf5;--green-500:#10b981;--green-700:#047857;--red-50:#fef2f2;--red-500:#ef4444;--red-700:#b91c1c;--r-sm:6px;--r-md:10px;--r-lg:14px;--shadow-card:0 1px 0 rgba(15,23,42,.04),0 1px 2px rgba(15,23,42,.04);--ease-out:cubic-bezier(.16,.84,.44,1);font-feature-settings:"tnum" 1;color:var(--ink-900)}
 .mms-bom-page .surface { background:#fff; border:1px solid var(--ink-200); border-radius:var(--r-lg); box-shadow:var(--shadow-card); overflow:hidden; margin-bottom:8px; }
 .mms-bom-page .filter-card { padding:14px 20px 16px; }
