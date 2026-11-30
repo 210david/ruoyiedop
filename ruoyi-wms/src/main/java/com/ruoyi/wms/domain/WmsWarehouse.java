@@ -34,6 +34,13 @@ public class WmsWarehouse extends BaseEntity
     @Excel(name = "节点类型", readConverterExp = "1=仓库,2=仓区,3=仓位")
     private String nodeType;
 
+    /** 是否启用库位管理（仓库级：0=仅仓库级 1=启用库位） */
+    @Excel(name = "库位管理", readConverterExp = "0=仓库级,1=库位级")
+    private Integer enableLocation;
+
+    /** 负库存策略（仓库级：1=允许 0=不允许 空=跟随全局参数） */
+    private String allowNegative;
+
     /** 管理部门ID（仓库级） */
     private Long deptId;
 
@@ -86,6 +93,10 @@ public class WmsWarehouse extends BaseEntity
     public void setWarehouseName(String warehouseName) { this.warehouseName = warehouseName; }
     public String getNodeType() { return nodeType; }
     public void setNodeType(String nodeType) { this.nodeType = nodeType; }
+    public Integer getEnableLocation() { return enableLocation; }
+    public void setEnableLocation(Integer enableLocation) { this.enableLocation = enableLocation; }
+    public String getAllowNegative() { return allowNegative; }
+    public void setAllowNegative(String allowNegative) { this.allowNegative = allowNegative; }
     public Long getDeptId() { return deptId; }
     public void setDeptId(Long deptId) { this.deptId = deptId; }
     public String getDeptName() { return deptName; }

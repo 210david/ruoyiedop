@@ -10,11 +10,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.entity.SysDictData;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
+import com.ruoyi.common.utils.DictUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.wms.domain.WmsMaterial;
+import com.ruoyi.wms.domain.WmsGoodsCategory;
 import com.ruoyi.wms.mapper.WmsMaterialMapper;
+import com.ruoyi.wms.mapper.WmsGoodsCategoryMapper;
 import com.ruoyi.wms.service.IWmsMaterialService;
 import com.ruoyi.mk.service.IMkNumberRuleService;
 
@@ -26,6 +30,9 @@ public class WmsMaterialServiceImpl implements IWmsMaterialService
 
     @Autowired
     private IMkNumberRuleService mkNumberRuleService;
+
+    @Autowired
+    private WmsGoodsCategoryMapper goodsCategoryMapper;
 
     @Override
     public List<WmsMaterial> selectMaterialList(WmsMaterial material)
@@ -142,6 +149,8 @@ public class WmsMaterialServiceImpl implements IWmsMaterialService
                 }
                 // 2. 字典类字段合法性校验
                 validateDictFields(row);
+                // 2.1 商品分类落库：成品按分类名称解析 goodsCategoryId（不存在则自动建到根节点下）
+                resolveGoodsCategory(row, operName);
                 // 3. 效期管理校验
                 validateExpiryManage(row);
                 // 4. 安全库存校验
@@ -243,6 +252,8 @@ public class WmsMaterialServiceImpl implements IWmsMaterialService
         item.put("specModel", row.getSpecModel() != null ? row.getSpecModel() : "");
         item.put("unit", dictText(row.getUnit(), UNIT_REVERSE));
         item.put("materialType", dictText(row.getMaterialType(), MATERIAL_TYPE_REVERSE));
+        item.put("goodsCategoryName", row.getGoodsCategoryName() != null ? row.getGoodsCategoryName() : "");
+        item.put("barcode", row.getBarcode() != null ? row.getBarcode() : "");
         item.put("isBatchManage", dictText(row.getIsBatchManage(), YES_NO_REVERSE));
         item.put("isExpiryManage", dictText(row.getIsExpiryManage(), YES_NO_REVERSE));
         item.put("shelfLifeDays", row.getShelfLifeDays() != null ? row.getShelfLifeDays() : "");
@@ -263,6 +274,8 @@ public class WmsMaterialServiceImpl implements IWmsMaterialService
         item.put("specModel", row.getSpecModel() != null ? row.getSpecModel() : "");
         item.put("unit", dictText(row.getUnit(), UNIT_REVERSE));
         item.put("materialType", dictText(row.getMaterialType(), MATERIAL_TYPE_REVERSE));
+        item.put("goodsCategoryName", row.getGoodsCategoryName() != null ? row.getGoodsCategoryName() : "");
+        item.put("barcode", row.getBarcode() != null ? row.getBarcode() : "");
         item.put("isBatchManage", dictText(row.getIsBatchManage(), YES_NO_REVERSE));
         item.put("isExpiryManage", dictText(row.getIsExpiryManage(), YES_NO_REVERSE));
         item.put("shelfLifeDays", row.getShelfLifeDays() != null ? row.getShelfLifeDays() : "");
@@ -376,6 +389,8 @@ public class WmsMaterialServiceImpl implements IWmsMaterialService
     static {
         YES_NO_MAP.put("是", "1");
         YES_NO_MAP.put("否", "0");
+        YES_NO_MAP.put("Y", "1");
+        YES_NO_MAP.put("N", "0");
         YES_NO_REVERSE.put("0", "否");
         YES_NO_REVERSE.put("1", "是");
     }
@@ -391,64 +406,115 @@ public class WmsMaterialServiceImpl implements IWmsMaterialService
     }
 
     /**
+     * 商品分类落库（导入用）：成品必填，把 Excel 中填写的「商品分类」名称解析为 goodsCategoryId。
+     * 仅成品类型生效，非成品清空分类与条码；分类不存在时自动创建到根节点「全部商品」下。
+     */
+    private void resolveGoodsCategory(WmsMaterial row, String operName)
+    {
+        // 商品分类和基本条码仅对成品类型有意义（与管家婆商品分类一致）
+        if (!"2".equals(row.getMaterialType()))
+        {
+            row.setGoodsCategoryId(null);
+            row.setGoodsCategoryName(null);
+            row.setBarcode(null);
+            return;
+        }
+        // 成品商品分类必填，与新增/修改表单口径保持一致
+        String name = row.getGoodsCategoryName() == null ? "" : row.getGoodsCategoryName().trim();
+        if (StringUtils.isEmpty(name))
+        {
+            throw new RuntimeException("成品的商品分类不能为空，请填写分类名称");
+        }
+        WmsGoodsCategory query = new WmsGoodsCategory();
+        query.setCategoryName(name);
+        List<WmsGoodsCategory> exists = goodsCategoryMapper.selectCategoryList(query);
+        if (exists != null && !exists.isEmpty())
+        {
+            row.setGoodsCategoryId(exists.get(0).getCategoryId());
+            return;
+        }
+        // 自动创建：挂到根节点（parent_id=0 或名为"全部商品"的节点）下
+        Long parentId = 0L;
+        WmsGoodsCategory rootQuery = new WmsGoodsCategory();
+        rootQuery.setParentId(0L);
+        List<WmsGoodsCategory> roots = goodsCategoryMapper.selectCategoryList(rootQuery);
+        if (roots != null && !roots.isEmpty())
+        {
+            parentId = roots.get(0).getCategoryId();
+        }
+        WmsGoodsCategory created = new WmsGoodsCategory();
+        created.setParentId(parentId);
+        created.setCategoryName(name);
+        created.setOrderNum(99);
+        created.setStatus("0");
+        created.setCreateBy(operName);
+        created.setRemark("物料导入自动创建");
+        goodsCategoryMapper.insertCategory(created);
+        row.setGoodsCategoryId(created.getCategoryId());
+    }
+
+    /**
      * 校验并转换字典类字段（导入用）
-     * 用户在Excel中填写的是文字描述（如“原材料”、“是”），
-     * 这里将其转换为数据库存储的数字编码。
-     * 如果填写了不合法的值（包括数字），则报错。
-     * 注意：domain 字段已去掉 readConverterExp，ExcelUtil 不会自动转换，
-     * 用户填写的原始值直接传入此方法。
+     * ExcelUtil 会按 @Excel(dictType) 把中文标签转成编码（如"成品"→"2"），
+     * 但手工粘贴或非标准模板可能直接是中文。这里统一兼容两种输入，
+     * 最终都归一化为数据库存储的编码。
      */
     private void validateDictFields(WmsMaterial row)
     {
-        // 物料类型校验并转换
+        // 物料类型：兼容"成品"与"2"
         String materialType = row.getMaterialType();
         if (StringUtils.isNotEmpty(materialType))
         {
-            String code = MATERIAL_TYPE_MAP.get(materialType.trim());
+            String code = normalizeDict(materialType, MATERIAL_TYPE_MAP, MATERIAL_TYPE_REVERSE);
             if (code == null)
             {
                 throw new RuntimeException("物料类型值不合法，请填写文字：原材料、半成品、成品、辅料、服务、工程（或留空）");
             }
             row.setMaterialType(code);
         }
-        // 计量单位校验并转换
+        // 计量单位：兼容"个"与"0"
         String unit = row.getUnit();
         if (StringUtils.isNotEmpty(unit))
         {
-            String code = UNIT_MAP.get(unit.trim());
+            String code = normalizeDict(unit, UNIT_MAP, UNIT_REVERSE);
             if (code == null)
             {
-                throw new RuntimeException("计量单位值不合法，请填写文字：个、件、箱、kg、吨、米（或留空）");
+                // 硬编码映射未覆盖时，兜底查系统字典 wms_unit（支持任意新增单位）
+                code = resolveUnitBySysDict(unit);
+            }
+            if (code == null)
+            {
+                throw new RuntimeException("计量单位值不合法，请填写系统字典中已有的单位（如：个、件、箱、kg、吨、米、瓶、袋、坛、张等），或留空");
             }
             row.setUnit(code);
         }
-        // 效期管理校验并转换
+        // 效期管理：兼容"是"与"1"
         String isExpiryManage = row.getIsExpiryManage();
         if (StringUtils.isNotEmpty(isExpiryManage))
         {
-            String code = YES_NO_MAP.get(isExpiryManage.trim());
+            String code = normalizeDict(isExpiryManage, YES_NO_MAP, YES_NO_REVERSE);
             if (code == null)
             {
                 throw new RuntimeException("效期管理值不合法，请填写文字：是 或 否（或留空）");
             }
             row.setIsExpiryManage(code);
         }
-        // 批次管理校验并转换
+        // 批次管理
         String isBatchManage = row.getIsBatchManage();
         if (StringUtils.isNotEmpty(isBatchManage))
         {
-            String code = YES_NO_MAP.get(isBatchManage.trim());
+            String code = normalizeDict(isBatchManage, YES_NO_MAP, YES_NO_REVERSE);
             if (code == null)
             {
                 throw new RuntimeException("批次管理值不合法，请填写文字：是 或 否（或留空）");
             }
             row.setIsBatchManage(code);
         }
-        // 状态校验并转换
+        // 状态：兼容"正常"与"0"
         String status = row.getStatus();
         if (StringUtils.isNotEmpty(status))
         {
-            String code = STATUS_MAP.get(status.trim());
+            String code = normalizeDict(status, STATUS_MAP, STATUS_REVERSE);
             if (code == null)
             {
                 throw new RuntimeException("状态值不合法，请填写文字：正常 或 停用（或留空）");
@@ -467,6 +533,60 @@ public class WmsMaterialServiceImpl implements IWmsMaterialService
         {
             throw new RuntimeException("临期预警天数必须为非负整数");
         }
+    }
+
+    /** 兜底：按系统字典 wms_unit（标签→编码）解析，覆盖字典里新增的任意单位 */
+    private String resolveUnitBySysDict(String val)
+    {
+        try
+        {
+            List<SysDictData> dicts = DictUtils.getDictCache("wms_unit");
+            if (dicts == null || dicts.isEmpty())
+            {
+                return null;
+            }
+            String v = val.trim();
+            for (SysDictData d : dicts)
+            {
+                if (v.equals(d.getDictLabel()))
+                {
+                    return d.getDictValue();
+                }
+            }
+            for (SysDictData d : dicts)
+            {
+                if (v.equals(d.getDictValue()))
+                {
+                    return d.getDictValue();
+                }
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+        return null;
+    }
+
+    /**
+     * 归一化字典值：中文标签或编码 → 统一编码。
+     * ExcelUtil 按 dictType 转换后的值已经是编码，手工填写则可能是中文。
+     */    private String normalizeDict(String val, Map<String, String> labelToCode, Map<String, String> codeToLabel)
+    {
+        if (StringUtils.isEmpty(val))
+        {
+            return null;
+        }
+        String v = val.trim();
+        if (labelToCode.containsKey(v))
+        {
+            return labelToCode.get(v);
+        }
+        // 已是编码（反向表里存在）则直接接受
+        if (codeToLabel.containsKey(v))
+        {
+            return v;
+        }
+        return null;
     }
 
     /**

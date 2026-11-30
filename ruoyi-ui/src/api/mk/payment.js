@@ -30,6 +30,11 @@ export function paymentStatistics() {
   return request({ url: '/mk/payment/statistics', method: 'get' })
 }
 
+// 可收款的销售订单（customerId 可选）
+export function getOrderOptions(customerId) {
+  return request({ url: '/mk/payment/orderOptions', method: 'get', params: customerId ? { customerId } : {} })
+}
+
 // 查询回款记录列表
 export function listPaymentRecord(query) {
   return request({ url: '/mk/payment/record/list', method: 'get', params: query })
@@ -58,4 +63,9 @@ export function delPaymentRecord(recordId) {
 // 确认回款记录
 export function confirmPaymentRecord(recordId, confirmStatus, remark) {
   return request({ url: '/mk/payment/record/confirm/' + recordId + '/' + confirmStatus, method: 'put', params: { remark } })
+}
+
+// 换货差额退款登记
+export function refundPaymentRecord(data) {
+  return request({ url: '/mk/payment/record/refund', method: 'post', data: data })
 }

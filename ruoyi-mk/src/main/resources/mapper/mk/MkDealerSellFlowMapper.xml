@@ -106,4 +106,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         </foreach>
     </delete>
 
+    <!-- 冲红联动：删除指定发货单关联的流向登记 -->
+    <delete id="deleteByShipmentIds">
+        delete from mk_dealer_sell_flow where shipment_id in
+        <foreach collection="shipmentIds" item="sid" open="(" separator="," close=")">
+            #{sid}
+        </foreach>
+    </delete>
+
 </mapper>

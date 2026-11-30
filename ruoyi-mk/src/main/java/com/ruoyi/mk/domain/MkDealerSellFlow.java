@@ -27,10 +27,10 @@ public class MkDealerSellFlow extends BaseEntity
     @Excel(name = "流向日期", width = 30, dateFormat = "yyyy-MM-dd")
     private Date flowDate;
 
-    /** 物料ID */
+    /** 商品ID */
     private Long materialId;
 
-    /** 批次号（启用批次管理的物料必填，其他可空） */
+    /** 批次号（启用批次管理的商品必填，其他可空） */
     @Excel(name = "批次号")
     private String batchNo;
 
@@ -53,12 +53,21 @@ public class MkDealerSellFlow extends BaseEntity
     @Excel(name = "经销商")
     private String dealerName;
 
-    /** 物料名称（关联字段） */
-    @Excel(name = "物料")
+    /** 商品名称（关联字段） */
+    @Excel(name = "商品")
     private String materialName;
 
     /** 发货单号（关联字段） */
     private String shipmentNo;
+
+    /** 规格型号（查询展示，选择商品带出） */
+    private String specModel;
+
+    /** 单位（查询展示，字典 wms_unit） */
+    private String unit;
+
+    /** 是否批次管理（查询展示，0否 1是，驱动批次号必填） */
+    private String isBatchManage;
 
     public Long getFlowId() { return flowId; }
     public void setFlowId(Long flowId) { this.flowId = flowId; }

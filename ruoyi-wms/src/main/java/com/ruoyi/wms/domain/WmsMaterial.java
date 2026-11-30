@@ -29,6 +29,17 @@ public class WmsMaterial extends BaseEntity
     @Excel(name = "物料类型", dictType = "wms_material_type")
     private String materialType;
 
+    /** 商品分类ID（成品销售分类，wms_goods_category） */
+    private Long goodsCategoryId;
+
+    /** 商品分类名称（联查展示用） */
+    @Excel(name = "商品分类")
+    private String goodsCategoryName;
+
+    /** 基本条码（对应管家婆基本条码，成品常用） */
+    @Excel(name = "基本条码")
+    private String barcode;
+
     /** 规格型号 */
     @Excel(name = "规格型号")
     private String specModel;
@@ -36,6 +47,14 @@ public class WmsMaterial extends BaseEntity
     /** 基本计量单位 */
     @Excel(name = "计量单位", dictType = "wms_unit")
     private String unit;
+
+    /** 辅助计量单位（如：件/箱），对标管家婆辅助计量单位 */
+    @Excel(name = "辅助计量单位")
+    private String auxUnit;
+
+    /** 辅助单位换算率：1 辅助单位 = aux_rate × 基本单位数量（如 1件=24瓶 则 24） */
+    @Excel(name = "辅助单位换算率")
+    private BigDecimal auxRate;
 
     /** 保质期天数 */
     @Excel(name = "保质期天数")
@@ -73,6 +92,15 @@ public class WmsMaterial extends BaseEntity
     @Excel(name = "参考成本价(不含税)")
     private BigDecimal costPrice;
 
+    /**
+     * 商品默认售价（元）。
+     *
+     * <p>【用途限定】仅作为销售开单取价的兜底价：
+     * 客户专属价（mk_customer_price）优先，未维护时回退本字段。</p>
+     */
+    @Excel(name = "默认售价")
+    private BigDecimal salePrice;
+
     /** 状态（0正常 1停用） */
     @Excel(name = "状态", dictType = "sys_normal_disable")
     private String status;
@@ -91,10 +119,22 @@ public class WmsMaterial extends BaseEntity
     public void setMaterialName(String materialName) { this.materialName = materialName; }
     public String getMaterialType() { return materialType; }
     public void setMaterialType(String materialType) { this.materialType = materialType; }
+
+    public Long getGoodsCategoryId() { return goodsCategoryId; }
+    public void setGoodsCategoryId(Long goodsCategoryId) { this.goodsCategoryId = goodsCategoryId; }
+
+    public String getGoodsCategoryName() { return goodsCategoryName; }
+    public void setGoodsCategoryName(String goodsCategoryName) { this.goodsCategoryName = goodsCategoryName; }
+    public String getBarcode() { return barcode; }
+    public void setBarcode(String barcode) { this.barcode = barcode; }
     public String getSpecModel() { return specModel; }
     public void setSpecModel(String specModel) { this.specModel = specModel; }
     public String getUnit() { return unit; }
     public void setUnit(String unit) { this.unit = unit; }
+    public String getAuxUnit() { return auxUnit; }
+    public void setAuxUnit(String auxUnit) { this.auxUnit = auxUnit; }
+    public BigDecimal getAuxRate() { return auxRate; }
+    public void setAuxRate(BigDecimal auxRate) { this.auxRate = auxRate; }
     public Integer getShelfLifeDays() { return shelfLifeDays; }
     public void setShelfLifeDays(Integer shelfLifeDays) { this.shelfLifeDays = shelfLifeDays; }
     public Integer getExpiryAlertDays() { return expiryAlertDays; }
@@ -109,6 +149,8 @@ public class WmsMaterial extends BaseEntity
     public void setIsBatchManage(String isBatchManage) { this.isBatchManage = isBatchManage; }
     public BigDecimal getCostPrice() { return costPrice; }
     public void setCostPrice(BigDecimal costPrice) { this.costPrice = costPrice; }
+    public BigDecimal getSalePrice() { return salePrice; }
+    public void setSalePrice(BigDecimal salePrice) { this.salePrice = salePrice; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public String getDelFlag() { return delFlag; }

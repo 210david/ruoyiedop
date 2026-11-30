@@ -10,37 +10,44 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.contractNo" placeholder="合同编号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.contractName" placeholder="合同名称" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.supplierName" placeholder="供应商" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleQuery">
               <el-option v-for="d in pms_contract_status" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control is-select">
+        <div class="field" v-show="showAdvanced">
+          <div class="control is-select">
             <el-select v-model="queryParams.contractType" placeholder="合同类型" clearable @change="handleQuery">
               <el-option v-for="d in pms_contract_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.signBy" placeholder="签订人" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="签订日期起" end-placeholder="签订日期止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
@@ -85,9 +92,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['pms:contract:add']">新增</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['pms:contract:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['pms:contract:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>
@@ -173,7 +177,17 @@
           </div>
         </section>
       </el-form>
-      <template #footer><el-button type="primary" @click="submitForm">确 定</el-button><el-button @click="cancel">取 消</el-button></template>
+      <template #footer>
+        <template v-if="form.contractId == undefined">
+          <el-button type="primary" plain icon="Document" @click="submitForm('draft')">保存草稿</el-button>
+          <el-button type="primary" plain icon="Promotion" @click="submitForm('submit')">提交审批</el-button>
+          <el-button @click="cancel">取消</el-button>
+        </template>
+        <template v-else>
+          <el-button type="primary" @click="submitForm()">确 定</el-button>
+          <el-button @click="cancel">取 消</el-button>
+        </template>
+      </template>
     </el-dialog>
 
     <el-dialog v-model="viewOpen" width="1136px" append-to-body draggable class="rd-dialog">
@@ -741,7 +755,7 @@ function confirmChangeAudit(auditStatus) { if (!changeAuditForm.value.auditRemar
 function confirmChangeApprove(approved) { if (!changeApproveOpinion.value) { proxy.$modal.msgWarning('请输入审批意见'); return } const auditStatus = approved ? '1' : '2'; auditContractChangeByContractId(viewData.value.contractId, auditStatus, changeApproveOpinion.value).then(() => { proxy.$modal.msgSuccess(approved ? '审核通过' : '已驳回'); viewOpen.value = false; getList(); loadStatusCounts() }).catch(() => {}) }
 function handleTerminate(row) { terminateForm.value = { contractId: row.contractId, contractNo: row.contractNo, contractName: row.contractName, terminateReason: '' }; terminateOpen.value = true }
 function confirmTerminate() { if (!terminateForm.value.terminateReason) { proxy.$modal.msgWarning('请输入终止原因'); return } terminateContract(terminateForm.value.contractId, terminateForm.value.terminateReason).then(() => { proxy.$modal.msgSuccess('合同已终止'); terminateOpen.value = false; getList(); loadStatusCounts() }).catch(() => {}) }
-function submitForm() { proxy.$refs['contractRef'].validate(valid => { if (valid) { if (form.value.contractId != undefined) { updateContract(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); open.value = false; getList(); loadStatusCounts() }) } else { addContract(form.value).then(() => { proxy.$modal.msgSuccess('新增成功'); open.value = false; getList(); loadStatusCounts() }) } } }) }
+function submitForm(mode) { proxy.$refs['contractRef'].validate(valid => { if (!valid) return; const afterSuccess = () => { open.value = false; getList(); loadStatusCounts() }; if (form.value.contractId != undefined) { updateContract(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); afterSuccess() }) } else if (mode === 'submit') { addContract(form.value).then(res => submitContract(res.data)).then(() => { proxy.$modal.msgSuccess('提交成功，已进入待审批'); afterSuccess() }) } else { addContract(form.value).then(() => { proxy.$modal.msgSuccess('保存成功（草稿）'); afterSuccess() }) } }) }
 function handleDelete(row) { const contractIds = row.contractId || ids.value; proxy.$modal.confirm('确认删除？').then(() => delContract(contractIds)).then(() => { getList(); loadStatusCounts(); proxy.$modal.msgSuccess('删除成功') }).catch(() => {}) }
 function handleExport() { proxy.download('pms/contract/export', proxy.withExportIds({ ...proxy.addDateRange(queryParams.value, dateRange.value, 'SignDate') }, ids.value, 'contractId'), `contract_${new Date().getTime()}.xlsx`) }
 function cancel() { open.value = false; reset() }

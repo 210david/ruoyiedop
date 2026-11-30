@@ -69,7 +69,7 @@ public class WmsMaterialController extends BaseController
         util.importTemplateExcel(response, "物料数据");
     }
 
-    @PreAuthorize("@ss.hasPermi('wms:material:query')")
+    @PreAuthorize("@ss.hasAnyPermi('wms:material:query,wms:material:list')")
     @GetMapping(value = "/{materialId}")
     public AjaxResult getInfo(@PathVariable("materialId") Long materialId)
     {

@@ -1,5 +1,54 @@
 <template>
   <div class="app-container mk-list-page">
+    <!-- ===== Table Section（左分类树通栏全高 + 右侧筛选/列表） ===== -->
+    <el-row :gutter="12" class="cust-layout">
+      <el-col :span="custTreeCollapsed ? 1 : 4">
+        <div class="surface cust-tree-panel" :class="{ 'is-collapsed': custTreeCollapsed }" style="height:100%;">
+          <template v-if="!custTreeCollapsed">
+            <div class="cust-tree-header">
+              <div class="tree-title"><span class="glyph"></span>客户分类</div>
+              <div class="tree-header-actions">
+                <el-tooltip content="展开/折叠" placement="top">
+                  <el-button link type="primary" icon="Sort" @click="toggleCustTreeExpand" />
+                </el-tooltip>
+                <el-tooltip content="刷新" placement="top">
+                  <el-button link type="primary" @click="loadCustCategoryTree"><el-icon><RefreshRight /></el-icon></el-button>
+                </el-tooltip>
+                <el-tooltip content="收起客户分类" placement="top">
+                  <el-button link type="primary" icon="Fold" @click="toggleCustTree" />
+                </el-tooltip>
+              </div>
+            </div>
+            <div class="cust-tree-search">
+              <el-input v-model="custCategoryFilter" placeholder="搜索分类" clearable @input="onCustCategoryFilter">
+                <template #prefix><el-icon><Search /></el-icon></template>
+              </el-input>
+            </div>
+            <el-tree
+              ref="custTreeRef"
+              class="cust-tree"
+              :data="custCategoryTree"
+              :props="{ label: 'categoryName', children: 'children' }"
+              :filter-node-method="filterCustNode"
+              node-key="categoryId"
+              highlight-current
+              :expand-on-click-node="false"
+              default-expand-all
+              @node-click="handleCustNodeClick">
+              <template #default="{ data }">
+                <span class="tree-node">
+                  <span class="tree-icon" :class="data.parentId === 0 ? 'lv1' : 'lv2'">
+                    <el-icon><FolderOpened v-if="data.children && data.children.length" /><Folder v-else /></el-icon>
+                  </span>
+                  <span class="tree-node-name">{{ data.categoryName }}</span>
+                </span>
+              </template>
+            </el-tree>
+          </template>
+          <div v-else class="collapsed-tree-label" @click="toggleCustTree">客户分类</div>
+        </div>
+      </el-col>
+      <el-col :span="custTreeCollapsed ? 23 : 20">
     <!-- ===== Filter Card ===== -->
     <div class="surface filter-card" v-show="showSearch">
       <div class="filter-head">
@@ -10,66 +59,76 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.customerNo" placeholder="客户编号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.customerName" placeholder="客户名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.customerType" placeholder="客户类型" clearable @change="handleQuery">
               <el-option v-for="d in mk_customer_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.contactPhone" placeholder="手机号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.customerLevel" placeholder="客户等级" clearable @change="handleQuery">
               <template #prefix><el-icon><Filter /></el-icon></template>
               <el-option v-for="d in marketing_customer_level" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control is-select">
+        <div class="field" v-show="showAdvanced">
+          <div class="control is-select">
             <el-select v-model="queryParams.customerStatus" placeholder="客户状态" clearable @change="handleQuery">
               <template #prefix><el-icon><Filter /></el-icon></template>
               <el-option v-for="d in marketing_customer_status" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control is-select">
+        <div class="field" v-show="showAdvanced">
+          <div class="control is-select">
             <el-select v-model="queryParams.industry" placeholder="所属行业" clearable @change="handleQuery">
               <template #prefix><el-icon><Filter /></el-icon></template>
               <el-option v-for="d in marketing_industry" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control is-select">
+        <div class="field" v-show="showAdvanced">
+          <div class="control is-select">
             <el-select v-model="queryParams.customerSource" placeholder="客户来源" clearable @change="handleQuery">
               <template #prefix><el-icon><Filter /></el-icon></template>
               <el-option v-for="d in marketing_customer_source" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-input v-model="queryParams.userName" placeholder="负责人" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
-            <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="创建时间起" end-placeholder="创建时间止" value-format="YYYY-MM-DD" style="width: 100%" />
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
+            <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="创建开始" end-placeholder="创建结束" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
       </div>
@@ -84,8 +143,11 @@
       </div>
     </div>
 
-    <!-- ===== Table Section ===== -->
     <div class="surface">
+      <div v-if="currentCategoryName" style="padding: 0 0 8px; color:#1f4e79; font-weight:bold; font-size:14px;">
+        当前分类：{{ currentCategoryName }}
+        <el-button link type="primary" size="small" @click="handleCustNodeClick({ categoryId: currentCategoryId })">清除过滤</el-button>
+      </div>
       <!-- Status Tabs -->
       <div class="status-tabs">
         <div class="tabs-track">
@@ -150,6 +212,9 @@
             <template #default="scope">
               <el-tag :type="customerTypeTagType(scope.row.customerType)" effect="light">{{ dictLabel(mk_customer_type, scope.row.customerType, '企业客户') }}</el-tag>
             </template>
+          </el-table-column>
+          <el-table-column label="客户分类" prop="categoryName" key="categoryName" :width="colWidth('categoryName', 120)" resizable align="center" show-overflow-tooltip v-if="columns.categoryName.visible">
+            <template #default="scope">{{ scope.row.categoryName || '-' }}</template>
           </el-table-column>
           <el-table-column label="客户标签" prop="tagNames" key="tagNames" :min-width="colWidth('tagNames', 150)" resizable show-overflow-tooltip v-if="columns.tagNames.visible">
             <template #default="scope">
@@ -234,6 +299,8 @@
       <AiResultPanel :visible="aiPanelVisible" :content="aiPanelText" :latency-ms="aiLatency" @close="aiPanelVisible = false" />
       <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
     </div>
+      </el-col>
+    </el-row>
 
     <!-- 新增/修改对话框 -->
     <el-dialog v-model="open" width="960px" append-to-body draggable class="rd-dialog">
@@ -257,6 +324,9 @@
                 <el-select v-model="form.customerType" :disabled="form.customerId != undefined" placeholder="请选择客户类型" style="width: 100%" @change="onTypeChangeInForm">
                   <el-option v-for="d in mk_customer_type" :key="d.value" :label="d.label" :value="d.value" />
                 </el-select>
+              </el-form-item></el-col>
+              <el-col :span="12"><el-form-item label="客户分类" prop="categoryId">
+                <el-tree-select v-model="form.categoryId" :data="custCategoryTree" :props="{ label: 'categoryName', children: 'children' }" node-key="categoryId" check-strictly placeholder="请选择所属区域市场分类" clearable style="width: 100%" />
               </el-form-item></el-col>
               <el-col :span="12"><el-form-item :label="isPersonal ? '姓名' : '企业名称'" prop="customerName"><el-input v-model="form.customerName" :placeholder="isPersonal ? '不填则默认为手机号' : '请输入企业名称'" /></el-form-item></el-col>
               <el-col :span="12" v-if="!isPersonal"><el-form-item label="信用代码" prop="creditCode"><el-input v-model="form.creditCode" placeholder="请输入统一社会信用代码" /></el-form-item></el-col>
@@ -840,13 +910,14 @@
 </template>
 
 <script setup name="MkCustomer">
-import { UploadFilled, CircleClose, ArrowRight, ArrowDown, QuestionFilled, WarningFilled, Search, Filter, Edit, Delete, Download, User, Upload, RefreshRight } from '@element-plus/icons-vue'
+import { UploadFilled, CircleClose, ArrowRight, ArrowDown, QuestionFilled, WarningFilled, Search, Filter, Edit, Delete, Download, User, Upload, RefreshRight, Folder, FolderOpened } from '@element-plus/icons-vue'
 import { listCustomer, getCustomer, addCustomer, updateCustomer, delCustomer, changeCustomerStatus, assignCustomer, releaseToPool, claimCustomer, batchAssignCustomer, batchUpdateStatus, getCreditUsage, changeCustomerType, getCustomerRelations } from '@/api/mk/customer'
 import { aiCustomerChurnReport, aiChurnPrediction } from '@/api/ai/manage'
 import AiAssistButton from '@/components/AiAssist/AiAssistButton.vue'
 import AiResultPanel from '@/components/AiAssist/AiResultPanel.vue'
 import { listTag } from '@/api/mk/tag'
 import { listUser } from '@/api/system/user'
+import { customerCategoryTree } from '@/api/wms/goodsCategory'
 import UserPicker from '@/components/UserPicker/index.vue'
 import DeptPicker from '@/components/DeptPicker/index.vue'
 import ExcelImportDialog from '@/components/ExcelImportDialog'
@@ -875,6 +946,49 @@ const showAdvanced = ref(false)
 const dateRange = ref([])
 const activeStatusTab = ref('all')
 const statusCounts = ref({ all: 0, '0': 0, '1': 0, '2': 0, '3': 0, '4': 0 })
+// 客户分类树（左树过滤 + 表单选择）
+const custCategoryTree = ref([])
+const currentCategoryId = ref(null)
+const currentCategoryName = ref('')
+const custTreeRef = ref(null)
+const custTreeCollapsed = ref(false)
+const custCategoryFilter = ref('')
+function toggleCustTree() { custTreeCollapsed.value = !custTreeCollapsed.value }
+/** 全部展开/折叠客户分类树 */
+function toggleCustTreeExpand() {
+  const nodes = custTreeRef.value?.store?.nodesMap || {}
+  const first = Object.values(nodes)[0]
+  const expand = first ? !first.expanded : false
+  Object.values(nodes).forEach(n => { n.expanded = expand })
+}
+function filterCustNode(value, data) {
+  if (!value) return true
+  return (data.categoryName || '').toLowerCase().includes(value.toLowerCase())
+}
+function onCustCategoryFilter() {
+  custTreeRef.value?.filter(custCategoryFilter.value)
+}
+function sortCategories(nodes) {
+  if (!Array.isArray(nodes)) return []
+  return nodes.slice()
+    .sort((a, b) => (a.orderNum ?? 0) - (b.orderNum ?? 0) || (a.categoryId || 0) - (b.categoryId || 0))
+    .map(n => ({ ...n, children: sortCategories(n.children) }))
+}
+function loadCustCategoryTree() {
+  customerCategoryTree().then(res => { custCategoryTree.value = sortCategories(res.data || []) })
+}
+function handleCustNodeClick(node) {
+  if (node.categoryId === currentCategoryId.value) {
+    currentCategoryId.value = null
+    currentCategoryName.value = ''
+    queryParams.value.categoryId = undefined
+  } else {
+    currentCategoryId.value = node.categoryId
+    currentCategoryName.value = node.categoryName
+    queryParams.value.categoryId = node.categoryId
+  }
+  handleQuery()
+}
 const ids = ref([])
 const single = ref(true)
 const multiple = ref(true)
@@ -946,7 +1060,7 @@ const updateKeyOptions = [
 
 const data = reactive({
   form: {},
-  queryParams: { pageNum: 1, pageSize: 10, customerNo: undefined, customerName: undefined, customerType: undefined, contactPhone: undefined, customerLevel: undefined, customerStatus: undefined, industry: undefined, customerSource: undefined, userName: undefined, params: {} },
+  queryParams: { pageNum: 1, pageSize: 10, customerNo: undefined, customerName: undefined, customerType: undefined, categoryId: undefined, contactPhone: undefined, customerLevel: undefined, customerStatus: undefined, industry: undefined, customerSource: undefined, userName: undefined, params: {} },
   rules: {
     customerName: [
       { required: true, message: '客户名称不能为空', trigger: 'blur' },
@@ -957,10 +1071,8 @@ const data = reactive({
       { pattern: /^[0-9A-Z]{18}$/, message: '统一社会信用代码为18位数字和大写字母', trigger: 'blur' }
     ],
     customerLevel: [{ required: true, message: '请选择客户等级', trigger: 'change' }],
-    customerSource: [{ required: true, message: '请选择客户来源', trigger: 'change' }],
     customerStatus: [{ required: true, message: '请选择客户状态', trigger: 'change' }],
     address: [
-      { required: true, message: '详细地址不能为空', trigger: 'blur' },
       { max: 200, message: '详细地址不能超过 200 个字符', trigger: 'blur' }
     ],
     userId: [{ required: true, message: '请选择负责人', trigger: 'change' }],
@@ -1010,6 +1122,7 @@ const defaultColumns = {
   customerNo: { label: '客户编号', visible: true },
   customerName: { label: '客户名称', visible: true },
   customerType: { label: '客户类型', visible: true },
+  categoryName: { label: '客户分类', visible: true },
   tagNames: { label: '客户标签', visible: true },
   contactPhone: { label: '手机号', visible: true },
   parentCustomerName: { label: '上级经销商', visible: true },
@@ -1362,6 +1475,7 @@ function handleImport() { proxy.$refs['importRef'].open() }
 
 listUser({ pageNum: 1, pageSize: 9999 }).then(res => { userOptions.value = res.rows.filter(u => u.userId !== 1) })
 getTagOptions()
+loadCustCategoryTree()
 getList()
 
 const showStatusHelp = ref(false)
@@ -1401,6 +1515,31 @@ function onChurnPrediction(d) {
 </script>
 
 <style scoped>
+/* 客户分类左树（与商品管理页样式一致） */
+/* 左分类树通栏全高布局 */
+.cust-layout { align-items: stretch; }
+.cust-layout > .el-col { display: flex; flex-direction: column; }
+.cust-layout .filter-card { margin-bottom: 12px; flex-shrink: 0; }
+.cust-tree-panel { display: flex; flex-direction: column; }
+.cust-tree-panel .cust-tree { flex: 1; overflow: auto; }
+.cust-tree-header { display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 10px; border-bottom: 1px solid #eef0f3; margin-bottom: 8px; }
+.cust-tree-panel .tree-title { display: flex; align-items: center; gap: 8px; flex-shrink: 0; white-space: nowrap; font-size: 14px; font-weight: 600; color: #1f4e79; }
+.cust-tree-panel .tree-title .glyph { width: 4px; height: 14px; background: #d97706; border-radius: 2px; }
+.tree-header-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.cust-tree-search { padding: 0 2px 8px; }
+.cust-tree-panel.is-collapsed { padding: 8px 2px; }
+.collapsed-tree-label { writing-mode: vertical-rl; text-align: center; margin: 0 auto; font-size: 13px; font-weight: bold; color: #1f4e79; letter-spacing: 4px; cursor: pointer; padding: 12px 0; }
+.collapsed-tree-label:hover { color: #409eff; }
+.cust-tree :deep(.el-tree-node__content) { height: 34px; margin: 2px 0; border-radius: 6px; transition: background-color .15s ease; }
+.cust-tree :deep(.el-tree-node__content:hover) { background-color: #f0f7ff; }
+.cust-tree :deep(.el-tree-node.is-current > .el-tree-node__content) { background-color: #e6f1ff; }
+.cust-tree :deep(.el-tree-node__expand-icon) { color: #a0aec0; font-size: 13px; }
+.cust-tree :deep(.el-tree-node__expand-icon.is-leaf) { color: transparent; }
+.cust-tree-panel .tree-node { display: inline-flex; align-items: center; gap: 7px; flex: 1; min-width: 0; overflow: hidden; }
+.cust-tree-panel .tree-icon { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0; font-size: 13px; }
+.cust-tree-panel .tree-icon.lv1 { background: #fff7ed; color: #ea580c; border: 1px solid #fed7aa; }
+.cust-tree-panel .tree-icon.lv2 { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+.cust-tree-panel .tree-node-name { flex: 1; min-width: 0; font-size: 13px; color: #303133; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mb8 { margin-bottom: 8px; }
 .ml5 { margin-left: 5px; }
 .clear-icon {

@@ -84,7 +84,8 @@ public class MkDealerSellFlowServiceImpl implements IMkDealerSellFlowService
         for (MkDealerSellFlow draft : drafts)
         {
             draft.setFlowDate(new Date());
-            draft.setBatchNo(null);
+            // CFSP（食品行业）：批次号取自发货明细 mk_shipment_detail.batch_no，保证追溯链
+            // 「成品批次→发货客户→经销商→下游」闭环；非批次商品该值为空，由登记人手工补录
             draft.setDownstreamType("4");
             draft.setDownstreamName(null);
         }
@@ -102,7 +103,7 @@ public class MkDealerSellFlowServiceImpl implements IMkDealerSellFlowService
         int saved = 0;
         for (MkDealerSellFlow flow : flows)
         {
-            // 唯一键防重：同发货单同物料只登记一次
+            // 唯一键防重：同发货单同商品只登记一次
             if (flow.getShipmentId() != null && flow.getMaterialId() != null
                     && mkDealerSellFlowMapper.selectByShipmentAndMaterial(flow.getShipmentId(), flow.getMaterialId()) != null)
             {
@@ -129,7 +130,7 @@ public class MkDealerSellFlowServiceImpl implements IMkDealerSellFlowService
         }
         if (flow.getMaterialId() == null)
         {
-            throw new ServiceException("物料不能为空");
+            throw new ServiceException("商品不能为空");
         }
         if (flow.getQuantity() == null || flow.getQuantity().compareTo(BigDecimal.ZERO) <= 0)
         {
@@ -137,13 +138,13 @@ public class MkDealerSellFlowServiceImpl implements IMkDealerSellFlowService
         }
     }
 
-    /** 同发货单同物料防重（唯一键前置校验，给出友好提示） */
+    /** 同发货单同商品防重（唯一键前置校验，给出友好提示） */
     private void checkDuplicate(MkDealerSellFlow flow)
     {
         if (flow.getShipmentId() != null && flow.getMaterialId() != null
                 && mkDealerSellFlowMapper.selectByShipmentAndMaterial(flow.getShipmentId(), flow.getMaterialId()) != null)
         {
-            throw new ServiceException("该发货单下此物料已登记流向，请勿重复登记");
+            throw new ServiceException("该发货单下此商品已登记流向，请勿重复登记");
         }
     }
 }

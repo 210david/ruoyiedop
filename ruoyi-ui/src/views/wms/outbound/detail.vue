@@ -10,31 +10,36 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.orderNo" placeholder="出库单号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.warehouseId" placeholder="出库仓库" clearable filterable @change="handleQuery">
               <el-option v-for="w in warehouseOptions" :key="w.warehouseId" :label="w.warehouseName" :value="w.warehouseId" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.orderType" placeholder="出库类型" clearable @change="handleQuery">
               <el-option v-for="d in wms_outbound_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.statusFilter" placeholder="状态" clearable @change="handleQuery">
               <el-option v-for="d in wms_outbound_status" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="出库日期起" end-placeholder="出库日期止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
@@ -156,7 +161,9 @@
         <el-table-column label="批次号" prop="batchNo" :width="colWidth('batchNo', 120)" resizable />
         <el-table-column label="计划数量" prop="planQty" :width="colWidth('planQty', 100)" resizable align="center" />
         <el-table-column label="已拣货数量" prop="pickQty" :width="colWidth('pickQty', 100)" resizable align="center" />
-        <el-table-column label="拣货库位" prop="locationName" :width="colWidth('locationName', 100)" resizable show-overflow-tooltip />
+        <el-table-column label="拣货库位" prop="locationName" :width="colWidth('locationName', 100)" resizable show-overflow-tooltip>
+          <template #default="scope">{{ scope.row.locationName || '默认库位' }}</template>
+        </el-table-column>
         <el-table-column label="操作" width="100" align="center" v-if="currentOrder.status === '1'">
           <template #default="scope">
             <el-button plain type="warning" icon="HandTaking" size="small" @click="openPick(scope.row)" v-if="scope.row.planQty > scope.row.pickQty">拣货</el-button>
@@ -198,7 +205,7 @@
               <div class="rd-item"><span class="rd-label">单位</span><div class="rd-value"><dict-tag :options="wms_unit" :value="pickForm.unit" /></div></div>
               <div class="rd-item rd-item--full"><span class="rd-label">物料名称</span><div class="rd-value">{{ pickForm.materialName }}</div></div>
               <div class="rd-item"><span class="rd-label">批次号</span><div class="rd-value">{{ pickForm.batchNo || '-' }}</div></div>
-              <div class="rd-item rd-item--full"><span class="rd-label">拣货库位</span><div class="rd-value">{{ pickForm.locationName || pickForm.locationCode || '-' }}</div></div>
+              <div class="rd-item rd-item--full"><span class="rd-label">拣货库位</span><div class="rd-value">{{ pickForm.locationName || pickForm.locationCode || '默认库位' }}</div></div>
             </div>
           </div>
         </section>
@@ -236,19 +243,14 @@
             <el-icon class="flow-arrow"><ArrowRight /></el-icon>
           </div>
           <div class="flow-item">
-            <el-tag type="warning">复核中</el-tag>
-            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
-          </div>
-          <div class="flow-item">
             <el-tag type="success">已完成</el-tag>
           </div>
         </div>
 
         <h4>二、页签说明</h4>
         <el-descriptions :column="1" border>
-          <el-descriptions-item label="待拣货">出库单已提交，等待仓库人员从指定库位拣取货物。逐条明细进行拣货，记录实际拣货数量</el-descriptions-item>
-          <el-descriptions-item label="复核中">所有明细拣货完成后自动流转到「复核中」状态，等待复核人员在「出库复核」页面进行复核确认</el-descriptions-item>
-          <el-descriptions-item label="已完成">复核完成后出库单完成，出库流程结束，系统库存自动扣减</el-descriptions-item>
+          <el-descriptions-item label="待拣货">出库单保存后直接进入此状态并锁定库存，等待仓库人员从指定库位拣取货物</el-descriptions-item>
+          <el-descriptions-item label="已完成">所有明细拣货完成后自动完成并扣减库存，仓管一人操作即可，无需复核</el-descriptions-item>
         </el-descriptions>
 
         <h4>三、重点业务规则</h4>
@@ -261,8 +263,8 @@
           </el-col>
           <el-col :span="12">
             <div class="highlight-card highlight-success">
-              <div class="highlight-card-title">自动流转</div>
-              <div class="highlight-card-body">所有明细拣货完成后，出库单自动流转到「复核中」状态，进入复核环节</div>
+              <div class="highlight-card-title">拣完即出库</div>
+              <div class="highlight-card-body">所有明细拣货完成后，出库单自动完成、库存自动扣减，<strong>无需复核</strong></div>
             </div>
           </el-col>
         </el-row>
@@ -276,7 +278,7 @@
           <el-col :span="12">
             <div class="highlight-card highlight-danger">
               <div class="highlight-card-title">库存扣减时机</div>
-              <div class="highlight-card-body">拣货阶段不扣减库存，<strong>复核完成后才正式扣减库存</strong>。拣货仅记录拣货数量</div>
+              <div class="highlight-card-body">保存时锁定库存，<strong>全部拣货完成后正式扣减库存</strong>。拣货记录实际拣取数量</div>
             </div>
           </el-col>
         </el-row>
@@ -286,11 +288,8 @@
           <el-timeline-item type="primary" :hollow="true">
             <strong>拣货操作：</strong>在「待拣货」页签中选择出库单，查看明细中的拣货库位和批次号，点击「拣货」按钮，输入本次拣货数量并确认
           </el-timeline-item>
-          <el-timeline-item type="warning" :hollow="true">
-            <strong>自动流转：</strong>所有明细拣货完成后，出库单自动进入「复核中」状态
-          </el-timeline-item>
           <el-timeline-item type="success" :hollow="true">
-            <strong>复核完成：</strong>在「出库复核」页面完成复核后，出库单自动完成，系统库存自动扣减
+            <strong>出库完成：</strong>所有明细拣货完成后，出库单自动完成、库存自动扣减，无需复核
           </el-timeline-item>
         </el-timeline>
       </div>
@@ -319,7 +318,7 @@ const showAdvanced = ref(false)
 const total = ref(0)
 const activeStatusTab = ref('1')
 const statusCounts = ref({ all: 0, '1': 0, '2': 0, '3': 0 })
-const statusTabList = ref([{ value: '1', label: '待拣货' }, { value: '2', label: '复核中' }, { value: '3', label: '已完成' }])
+const statusTabList = ref([{ value: '1', label: '待拣货' }, { value: '3', label: '已完成' }])
 const detailOpen = ref(false)
 const currentOrder = ref({})
 const pickOpen = ref(false)

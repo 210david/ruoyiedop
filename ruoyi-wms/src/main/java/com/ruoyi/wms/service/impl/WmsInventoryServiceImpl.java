@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.common.exception.ServiceException;
+import com.ruoyi.mk.config.StockPolicy;
 import com.ruoyi.wms.domain.WmsInventory;
 import com.ruoyi.wms.domain.WmsInventoryLog;
 import com.ruoyi.wms.domain.WmsMaterial;
@@ -26,6 +27,10 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService
 
     @Autowired
     private WmsMaterialMapper wmsMaterialMapper;
+
+
+    @Autowired
+    private StockPolicy stockPolicy;
 
     @Override
     public List<WmsInventory> selectInventoryList(WmsInventory inventory)
@@ -119,47 +124,59 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService
         }
         // 未指定库位，按 FIFO 从所有可用库存中扣减
         String effectiveBatch = batchNo == null ? "" : batchNo;
+        boolean allowNegative = stockPolicy.isAllowNegative(warehouseId);
         List<WmsInventory> invList = wmsInventoryMapper.selectAvailableInventory(materialId, warehouseId, effectiveBatch);
-        if (invList == null || invList.isEmpty())
-        {
-            throw new ServiceException("库存不足，无法出库");
-        }
         // 计算总可用量
         BigDecimal totalAvailable = BigDecimal.ZERO;
-        for (WmsInventory inv : invList)
+        if (invList != null)
         {
-            totalAvailable = totalAvailable.add(inv.getQty());
+            for (WmsInventory inv : invList)
+            {
+                totalAvailable = totalAvailable.add(inv.getQty());
+            }
         }
-        if (totalAvailable.compareTo(qty) < 0)
+        if (totalAvailable.compareTo(qty) < 0 && !allowNegative)
         {
             throw new ServiceException("库存不足，可用数量：" + totalAvailable + "，需要数量：" + qty);
         }
         // 按顺序逐条扣减
         BigDecimal remaining = qty;
-        for (WmsInventory inv : invList)
+        if (invList != null)
         {
-            if (remaining.compareTo(BigDecimal.ZERO) <= 0) break;
-            inv = wmsInventoryMapper.selectInventoryForUpdate(inv.getInventoryId());
-            BigDecimal beforeQty = inv.getQty();
-            BigDecimal deductQty = beforeQty.min(remaining);
-            inv.setQty(beforeQty.subtract(deductQty));
-            inv.setUpdateBy(createBy);
-            wmsInventoryMapper.updateInventory(inv);
-            // log
-            WmsInventoryLog log = new WmsInventoryLog();
-            log.setMaterialId(materialId);
-            log.setWarehouseId(warehouseId);
-            log.setLocationId(inv.getLocationId());
-            log.setBatchNo(inv.getBatchNo());
-            log.setChangeType(changeType);
-            log.setChangeQty(deductQty.negate());
-            log.setBeforeQty(beforeQty);
-            log.setAfterQty(beforeQty.subtract(deductQty));
-            log.setRefOrderType(refOrderType);
-            log.setRefOrderNo(refOrderNo);
-            log.setCreateBy(createBy);
-            wmsInventoryLogMapper.insertInventoryLog(log);
-            remaining = remaining.subtract(deductQty);
+            for (WmsInventory inv : invList)
+            {
+                if (remaining.compareTo(BigDecimal.ZERO) <= 0) break;
+                inv = wmsInventoryMapper.selectInventoryForUpdate(inv.getInventoryId());
+                BigDecimal beforeQty = inv.getQty();
+                BigDecimal deductQty = beforeQty.min(remaining);
+                inv.setQty(beforeQty.subtract(deductQty));
+                inv.setUpdateBy(createBy);
+                wmsInventoryMapper.updateInventory(inv);
+                // log
+                WmsInventoryLog log = new WmsInventoryLog();
+                log.setMaterialId(materialId);
+                log.setWarehouseId(warehouseId);
+                log.setLocationId(inv.getLocationId());
+                log.setBatchNo(inv.getBatchNo());
+                log.setChangeType(changeType);
+                log.setChangeQty(deductQty.negate());
+                log.setBeforeQty(beforeQty);
+                log.setAfterQty(beforeQty.subtract(deductQty));
+                log.setRefOrderType(refOrderType);
+                log.setRefOrderNo(refOrderNo);
+                log.setCreateBy(createBy);
+                wmsInventoryLogMapper.insertInventoryLog(log);
+                remaining = remaining.subtract(deductQty);
+            }
+        }
+        // 负库存政策：不足部分记入空批次行（可扣成负数，先出库后补货）
+        if (remaining.compareTo(BigDecimal.ZERO) > 0)
+        {
+            if (!allowNegative)
+            {
+                throw new ServiceException("库存不足，可用数量：" + totalAvailable + "，需要数量：" + qty);
+            }
+            deductNegativeInventory(materialId, warehouseId, null, "", remaining, changeType, refOrderType, refOrderNo, createBy);
         }
         return 1;
     }
@@ -170,14 +187,21 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService
     {
         WmsInventory inv = wmsInventoryMapper.selectInventoryByUnique(materialId, warehouseId, locationId,
                 batchNo == null ? "" : batchNo);
+        boolean allowNegative = stockPolicy.isAllowNegative(warehouseId);
         if (inv == null)
         {
-            throw new ServiceException("库存不足，无法出库");
+            if (!allowNegative)
+            {
+                throw new ServiceException("库存不足，无法出库");
+            }
+            // 负库存政策：无库存行时直接记负数行（先出库后补货）
+            deductNegativeInventory(materialId, warehouseId, locationId, batchNo, qty, changeType, refOrderType, refOrderNo, createBy);
+            return 1;
         }
         // pessimistic lock
         inv = wmsInventoryMapper.selectInventoryForUpdate(inv.getInventoryId());
         BigDecimal beforeQty = inv.getQty();
-        if (beforeQty.compareTo(qty) < 0)
+        if (beforeQty.compareTo(qty) < 0 && !allowNegative)
         {
             throw new ServiceException("库存不足，可用数量：" + beforeQty + "，需要数量：" + qty);
         }
@@ -200,6 +224,10 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService
         log.setCreateBy(createBy);
         wmsInventoryLogMapper.insertInventoryLog(log);
 
+        if (beforeQty.compareTo(qty) >= 0)
+        {
+        }
+
         return 1;
     }
 
@@ -214,47 +242,59 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService
         }
         // 未指定库位，按 FIFO 从所有可用库存中锁定
         String effectiveBatch = batchNo == null ? "" : batchNo;
+        boolean allowNegative = stockPolicy.isAllowNegative(warehouseId);
         List<WmsInventory> invList = wmsInventoryMapper.selectAvailableInventory(materialId, warehouseId, effectiveBatch);
-        if (invList == null || invList.isEmpty())
-        {
-            throw new ServiceException("库存不存在，无法锁定");
-        }
         // 计算总可用量
         BigDecimal totalAvailable = BigDecimal.ZERO;
-        for (WmsInventory inv : invList)
+        if (invList != null)
         {
-            totalAvailable = totalAvailable.add(inv.getQty());
+            for (WmsInventory inv : invList)
+            {
+                totalAvailable = totalAvailable.add(inv.getQty());
+            }
         }
-        if (totalAvailable.compareTo(qty) < 0)
+        if (totalAvailable.compareTo(qty) < 0 && !allowNegative)
         {
             throw new ServiceException("可用库存不足，无法锁定");
         }
         // 按顺序逐条锁定
         BigDecimal remaining = qty;
-        for (WmsInventory inv : invList)
+        if (invList != null)
         {
-            if (remaining.compareTo(BigDecimal.ZERO) <= 0) break;
-            inv = wmsInventoryMapper.selectInventoryForUpdate(inv.getInventoryId());
-            BigDecimal lockQty = inv.getQty().min(remaining);
-            inv.setQty(inv.getQty().subtract(lockQty));
-            inv.setLockQty(inv.getLockQty().add(lockQty));
-            inv.setUpdateBy(createBy);
-            wmsInventoryMapper.updateInventory(inv);
-            // log
-            WmsInventoryLog log = new WmsInventoryLog();
-            log.setMaterialId(materialId);
-            log.setWarehouseId(warehouseId);
-            log.setLocationId(inv.getLocationId());
-            log.setBatchNo(inv.getBatchNo());
-            log.setChangeType("6");
-            log.setChangeQty(lockQty);
-            log.setBeforeQty(inv.getQty().add(lockQty));
-            log.setAfterQty(inv.getQty());
-            log.setRefOrderType(refOrderType);
-            log.setRefOrderNo(refOrderNo);
-            log.setCreateBy(createBy);
-            wmsInventoryLogMapper.insertInventoryLog(log);
-            remaining = remaining.subtract(lockQty);
+            for (WmsInventory inv : invList)
+            {
+                if (remaining.compareTo(BigDecimal.ZERO) <= 0) break;
+                inv = wmsInventoryMapper.selectInventoryForUpdate(inv.getInventoryId());
+                BigDecimal lockQty = inv.getQty().min(remaining);
+                inv.setQty(inv.getQty().subtract(lockQty));
+                inv.setLockQty(inv.getLockQty().add(lockQty));
+                inv.setUpdateBy(createBy);
+                wmsInventoryMapper.updateInventory(inv);
+                // log
+                WmsInventoryLog log = new WmsInventoryLog();
+                log.setMaterialId(materialId);
+                log.setWarehouseId(warehouseId);
+                log.setLocationId(inv.getLocationId());
+                log.setBatchNo(inv.getBatchNo());
+                log.setChangeType("6");
+                log.setChangeQty(lockQty);
+                log.setBeforeQty(inv.getQty().add(lockQty));
+                log.setAfterQty(inv.getQty());
+                log.setRefOrderType(refOrderType);
+                log.setRefOrderNo(refOrderNo);
+                log.setCreateBy(createBy);
+                wmsInventoryLogMapper.insertInventoryLog(log);
+                remaining = remaining.subtract(lockQty);
+            }
+        }
+        // 负库存政策：不足部分在空批次行超额锁定（qty 可扣成负数，锁定量保留完整需求）
+        if (remaining.compareTo(BigDecimal.ZERO) > 0)
+        {
+            if (!allowNegative)
+            {
+                throw new ServiceException("可用库存不足，无法锁定");
+            }
+            lockNegativeInventory(materialId, warehouseId, null, "", remaining, refOrderType, refOrderNo, createBy);
         }
         return 1;
     }
@@ -264,16 +304,24 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService
     {
         WmsInventory inv = wmsInventoryMapper.selectInventoryByUnique(materialId, warehouseId, locationId,
                 batchNo == null ? "" : batchNo);
+        boolean allowNegative = stockPolicy.isAllowNegative(warehouseId);
         if (inv == null)
         {
-            throw new ServiceException("库存不存在，无法锁定");
+            if (!allowNegative)
+            {
+                throw new ServiceException("库存不存在，无法锁定");
+            }
+            // 负库存政策：无库存行时直接超额锁定（qty 记负数）
+            lockNegativeInventory(materialId, warehouseId, locationId, batchNo, qty, refOrderType, refOrderNo, createBy);
+            return 1;
         }
         inv = wmsInventoryMapper.selectInventoryForUpdate(inv.getInventoryId());
-        if (inv.getQty().compareTo(qty) < 0)
+        BigDecimal beforeLockQty = inv.getQty();
+        if (beforeLockQty.compareTo(qty) < 0 && !allowNegative)
         {
             throw new ServiceException("可用库存不足，无法锁定");
         }
-        inv.setQty(inv.getQty().subtract(qty));
+        inv.setQty(beforeLockQty.subtract(qty));
         inv.setLockQty(inv.getLockQty().add(qty));
         inv.setUpdateBy(createBy);
         wmsInventoryMapper.updateInventory(inv);
@@ -292,6 +340,10 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService
         log.setRefOrderNo(refOrderNo);
         log.setCreateBy(createBy);
         wmsInventoryLogMapper.insertInventoryLog(log);
+
+        if (beforeLockQty.compareTo(qty) >= 0)
+        {
+        }
 
         return 1;
     }
@@ -373,6 +425,105 @@ public class WmsInventoryServiceImpl implements IWmsInventoryService
         wmsInventoryLogMapper.insertInventoryLog(log);
 
         return 1;
+    }
+
+    /**
+     * 负库存扣减：不足部分记入空批次行（可扣成负数），无该行时新建负数行。
+     * 仅当库存政策允许负库存时由调用方触发。
+     */
+    private void deductNegativeInventory(Long materialId, Long warehouseId, Long locationId, String batchNo,
+                                         BigDecimal qty, String changeType, String refOrderType, String refOrderNo, String createBy)
+    {
+        Long targetLocation = locationId == null ? 0L : locationId;
+        String targetBatch = batchNo == null ? "" : batchNo;
+        WmsInventory inv = wmsInventoryMapper.selectInventoryByUnique(materialId, warehouseId, targetLocation, targetBatch);
+        BigDecimal beforeQty = BigDecimal.ZERO;
+        if (inv == null)
+        {
+            inv = new WmsInventory();
+            inv.setMaterialId(materialId);
+            inv.setWarehouseId(warehouseId);
+            inv.setLocationId(targetLocation);
+            inv.setBatchNo(targetBatch);
+            inv.setQty(qty.negate());
+            inv.setLockQty(BigDecimal.ZERO);
+            inv.setCreateBy(createBy);
+            inv.setDelFlag("0");
+            wmsInventoryMapper.insertInventory(inv);
+        }
+        else
+        {
+            inv = wmsInventoryMapper.selectInventoryForUpdate(inv.getInventoryId());
+            beforeQty = inv.getQty();
+            inv.setQty(beforeQty.subtract(qty));
+            inv.setDelFlag("0");
+            inv.setUpdateBy(createBy);
+            wmsInventoryMapper.updateInventory(inv);
+        }
+
+        WmsInventoryLog log = new WmsInventoryLog();
+        log.setMaterialId(materialId);
+        log.setWarehouseId(warehouseId);
+        log.setLocationId(targetLocation);
+        log.setBatchNo(targetBatch);
+        log.setChangeType(changeType);
+        log.setChangeQty(qty.negate());
+        log.setBeforeQty(beforeQty);
+        log.setAfterQty(beforeQty.subtract(qty));
+        log.setRefOrderType(refOrderType);
+        log.setRefOrderNo(refOrderNo);
+        log.setCreateBy(createBy);
+        wmsInventoryLogMapper.insertInventoryLog(log);
+    }
+
+    /**
+     * 负库存超额锁定：锁定量保留完整需求，现存量可扣成负数（欠货），拣货完成后由释放流程冲平锁定量。
+     * 仅当库存政策允许负库存时由调用方触发。
+     */
+    private void lockNegativeInventory(Long materialId, Long warehouseId, Long locationId, String batchNo,
+                                       BigDecimal qty, String refOrderType, String refOrderNo, String createBy)
+    {
+        Long targetLocation = locationId == null ? 0L : locationId;
+        String targetBatch = batchNo == null ? "" : batchNo;
+        BigDecimal beforeQty = BigDecimal.ZERO;
+        WmsInventory inv = wmsInventoryMapper.selectInventoryByUnique(materialId, warehouseId, targetLocation, targetBatch);
+        if (inv == null)
+        {
+            inv = new WmsInventory();
+            inv.setMaterialId(materialId);
+            inv.setWarehouseId(warehouseId);
+            inv.setLocationId(targetLocation);
+            inv.setBatchNo(targetBatch);
+            inv.setQty(qty.negate());
+            inv.setLockQty(qty);
+            inv.setCreateBy(createBy);
+            inv.setDelFlag("0");
+            wmsInventoryMapper.insertInventory(inv);
+        }
+        else
+        {
+            inv = wmsInventoryMapper.selectInventoryForUpdate(inv.getInventoryId());
+            beforeQty = inv.getQty();
+            inv.setQty(beforeQty.subtract(qty));
+            inv.setLockQty(inv.getLockQty().add(qty));
+            inv.setDelFlag("0");
+            inv.setUpdateBy(createBy);
+            wmsInventoryMapper.updateInventory(inv);
+        }
+
+        WmsInventoryLog log = new WmsInventoryLog();
+        log.setMaterialId(materialId);
+        log.setWarehouseId(warehouseId);
+        log.setLocationId(targetLocation);
+        log.setBatchNo(targetBatch);
+        log.setChangeType("6");
+        log.setChangeQty(qty);
+        log.setBeforeQty(beforeQty);
+        log.setAfterQty(beforeQty.subtract(qty));
+        log.setRefOrderType(refOrderType);
+        log.setRefOrderNo(refOrderNo);
+        log.setCreateBy(createBy);
+        wmsInventoryLogMapper.insertInventoryLog(log);
     }
 
     @Override

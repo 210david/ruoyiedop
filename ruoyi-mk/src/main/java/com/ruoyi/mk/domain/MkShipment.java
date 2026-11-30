@@ -92,6 +92,9 @@ public class MkShipment extends BaseEntity
     @Excel(name = "出库单号")
     private String outboundOrderNo;
 
+    /** 发货仓库ID */
+    private Long warehouseId;
+
     /** 删除标志 */
     private String delFlag;
 
@@ -147,6 +150,8 @@ public class MkShipment extends BaseEntity
     public void setShipperName(String shipperName) { this.shipperName = shipperName; }
     public String getOutboundOrderNo() { return outboundOrderNo; }
     public void setOutboundOrderNo(String outboundOrderNo) { this.outboundOrderNo = outboundOrderNo; }
+    public Long getWarehouseId() { return warehouseId; }
+    public void setWarehouseId(Long warehouseId) { this.warehouseId = warehouseId; }
     public String getDelFlag() { return delFlag; }
     public void setDelFlag(String delFlag) { this.delFlag = delFlag; }
     public List<MkShipmentDetail> getDetailList() { return detailList; }

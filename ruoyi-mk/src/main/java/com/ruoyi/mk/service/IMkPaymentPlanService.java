@@ -25,4 +25,7 @@ public interface IMkPaymentPlanService
 
     /** 回款统计：总计划金额、已回款金额、待回款金额、逾期金额 */
     java.util.Map<String, Object> selectPaymentStatistics();
+
+    /** 查询客户可收款的销售订单 */
+    List<MkPaymentPlan> selectOrderOptions(Long customerId);
 }

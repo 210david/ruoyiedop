@@ -161,10 +161,57 @@ public class MkPaymentRecordServiceImpl implements IMkPaymentRecordService
         return rows;
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int refundPaymentRecord(MkPaymentRecord record)
+    {
+        if (record == null || record.getPlanId() == null)
+        {
+            throw new ServiceException("退款条目不能为空");
+        }
+        MkPaymentPlan plan = mkPaymentPlanMapper.selectPaymentPlanById(record.getPlanId());
+        if (plan == null)
+        {
+            throw new ServiceException("待退款条目不存在");
+        }
+        if (!"2".equals(plan.getSettleDirection()))
+        {
+            throw new ServiceException("该条目不是换货待退款，不能执行退款");
+        }
+        BigDecimal amount = record.getThisAmount();
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0)
+        {
+            throw new ServiceException("退款金额必须大于0");
+        }
+        BigDecimal receivable = plan.getReceivableAmount() != null ? plan.getReceivableAmount() : BigDecimal.ZERO;
+        BigDecimal returned = plan.getReturnAmount() != null ? plan.getReturnAmount() : BigDecimal.ZERO;
+        BigDecimal refunded = plan.getActualAmount() != null ? plan.getActualAmount() : BigDecimal.ZERO;
+        BigDecimal unpaid = receivable.subtract(returned).subtract(refunded);
+        if (unpaid.compareTo(BigDecimal.ZERO) <= 0)
+        {
+            throw new ServiceException("该条目已退款完成");
+        }
+        if (amount.compareTo(unpaid) > 0)
+        {
+            throw new ServiceException("退款金额不能大于待退金额 " + unpaid.toPlainString());
+        }
+        if (record.getPaymentDate() == null)
+        {
+            record.setPaymentDate(new Date());
+        }
+        if (record.getRemark() == null || record.getRemark().trim().isEmpty())
+        {
+            record.setRemark("换货差额退款（" + plan.getSourceNo() + "）");
+        }
+        record.setConfirmStatus("1");
+        record.setConfirmBy(SecurityUtils.getUsername());
+        record.setConfirmTime(new Date());
+        return insertPaymentRecord(record);
+    }
+
     /**
      * 更新回款计划的累计实际回款金额和状态
-     */
-    private void updatePlanActualAmount(Long planId)
+     */    private void updatePlanActualAmount(Long planId)
     {
         if (planId == null) return;
         MkPaymentPlan plan = mkPaymentPlanMapper.selectPaymentPlanById(planId);
@@ -184,12 +231,21 @@ public class MkPaymentRecordServiceImpl implements IMkPaymentRecordService
             }
         }
 
-        // 更新状态
-        if (confirmedAmount.compareTo(BigDecimal.ZERO) == 0)
+        // 更新状态：以「净应收（应收 - 退货）」为判断基准，退货冲减后余额收齐即视为已回款
+        BigDecimal receivable = plan.getReceivableAmount() != null ? plan.getReceivableAmount()
+                : (plan.getPlanAmount() != null ? plan.getPlanAmount() : BigDecimal.ZERO);
+        BigDecimal returned = plan.getReturnAmount() != null ? plan.getReturnAmount() : BigDecimal.ZERO;
+        BigDecimal exchangeDiff = plan.getExchangeDiffAmount() != null ? plan.getExchangeDiffAmount() : BigDecimal.ZERO;
+        BigDecimal netReceivable = receivable.add(exchangeDiff).subtract(returned);
+        if (netReceivable.compareTo(BigDecimal.ZERO) <= 0)
+        {
+            plan.setPaymentStatus("1"); // 退货已全额冲减应收，视为结清
+        }
+        else if (confirmedAmount.compareTo(BigDecimal.ZERO) == 0)
         {
             plan.setPaymentStatus("0"); // 待回款
         }
-        else if (confirmedAmount.compareTo(plan.getPlanAmount()) >= 0)
+        else if (confirmedAmount.compareTo(netReceivable) >= 0)
         {
             plan.setPaymentStatus("1"); // 已回款
         }

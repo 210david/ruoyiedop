@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mk.mapper.MkCustomerArMapper">
+
+    <!-- 应收余额表：每客户一行（累计已收取收款管理中已确认的收款记录） -->
+    <select id="selectArBalanceList" resultType="java.util.HashMap">
+        SELECT t.customerId, t.customerName, t.totalReceivable, t.totalReceived,
+               t.totalReceivable - t.totalReceived AS balance
+        FROM (
+            SELECT c.customer_id AS customerId, c.customer_name AS customerName,
+                   IFNULL(SUM(IFNULL(p.receivable_amount, p.plan_amount) + IFNULL(p.exchange_diff_amount, 0) - IFNULL(p.return_amount, 0)), 0) AS totalReceivable,
+                   (SELECT IFNULL(SUM(r.this_amount), 0) FROM mk_payment_record r
+                     WHERE r.customer_id = c.customer_id AND r.confirm_status = '1'
+                       AND EXISTS (SELECT 1 FROM mk_payment_plan rp
+                                    WHERE rp.plan_id = r.plan_id AND rp.settle_direction = '1')) AS totalReceived
+            FROM mk_customer c
+            LEFT JOIN mk_payment_plan p ON p.customer_id = c.customer_id AND p.settle_direction = '1'
+            <where>
+                c.del_flag = '0'
+                <if test="customerName != null and customerName != ''"> AND c.customer_name LIKE CONCAT('%', #{customerName}, '%')</if>
+            </where>
+            GROUP BY c.customer_id, c.customer_name
+        ) t
+        ORDER BY
+        <choose>
+            <when test="sortField == 'customerName'">t.customerName</when>
+            <when test="sortField == 'totalReceivable'">t.totalReceivable</when>
+            <when test="sortField == 'totalReceived'">t.totalReceived</when>
+            <otherwise>t.balance</otherwise>
+        </choose>
+        <choose>
+            <when test="sortOrder == 'asc'"> ASC</when>
+            <otherwise> DESC</otherwise>
+        </choose>
+    </select>
+
+    <!-- 某客户应收明细：逐笔收款计划，含账龄 -->
+    <select id="selectArDetailByCustomer" resultType="java.util.HashMap">
+        SELECT p.plan_id AS planId,
+               COALESCE(p.source_no, o.order_no) AS refNo,
+               p.source_type AS sourceType,
+               (IFNULL(p.receivable_amount, p.plan_amount) + IFNULL(p.exchange_diff_amount, 0) - IFNULL(p.return_amount, 0)) AS amount,
+               (SELECT IFNULL(SUM(r.this_amount), 0) FROM mk_payment_record r
+                 WHERE r.plan_id = p.plan_id AND r.confirm_status = '1') AS receivedAmount,
+               (IFNULL(p.receivable_amount, p.plan_amount) + IFNULL(p.exchange_diff_amount, 0) - IFNULL(p.return_amount, 0)
+                 - (SELECT IFNULL(SUM(r.this_amount), 0) FROM mk_payment_record r
+                     WHERE r.plan_id = p.plan_id AND r.confirm_status = '1')) AS unpaidAmount,
+               DATEDIFF(NOW(), p.plan_date) AS agingDays,
+               p.plan_date AS planDate,
+               p.create_time AS createTime
+        FROM mk_payment_plan p
+        LEFT JOIN mk_order o ON o.order_id = p.order_id
+        WHERE p.customer_id = #{customerId} AND p.settle_direction = '1'
+        ORDER BY p.plan_id DESC
+    </select>
+
+    <!-- 收款流水（数据源：收款管理 mk_payment_record 已登记的收款记录） -->
+    <select id="selectReceiptList" resultType="java.util.HashMap">
+        SELECT r.record_id AS paymentId, COALESCE(o.order_no, p.source_no) AS orderNo,
+               r.customer_id AS customerId, c.customer_name AS customerName,
+               r.this_amount AS payAmount, r.payment_method AS paymentMethod,
+               r.bank_account AS payAccount, r.confirm_status AS confirmStatus,
+               r.payment_date AS payDate, r.create_by AS createBy, r.create_time AS createTime, r.remark
+        FROM mk_payment_record r
+        LEFT JOIN mk_customer c ON c.customer_id = r.customer_id
+        LEFT JOIN mk_payment_plan p ON p.plan_id = r.plan_id
+        LEFT JOIN mk_order o ON o.order_id = p.order_id
+        <where>
+            p.settle_direction = '1'
+            <if test="customerId != null"> AND r.customer_id = #{customerId}</if>
+        </where>
+        ORDER BY r.record_id DESC
+    </select>
+
+</mapper>

@@ -10,37 +10,43 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.orderNo" placeholder="入库单号" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.supplierName" placeholder="供应商" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.orderType" placeholder="入库类型" clearable @change="handleQuery">
               <el-option v-for="d in wms_inbound_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.statusFilter" placeholder="状态" clearable @change="handleQuery">
               <el-option v-for="d in wms_inbound_status" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control is-select">
+        <div class="field" v-show="showAdvanced">
+          <div class="control is-select">
             <el-select v-model="queryParams.warehouseId" placeholder="目标仓库" clearable filterable @change="handleQuery">
               <el-option v-for="w in warehouseOptions" :key="w.warehouseId" :label="w.warehouseName" :value="w.warehouseId" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="入库日期起" end-placeholder="入库日期止" value-format="YYYY-MM-DD" style="width: 100%" />
           </div>
         </div>
@@ -157,6 +163,11 @@
           </div>
           <div class="rd-card-body" v-show="!collapsedCards.c4">
 
+      <div v-if="!warehouseLocationEnabled && currentOrder.status === '1' && pendingReceiveCount > 0"
+           style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:10px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px">
+        <span style="font-size:13px;color:#166534">仓库级模式：可按计划数量批量收货并自动入库，无需逐行操作</span>
+        <el-button type="success" icon="Download" @click="handleBatchReceive">一键入库（{{ pendingReceiveCount }} 行）</el-button>
+      </div>
       <el-table :data="currentOrder.detailList" border style="margin-top: 15px" @header-dragend="onHeaderDragEnd">
         <el-table-column label="物料编码" prop="materialCode" :width="colWidth('materialCode', 120)" resizable />
         <el-table-column label="物料名称" prop="materialName" show-overflow-tooltip />
@@ -165,7 +176,9 @@
         <el-table-column label="计划数量" prop="planQty" :width="colWidth('planQty', 100)" resizable align="center" />
         <el-table-column label="已收数量" prop="receivedQty" :width="colWidth('receivedQty', 100)" resizable align="center" />
         <el-table-column label="已上架数量" prop="putawayQty" :width="colWidth('putawayQty', 100)" resizable align="center" />
-        <el-table-column label="上架库位" prop="locationName" :width="colWidth('locationName', 100)" resizable show-overflow-tooltip />
+        <el-table-column label="上架库位" prop="locationName" :width="colWidth('locationName', 100)" resizable show-overflow-tooltip>
+          <template #default="scope">{{ scope.row.locationName || (warehouseLocationEnabled ? '-' : '默认库位') }}</template>
+        </el-table-column>
         <el-table-column label="操作" width="200" align="center">
           <template #default="scope">
             <el-button plain type="success" icon="Download" size="small" @click="openReceive(scope.row)" v-if="currentOrder.status === '1' && scope.row.planQty > scope.row.receivedQty">收货</el-button>
@@ -185,7 +198,7 @@
       <template #header>
         <div class="rd-detail-header">
           <div class="rd-detail-header-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
-          <span class="rd-detail-header-title">收货确认</span>
+          <span class="rd-detail-header-title">{{ warehouseLocationEnabled ? '收货确认' : '入库确认' }}</span>
           <div class="rd-detail-header-sub" v-if="currentOrder.orderNo">
             <span class="rd-detail-header-divider"></span>
             <span class="rd-detail-header-no">编号：{{ currentOrder.orderNo }}</span>
@@ -226,7 +239,7 @@
         </section>
       </el-form>
       <template #footer>
-        <el-button type="success" @click="submitReceive">确认收货</el-button>
+        <el-button type="success" @click="submitReceive">{{ warehouseLocationEnabled ? '确认收货' : '确认入库' }}</el-button>
         <el-button @click="receiveOpen = false">取 消</el-button>
       </template>
     </el-dialog>
@@ -269,10 +282,13 @@
               <div class="rd-item"><span class="rd-label">已上架数量</span><div class="rd-value">{{ putawayForm.putawayQty }}</div></div>
               <div class="rd-item"><span class="rd-label">待上架数量</span><div class="rd-value" style="color: #f56c6c; font-weight: 700">{{ putawayForm.maxQty != null ? putawayForm.maxQty.toFixed(2) : '0.00' }}</div></div>
             </div>
-            <el-form-item label="上架库位" prop="locationId">
+            <el-form-item label="上架库位" prop="locationId" v-if="warehouseLocationEnabled">
               <el-select v-model="putawayForm.locationId" filterable placeholder="请选择库位" style="width: 100%">
                 <el-option v-for="loc in locationOptions" :key="loc.warehouseId" :label="loc.warehouseCode + ' - ' + (loc.warehouseName || '')" :value="loc.warehouseId" />
               </el-select>
+            </el-form-item>
+            <el-form-item label="上架库位" v-else>
+              <el-input value="该仓库为仓库级管理，无需选择库位" disabled />
             </el-form-item>
             <el-form-item label="上架数量" prop="qty">
               <el-input-number v-model="putawayForm.qty" :precision="2" :min="0" :max="putawayForm.maxQty" style="width: 100%" />
@@ -363,8 +379,9 @@
 </template>
 
 <script setup name="WmsInboundDetail">
-import { listInbound, getInbound, receiveInbound, putawayInbound } from '@/api/wms/inbound'
-import { listLocation, listWarehouse } from '@/api/wms/warehouse'
+import { listInbound, getInbound, receiveInbound, putawayInbound, batchReceiveInbound } from '@/api/wms/inbound'
+import { listLocation, listWarehouse, getWarehouse } from '@/api/wms/warehouse'
+import { getMaterial } from '@/api/wms/material'
 import { useColumnResize } from '@/composables/useColumnResize'
 import { useDetailCard } from '@/composables/useDetailCard'
 import { ArrowRight, ArrowDown, QuestionFilled, WarningFilled, Filter, Search } from '@element-plus/icons-vue'
@@ -389,6 +406,11 @@ const receiveForm = ref({})
 const putawayForm = ref({})
 const locationOptions = ref([])
 const warehouseOptions = ref([])
+// 当前入库单所属仓库是否启用库位管理
+const warehouseLocationEnabled = ref(false)
+// 待收货明细行数（计划数量 > 已收数量）
+const pendingReceiveCount = computed(() => (currentOrder.value.detailList || [])
+  .filter(d => Number(d.planQty || 0) > Number(d.receivedQty || 0)).length)
 const showStatusHelp = ref(false)
 const dateRange = ref([])
 const defaultColumns = { orderNo: { label: '入库单号', visible: true }, orderType: { label: '入库类型', visible: true }, supplierName: { label: '供应商', visible: true }, warehouseName: { label: '目标仓库', visible: true }, status: { label: '状态', visible: true }, totalQty: { label: '总数量', visible: true }, inboundDate: { label: '入库日期', visible: true } }
@@ -396,7 +418,13 @@ function loadColumnVisibility() { try { const saved = localStorage.getItem('wms_
 const columns = ref(loadColumnVisibility())
 const activeFilterCount = computed(() => { let count = 0; if (queryParams.value.orderNo) count++; if (queryParams.value.supplierName) count++; if (queryParams.value.orderType) count++; if (queryParams.value.statusFilter) count++; if (queryParams.value.warehouseId) count++; if (dateRange.value && dateRange.value.length > 0) count++; return count })
 const putawayRules = {
-  locationId: [{ required: true, message: '请选择库位', trigger: 'change' }],
+  locationId: [{
+    validator: (rule, value, callback) => {
+      if (warehouseLocationEnabled.value && !value) return callback(new Error('请选择库位'))
+      callback()
+    },
+    trigger: 'change'
+  }],
   qty: [{ required: true, message: '请输入上架数量', trigger: 'blur' }]
 }
 
@@ -453,8 +481,20 @@ function resetQuery() { queryParams.value.orderNo = undefined; queryParams.value
 function handleDetail(row) {
   getInbound(row.orderId).then(res => {
     currentOrder.value = res.data
+    loadWarehouseMode(res.data.warehouseId)
     detailOpen.value = true
   })
+}
+
+/** 加载仓库库位管理模式 */
+function loadWarehouseMode(warehouseId) {
+  if (!warehouseId) {
+    warehouseLocationEnabled.value = false
+    return
+  }
+  getWarehouse(warehouseId).then(res => {
+    warehouseLocationEnabled.value = res.data && res.data.enableLocation === 1
+  }).catch(() => { warehouseLocationEnabled.value = false })
 }
 function openReceive(row) {
   receiveForm.value = {
@@ -471,12 +511,35 @@ function openReceive(row) {
   receiveOpen.value = true
 }
 function submitReceive() {
-  receiveInbound(receiveForm.value.orderId, receiveForm.value.detailId, receiveForm.value.qty).then(() => {
-    proxy.$modal.msgSuccess('收货成功')
+  if (receiveForm.value.isExpiryManage && !receiveForm.value.productionDate && !receiveForm.value.expiryDate) {
+    proxy.$modal.msgWarning('该物料启用效期管理，请填写生产日期或到期日期')
+    return
+  }
+  const extra = {}
+  if (receiveForm.value.isExpiryManage) {
+    if (receiveForm.value.productionDate) extra.productionDate = receiveForm.value.productionDate
+    if (receiveForm.value.expiryDate) extra.expiryDate = receiveForm.value.expiryDate
+    if (receiveForm.value.extBatchNo) extra.extBatchNo = receiveForm.value.extBatchNo
+  }
+  receiveInbound(receiveForm.value.orderId, receiveForm.value.detailId, receiveForm.value.qty, extra).then(() => {
+    proxy.$modal.msgSuccess(warehouseLocationEnabled ? '收货成功，系统已自动生成批次（待检）' : '入库成功，库存已更新')
     receiveOpen.value = false
     getInbound(currentOrder.value.orderId).then(res => { currentOrder.value = res.data })
     getList()
     loadStatusCounts()
+  })
+}
+/** 仓库级模式一键入库：批量按计划数量收货并自动入库 */
+function handleBatchReceive() {
+  proxy.$modal.confirm('将按计划数量对全部待收货明细执行一键入库（默认库位），是否继续？').then(() => {
+    return batchReceiveInbound(currentOrder.value.orderId)
+  }).then(() => {
+    proxy.$modal.msgSuccess('一键入库成功，库存已更新')
+    getInbound(currentOrder.value.orderId).then(res => { currentOrder.value = res.data })
+    getList()
+    loadStatusCounts()
+  }).catch(e => {
+    if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError(e?.message || '一键入库失败')
   })
 }
 function getRemainingPutaway(row) {
@@ -504,10 +567,15 @@ function openPutaway(row) {
     qty: remaining,
     maxQty: remaining
   }
-  // 加载该仓库的库位列表
-  listLocation({ warehouseId: currentOrder.value.warehouseId, status: '0', pageSize: 999 }).then(res => {
-    locationOptions.value = res.rows
-  })
+  // 仅启用库位管理的仓库才加载库位列表
+  if (warehouseLocationEnabled.value) {
+    listLocation({ warehouseId: currentOrder.value.warehouseId, status: '0', pageSize: 999 }).then(res => {
+      locationOptions.value = res.rows
+    })
+  } else {
+    locationOptions.value = []
+    putawayForm.value.locationId = undefined
+  }
   putawayOpen.value = true
 }
 function submitPutaway() {

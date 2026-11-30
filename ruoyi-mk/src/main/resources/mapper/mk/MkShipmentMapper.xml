@@ -23,6 +23,7 @@
         <result property="shipperId"         column="shipper_id"/>
         <result property="shipperName"        column="shipper_name"/>
         <result property="outboundOrderNo"   column="outbound_order_no"/>
+        <result property="warehouseId"       column="warehouse_id"/>
         <result property="delFlag"           column="del_flag"/>
         <result property="createBy"          column="create_by"/>
         <result property="createTime"        column="create_time"/>
@@ -54,7 +55,7 @@
                customer_id, customer_name, status, shipment_date,
                logistics_company, tracking_no, total_qty, total_amount,
                receiver_name, receiver_phone, receiver_address,
-               shipper_id, shipper_name, outbound_order_no,
+               shipper_id, shipper_name, outbound_order_no, warehouse_id,
                del_flag, create_by, create_time, update_by, update_time, remark
         FROM mk_shipment
     </sql>

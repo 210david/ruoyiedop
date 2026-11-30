@@ -41,6 +41,11 @@ public class WmsWarehouseServiceImpl implements IWmsWarehouseService
         warehouse.setDelFlag("0");
         if ("1".equals(warehouse.getNodeType()))
         {
+            // 仓库级：默认不启用库位管理（新客户即简单模式）
+            if (warehouse.getEnableLocation() == null)
+            {
+                warehouse.setEnableLocation(0);
+            }
             // 仓库级别：根据编号规则「是否启用自动编码」开关决定生成方式
             if (isAutoCodeEnabled())
             {
@@ -60,10 +65,16 @@ public class WmsWarehouseServiceImpl implements IWmsWarehouseService
                 checkCodeUnique(warehouse.getWarehouseCode(), null);
             }
         }
-        else if (StringUtils.isEmpty(warehouse.getWarehouseCode()))
+        else
         {
-            // 仓区/仓位使用层级编码（父编码+后缀）
-            warehouse.setWarehouseCode(generateNextCode(warehouse));
+            // 仓区/仓位：校验上级仓库已启用库位管理
+            validateParentLocationMode(warehouse);
+            warehouse.setEnableLocation(0);
+            if (StringUtils.isEmpty(warehouse.getWarehouseCode()))
+            {
+                // 仓区/仓位使用层级编码（父编码+后缀）
+                warehouse.setWarehouseCode(generateNextCode(warehouse));
+            }
         }
         // 维护 ancestors
         buildAncestors(warehouse);
@@ -80,24 +91,50 @@ public class WmsWarehouseServiceImpl implements IWmsWarehouseService
     {
         // 如果修改了父节点，需要更新 ancestors
         WmsWarehouse old = wmsWarehouseMapper.selectWarehouseById(warehouse.getWarehouseId());
-        if ("1".equals(warehouse.getNodeType()) && old != null)
+        if (old != null)
         {
-            if (isAutoCodeEnabled())
+            // nodeType 未传时按库中旧值判断，避免部分更新绕过仓库级校验
+            String effectiveNodeType = StringUtils.isNotEmpty(warehouse.getNodeType())
+                    ? warehouse.getNodeType() : old.getNodeType();
+            if ("1".equals(effectiveNodeType))
             {
-                // 自动编码开启：编码只读，忽略前端提交的编码变更，保留原编码
-                warehouse.setWarehouseCode(old.getWarehouseCode());
-            }
-            else
-            {
-                // 自动编码关闭：允许手动修改编码，校验不能重复（排除自身）
-                if (StringUtils.isEmpty(warehouse.getWarehouseCode()))
+                // 未传开关时保留原值，避免部分更新误关闭
+                if (warehouse.getEnableLocation() == null)
                 {
-                    throw new ServiceException("仓库编码不能为空：自动编码已关闭，请手动填写仓库编码");
+                    warehouse.setEnableLocation(old.getEnableLocation());
                 }
-                if (!StringUtils.isEmpty(warehouse.getWarehouseCode())
-                        && !warehouse.getWarehouseCode().equals(old.getWarehouseCode()))
+                // 关闭库位管理前拦截：必须先清空仓区/仓位和真实库位库存
+                if (old.getEnableLocation() != null && old.getEnableLocation() == 1
+                        && warehouse.getEnableLocation() != null && warehouse.getEnableLocation() == 0)
                 {
-                    checkCodeUnique(warehouse.getWarehouseCode(), warehouse.getWarehouseId());
+                    int childCount = wmsWarehouseMapper.countChildByParentId(warehouse.getWarehouseId());
+                    if (childCount > 0)
+                    {
+                        throw new ServiceException("该仓库下存在仓区/仓位，无法关闭库位管理，请先删除下级节点");
+                    }
+                    int invCount = wmsWarehouseMapper.countLocationInventory(warehouse.getWarehouseId());
+                    if (invCount > 0)
+                    {
+                        throw new ServiceException("该仓库存在挂在库位上的库存（" + invCount + " 行），无法关闭库位管理，请先通过移库迁回默认库位");
+                    }
+                }
+                if (isAutoCodeEnabled())
+                {
+                    // 自动编码开启：编码只读，忽略前端提交的编码变更，保留原编码
+                    warehouse.setWarehouseCode(old.getWarehouseCode());
+                }
+                else
+                {
+                    // 自动编码关闭：允许手动修改编码，校验不能重复（排除自身）
+                    if (StringUtils.isEmpty(warehouse.getWarehouseCode()))
+                    {
+                        throw new ServiceException("仓库编码不能为空：自动编码已关闭，请手动填写仓库编码");
+                    }
+                    if (!StringUtils.isEmpty(warehouse.getWarehouseCode())
+                            && !warehouse.getWarehouseCode().equals(old.getWarehouseCode()))
+                    {
+                        checkCodeUnique(warehouse.getWarehouseCode(), warehouse.getWarehouseId());
+                    }
                 }
             }
         }
@@ -141,6 +178,51 @@ public class WmsWarehouseServiceImpl implements IWmsWarehouseService
             }
         }
         return wmsWarehouseMapper.deleteWarehouseByIds(warehouseIds);
+    }
+
+    /**
+     * 仓区/仓位新增校验：上级仓库必须启用库位管理。
+     * 允许仓位直接挂在仓库下（跳过仓区），也允许挂在仓区下。
+     */
+    private void validateParentLocationMode(WmsWarehouse warehouse)
+    {
+        Long parentId = warehouse.getParentId();
+        if (parentId == null || parentId == 0L)
+        {
+            throw new ServiceException("仓区/仓位必须挂在仓库下");
+        }
+        WmsWarehouse parent = wmsWarehouseMapper.selectWarehouseById(parentId);
+        if (parent == null)
+        {
+            throw new ServiceException("上级节点不存在");
+        }
+        WmsWarehouse root;
+        if ("2".equals(warehouse.getNodeType()))
+        {
+            if (!"1".equals(parent.getNodeType()))
+            {
+                throw new ServiceException("仓区只能直接建在仓库下");
+            }
+            root = parent;
+        }
+        else if ("3".equals(warehouse.getNodeType()))
+        {
+            if (!"1".equals(parent.getNodeType()) && !"2".equals(parent.getNodeType()))
+            {
+                throw new ServiceException("仓位只能建在仓库或仓区下");
+            }
+            root = "1".equals(parent.getNodeType()) ? parent
+                    : wmsWarehouseMapper.selectWarehouseById(parent.getParentId());
+        }
+        else
+        {
+            throw new ServiceException("节点类型不正确");
+        }
+        if (root == null || root.getEnableLocation() == null || root.getEnableLocation() != 1)
+        {
+            String name = root != null && StringUtils.isNotEmpty(root.getWarehouseName()) ? root.getWarehouseName() : "该仓库";
+            throw new ServiceException("仓库【" + name + "】未启用库位管理，不能新增仓区/仓位");
+        }
     }
 
     @Override

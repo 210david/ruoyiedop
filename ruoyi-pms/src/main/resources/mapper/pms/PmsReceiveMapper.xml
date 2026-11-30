@@ -10,6 +10,7 @@
         <result property="supplierId"      column="supplier_id"/>
         <result property="supplierName"    column="supplier_name"/>
         <result property="warehouseId"     column="warehouse_id"/>
+        <result property="warehouseName"   column="warehouse_name"/>
         <result property="status"          column="status"/>
         <result property="receiveDate"     column="receive_date"/>
         <result property="totalQty"        column="total_qty"/>
@@ -65,34 +66,36 @@
     </resultMap>
 
     <sql id="selectReceiveVo">
-        SELECT receive_id, receive_no, order_id, order_no, supplier_id, supplier_name, warehouse_id,
-               status, receive_date, total_qty, qualified_qty, unqualified_qty, inspector_id, inspector_name,
-               inbound_order_id, audit_by, audit_time, audit_opinion,
-               del_flag, create_by, create_time, update_by, update_time, remark
-        FROM pms_receive
+        SELECT r.receive_id, r.receive_no, r.order_id, r.order_no, r.supplier_id, r.supplier_name, r.warehouse_id,
+               w.warehouse_name,
+               r.status, r.receive_date, r.total_qty, r.qualified_qty, r.unqualified_qty, r.inspector_id, r.inspector_name,
+               r.inbound_order_id, r.audit_by, r.audit_time, r.audit_opinion,
+               r.del_flag, r.create_by, r.create_time, r.update_by, r.update_time, r.remark
+        FROM pms_receive r
+        LEFT JOIN wms_warehouse w ON w.warehouse_id = r.warehouse_id
     </sql>
 
     <select id="selectReceiveList" parameterType="PmsReceive" resultMap="PmsReceiveResult">
         <include refid="selectReceiveVo"/>
         <where>
-            del_flag = '0'
-            <if test="receiveNo != null and receiveNo != ''"> AND receive_no LIKE CONCAT('%', #{receiveNo}, '%')</if>
-            <if test="orderNo != null and orderNo != ''"> AND order_no LIKE CONCAT('%', #{orderNo}, '%')</if>
-            <if test="orderId != null"> AND order_id = #{orderId}</if>
-            <if test="supplierName != null and supplierName != ''"> AND supplier_name LIKE CONCAT('%', #{supplierName}, '%')</if>
-            <if test="supplierId != null"> AND supplier_id = #{supplierId}</if>
-            <if test="status != null and status != ''"> AND status = #{status}</if>
-            <if test="inspectorName != null and inspectorName != ''"> AND inspector_name LIKE CONCAT('%', #{inspectorName}, '%')</if>
-            <if test="params.beginDate != null and params.beginDate != ''"> AND date(receive_date) &gt;= #{params.beginDate}</if>
-            <if test="params.endDate != null and params.endDate != ''"> AND date(receive_date) &lt;= #{params.endDate}</if>
+            r.del_flag = '0'
+            <if test="receiveNo != null and receiveNo != ''"> AND r.receive_no LIKE CONCAT('%', #{receiveNo}, '%')</if>
+            <if test="orderNo != null and orderNo != ''"> AND r.order_no LIKE CONCAT('%', #{orderNo}, '%')</if>
+            <if test="orderId != null"> AND r.order_id = #{orderId}</if>
+            <if test="supplierName != null and supplierName != ''"> AND r.supplier_name LIKE CONCAT('%', #{supplierName}, '%')</if>
+            <if test="supplierId != null"> AND r.supplier_id = #{supplierId}</if>
+            <if test="status != null and status != ''"> AND r.status = #{status}</if>
+            <if test="inspectorName != null and inspectorName != ''"> AND r.inspector_name LIKE CONCAT('%', #{inspectorName}, '%')</if>
+            <if test="params.beginDate != null and params.beginDate != ''"> AND date(r.receive_date) &gt;= #{params.beginDate}</if>
+            <if test="params.endDate != null and params.endDate != ''"> AND date(r.receive_date) &lt;= #{params.endDate}</if>
                   <if test="params.dataScope != null and params.dataScope != ''">${params.dataScope}</if>
 </where>
-        ORDER BY receive_id DESC
+        ORDER BY r.receive_id DESC
     </select>
 
     <select id="selectReceiveById" parameterType="Long" resultMap="PmsReceiveResult">
         <include refid="selectReceiveVo"/>
-        WHERE receive_id = #{receiveId} AND del_flag = '0'
+        WHERE r.receive_id = #{receiveId} AND r.del_flag = '0'
     </select>
 
     <insert id="insertReceive" parameterType="PmsReceive" useGeneratedKeys="true" keyProperty="receiveId">

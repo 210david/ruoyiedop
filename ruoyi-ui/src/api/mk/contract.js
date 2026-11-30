@@ -18,7 +18,7 @@ export function getContract(contractId) {
   })
 }
 
-// 新增合同
+// 新增合同（返回新合同ID，供表单底部「提交」按钮保存后直接提交审批）
 export function addContract(data) {
   return request({
     url: '/mk/contract',

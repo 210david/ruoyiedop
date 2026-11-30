@@ -59,7 +59,7 @@ public class PmsInvoiceController extends BaseController
     @PostMapping
     public AjaxResult add(@Validated @RequestBody PmsInvoice invoice)
     {
-        return toAjax(pmsInvoiceService.insertInvoice(invoice));
+        return pmsInvoiceService.insertInvoice(invoice) > 0 ? AjaxResult.success(invoice.getInvoiceId()) : AjaxResult.error();
     }
 
     @Log(title = "发票结算", businessType = BusinessType.UPDATE)
@@ -93,14 +93,6 @@ public class PmsInvoiceController extends BaseController
                            @RequestParam(required = false) String auditOpinion)
     {
         return toAjax(pmsInvoiceService.auditInvoice(invoiceId, status, auditOpinion));
-    }
-
-    @Log(title = "发票付款", businessType = BusinessType.UPDATE)
-    @PreAuthorize("@ss.hasPermi('pms:invoice:pay')")
-    @PutMapping("/pay")
-    public AjaxResult pay(@RequestBody com.ruoyi.pms.domain.dto.InvoicePaymentDTO paymentDTO)
-    {
-        return toAjax(pmsInvoiceService.payInvoice(paymentDTO));
     }
 
     /**

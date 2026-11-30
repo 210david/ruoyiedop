@@ -49,7 +49,7 @@ public class PmsQuotation extends BaseEntity
     private Integer deliveryDays;
 
     /** 付款方式 */
-    @Excel(name = "付款方式")
+    @Excel(name = "结算方式")
     private String paymentTerms;
 
     /** 报价有效期 */

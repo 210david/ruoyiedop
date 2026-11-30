@@ -40,7 +40,7 @@
         LEFT JOIN wms_material m ON i.material_id = m.material_id
         LEFT JOIN wms_warehouse w ON i.warehouse_id = w.warehouse_id
         LEFT JOIN wms_warehouse l ON i.location_id = l.warehouse_id
-        LEFT JOIN wms_warehouse a ON l.parent_id = a.warehouse_id
+        LEFT JOIN wms_warehouse a ON l.parent_id = a.warehouse_id AND a.node_type = '2'
     </sql>
 
     <select id="selectInventoryList" parameterType="WmsInventory" resultMap="WmsInventoryResult">
