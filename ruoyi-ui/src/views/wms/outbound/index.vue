@@ -172,7 +172,7 @@
               <el-alert v-if="!form.warehouseId" title="请先选择出库仓库，系统将加载该仓库的可用库存" type="info" :closable="false" show-icon style="margin-bottom: 10px" />
               <el-row :gutter="10" class="mb8"><el-col :span="1.5"><el-button type="primary" plain icon="Plus" @click="handleAddDetail" :disabled="!form.warehouseId">添加明细</el-button></el-col></el-row>
               <el-table :data="form.detailList" border @header-dragend="onHeaderDragEnd">
-                <el-table-column label="库存物料" min-width="220"><template #default="scope"><el-input v-model="scope.row.materialCode" readonly size="small" placeholder="选择库存物料" @click="openInventoryPicker(scope.$index)"><template v-if="scope.row.materialCode" #append><el-button icon="CircleClose" size="small" @click.stop="clearInventory(scope.$index)" /></template><template v-else #append><el-button icon="Search" size="small" @click="openInventoryPicker(scope.$index)" /></template></el-input></template></el-table-column>
+                <el-table-column min-width="220"><template #header><span>库存物料<i class="req-mark">*</i></span></template><template #default="scope"><el-input v-model="scope.row.materialCode" readonly size="small" placeholder="选择库存物料" @click="openInventoryPicker(scope.$index)"><template v-if="scope.row.materialCode" #append><el-button icon="CircleClose" size="small" @click.stop="clearInventory(scope.$index)" /></template><template v-else #append><el-button icon="Search" size="small" @click="openInventoryPicker(scope.$index)" /></template></el-input></template></el-table-column>
                 <el-table-column label="物料编码" prop="materialCode" :width="colWidth('materialCode', 120)" resizable align="center" />
                 <el-table-column label="物料名称" prop="materialName" :min-width="colWidth('materialName', 150)" resizable show-overflow-tooltip align="center" />
                 <el-table-column label="规格型号" prop="specModel" :min-width="colWidth('specModel', 120)" resizable show-overflow-tooltip align="center" />
@@ -180,7 +180,7 @@
                 <el-table-column label="批次号" prop="batchNo" :width="colWidth('batchNo', 110)" resizable align="center" />
                 <el-table-column label="库位" prop="locationName" :width="colWidth('locationName', 90)" resizable show-overflow-tooltip align="center" />
                 <el-table-column label="可用库存" prop="availableQty" :width="colWidth('availableQty', 90)" resizable align="center" />
-                <el-table-column label="出库数量" width="130"><template #default="scope"><el-input-number v-model="scope.row.planQty" :precision="2" :min="0" :max="scope.row.availableQty" controls-position="right" style="width:100%" @change="validatePlanQty(scope.$index)" /></template></el-table-column>
+                <el-table-column width="130"><template #header><span>出库数量<i class="req-mark">*</i></span></template><template #default="scope"><el-input-number v-model="scope.row.planQty" :precision="2" :min="0" :max="scope.row.availableQty" controls-position="right" style="width:100%" @change="validatePlanQty(scope.$index)" /></template></el-table-column>
                 <el-table-column label="操作" width="70" align="center"><template #default="scope"><el-button link type="danger" icon="Delete" @click="handleDeleteDetail(scope.$index)">删除</el-button></template></el-table-column>
               </el-table>
               <el-form-item label="备注" prop="remark" style="margin-top: 15px"><el-input v-model="form.remark" type="textarea" /></el-form-item>
@@ -606,4 +606,6 @@ onDeactivated(() => { appliedOrderNo = null })
 .highlight-primary .highlight-card-title { color: #409eff; }
 .highlight-warning .highlight-card-title { color: #e6a23c; }
 .highlight-card-body { font-size: 13px; color: #606266; line-height: 1.6; }
+/* 必填标识（明细表头红色星号） */
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
 </style>

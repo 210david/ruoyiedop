@@ -194,7 +194,7 @@
               </div>
               <el-table :data="form.itemList" border size="small" max-height="320" show-summary :summary-method="getSummaries">
                 <el-table-column type="index" label="行号" width="50" align="center" />
-                <el-table-column label="物料编码" width="180">
+                <el-table-column width="180">
                   <template #default="scope">
                     <div class="cell-flex">
                       <el-input v-model="scope.row.materialCode" size="small" placeholder="物料编码" maxlength="50" />
@@ -202,7 +202,7 @@
                     </div>
                   </template>
                 </el-table-column>
-                <el-table-column label="品名" min-width="140">
+                <el-table-column min-width="140">
                   <template #default="scope">
                     <el-input v-model="scope.row.productName" size="small" placeholder="品名" maxlength="100" />
                   </template>
@@ -217,12 +217,12 @@
                     <el-input v-model="scope.row.unit" size="small" placeholder="单位" maxlength="20" />
                   </template>
                 </el-table-column>
-                <el-table-column label="数量" width="130">
+                <el-table-column width="130">
                   <template #default="scope">
                     <el-input-number v-model="scope.row.quantity" size="small" :precision="0" :min="0" controls-position="right" style="width: 100%" />
                   </template>
                 </el-table-column>
-                <el-table-column label="单价" width="140">
+                <el-table-column width="140">
                   <template #default="scope">
                     <el-input-number v-model="scope.row.unitPrice" size="small" :precision="2" :min="0" controls-position="right" style="width: 100%" />
                   </template>
@@ -553,8 +553,12 @@ function submitForm() {
     if (valid) {
       const items = (form.value.itemList || [])
         .filter(r => r.materialCode || r.productName || r.quantity != null || r.unitPrice != null)
-        .map((r, i) => ({ ...r, lineNo: i + 1, subtotal: rowSubtotal(r) }))
-      const payload = { ...form.value, itemList: items }
+      for (let i = 0; i < items.length; i++) {
+        const r = items[i]
+        if (!r.materialCode && !r.productName) { proxy.$modal.msgWarning("第 " + (i + 1) + " 行明细请选择物料"); return }
+        if (r.quantity == null || r.quantity === "" || r.quantity <= 0 || r.unitPrice == null || r.unitPrice === "") { proxy.$modal.msgWarning("第 " + (i + 1) + " 行明细请填写数量与单价"); return }
+      }
+      const payload = { ...form.value, itemList: items.map((r, i) => ({ ...r, lineNo: i + 1, subtotal: rowSubtotal(r) })) }
       if (form.value.bidId != null) {
         updateBid(payload).then(() => {
           proxy.$modal.msgSuccess("修改成功")
@@ -772,6 +776,8 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* 必填标识（红色星号） */
+.req-mark { color: #f56c6c; font-style: normal; margin-left: 2px; font-weight: 600; }
 .form-tip { font-size: 12px; color: #909399; line-height: 1.6; }
 .mono { font-family: "JetBrains Mono", Consolas, monospace; font-size: 12px; }
 .item-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
