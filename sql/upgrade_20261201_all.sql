@@ -15,7 +15,7 @@
 SET NAMES utf8mb4;
 
 -- 版本标识（升级脚本会校验此项，防止服务器上用了旧版 SQL）
-SELECT 'SCRIPT_VERSION 20261201_YLSP_R3' AS script_version;
+SELECT 'SCRIPT_VERSION 20261201_YLSP_R4' AS script_version;
 
 -- 全局保护：关闭外键检查，结束时恢复
 SET @OLD_FOREIGN_KEY_CHECKS = @@FOREIGN_KEY_CHECKS;
@@ -1613,6 +1613,22 @@ INSERT INTO sys_config (config_name, config_key, config_value, config_type, crea
 SELECT 'AI导航开关', 'ai.nav.enabled', 'true', 'Y', 'admin', sysdate(), 'AI问答后是否在答案下方显示可点击的系统功能入口'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'ai.nav.enabled');
 
+-- ---------- [91.90] 同步DWX调整：移库菜单名称 + 缺失编号规则 ----------
+
+-- 移库菜单名称对齐 DWX：移库管理 -> 移库/调拨管理
+UPDATE sys_menu SET menu_name = '移库/调拨管理' WHERE menu_id = 2100 AND menu_name <> '移库/调拨管理';
+
+-- 销售换货/冲红/红字反冲/采购合同/合同变更/考勤类编号规则（代码已调用，按标准库补齐）
+INSERT INTO mk_number_rule (rule_code, module, rule_name, prefix, date_format, reset_type, seq_length, seq_start, step, connector, prefix_field, prefix_field_dict_type, prefix_field_enabled, status, auto_enabled, remark) SELECT 'hr_business_trip', 'mk', '出差单号', 'CC', 'yyyyMMdd', '1', 4, 1, 1, '', NULL, NULL, '0', '0', '1', '同步自标准库补齐' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM mk_number_rule WHERE rule_code = 'hr_business_trip');
+INSERT INTO mk_number_rule (rule_code, module, rule_name, prefix, date_format, reset_type, seq_length, seq_start, step, connector, prefix_field, prefix_field_dict_type, prefix_field_enabled, status, auto_enabled, remark) SELECT 'hr_clock_repair', 'mk', '补卡单号', 'BK', 'yyyyMMdd', '1', 4, 1, 1, '', NULL, NULL, '0', '0', '1', '同步自标准库补齐' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM mk_number_rule WHERE rule_code = 'hr_clock_repair');
+INSERT INTO mk_number_rule (rule_code, module, rule_name, prefix, date_format, reset_type, seq_length, seq_start, step, connector, prefix_field, prefix_field_dict_type, prefix_field_enabled, status, auto_enabled, remark) SELECT 'hr_outing', 'mk', '外出单号', 'WC', 'yyyyMMdd', '1', 4, 1, 1, '', NULL, NULL, '0', '0', '1', '同步自标准库补齐' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM mk_number_rule WHERE rule_code = 'hr_outing');
+INSERT INTO mk_number_rule (rule_code, module, rule_name, prefix, date_format, reset_type, seq_length, seq_start, step, connector, prefix_field, prefix_field_dict_type, prefix_field_enabled, status, auto_enabled, remark) SELECT 'mk_red_reverse', 'mk', '冲红单号', 'R', 'yyyyMMdd', '1', 4, 1, 1, '-', NULL, NULL, '0', '0', '1', '单据冲红（负数反向单）' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM mk_number_rule WHERE rule_code = 'mk_red_reverse');
+INSERT INTO mk_number_rule (rule_code, module, rule_name, prefix, date_format, reset_type, seq_length, seq_start, step, connector, prefix_field, prefix_field_dict_type, prefix_field_enabled, status, auto_enabled, remark) SELECT 'mk_sale_exchange', 'mk', '销售换货单号', 'XSH', 'yyyyMMdd', '1', 4, 1, 1, '-', NULL, NULL, '0', '0', '1', '销售换货单号（换出出库+换入入库）' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM mk_number_rule WHERE rule_code = 'mk_sale_exchange');
+INSERT INTO mk_number_rule (rule_code, module, rule_name, prefix, date_format, reset_type, seq_length, seq_start, step, connector, prefix_field, prefix_field_dict_type, prefix_field_enabled, status, auto_enabled, remark) SELECT 'pms_contract', 'mk', '采购合同编号', 'HT', 'yyyyMMdd', '1', 5, 1, 1, '', NULL, NULL, '0', '0', '1', '同步自标准库补齐' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM mk_number_rule WHERE rule_code = 'pms_contract');
+INSERT INTO mk_number_rule (rule_code, module, rule_name, prefix, date_format, reset_type, seq_length, seq_start, step, connector, prefix_field, prefix_field_dict_type, prefix_field_enabled, status, auto_enabled, remark) SELECT 'pms_contract_change', 'mk', '合同变更编号', 'BG', 'yyyyMMdd', '1', 4, 1, 1, '', NULL, NULL, '0', '0', '1', '同步自标准库补齐' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM mk_number_rule WHERE rule_code = 'pms_contract_change');
+INSERT INTO mk_number_rule (rule_code, module, rule_name, prefix, date_format, reset_type, seq_length, seq_start, step, connector, prefix_field, prefix_field_dict_type, prefix_field_enabled, status, auto_enabled, remark) SELECT 'wms_outbound_red', 'wms', '红字反冲出库单号规则', 'HC', 'yyyyMMdd', '1', 4, 1, 1, '', NULL, NULL, '0', '0', '1', '销售开单冲红专用（红字反冲）' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM mk_number_rule WHERE rule_code = 'wms_outbound_red');
+
+
 
 -- =====================================================================
 -- [99] 2026-12-01 收敛自检（只读，PASS/FAIL）
@@ -1659,6 +1675,12 @@ SELECT 'SEC91_CUSTOMERAR_PERM' AS check_item, CASE WHEN COUNT(*) = 1 THEN 'PASS'
 
 -- 92-13 系统参数（负库存/食品索证/AI/新手引导）
 SELECT 'SEC91_SYS_CONFIG_6' AS check_item, CASE WHEN COUNT(*) = 6 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM sys_config WHERE config_key IN ('wms.stock.allowNegative','food.insp.cert.required','food.insp.cert.required.types','ai.feature.flowable.form_rules','sys.onboard.enabled','ai.nav.enabled');
+
+-- 92-14 移库菜单名称（对齐DWX）
+SELECT 'SEC91_MOVE_MENU_NAME' AS check_item, CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM sys_menu WHERE menu_id = 2100 AND menu_name = '移库/调拨管理';
+
+-- 92-15 新增编号规则 8 条（销售换货/冲红/红字反冲/采购合同/合同变更/补卡/外出/出差）
+SELECT 'SEC91_NUMBER_RULES_8' AS check_item, CASE WHEN COUNT(*) = 8 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM mk_number_rule WHERE rule_code IN ('hr_business_trip','hr_clock_repair','hr_outing','mk_red_reverse','mk_sale_exchange','pms_contract','pms_contract_change','wms_outbound_red');
 
 SELECT 'UPGRADE_20261201_YLSP_DONE' AS check_item, 'PASS' AS check_result;
 
