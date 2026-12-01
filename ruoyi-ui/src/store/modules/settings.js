@@ -11,12 +11,20 @@ const { sideTheme, showSettings, navType, tagsView, tagsViewPersist, tagsIcon, t
 let storageSetting = ''
 try { storageSetting = JSON.parse(localStorage.getItem('layout-setting')) || '' } catch (e) { storageSetting = '' }
 
+// 品牌主题迁移：老用户 localStorage 里残留的若依蓝主题统一切到品牌酱红
+const BRAND_THEME = '#A62B23'
+const LEGACY_THEMES = ['#409EFF', '#409eff']
+if (storageSetting && LEGACY_THEMES.includes(storageSetting.theme)) {
+  storageSetting.theme = BRAND_THEME
+  try { localStorage.setItem('layout-setting', JSON.stringify(storageSetting)) } catch (e) {}
+}
+
 const useSettingsStore = defineStore(
   'settings',
   {
     state: () => ({
       title: '',
-      theme: storageSetting.theme || '#409EFF',
+      theme: storageSetting.theme || BRAND_THEME,
       sideTheme: storageSetting.sideTheme || sideTheme,
       showSettings: showSettings,
       navType: storageSetting.navType === undefined ? navType : storageSetting.navType,

@@ -9,7 +9,7 @@
         :background-color="getMenuBackground"
         :text-color="getMenuTextColor"
         :unique-opened="true"
-        :active-text-color="theme"
+        :active-text-color="activeTextColor"
         :collapse-transition="false"
         mode="vertical"
         :class="sideTheme"
@@ -42,6 +42,8 @@ const sidebarRouters = computed(() => permissionStore.sidebarRouters)
 const showLogo = computed(() => settingsStore.sidebarLogo)
 const sideTheme = computed(() => settingsStore.sideTheme)
 const theme = computed(() => settingsStore.theme)
+// 侧栏激活色：深色侧栏统一用麦金，浅色侧栏沿用全局主题色
+const activeTextColor = computed(() => sideTheme.value === 'theme-dark' ? '#f7d691' : theme.value)
 const isCollapse = computed(() => !appStore.sidebar.opened)
 
 // 获取菜单背景色
@@ -114,7 +116,7 @@ watch(() => route.path, (path) => syncOpenedMenu(path))
     
     .el-menu-item, .el-sub-menu__title {
       &:hover {
-        background-color: var(--menu-hover, rgba(0, 0, 0, 0.06)) !important;
+        background-color: var(--menu-hover, rgba(247, 214, 145, 0.08)) !important;
       }
     }
 
@@ -122,8 +124,8 @@ watch(() => route.path, (path) => syncOpenedMenu(path))
       color: v-bind(getMenuTextColor);
       
       &.is-active {
-        color: var(--menu-active-text, #409eff);
-        background-color: var(--menu-hover, rgba(0, 0, 0, 0.06)) !important;
+        color: #f7d691 !important;
+        background-color: rgba(247, 214, 145, 0.08) !important;
       }
     }
 

@@ -3,18 +3,12 @@
     <transition name="sidebarLogoFade">
       <router-link v-if="collapse" key="collapse" class="sidebar-logo-link" to="/">
         <div class="sidebar-logo-svg">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-            <polyline points="9 22 9 12 15 12 15 22"></polyline>
-          </svg>
+          <img :src="logoMark" alt="赢隆食品" />
         </div>
       </router-link>
       <router-link v-else key="expand" class="sidebar-logo-link" to="/">
         <div class="sidebar-logo-svg">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-            <polyline points="9 22 9 12 15 12 15 22"></polyline>
-          </svg>
+          <img :src="logoMark" alt="赢隆食品" />
         </div>
         <h1 class="sidebar-title">{{ title }}</h1>
       </router-link>
@@ -25,6 +19,7 @@
 <script setup>
 import useSettingsStore from '@/store/modules/settings'
 import variables from '@/assets/styles/variables.module.scss'
+import logoMark from '@/assets/logo/yl-logo-mark.png'
 
 defineProps({
   collapse: {
@@ -90,11 +85,12 @@ const getLogoTextColor = computed(() => {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      
-      svg {
+
+      img {
         width: 100%;
         height: 100%;
-        color: v-bind(getLogoTextColor);
+        object-fit: contain;
+        border-radius: 5px;
       }
     }
 
