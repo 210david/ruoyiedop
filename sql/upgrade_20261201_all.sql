@@ -12,6 +12,7 @@
 --         [95] 表结构补齐（21 张缺失业务表 + 36 个缺失字段，均幂等）
 --         [96] 菜单全量同步（备份后按开发库重建 sys_menu / sys_role_menu）
 --         [97] 系统参数补齐（库存政策-允许负库存 wms.stock.allowNegative）
+--         [97.1] 审批开关基础数据（营销 8 项 + 采购 7 项）
 --         [98] 菜单显示修正（恢复误隐藏父菜单、清理重复/空壳菜单与路径冲突）
 --         [99] 升级后自检（PASS/FAIL）
 -- 说明  ：[91]-[94] 仅补配置数据；[95] 补缺失表结构（建表/加列均幂等，不改已有列）
@@ -22,7 +23,7 @@
 SET NAMES utf8mb4;
 
 -- 版本标识（升级脚本会校验此项，防止服务器上用了旧版 SQL）
-SELECT 'SCRIPT_VERSION 20261201_LYJS_R8' AS script_version;
+SELECT 'SCRIPT_VERSION 20261201_LYJS_R9' AS script_version;
 
 -- =====================================================================
 -- [91] 编号规则补齐
@@ -76,8 +77,8 @@ CREATE TABLE IF NOT EXISTS sys_db_version (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='数据库版本登记';
 
 INSERT INTO sys_db_version (script_name, script_version, checksum, applied_by)
-SELECT 'upgrade_20261201_all.sql', '20261201_LYJS_R8', NULL, USER() FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM sys_db_version WHERE script_version = '20261201_LYJS_R8');
+SELECT 'upgrade_20261201_all.sql', '20261201_LYJS_R9', NULL, USER() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM sys_db_version WHERE script_version = '20261201_LYJS_R9');
 
 -- =====================================================================
 -- [94] 菜单补齐（2026-11-30 至 2026-12-01 新增，代码已上线但库中缺失）
@@ -8453,6 +8454,28 @@ SELECT '库存政策-允许负库存', 'wms.stock.allowNegative', '0', 'N', 'adm
        '1=允许负库存（库存不足扣成负数，先出库后补货），0=不允许；仓库表 allow_negative 可按仓库覆盖'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'wms.stock.allowNegative');
 
+-- [97.1] 审批开关基础数据（营销 8 项 + 采购 7 项）
+-- 背景：代码通过 IMkApprovalSwitchService.isEnabled(switchKey) 读取开关，
+--       未登记时默认“需人工审批”；但管理页需要数据行才能展示与切换。
+--       生产库 sys_approval_switch 为空，页面提示“暂无审批开关数据”。
+-- 规则：switch_key 唯一，INSERT IGNORE 幂等；默认 audit_enabled='1'（需人工审批）。
+INSERT IGNORE INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time, remark) VALUES
+('mk_order_audit','销售订单审批','销售管理','1','关闭后销售订单提交自动通过，不再进入人工审批（审批日志记录“系统自动审批”）',1,sysdate(),'销售开单提交'),
+('mk_order_return','销售退货审批','销售管理','1','关闭后销售退货单提交自动通过',2,sysdate(),'销售退货提交'),
+('mk_sale_exchange','销售换货审批','销售管理','1','关闭后销售换货单提交自动通过',3,sysdate(),'销售换货提交'),
+('mk_contract_approve','销售合同审批','合同管理','1','关闭后销售合同提交自动通过',4,sysdate(),'销售合同审批'),
+('mk_contract_change','合同变更审批','合同管理','1','关闭后合同变更申请自动通过',5,sysdate(),'销售合同变更'),
+('mk_lead_pool_claim','线索公海领取审批','线索管理','1','关闭后线索公海领取直接生效',6,sysdate(),'线索公海领取'),
+('mk_rebate_offset','返利冲抵审批','返利管理','1','关闭后返利冲抵单自动通过（无需财务审核）',7,sysdate(),'返利冲抵审核'),
+('mk_content_audit','内容发布审核','内容营销','1','关闭后推广内容发布自动通过',8,sysdate(),'推广内容审核'),
+('pms_request_audit','采购申请审批','采购管理','1','关闭后采购申请提交自动通过',1,sysdate(),'采购申请提交'),
+('pms_inquiry_audit','询比价审批','采购管理','1','关闭后询比价单提交自动通过',2,sysdate(),'询比价审批'),
+('pms_contract_audit','采购合同审批','采购管理','1','关闭后采购合同提交自动通过',3,sysdate(),'采购合同审批'),
+('pms_contract_change_audit','采购合同变更审批','采购管理','1','关闭后采购合同变更自动通过',4,sysdate(),'采购合同变更'),
+('pms_order_audit','采购订单审批','采购管理','1','关闭后采购订单提交自动通过',5,sysdate(),'采购订单提交'),
+('pms_return_audit','采购退货审批','采购管理','1','关闭后退货单提交自动通过',6,sysdate(),'采购退货提交'),
+('pms_invoice_audit','采购发票审批','采购管理','1','关闭后发票登记自动通过',7,sysdate(),'采购发票登记');
+
 -- =====================================================================
 -- [98] 菜单显示修正（在 [96] 全量同步之后执行，修正开发库遗留的显示问题）
 -- 1) 推广管理(4552)、投标管理(905886) 被设为隐藏，但其子菜单全部显示，
@@ -8501,7 +8524,7 @@ FROM mk_number_rule WHERE rule_code IN ('hr_labor_agreement','hr_organization','
 -- 99-06 版本登记记录
 SELECT 'SEC93_DB_VERSION_ROW' AS check_item,
        CASE WHEN COUNT(*) >= 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
-FROM sys_db_version WHERE script_version = '20261201_LYJS_R8';
+FROM sys_db_version WHERE script_version = '20261201_LYJS_R9';
 -- 99-07 菜单补齐（24 条，9064628 重复副本由 [98] 删除）
 SELECT 'SEC94_MENU_ROWS' AS check_item, CASE WHEN COUNT(*) = 24 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM sys_menu WHERE menu_id IN (907100,907101,907102,907103,907104,907105,907110,907111,907112,907113,907114,907120,907121,907122,907132,907140,907151,907161,907210,907211,907301,9064627,9064629,9064630);
 
@@ -8608,5 +8631,11 @@ FROM sys_menu WHERE menu_id IN (9064628, 4005, 4427);
 SELECT 'SEC98_BID_DASH_PATH' AS check_item,
        CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
 FROM sys_menu WHERE menu_id = 905894 AND path = 'bidDashboard';
+
+-- 99-20 审批开关基础数据（营销 8 + 采购 7 = 15 项）
+SELECT 'SEC97_APPROVAL_SWITCH' AS check_item,
+       CASE WHEN COUNT(*) = 15 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM sys_approval_switch
+WHERE switch_key IN ('mk_order_audit','mk_order_return','mk_sale_exchange','mk_contract_approve','mk_contract_change','mk_lead_pool_claim','mk_rebate_offset','mk_content_audit','pms_request_audit','pms_inquiry_audit','pms_contract_audit','pms_contract_change_audit','pms_order_audit','pms_return_audit','pms_invoice_audit');
 
 SELECT 'UPGRADE_20261201_LYJS_DONE' AS check_item, 'PASS' AS check_result;
