@@ -42,9 +42,6 @@
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['dms:ai:faq:add']">新增</el-button>
           <el-button type="success" plain icon="MagicStick" :loading="generating" @click="handleAiGenerate" v-hasPermi="['dms:ai:faq:add']">AI生成</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['dms:ai:faq:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['dms:ai:faq:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>

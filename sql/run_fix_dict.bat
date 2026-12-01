@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 echo === Fixing QMS dict and jobs ===
-mysql -u root -p123456 --default-character-set=utf8mb4 ry-vue < "e:\AIcode\EDOP\RuoYi\RuoYi-Vue3\sql\fix_qms_dict_and_jobs.sql"
+mysql -u root -p123456 --default-character-set=utf8mb4 ry-vue < "%~dp0fix_qms_dict_and_jobs.sql"
 if %errorlevel% neq 0 (
     echo FAILED
     exit /b 1

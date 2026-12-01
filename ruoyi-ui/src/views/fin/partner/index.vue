@@ -44,9 +44,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['fin:partner:add']">新增</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="singleSelection === null" @click="handleUpdate" v-hasPermi="['fin:partner:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="selection.length === 0" @click="handleDelete" v-hasPermi="['fin:partner:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>

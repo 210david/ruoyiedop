@@ -2,19 +2,13 @@
   <div class="sidebar-logo-container" :class="{ 'collapse': collapse }">
     <transition name="sidebarLogoFade">
       <router-link v-if="collapse" key="collapse" class="sidebar-logo-link" to="/">
-        <div class="sidebar-logo-svg">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-            <polyline points="9 22 9 12 15 12 15 22"></polyline>
-          </svg>
+        <div class="sidebar-logo-mark">
+          <img src="@/assets/logo/chuanfeng-mark.png" alt="传丰食品" />
         </div>
       </router-link>
       <router-link v-else key="expand" class="sidebar-logo-link" to="/">
-        <div class="sidebar-logo-svg">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-            <polyline points="9 22 9 12 15 12 15 22"></polyline>
-          </svg>
+        <div class="sidebar-logo-mark">
+          <img src="@/assets/logo/chuanfeng-mark.png" alt="传丰食品" />
         </div>
         <h1 class="sidebar-title">{{ title }}</h1>
       </router-link>
@@ -82,19 +76,19 @@ const getLogoTextColor = computed(() => {
     height: 100%;
     width: 100%;
 
-    & .sidebar-logo-svg {
-      width: 32px;
-      height: 32px;
+    & .sidebar-logo-mark {
+      width: 34px;
+      height: 34px;
       vertical-align: middle;
-      margin-right: 12px;
+      margin-right: 10px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      
-      svg {
+
+      img {
         width: 100%;
         height: 100%;
-        color: v-bind(getLogoTextColor);
+        object-fit: contain;
       }
     }
 
@@ -111,7 +105,7 @@ const getLogoTextColor = computed(() => {
   }
 
   &.collapse {
-    .sidebar-logo-svg {
+    .sidebar-logo-mark {
       margin-right: 0px;
     }
   }

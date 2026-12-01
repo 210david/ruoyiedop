@@ -6,8 +6,9 @@ export default {
 
   /**
    * 侧边栏主题 深色主题theme-dark，浅色主题theme-light
+   * 传丰品牌化：默认暖白浅色主题，与登录页视觉统一
    */
-  sideTheme: 'theme-dark',
+  sideTheme: 'theme-light',
 
   /**
    * 是否系统布局配置

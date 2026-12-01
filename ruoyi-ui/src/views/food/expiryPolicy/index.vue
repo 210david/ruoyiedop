@@ -44,7 +44,6 @@
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['food:policy:add']">新增</el-button>
           <el-button type="warning" plain icon="Refresh" @click="handleRefresh" v-hasPermi="['food:policy:edit']">刷新效期状态</el-button>
-          <el-button type="success" plain icon="Edit" :disabled="single" @click="handleUpdate" v-hasPermi="['food:policy:edit']">修改</el-button>
           <el-button type="danger" plain icon="Delete" :disabled="multiple" @click="handleDelete" v-hasPermi="['food:policy:remove']">删除</el-button>
         </div>
         <div class="right">

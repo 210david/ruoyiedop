@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 echo === Fixing MMS dict encoding ===
-mysql -u root -p123456 --default-character-set=utf8mb4 ry-vue -e "source e:/AIcode/EDOP/RuoYi/RuoYi-Vue3/deploy/config/sql/fix_dict_encoding.sql"
+mysql -u root -p123456 --default-character-set=utf8mb4 ry-vue -e "source %~dp0fix_dict_encoding.sql"
 echo EXIT_CODE: %ERRORLEVEL%
 echo.
 echo === Verifying mms_workorder_status ===

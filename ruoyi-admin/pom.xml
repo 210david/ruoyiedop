@@ -182,7 +182,7 @@
                 </configuration>   
            </plugin>   
         </plugins>
-        <finalName>edop-admin-v10</finalName>
+        <finalName>edop-admin-cfsp</finalName>
     </build>
 
 </project>

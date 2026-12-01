@@ -29,10 +29,8 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['mms:route:add']">新增</el-button>
-          <el-button type="success" plain icon="Edit" :disabled="single" @click="handleUpdate" v-hasPermi="['mms:route:edit']">修改</el-button>
           <el-button type="danger" plain icon="Delete" :disabled="multiple" @click="handleDelete" v-hasPermi="['mms:route:remove']">删除</el-button>
           <div class="toolbar-divider"></div>
-          <el-button type="info" plain icon="CopyDocument" :disabled="single" @click="handleCopy" v-hasPermi="['mms:route:copy']">复制</el-button>
           <div class="toolbar-divider"></div>
           <el-button type="warning" plain icon="Download" @click="handleExport" v-hasPermi="['mms:route:export']">导出</el-button>
         </div>

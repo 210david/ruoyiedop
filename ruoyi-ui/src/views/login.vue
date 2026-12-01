@@ -2,78 +2,79 @@
   <div class="login-page">
     <!-- 背景装饰 -->
     <div class="bg-decoration">
-      <div class="deco-circle circle-1"></div>
-      <div class="deco-circle circle-2"></div>
-      <div class="deco-circle circle-3"></div>
-      <div class="deco-ring ring-1"></div>
-      <div class="deco-ring ring-2"></div>
+      <div class="deco-blob blob-1"></div>
+      <div class="deco-blob blob-2"></div>
+      <div class="deco-line line-1"></div>
+      <div class="deco-line line-2"></div>
     </div>
 
     <!-- 主卡片容器 -->
     <div class="login-card">
-      <!-- 左侧信息栏 -->
-      <div class="info-section">
-        <div class="info-content">
-          <!-- Logo -->
-          <div class="logo-wrap">
-            <div class="logo-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                <polyline points="9 22 9 12 15 12 15 22"></polyline>
-              </svg>
-            </div>
-            <div class="logo-text">
-              <span class="logo-main">CFSP</span>
-              <span class="logo-sub">CHUANFENG FOOD DIGITAL OPERATION PLATFORM</span>
-            </div>
+      <!-- 左侧品牌栏 -->
+      <div class="brand-section">
+        <div class="brand-glow"></div>
+        <div class="brand-ring ring-a"></div>
+        <div class="brand-ring ring-b"></div>
+
+        <div class="brand-inner">
+          <!-- 品牌标识 -->
+          <div class="brand-logo">
+            <img src="@/assets/logo/chuanfeng-logo.png" alt="曲靖传丰食品有限责任公司" />
           </div>
 
-          <!-- 主标题 -->
-          <h1 class="main-title">
-            <span class="title-white">传丰食品</span><span class="title-blue">数字化运营平台</span>
-          </h1>
+          <!-- 品牌文案 -->
+          <div class="brand-copy">
+            <div class="brand-eyebrow">
+              <span class="eyebrow-bar"></span>
+              CHUANFENG FOOD · DIGITAL PLATFORM
+            </div>
+            <h1 class="brand-title">
+              <span class="title-line">传丰食品</span>
+              <span class="title-line title-accent">数字化运营平台</span>
+            </h1>
+            <p class="brand-desc">
+              以数字化驱动全链路协同，让食品企业的每一份品质，都可追溯、可感知、可信赖。
+            </p>
+          </div>
 
-          <!-- 描述 -->
-          <p class="desc-text">传丰食品数字化运营平台：一站式赋能企业全链路数字化转型。</p>
-
-          <!-- 功能列表 -->
-          <ul class="feature-list">
-            <li class="feature-item">
-              <span class="check-icon">✓</span>
+          <!-- 价值点 -->
+          <ul class="value-list">
+            <li class="value-item">
+              <span class="value-check">✓</span>
               <span>全链路业务协同管理</span>
             </li>
-            <li class="feature-item">
-              <span class="check-icon">✓</span>
+            <li class="value-item">
+              <span class="value-check">✓</span>
               <span>实时数据智能分析</span>
             </li>
-            <li class="feature-item">
-              <span class="check-icon">✓</span>
+            <li class="value-item">
+              <span class="value-check">✓</span>
               <span>多维度运营决策支持</span>
             </li>
           </ul>
         </div>
 
         <!-- 版权 -->
-        <div class="copyright">
-          © 2026 传丰食品 Chuanfeng Food. All rights reserved.
+        <div class="brand-footer">
+          © 2026 曲靖传丰食品有限责任公司 版权所有
         </div>
       </div>
 
       <!-- 右侧登录栏 -->
-      <div class="login-section">
-        <div class="login-content">
+      <div class="form-section">
+        <div class="form-inner">
           <!-- 欢迎区 -->
-          <div class="welcome-area">
+          <div class="form-head">
             <h2 class="welcome-title">欢迎回来</h2>
-            <p class="welcome-subtitle">请登录您的账户以继续</p>
+            <p class="welcome-subtitle">登录您的账号，开启高效运营</p>
           </div>
 
           <!-- 登录表单 -->
           <el-form ref="loginRef" :model="loginForm" :rules="loginRules" class="login-form">
             <!-- 用户名 -->
             <el-form-item prop="username">
-              <div class="custom-input-wrapper">
-                <svg class="input-prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <div class="input-shell">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                   <circle cx="12" cy="7" r="4"></circle>
                 </svg>
@@ -82,15 +83,15 @@
                   type="text"
                   auto-complete="off"
                   placeholder="请输入用户名"
-                  class="dark-input"
+                  class="clean-input"
                 />
               </div>
             </el-form-item>
 
             <!-- 密码 -->
             <el-form-item prop="password">
-              <div class="custom-input-wrapper">
-                <svg class="input-prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <div class="input-shell">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                   <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                 </svg>
@@ -99,7 +100,7 @@
                   type="password"
                   auto-complete="off"
                   placeholder="请输入密码"
-                  class="dark-input"
+                  class="clean-input"
                   show-password
                   @keyup.enter="handleLogin"
                 />
@@ -108,9 +109,9 @@
 
             <!-- 验证码 -->
             <el-form-item prop="code" v-if="captchaEnabled">
-              <div class="captcha-wrapper">
-                <div class="custom-input-wrapper captcha-input">
-                  <svg class="input-prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <div class="captcha-row">
+                <div class="input-shell captcha-shell">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
                     <line x1="9" y1="9" x2="15" y2="15"></line>
                     <line x1="15" y1="9" x2="9" y2="15"></line>
@@ -119,11 +120,11 @@
                     v-model="loginForm.code"
                     auto-complete="off"
                     placeholder="请输入验证码"
-                    class="dark-input"
+                    class="clean-input"
                     @keyup.enter="handleLogin"
                   />
                 </div>
-                <div class="captcha-img" @click="getCode">
+                <div class="captcha-img" @click="getCode" title="点击刷新验证码">
                   <img :src="codeUrl" alt="验证码" />
                 </div>
               </div>
@@ -131,7 +132,7 @@
 
             <!-- 选项 -->
             <div class="form-options">
-              <el-checkbox v-model="loginForm.rememberMe" class="custom-checkbox">
+              <el-checkbox v-model="loginForm.rememberMe" class="brand-checkbox">
                 <span class="checkbox-label">记住密码</span>
               </el-checkbox>
               <a href="javascript:void(0)" class="forgot-link" @click="handleForgot">忘记密码?</a>
@@ -147,7 +148,7 @@
               >
                 <span v-if="!loading">
                   登录
-                  <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="9 18 15 12 9 6"></polyline>
                   </svg>
                 </span>
@@ -157,7 +158,7 @@
           </el-form>
 
           <!-- 版本 -->
-          <div class="version-text">传丰食品数字化运营平台 v1.0</div>
+          <div class="form-footer">传丰食品数字化运营平台 v1.0</div>
         </div>
       </div>
     </div>
@@ -321,19 +322,29 @@ function handleForgot() {
 </script>
 
 <style lang="scss" scoped>
-// 外层页面
+// 品牌主色
+$brand: #E02028;
+$brand-dark: #C41820;
+$brand-light: #FCEDEF;
+$ink: #1F2A37;
+$ink-soft: #5B6573;
+$muted: #98A2B0;
+$line: #E8EBEF;
+
 .login-page {
   width: 100vw;
   height: 100vh;
-  background: linear-gradient(135deg, #0A1430 0%, #1A143A 50%, #0A1430 100%);
+  min-height: 620px;
+  background: linear-gradient(135deg, #F7F8FA 0%, #FDF9F8 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
   overflow: hidden;
+  font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 }
 
-// 背景装饰
+// ---------- 背景装饰 ----------
 .bg-decoration {
   position: absolute;
   inset: 0;
@@ -341,267 +352,295 @@ function handleForgot() {
   z-index: 0;
 }
 
-.deco-circle {
+.deco-blob {
   position: absolute;
   border-radius: 50%;
-  background: rgba(64, 169, 255, 0.1);
+  filter: blur(2px);
 
-  &.circle-1 {
-    width: 300px;
-    height: 300px;
-    top: -100px;
-    left: -100px;
+  &.blob-1 {
+    width: 520px;
+    height: 520px;
+    top: -220px;
+    left: -180px;
+    background: radial-gradient(circle, rgba(224, 32, 40, 0.07) 0%, rgba(224, 32, 40, 0) 70%);
   }
 
-  &.circle-2 {
-    width: 200px;
-    height: 200px;
-    bottom: 10%;
-    left: 20%;
-  }
-
-  &.circle-3 {
-    width: 150px;
-    height: 150px;
-    top: 20%;
-    right: 10%;
+  &.blob-2 {
+    width: 600px;
+    height: 600px;
+    right: -240px;
+    bottom: -260px;
+    background: radial-gradient(circle, rgba(224, 32, 40, 0.06) 0%, rgba(224, 32, 40, 0) 70%);
   }
 }
 
-.deco-ring {
+.deco-line {
   position: absolute;
-  border-radius: 50%;
-  border: 1px solid rgba(64, 169, 255, 0.1);
+  background: rgba(224, 32, 40, 0.05);
 
-  &.ring-1 {
-    width: 400px;
-    height: 400px;
-    top: -150px;
-    right: -100px;
+  &.line-1 {
+    width: 1px;
+    height: 160px;
+    top: 12%;
+    left: 8%;
   }
 
-  &.ring-2 {
-    width: 250px;
-    height: 250px;
-    bottom: -80px;
-    left: 30%;
+  &.line-2 {
+    width: 160px;
+    height: 1px;
+    bottom: 14%;
+    right: 6%;
   }
 }
 
-// 主卡片
+// ---------- 主卡片 ----------
 .login-card {
-  width: 90%;
-  max-width: 1200px;
-  aspect-ratio: 16 / 9;
-  max-height: 90vh;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 12px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(10px);
+  width: 92%;
+  max-width: 1160px;
+  min-height: 660px;
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 30px 80px rgba(31, 42, 55, 0.10), 0 6px 20px rgba(31, 42, 55, 0.04);
   display: flex;
   overflow: hidden;
   position: relative;
   z-index: 1;
 }
 
-// 左侧信息栏
-.info-section {
-  flex: 1;
+// ---------- 左侧品牌栏 ----------
+.brand-section {
+  position: relative;
+  flex: 1 1 52%;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 50px;
-  background: linear-gradient(135deg, rgba(22, 37, 112, 0.6) 0%, rgba(64, 42, 128, 0.4) 100%);
+  padding: 62px 60px 40px;
+  overflow: hidden;
+  background: linear-gradient(158deg, #FFF8F7 0%, #FFFFFF 52%, #FFF3F1 100%);
 }
 
-.info-content {
-  max-width: 450px;
+.brand-glow {
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  right: -260px;
+  top: -160px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(224, 32, 40, 0.08) 0%, rgba(224, 32, 40, 0) 68%);
+  pointer-events: none;
 }
 
-// Logo
-.logo-wrap {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 50px;
-}
+.brand-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(224, 32, 40, 0.08);
+  pointer-events: none;
 
-.logo-icon {
-  width: 48px;
-  height: 48px;
-  color: #fff;
+  &.ring-a {
+    width: 340px;
+    height: 340px;
+    right: -130px;
+    top: -110px;
+  }
 
-  svg {
-    width: 100%;
-    height: 100%;
+  &.ring-b {
+    width: 220px;
+    height: 220px;
+    right: -70px;
+    top: -50px;
+    border-color: rgba(224, 32, 40, 0.06);
   }
 }
 
-.logo-text {
+.brand-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 470px;
+}
+
+.brand-logo {
+  margin-bottom: 46px;
+
+  img {
+    display: block;
+    width: 214px;
+    height: auto;
+  }
+}
+
+.brand-copy {
+  margin-bottom: 40px;
+}
+
+.brand-eyebrow {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.6px;
+  color: $brand;
+  margin-bottom: 20px;
 }
 
-.logo-main {
-  font-size: 28px;
-  font-weight: 700;
-  color: #fff;
-  letter-spacing: 2px;
-  line-height: 1;
+.eyebrow-bar {
+  display: block;
+  width: 22px;
+  height: 2px;
+  background: $brand;
+  border-radius: 2px;
 }
 
-.logo-sub {
-  font-size: 10px;
-  color: rgba(255, 255, 255, 0.5);
-  letter-spacing: 0.5px;
-  margin-top: 4px;
-}
-
-// 主标题
-.main-title {
+.brand-title {
   margin: 0 0 20px 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
+
+  .title-line {
+    font-size: 40px;
+    font-weight: 700;
+    color: $ink;
+    letter-spacing: 3px;
+    line-height: 1.25;
+  }
+
+  .title-accent {
+    font-size: 30px;
+    color: $brand;
+    letter-spacing: 2px;
+  }
 }
 
-.title-white {
-  font-size: 42px;
-  font-weight: 700;
-  color: #fff;
-  letter-spacing: 4px;
-  line-height: 1.2;
-}
-
-.title-blue {
-  font-size: 32px;
-  font-weight: 700;
-  color: #40A9FF;
-  line-height: 1.2;
-}
-
-// 描述
-.desc-text {
+.brand-desc {
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.6);
-  line-height: 1.8;
-  margin: 0 0 30px 0;
+  color: $ink-soft;
+  line-height: 1.9;
+  margin: 0;
+  max-width: 400px;
 }
 
-// 功能列表
-.feature-list {
+.value-list {
   list-style: none;
   padding: 0;
   margin: 0;
   display: flex;
   flex-direction: column;
+  gap: 16px;
+}
+
+.value-item {
+  display: flex;
+  align-items: center;
   gap: 12px;
-}
-
-.feature-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.8);
+  color: $ink-soft;
 }
 
-.check-icon {
-  width: 20px;
-  height: 20px;
-  background: rgba(64, 169, 255, 0.15);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #3684FF;
-  font-size: 11px;
+.value-check {
+  width: 22px;
+  height: 22px;
   flex-shrink: 0;
-}
-
-// 版权
-copyright {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.4);
-}
-
-// 右侧登录栏
-.login-section {
-  flex: 1;
+  border-radius: 50%;
+  background: $brand-light;
+  color: $brand;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 50px;
-  background: rgba(10, 20, 48, 0.5);
+  font-size: 12px;
+  font-weight: 700;
 }
 
-.login-content {
+.brand-footer {
+  position: relative;
+  z-index: 1;
+  font-size: 12px;
+  color: $muted;
+  margin-top: 40px;
+}
+
+// ---------- 右侧表单栏 ----------
+.form-section {
+  flex: 1 1 48%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 64px;
+  background: #fff;
+  border-left: 1px solid #F1F2F4;
+}
+
+.form-inner {
   width: 100%;
-  max-width: 350px;
+  max-width: 360px;
 }
 
-// 欢迎区
-.welcome-area {
-  margin-bottom: 30px;
+.form-head {
+  margin-bottom: 36px;
 }
 
 .welcome-title {
-  font-size: 28px;
-  font-weight: 600;
-  color: #fff;
-  margin: 0 0 8px 0;
+  font-size: 30px;
+  font-weight: 700;
+  color: $ink;
+  margin: 0 0 10px 0;
+  letter-spacing: 1px;
 }
 
 .welcome-subtitle {
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.4);
+  color: $muted;
   margin: 0;
 }
 
-// 表单
+// ---------- 表单 ----------
 .login-form {
   :deep(.el-form-item) {
-    margin-bottom: 16px;
+    margin-bottom: 20px;
 
     &.btn-item {
-      margin-top: 24px;
+      margin-top: 28px;
       margin-bottom: 0;
     }
   }
 }
 
-// 自定义输入框
-.custom-input-wrapper {
+.input-shell {
   display: flex;
   align-items: center;
   width: 100%;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  padding: 0 14px;
-  height: 48px;
-  transition: all 0.3s;
+  height: 52px;
+  padding: 0 16px;
+  background: #FBFCFD;
+  border: 1px solid $line;
+  border-radius: 10px;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
 
   &:hover {
-    border-color: rgba(64, 169, 255, 0.5);
+    border-color: #D8DDE4;
   }
 
   &:focus-within {
-    border-color: #3684FF;
-    background: rgba(255, 255, 255, 0.08);
-  }
-
-  .input-prefix-icon {
-    width: 18px;
-    height: 18px;
-    color: rgba(255, 255, 255, 0.4);
-    flex-shrink: 0;
-    margin-right: 10px;
+    background: #fff;
+    border-color: $brand;
+    box-shadow: 0 0 0 3px rgba(224, 32, 40, 0.10);
   }
 }
 
-// 深色输入框 - 强制覆盖 Element Plus 样式
-:deep(.dark-input) {
+.input-icon {
+  width: 18px;
+  height: 18px;
+  color: $muted;
+  flex-shrink: 0;
+  margin-right: 12px;
+  transition: color 0.2s;
+}
+
+.input-shell:focus-within .input-icon {
+  color: $brand;
+}
+
+:deep(.clean-input) {
   flex: 1;
   min-width: 0;
 
@@ -613,17 +652,16 @@ copyright {
   }
 
   .el-input__inner {
-    height: 46px;
-    color: #fff !important;
+    height: 50px;
+    color: $ink !important;
     font-size: 14px;
     background: transparent !important;
 
     &::placeholder {
-      color: rgba(255, 255, 255, 0.3) !important;
+      color: #B4BCC7 !important;
     }
   }
 
-  // 密码框特殊处理
   &.el-input--password {
     .el-input__wrapper {
       background-color: transparent !important;
@@ -631,12 +669,47 @@ copyright {
     }
 
     .el-input__suffix {
-      color: rgba(255, 255, 255, 0.4);
+      color: $muted;
       margin-left: 8px;
 
       &:hover {
-        color: rgba(255, 255, 255, 0.7);
+        color: $brand;
       }
+    }
+  }
+}
+
+// 验证码
+.captcha-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+
+  .captcha-shell {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .captcha-img {
+    width: 122px;
+    height: 52px;
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    flex-shrink: 0;
+    background: #F7F8FA;
+    border: 1px solid $line;
+    transition: border-color 0.2s;
+
+    &:hover {
+      border-color: $brand;
+    }
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
   }
 }
@@ -646,26 +719,27 @@ copyright {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 8px;
+  margin-top: 4px;
 }
 
-.custom-checkbox {
+.brand-checkbox {
   :deep(.el-checkbox__input) {
     .el-checkbox__inner {
-      background: transparent;
-      border-color: rgba(255, 255, 255, 0.3);
-      width: 14px;
-      height: 14px;
+      background: #fff;
+      border-color: #CFD5DD;
+      width: 15px;
+      height: 15px;
+      border-radius: 4px;
 
       &::after {
-        border-color: #3684FF;
+        border-color: #fff;
         border-width: 2px;
       }
     }
 
     &.is-checked .el-checkbox__inner {
-      background: transparent;
-      border-color: #3684FF;
+      background: $brand;
+      border-color: $brand;
     }
   }
 
@@ -676,43 +750,43 @@ copyright {
 
 .checkbox-label {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.6);
+  color: $ink-soft;
 }
 
 .forgot-link {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.6);
+  color: $ink-soft;
   text-decoration: none;
   transition: color 0.2s;
 
   &:hover {
-    color: #3684FF;
+    color: $brand;
   }
 }
 
 // 登录按钮
 .submit-btn {
   width: 100%;
-  height: 48px;
-  background: #3684FF;
+  height: 52px;
+  background: linear-gradient(135deg, $brand 0%, $brand-dark 100%);
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 2px;
   color: #fff;
-  transition: all 0.3s;
+  transition: transform 0.2s, box-shadow 0.2s;
 
   &:hover {
-    background: #2a75e6;
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(54, 132, 255, 0.4);
+    box-shadow: 0 10px 24px rgba(224, 32, 40, 0.28);
   }
 
   span {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 8px;
   }
 
   .btn-icon {
@@ -721,72 +795,67 @@ copyright {
   }
 }
 
-// 版本
-.version-text {
+.form-footer {
   text-align: center;
-  margin-top: 30px;
+  margin-top: 32px;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.3);
+  color: #B4BCC7;
 }
 
-// 验证码区域
-.captcha-wrapper {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-
-  .captcha-input {
-    flex: 1;
-  }
-
-  .captcha-img {
-    width: 120px;
-    height: 48px;
-    border-radius: 8px;
-    overflow: hidden;
-    cursor: pointer;
-    flex-shrink: 0;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    transition: all 0.3s;
-
-    &:hover {
-      border-color: rgba(64, 169, 255, 0.5);
-    }
-
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-  }
-}
-
-// 响应式
-@media (max-width: 900px) {
+// ---------- 响应式 ----------
+@media (max-width: 960px) {
   .login-card {
     flex-direction: column;
-    width: 95%;
-    max-height: 90vh;
-    aspect-ratio: auto;
+    width: 94%;
+    min-height: auto;
+    max-height: 94vh;
     overflow-y: auto;
   }
 
-  .info-section,
-  .login-section {
-    padding: 30px 40px;
+  .brand-section {
+    padding: 40px 40px 28px;
   }
 
-  .title-white {
-    font-size: 32px;
+  .brand-logo {
+    margin-bottom: 28px;
+
+    img {
+      width: 170px;
+    }
   }
 
-  .title-blue {
-    font-size: 24px;
+  .brand-title {
+    .title-line {
+      font-size: 32px;
+    }
+
+    .title-accent {
+      font-size: 24px;
+    }
   }
 
-  .info-section {
-    min-height: auto;
+  .brand-footer {
+    margin-top: 28px;
+  }
+
+  .form-section {
+    padding: 40px;
+    border-left: none;
+    border-top: 1px solid #F1F2F4;
+  }
+}
+
+@media (max-width: 520px) {
+  .login-card {
+    width: 100%;
+    border-radius: 0;
+    min-height: 100vh;
+    max-height: none;
+  }
+
+  .brand-section,
+  .form-section {
+    padding: 36px 24px;
   }
 }
 </style>

@@ -43,7 +43,6 @@
         <div class="left">
           <el-button type="danger" plain icon="Delete" :disabled="multiple" @click="handleDelete" v-hasPermi="['monitor:logininfor:remove']">删除</el-button>
           <el-button type="danger" plain icon="Delete" @click="handleClean" v-hasPermi="['monitor:logininfor:remove']">清空</el-button>
-          <el-button type="primary" plain icon="Unlock" :disabled="single" @click="handleUnlock" v-hasPermi="['monitor:logininfor:unlock']">解锁</el-button>
           <div class="toolbar-divider"></div>
           <el-button type="warning" plain icon="Download" @click="handleExport" v-hasPermi="['monitor:logininfor:export']">导出</el-button>
         </div>
@@ -71,6 +70,11 @@
           <el-table-column label="访问时间" align="center" prop="loginTime" :width="colWidth('loginTime', 180)" resizable sortable="custom" :sort-orders="['descending', 'ascending']" v-if="columns.loginTime.visible">
             <template #default="scope">
               <span>{{ parseTime(scope.row.loginTime) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" align="center" fixed="right" class-name="small-padding fixed-width">
+            <template #default="scope">
+              <el-button link type="primary" icon="Unlock" @click="handleUnlock(scope.row)" v-hasPermi="['monitor:logininfor:unlock']">解锁</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -207,8 +211,8 @@ function handleClean() {
 }
 
 /** 解锁按钮操作 */
-function handleUnlock() {
-  const username = selectName.value
+function handleUnlock(row) {
+  const username = row ? row.userName : selectName.value
   proxy.$modal.confirm('是否确认解锁用户"' + username + '"数据项?').then(function () {
     return unlockLogininfor(username)
   }).then(() => {

@@ -18,8 +18,8 @@ echo    EDOP - Build and Package
 echo ============================================
 echo.
 
-REM ===== Source code path =====
-set SOURCE_DIR=E:\AIcode\EDOP\RuoYi\RuoYi-Vue3
+REM ===== Source code path (repo root = deploy\scripts\..\..) =====
+for %%i in ("%~dp0..\..") do set "SOURCE_DIR=%%~fi"
 
 if not exist "%SOURCE_DIR%\pom.xml" (
     echo [ERROR] Source not found: %SOURCE_DIR%\pom.xml
@@ -45,8 +45,18 @@ echo [OK] Backend build success
 REM ===== Step 2: Copy JAR =====
 echo [2/4] Copying JAR to deploy directory...
 if not exist "%APP_HOME%" mkdir "%APP_HOME%"
-copy /Y "%SOURCE_DIR%\ruoyi-admin\target\ruoyi-admin.jar" "%APP_HOME%\%JAR_NAME%" >nul
-echo [OK] JAR copied to: %APP_HOME%\%JAR_NAME%
+REM Jar name follows pom.xml finalName, so detect newest runnable jar instead of hardcoding
+set "BUILT_JAR="
+for /f "delims=" %%f in ('dir /b /o-d "%SOURCE_DIR%\ruoyi-admin\target\*.jar" 2^>nul ^| findstr /v /i ".original"') do (
+    if not defined BUILT_JAR set "BUILT_JAR=%SOURCE_DIR%\ruoyi-admin\target\%%f"
+)
+if not defined BUILT_JAR (
+    echo [ERROR] No runnable jar found in %SOURCE_DIR%\ruoyi-admin\target
+    pause
+    exit /b 1
+)
+copy /Y "%BUILT_JAR%" "%APP_HOME%\%JAR_NAME%" >nul
+echo [OK] JAR copied to: %APP_HOME%\%JAR_NAME%  (from %BUILT_JAR%)
 
 REM ===== Step 3: Copy config files =====
 echo [3/4] Copying config files...

@@ -9,8 +9,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# Source SQL directory
-$SourceDir = "E:\AIcode\EDOP\RuoYi\RuoYi-Vue3\sql"
+# Source SQL directory (repo root = deploy\scripts\..\..)
+$RepoRoot  = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+$SourceDir = Join-Path $RepoRoot "sql"
 
 Write-Host "============================================" -ForegroundColor Cyan
 Write-Host "   EDOP - Merge SQL Files" -ForegroundColor Cyan

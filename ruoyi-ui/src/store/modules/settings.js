@@ -8,15 +8,31 @@ const toggleDark = useToggle(isDark)
 
 const { sideTheme, showSettings, navType, tagsView, tagsViewPersist, tagsIcon, tagsViewStyle, fixedHeader, sidebarLogo, dynamicTitle, footerVisible, footerContent } = defaultSettings
 
+// 传丰品牌色
+const BRAND_THEME = '#E02028'
+const BRAND_MIGRATE_KEY = 'cfsp-brand-theme-migrated'
+
 let storageSetting = ''
 try { storageSetting = JSON.parse(localStorage.getItem('layout-setting')) || '' } catch (e) { storageSetting = '' }
+
+// 品牌化一次性迁移：老用户缓存里的旧主色/深色侧边栏切换为传丰品牌配置
+// 仅执行一次，之后用户仍可在布局设置中自由切换主题
+try {
+  if (!localStorage.getItem(BRAND_MIGRATE_KEY)) {
+    storageSetting = Object.assign({}, storageSetting, { theme: BRAND_THEME, sideTheme: 'theme-light' })
+    localStorage.setItem('layout-setting', JSON.stringify(storageSetting))
+    localStorage.setItem(BRAND_MIGRATE_KEY, '1')
+  }
+} catch (e) {
+  console.warn('品牌主题迁移失败，将使用默认品牌配置', e)
+}
 
 const useSettingsStore = defineStore(
   'settings',
   {
     state: () => ({
       title: '',
-      theme: storageSetting.theme || '#409EFF',
+      theme: storageSetting.theme || BRAND_THEME,
       sideTheme: storageSetting.sideTheme || sideTheme,
       showSettings: showSettings,
       navType: storageSetting.navType === undefined ? navType : storageSetting.navType,

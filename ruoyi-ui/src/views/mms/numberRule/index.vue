@@ -62,9 +62,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['mms:numberRule:add']">新增</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['mms:numberRule:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <div class="toolbar-divider"></div>
           <button type="button" class="btn-soft is-outline" @click="handleExport" v-hasPermi="['mms:numberRule:export']">
             <el-icon><Download /></el-icon> 导出

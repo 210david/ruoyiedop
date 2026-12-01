@@ -3,7 +3,7 @@
 # ============================================================
 $ErrorActionPreference = "Stop"
 
-$serviceDir = "e:\AIcode\EDOP\RuoYi\RuoYi-Vue3\deploy\service"
+$serviceDir = Join-Path $PSScriptRoot "..\service"
 $winswUrl = "https://github.com/winsw/winsw/releases/download/v2.12.0/WinSW-net4-x64.exe"
 $tempFile = Join-Path $serviceDir "WinSW-net4-x64.exe"
 

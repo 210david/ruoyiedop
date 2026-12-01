@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-mysql -u root -p123456 --default-character-set=utf8mb4 ry-vue < "e:\AIcode\EDOP\RuoYi\RuoYi-Vue3\sql\fix_all_route_names.sql"
+mysql -u root -p123456 --default-character-set=utf8mb4 ry-vue < "%~dp0fix_all_route_names.sql"
 echo Done
 echo ===== VERIFY ALL QMS ROUTE NAMES =====
 mysql -u root -p123456 --default-character-set=utf8mb4 ry-vue -e "SELECT menu_id, menu_name, path, route_name, menu_type FROM sys_menu WHERE perms LIKE 'qms%%' AND menu_type = 'C' ORDER BY menu_id"

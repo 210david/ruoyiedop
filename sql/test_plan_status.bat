@@ -1,9 +1,11 @@
 @echo off
 chcp 65001 >nul 2>&1
+rem clean stale login response from previous run
+del "%~dp0login_resp.json" 2>nul
 
 echo === 1. 登录 ===
-curl -s -X POST http://localhost:8081/login -H "Content-Type: application/json" -d "{\"username\":\"admin\",\"password\":\"admin123\"}" > e:\AIcode\EDOP\RuoYi\RuoYi-Vue3\sql\login_resp.json
-for /f "delims=" %%i in ('powershell -Command "(Get-Content e:\AIcode\EDOP\RuoYi\RuoYi-Vue3\sql\login_resp.json | ConvertFrom-Json).token"') do set TOKEN=%%i
+curl -s -X POST http://localhost:8081/login -H "Content-Type: application/json" -d "{\"username\":\"admin\",\"password\":\"admin123\"}" > %~dp0login_resp.json
+for /f "delims=" %%i in ('powershell -Command "(Get-Content %~dp0login_resp.json | ConvertFrom-Json).token"') do set TOKEN=%%i
 echo Token: %TOKEN%
 echo.
 
@@ -31,4 +33,4 @@ echo === 6. 再次查询列表验证状态 ===
 curl -s "http://localhost:8081/safety/training/plan/list?pageNum=1&pageSize=3" -H "Authorization: Bearer %TOKEN%"
 echo.
 
-del e:\AIcode\EDOP\RuoYi\RuoYi-Vue3\sql\login_resp.json 2>nul
+del %~dp0login_resp.json 2>nul
