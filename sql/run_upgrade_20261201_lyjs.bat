@@ -14,7 +14,9 @@ rem   - table structure: create 21 missing tables, add 36 missing columns
 rem       (all idempotent; existing data is not touched)
 rem   - menu full sync: backup then rebuild sys_menu / sys_role_menu
 rem       from the dev library (fix wrong / outdated menus)
-rem   - 16 read-only self check items
+rem   - sys_config: add missing business params
+rem       (wms.stock.allowNegative - negative stock policy)
+rem   - 17 read-only self check items
 rem
 rem PREREQUISITE: previous upgrade package applied (2026-11-24 baseline).
 rem Idempotent: safe to re-run, second run inserts 0 rows / skips DDL.
@@ -30,8 +32,8 @@ cd /d "%~dp0"
 set "SQLFILE=upgrade_20261201_all.sql"
 set "BAKFILE=backup\backup_before_20261201.sql"
 set "LOGFILE=upgrade_20261201_run.log"
-set "SQLVER=SCRIPT_VERSION 20261201_LYJS_R6"
-set "EXPECTED_CHECKS=16"
+set "SQLVER=SCRIPT_VERSION 20261201_LYJS_R7"
+set "EXPECTED_CHECKS=17"
 
 if not exist "%SQLFILE%" (
     echo [ERROR] SQL file "%SQLFILE%" not found.

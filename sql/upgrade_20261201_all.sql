@@ -11,6 +11,7 @@
 --         [94] 菜单补齐（商品管理/商品分类/客户分类/客户商品价格/销售换货/返利结算/流水统计等 25 条）
 --         [95] 表结构补齐（21 张缺失业务表 + 36 个缺失字段，均幂等）
 --         [96] 菜单全量同步（备份后按开发库重建 sys_menu / sys_role_menu）
+--         [97] 系统参数补齐（库存政策-允许负库存 wms.stock.allowNegative）
 --         [99] 升级后自检（PASS/FAIL）
 -- 说明  ：[91]-[94] 仅补配置数据；[95] 补缺失表结构（建表/加列均幂等，不改已有列）
 --         [96] 会覆盖生产库全部菜单与角色授权，执行前已自动备份（可回滚）
@@ -20,7 +21,7 @@
 SET NAMES utf8mb4;
 
 -- 版本标识（升级脚本会校验此项，防止服务器上用了旧版 SQL）
-SELECT 'SCRIPT_VERSION 20261201_LYJS_R6' AS script_version;
+SELECT 'SCRIPT_VERSION 20261201_LYJS_R7' AS script_version;
 
 -- =====================================================================
 -- [91] 编号规则补齐
@@ -74,8 +75,8 @@ CREATE TABLE IF NOT EXISTS sys_db_version (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='数据库版本登记';
 
 INSERT INTO sys_db_version (script_name, script_version, checksum, applied_by)
-SELECT 'upgrade_20261201_all.sql', '20261201_LYJS_R6', NULL, USER() FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM sys_db_version WHERE script_version = '20261201_LYJS_R6');
+SELECT 'upgrade_20261201_all.sql', '20261201_LYJS_R7', NULL, USER() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM sys_db_version WHERE script_version = '20261201_LYJS_R7');
 
 -- =====================================================================
 -- [94] 菜单补齐（2026-11-30 至 2026-12-01 新增，代码已上线但库中缺失）
@@ -8440,6 +8441,18 @@ COMMIT;
 
 
 -- =====================================================================
+-- [97] 系统参数补齐（2026-12-01）
+-- 背景：代码按 wms.stock.allowNegative 读取全局负库存策略，生产库缺失该
+--       参数行，导致【系统管理-参数设置】查不到“库存政策-允许负库存”。
+-- 说明：仅补缺失的业务参数，不覆盖生产环境已有参数（AI/上传/验证码等）。
+-- =====================================================================
+
+INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
+SELECT '库存政策-允许负库存', 'wms.stock.allowNegative', '0', 'N', 'admin', sysdate(),
+       '1=允许负库存（库存不足扣成负数，先出库后补货），0=不允许；仓库表 allow_negative 可按仓库覆盖'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'wms.stock.allowNegative');
+
+-- =====================================================================
 -- [99] 升级后自检（只读，PASS/FAIL）
 -- =====================================================================
 
@@ -8463,7 +8476,7 @@ FROM mk_number_rule WHERE rule_code IN ('hr_labor_agreement','hr_organization','
 -- 99-06 版本登记记录
 SELECT 'SEC93_DB_VERSION_ROW' AS check_item,
        CASE WHEN COUNT(*) >= 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
-FROM sys_db_version WHERE script_version = '20261201_LYJS_R6';
+FROM sys_db_version WHERE script_version = '20261201_LYJS_R7';
 -- 99-07 菜单补齐（25 条）
 SELECT 'SEC94_MENU_ROWS' AS check_item, CASE WHEN COUNT(*) = 25 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM sys_menu WHERE menu_id IN (907100,907101,907102,907103,907104,907105,907110,907111,907112,907113,907114,907120,907121,907122,907132,907140,907151,907161,907210,907211,907301,9064627,9064628,9064629,9064630);
 
@@ -8551,5 +8564,10 @@ FROM information_schema.TABLES
 WHERE TABLE_SCHEMA = DATABASE()
   AND TABLE_NAME IN ('bak_sys_menu_20261201','bak_sys_role_menu_20261201');
 
+
+-- 99-16 系统参数：负库存全局开关已存在
+SELECT 'SEC97_NEGATIVE_STOCK_CONFIG' AS check_item,
+       CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM sys_config WHERE config_key = 'wms.stock.allowNegative' AND config_value IN ('0','1');
 
 SELECT 'UPGRADE_20261201_LYJS_DONE' AS check_item, 'PASS' AS check_result;
