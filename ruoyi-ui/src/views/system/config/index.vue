@@ -42,7 +42,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['system:config:add']">新增</el-button>
-          <el-button type="success" plain icon="Edit" :disabled="single" @click="handleUpdate" v-hasPermi="['system:config:edit']">修改</el-button>
           <el-button type="danger" plain icon="Delete" :disabled="multiple" @click="handleDelete" v-hasPermi="['system:config:remove']">删除</el-button>
           <el-tooltip content="系统内置参数允许修改参数键值，但不允许删除" placement="top">
             <span style="display: inline-flex; align-items: center; height: 32px; margin-left: 8px; font-size: 13px; color: var(--ink-400);">

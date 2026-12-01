@@ -80,7 +80,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['hr:scheduleTemplate:add']">新增</el-button>
-          <el-button type="success" plain icon="Edit" :disabled="single" @click="handleUpdate" v-hasPermi="['hr:scheduleTemplate:edit']">修改</el-button>
           <el-button type="danger" plain icon="Delete" :disabled="multiple" @click="handleDelete" v-hasPermi="['hr:scheduleTemplate:remove']">删除</el-button>
           <div class="toolbar-divider"></div>
           <el-button type="warning" plain icon="Download" @click="handleExport" v-hasPermi="['hr:scheduleTemplate:export']">导出</el-button>

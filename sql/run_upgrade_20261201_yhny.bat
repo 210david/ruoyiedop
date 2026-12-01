@@ -29,8 +29,8 @@ cd /d "%~dp0"
 set "SQLFILE=upgrade_20261201_all.sql"
 set "BAKFILE=backup_before_20261201.sql"
 set "LOGFILE=upgrade_20261201_run.log"
-set "SQLVER=SCRIPT_VERSION 20261201_YHNY_R2"
-set "EXPECTED_CHECKS=5"
+set "SQLVER=SCRIPT_VERSION 20261201_YHNY_R3"
+set "EXPECTED_CHECKS=11"
 
 rem ---- check SQL file ----
 if not exist "%SQLFILE%" (
@@ -198,6 +198,14 @@ echo       - WMS  : red-letter outbound uses HC prefix
 echo       - HR   : payroll batch gets XCyyyyMM0001
 echo       - SAFE : safety rule / check / learn task get AQ* numbers
 echo       - QMS  : supplier rectify gets ZG number
+echo       - WMS  : goods management / goods category / customer
+echo                category / customer price menus appear under
+echo                WMS and MK, goods tree + aux unit columns usable
+echo       - MK   : marketing menu order aligned (contract under MK,
+echo                sale billing under order execution)
+echo       - PMS  : purchase menu order aligned (purchase contract,
+echo                payment management, approval switch)
+echo       - SYS  : SELECT * FROM sys_db_version shows R3 row
 echo ============================================================
 echo.
 pause

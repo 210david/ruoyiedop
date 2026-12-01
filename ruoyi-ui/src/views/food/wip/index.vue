@@ -52,7 +52,6 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['food:wip:add']">建垛</el-button>
-          <el-button type="success" plain icon="Edit" :disabled="single" @click="handleUpdate" v-hasPermi="['food:wip:edit']">修改</el-button>
           <el-button type="warning" plain icon="CircleCheck" :disabled="multiple" @click="handleFinish" v-hasPermi="['food:wip:edit']">完工</el-button>
           <el-button type="info" plain icon="SwitchButton" :disabled="multiple" @click="handleClose" v-hasPermi="['food:wip:edit']">关闭</el-button>
           <el-button type="danger" plain icon="Delete" :disabled="multiple" @click="handleDelete" v-hasPermi="['food:wip:remove']">删除</el-button>

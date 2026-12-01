@@ -55,9 +55,6 @@
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['hr:leaveBalance:add']">新增</el-button>
           <el-button type="primary" plain icon="MagicStick" @click="handleBatchGenerate" v-hasPermi="['hr:leaveBalance:add']">批量生成</el-button>
           <el-button type="primary" plain icon="Upload" @click="handleImport" v-hasPermi="['hr:leaveBalance:add']">导入</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleUpdate" v-hasPermi="['hr:leaveBalance:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete" v-hasPermi="['hr:leaveBalance:remove']">
             <el-icon><Delete /></el-icon> 删除
           </button>
