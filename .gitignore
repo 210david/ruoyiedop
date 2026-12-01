@@ -100,3 +100,10 @@ ruoyi-kingdee/lib/
 # chat temp files
 *-90c85e45-*.png
 *-ca1d-4cdb-*.png
+
+# 本地调试临时文件（验证码截图/会话令牌等，不入库）
+/nul
+/captcha_prod*.png
+/qa-*.png
+/prod_session.pkl
+/qa_token.txt
