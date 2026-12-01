@@ -17,6 +17,8 @@
 --         [93] sys_db_version 版本登记（幂等建表+登记）
 --         [94] 表结构补齐（13 张新表 + 28 个补列，对齐开发库，幂等）
 --         [95] R4 表结构自检（8 项）
+--         [96] 配置类基础数据补齐（审批开关种子/系统参数/字典/菜单，幂等）
+--         [97] R5 基础数据自检（5 项）
 --         [99] 升级后自检（PASS/FAIL）
 -- 说明  ：仅补配置数据，不改表结构；营销管理列表只受 module='mk' 影响
 -- 注意  ：执行后重启后端（编号规则有本地缓存）
@@ -25,7 +27,7 @@
 SET NAMES utf8mb4;
 
 -- 版本标识（升级脚本会校验此项，防止服务器上用了旧版 SQL）
-SELECT 'SCRIPT_VERSION 20261201_YHNY_R4' AS script_version;
+SELECT 'SCRIPT_VERSION 20261201_YHNY_R5' AS script_version;
 -- =====================================================================
 -- [91] 编号规则补齐
 -- 代码调用位置：
@@ -553,7 +555,7 @@ CREATE TABLE IF NOT EXISTS sys_db_version (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='数据库升级版本登记';
 
 INSERT INTO sys_db_version (script_name, script_version, checksum, applied_at, applied_by)
-VALUES ('upgrade_20261201_all.sql', '20261201_YHNY_R4', '', sysdate(), CURRENT_USER())
+VALUES ('upgrade_20261201_all.sql', '20261201_YHNY_R5', '', sysdate(), CURRENT_USER())
 ON DUPLICATE KEY UPDATE script_version = VALUES(script_version),
                         applied_at = VALUES(applied_at),
                         applied_by = VALUES(applied_by);
@@ -1093,7 +1095,398 @@ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mk_payment_plan'
 -- 95-08 版本登记更新为 R4
 SELECT 'SEC95_DB_VERSION_R4' AS check_item,
        CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
-FROM sys_db_version WHERE script_name = 'upgrade_20261201_all.sql' AND script_version = '20261201_YHNY_R4';
+FROM sys_db_version WHERE script_name = 'upgrade_20261201_all.sql' AND script_version = '20261201_YHNY_R5';
+
+-- =====================================================================
+-- [93] 审批开关初始化（营销管理 / 采购管理“审批开关”页数据）
+-- 现象：开关数据缺失时页面显示“暂无审批开关数据，请先执行初始化脚本”
+-- 依据：后端 isEnabled("xxx") 共 15 个编码（营销 8 + 采购 7），此处全部落库
+-- 幂等：按 switch_key 唯一键判重，重复执行不新增、不覆盖已调整的开关状态
+-- =====================================================================
+
+CREATE TABLE IF NOT EXISTS sys_approval_switch (
+  switch_id     bigint       NOT NULL AUTO_INCREMENT COMMENT '开关ID',
+  switch_key    varchar(64)  NOT NULL COMMENT '开关编码（业务代码引用，不可变更）',
+  switch_name   varchar(64)  NOT NULL COMMENT '开关名称',
+  switch_group  varchar(32)  DEFAULT '' COMMENT '业务分组',
+  audit_enabled char(1)      DEFAULT '1' COMMENT '审批开关（1启用审批 0关闭审批自动通过）',
+  effect_desc   varchar(200) DEFAULT '' COMMENT '关闭审批后的效果说明',
+  order_num     int          DEFAULT '0' COMMENT '显示顺序',
+  create_time   datetime     DEFAULT NULL COMMENT '创建时间',
+  update_by     varchar(64)  DEFAULT '' COMMENT '更新者',
+  update_time   datetime     DEFAULT NULL COMMENT '更新时间',
+  remark        varchar(500) DEFAULT '' COMMENT '备注',
+  PRIMARY KEY (switch_id),
+  UNIQUE KEY uk_switch_key (switch_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='业务审批开关表';
+
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time)
+SELECT 'mk_order_audit', '销售开单审批', '销售管理', '1', '订单提交后系统自动审核通过（信用额度校验仍会执行），可直接安排发货', 10, sysdate()
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'mk_order_audit');
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time)
+SELECT 'mk_sale_exchange', '销售换货审批', '销售管理', '1', '换货单提交后自动审批通过，可直接执行一键出入库', 20, sysdate()
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'mk_sale_exchange');
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time)
+SELECT 'mk_order_return', '销售退货审批', '销售管理', '1', '退货单提交后自动审批通过，可继续执行退货入库', 30, sysdate()
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'mk_order_return');
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time)
+SELECT 'mk_contract_approve', '合同审批', '合同管理', '1', '合同提交审批后自动审批生效', 40, sysdate()
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'mk_contract_approve');
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time)
+SELECT 'mk_contract_change', '合同变更审批', '合同管理', '1', '变更申请提交后自动审批通过并立即应用变更内容', 50, sysdate()
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'mk_contract_change');
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time)
+SELECT 'mk_lead_pool_claim', '线索公海领取审批', '线索管理', '1', '公海领取申请提交后自动通过，线索直接分配给申请人', 60, sysdate()
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'mk_lead_pool_claim');
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time)
+SELECT 'mk_rebate_offset', '返利冲抵审批', '返利管理', '1', '冲抵登记后自动审核通过并更新结算单冲抵进度', 70, sysdate()
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'mk_rebate_offset');
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time)
+SELECT 'mk_content_audit', '内容审核', '内容营销', '1', '营销内容提交后自动审核通过并发布', 80, sysdate()
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'mk_content_audit');
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time)
+SELECT 'pms_request_audit', '采购申请审批', '采购管理', '1', '采购申请提交后系统自动审批通过，可直接生成采购订单', 100, sysdate()
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'pms_request_audit');
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time)
+SELECT 'pms_inquiry_audit', '询比价审批', '采购管理', '1', '询价单提交审核后系统自动审核通过，可直接录入报价并定标', 110, sysdate()
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'pms_inquiry_audit');
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time)
+SELECT 'pms_contract_audit', '采购合同审批', '采购管理', '1', '采购合同提交审核后系统自动审核生效', 120, sysdate()
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'pms_contract_audit');
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time)
+SELECT 'pms_contract_change_audit', '采购合同变更审批', '采购管理', '1', '合同变更申请提交后自动审核通过并立即应用变更内容', 130, sysdate()
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'pms_contract_change_audit');
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time)
+SELECT 'pms_order_audit', '采购订单审批', '采购管理', '1', '采购订单提交后系统自动审批通过（直接转为已下单，并自动生成应付信息）', 140, sysdate()
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'pms_order_audit');
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time)
+SELECT 'pms_return_audit', '退货审批', '采购管理', '1', '退货单提交后系统自动审批通过，并自动生成退货出库单', 160, sysdate()
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'pms_return_audit');
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time)
+SELECT 'pms_invoice_audit', '发票结算审批', '采购管理', '1', '采购发票提交审核后系统自动审核通过，可继续登记付款', 170, sysdate()
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'pms_invoice_audit');
+
+-- =====================================================================
+-- [96] 配置类基础数据补齐（菜单/字典/系统参数/审批开关种子，幂等）
+-- 背景：R4 建表后审批开关页仍为空，参数设置缺「库存政策-允许负库存」，
+--       部分菜单与字典项在生产库缺失。全部按开发库(ruoyi_yhny)对齐。
+-- 来源：开发库导出，程序化生成，非手工转录；全部 NOT EXISTS 保护
+-- =====================================================================
+
+-- ---------- 1) 审批开关种子数据（代码 isEnabled 引用的 15 个 key） ----------
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time, remark)
+SELECT 'mk_order_audit', '销售开单审批', '销售管理', '1', '订单提交后系统自动审核通过（信用额度校验仍会执行），可直接安排发货', 10, sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'mk_order_audit');
+
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time, remark)
+SELECT 'mk_sale_exchange', '销售换货审批', '销售管理', '1', '换货单提交后自动审批通过，可直接执行一键出入库', 20, sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'mk_sale_exchange');
+
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time, remark)
+SELECT 'mk_order_return', '销售退货审批', '销售管理', '1', '退货单提交后自动审批通过，可继续执行退货入库', 30, sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'mk_order_return');
+
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time, remark)
+SELECT 'mk_contract_approve', '合同审批', '合同管理', '1', '合同提交审批后自动审批生效', 40, sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'mk_contract_approve');
+
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time, remark)
+SELECT 'mk_contract_change', '合同变更审批', '合同管理', '1', '变更申请提交后自动审批通过并立即应用变更内容', 50, sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'mk_contract_change');
+
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time, remark)
+SELECT 'mk_lead_pool_claim', '线索公海领取审批', '线索管理', '1', '公海领取申请提交后自动通过，线索直接分配给申请人', 60, sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'mk_lead_pool_claim');
+
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time, remark)
+SELECT 'mk_rebate_offset', '返利冲抵审批', '返利管理', '1', '冲抵登记后自动审核通过并更新结算单冲抵进度', 70, sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'mk_rebate_offset');
+
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time, remark)
+SELECT 'mk_content_audit', '内容审核', '内容营销', '1', '营销内容提交后自动审核通过并发布', 80, sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'mk_content_audit');
+
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time, remark)
+SELECT 'pms_request_audit', '采购申请审批', '采购管理', '1', '采购申请提交后系统自动审批通过，可直接生成采购订单', 100, sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'pms_request_audit');
+
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time, remark)
+SELECT 'pms_inquiry_audit', '询比价审批', '采购管理', '1', '询价单提交审核后系统自动审核通过，可直接录入报价并定标', 110, sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'pms_inquiry_audit');
+
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time, remark)
+SELECT 'pms_contract_audit', '采购合同审批', '采购管理', '1', '采购合同提交审核后系统自动审核生效', 120, sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'pms_contract_audit');
+
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time, remark)
+SELECT 'pms_contract_change_audit', '采购合同变更审批', '采购管理', '1', '合同变更申请提交后自动审核通过并立即应用变更内容', 130, sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'pms_contract_change_audit');
+
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time, remark)
+SELECT 'pms_order_audit', '采购订单审批', '采购管理', '1', '采购订单提交后系统自动审批通过（直接转为已下单，并自动生成应付信息）', 140, sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'pms_order_audit');
+
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time, remark)
+SELECT 'pms_return_audit', '退货审批', '采购管理', '1', '退货单提交后系统自动审批通过，并自动生成退货出库单', 160, sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'pms_return_audit');
+
+INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_enabled, effect_desc, order_num, create_time, remark)
+SELECT 'pms_invoice_audit', '发票结算审批', '采购管理', '1', '采购发票提交审核后系统自动审核通过，可继续登记付款', 170, sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'pms_invoice_audit');
+
+
+-- ---------- 2) 系统参数（缺失项，按 config_key 判重） ----------
+INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
+SELECT '库存政策-允许负库存', 'wms.stock.allowNegative', '0', 'N', 'admin', sysdate(), '1=允许负库存（库存不足扣成负数，先出库后补货），0=不允许；仓库表 allow_negative 可按仓库覆盖'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'wms.stock.allowNegative');
+
+
+-- ---------- 3) 字典项（缺失项，按 dict_type+dict_value 判重） ----------
+INSERT INTO sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+SELECT 4, '出车中', '3', 'oa_driver_status', '', 'primary', 'N', '0', 'admin', sysdate(), NULL
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data WHERE dict_type = 'oa_driver_status' AND dict_value = '3');
+
+INSERT INTO sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+SELECT 4, '外带使用中', '3', 'oa_seal_status', '', 'primary', 'N', '0', 'admin', sysdate(), NULL
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data WHERE dict_type = 'oa_seal_status' AND dict_value = '3');
+
+INSERT INTO sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+SELECT 16, '采购退货出库', 'return_out', 'wms_change_type', NULL, 'danger', 'N', '0', 'admin', sysdate(), '采购退货一键出库流水'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data WHERE dict_type = 'wms_change_type' AND dict_value = 'return_out');
+
+INSERT INTO sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+SELECT 17, '换货作废回补', 'exchange_void_in', 'wms_change_type', NULL, 'success', 'N', '0', 'admin', sysdate(), '换货单作废：回补换发出库'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data WHERE dict_type = 'wms_change_type' AND dict_value = 'exchange_void_in');
+
+INSERT INTO sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+SELECT 18, '换货作废扣回', 'exchange_void_out', 'wms_change_type', NULL, 'danger', 'N', '0', 'admin', sysdate(), '换货单作废：扣回换回入库'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data WHERE dict_type = 'wms_change_type' AND dict_value = 'exchange_void_out');
+
+
+-- ---------- 4) 菜单（缺失 menu_id，父级不存在则跳过） ----------
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 907210, '审批开关', 4000, 90, 'approvalSwitch', 'mk/approvalSwitch/index', '', 'MkApprovalSwitch', 1, 0, 'C', '0', '1', 'marketing:switch:list', 'switch', 'admin', sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 907210)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 4000);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064407, '流程监控', 905829, 3, 'monitor', 'flowable/monitor/index', NULL, '', 1, 0, 'C', '0', '0', 'flowable:monitor:list', 'monitor', 'admin', sysdate(), '全流程实例监控与管理员干预（跳转节点/改派/强制结束/撤销/删除）'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064407)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 905829);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064408, '监控查询', 9064407, 1, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:monitor:query', '#', 'admin', sysdate(), '查看干预面板与节点信息'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064408)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064407);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064409, '流程干预', 9064407, 2, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:monitor:intervene', '#', 'admin', sysdate(), '强制跳转任意节点 / 改派办理人'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064409)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064407);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064410, '流程结束', 9064407, 3, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:monitor:end', '#', 'admin', sysdate(), '强制结束 / 撤销流程'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064410)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064407);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064411, '流程删除', 9064407, 4, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:monitor:remove', '#', 'admin', sysdate(), '删除流程实例及其历史记录'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064411)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064407);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064412, '流程重新发起', 9064407, 5, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:monitor:restart', '#', 'admin', sysdate(), '以原单表单数据新建一条流程（新单、新流程编号）'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064412)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064407);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064413, '流程复活', 9064407, 6, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:monitor:revive', '#', 'admin', sysdate(), '已结束/已中断流程重建运行实例并停在指定节点（强权限）'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064413)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064407);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064414, '流程监控', 905824, 6, 'monitor', 'flowable/monitor/index', NULL, 'FlowMonitor', 1, 0, 'C', '0', '0', 'flowable:monitor:list', 'monitor', 'admin', sysdate(), '管理员流程监控入口（与 系统管理→流程管理→流程监控 指向同一页面）'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064414)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 905824);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064415, '流程定义', 905829, 2, 'definition', 'flowable/definition/index', NULL, '', 1, 0, 'C', '0', '0', 'flowable:definition:list', 'component', 'admin', sysdate(), '已部署流程版本管理：多版本查看/查看XML/备注/挂起激活/设为活动版本'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064415)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 905829);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064416, '版本查询', 9064415, 1, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:definition:query', '#', 'admin', sysdate(), '查看历史版本 XML / 节点清单'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064416)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064415);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064417, '版本状态', 9064415, 2, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:definition:state', '#', 'admin', sysdate(), '版本备注 / 挂起激活 / 设为活动版本'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064417)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064415);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064418, '紧急程度管理', 905829, 6, 'urgency', 'flowable/urgency/index', NULL, '', 1, 0, 'C', '0', '0', 'flowable:urgency:list', 'star', 'admin', sysdate(), '流程紧急程度配置（系统字段 urgency 档位）'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064418)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 905829);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064419, '紧急程度查询', 9064418, 1, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:urgency:query', '#', 'admin', sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064419)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064418);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064420, '紧急程度新增', 9064418, 2, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:urgency:add', '#', 'admin', sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064420)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064418);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064421, '紧急程度修改', 9064418, 3, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:urgency:edit', '#', 'admin', sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064421)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064418);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064422, '紧急程度删除', 9064418, 4, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:urgency:remove', '#', 'admin', sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064422)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064418);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064423, 'AI流程生成', 905829, 7, 'aigen', 'flowable/aigen/index', NULL, '', 1, 0, 'C', '0', '0', 'flowable:aigen:list', 'magic-stick', 'admin', sysdate(), '上传流程方案，AI自动生成流程表单与流程草稿'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064423)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 905829);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064424, '任务查询', 9064423, 1, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:aigen:query', '#', 'admin', sysdate(), '查看任务详情与解析结果'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064424)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064423);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064425, '方案解析', 9064423, 2, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:aigen:analyze', '#', 'admin', sysdate(), '上传方案并调用AI解析'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064425)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064423);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064426, '生成草稿', 9064423, 3, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:aigen:generate', '#', 'admin', sysdate(), '按确认结果生成表单与流程模型草稿'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064426)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064423);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064427, '任务删除', 9064423, 4, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:aigen:remove', '#', 'admin', sysdate(), '删除AI流程生成任务'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064427)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064423);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064428, '规则配置', 905839, 6, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:form:rule', '#', 'admin', sysdate(), '表单规则配置与 AI 规则生成'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064428)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 905839);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064616, '用印流程台账', 9064600, 0, 'l1', 'flowable/ledger/portal', '{"ledgerId":1}', '', 1, 0, 'C', '0', '0', 'flowable:ledger:view', 'table', 'admin', sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064616)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064600);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064617, '业务全景图', 0, 1, 'business-map', 'Layout', '', '', 1, 0, 'M', '0', '0', '', 'guide', 'admin', sysdate(), '新手引导：业务模块全景与数据流向'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064617);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064618, '业务全景图', 9064617, 1, 'index', 'business-map/index', '', 'BusinessMap', 1, 0, 'C', '0', '0', 'business:map:view', 'guide', 'admin', sysdate(), '新手引导：业务模块全景与数据流向'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064618)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064617);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064619, '库存金额查看', 2080, 4, '', '', '', '', 1, 0, 'F', '0', '0', 'wms:inventory:amount', '#', 'admin', sysdate(), '金额为敏感数据，单独授权；不授予则库存列表不返回金额字段'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064619)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 2080);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064620, '菜单直达配置', 905788, 8, 'nav', 'ai/nav/index', NULL, '', 1, 0, 'C', '0', '0', 'ai:nav:list', 'guide', 'admin', sysdate(), '维护「问题→系统菜单」意图：别名、示例问句、关联知识文档'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064620)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 905788);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064621, '菜单直达查询', 9064620, 1, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'ai:nav:query', '#', 'admin', sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064621)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064620);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064622, '菜单直达新增', 9064620, 2, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'ai:nav:add', '#', 'admin', sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064622)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064620);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064623, '菜单直达修改', 9064620, 3, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'ai:nav:edit', '#', 'admin', sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064623)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064620);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064624, '菜单直达删除', 9064620, 4, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'ai:nav:remove', '#', 'admin', sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064624)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064620);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064625, '关联功能入口', 905794, 5, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'ai:knowledge:nav', '#', 'admin', sysdate(), '为知识文档设置关联的系统功能入口'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064625)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 905794);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064627, '营销经营流水', 4000, 10, 'billFlow', 'mk/billFlow/index', NULL, 'MkBillFlow', 1, 0, 'C', '1', '1', 'mk:billFlow:list', 'chart', 'admin', sysdate(), '营销经营流水（销售业务）'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064627)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 4000);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064628, '收款流水统计', 4000, 9, 'customerAr', 'mk/customerAr/index', NULL, 'MkCustomerAr', 1, 0, 'C', '0', '1', 'mk:customerAr:list', 'money', 'admin', sysdate(), '按客户统计累计应收/累计已收/当前剩余应收'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064628)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 4000);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064629, '收款流水导出', 9064628, 1, '#', '', NULL, '', 1, 0, 'F', '0', '1', 'mk:customerAr:export', '#', 'admin', sysdate(), ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064629)
+  AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064628);
+
+
+-- ---------- 5) 新插菜单授权（授给拥有其父菜单的角色） ----------
+INSERT INTO sys_role_menu (role_id, menu_id)
+SELECT DISTINCT r.role_id, m.menu_id
+FROM sys_menu m
+JOIN sys_role_menu r ON r.menu_id = m.parent_id
+WHERE m.menu_id IN (907210, 9064407, 9064408, 9064409, 9064410, 9064411, 9064412, 9064413, 9064414, 9064415, 9064416, 9064417, 9064418, 9064419, 9064420, 9064421, 9064422, 9064423, 9064424, 9064425, 9064426, 9064427, 9064428, 9064616, 9064617, 9064618, 9064619, 9064620, 9064621, 9064622, 9064623, 9064624, 9064625, 9064627, 9064628, 9064629)
+  AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id = r.role_id AND x.menu_id = m.menu_id);
+
+-- =====================================================================
+-- [97] R5 基础数据自检（只读，PASS/FAIL）
+-- =====================================================================
+
+-- 97-01 审批开关种子（代码引用的 15 个 key）
+SELECT 'SEC96_APPROVAL_SWITCH_SEED' AS check_item,
+       CASE WHEN COUNT(*) >= 15 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM sys_approval_switch
+WHERE switch_key IN ('mk_order_audit','mk_sale_exchange','mk_order_return','mk_contract_approve',
+  'mk_contract_change','mk_lead_pool_claim','mk_rebate_offset','mk_content_audit',
+  'pms_request_audit','pms_inquiry_audit','pms_contract_audit','pms_contract_change_audit',
+  'pms_order_audit','pms_receive_audit','pms_return_audit','pms_invoice_audit');
+
+-- 97-02 库存负库存全局参数
+SELECT 'SEC96_STOCK_NEGATIVE_POLICY' AS check_item,
+       CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM sys_config WHERE config_key = 'wms.stock.allowNegative';
+
+-- 97-03 营销/采购审批开关菜单
+SELECT 'SEC96_APPROVAL_SWITCH_MENUS' AS check_item,
+       CASE WHEN COUNT(*) = 2 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM sys_menu WHERE path = 'approvalSwitch' AND menu_type = 'C' AND perms LIKE '%:switch:list';
+
+-- 97-04 缺失字典项已补齐
+SELECT 'SEC96_DICT_DATA' AS check_item,
+       CASE WHEN COUNT(*) = 5 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM sys_dict_data
+WHERE (dict_type='oa_driver_status' AND dict_value='3')
+   OR (dict_type='oa_seal_status' AND dict_value='3')
+   OR (dict_type='wms_change_type' AND dict_value IN ('return_out','exchange_void_in','exchange_void_out'));
+
+-- 97-05 版本登记更新为 R5
+SELECT 'SEC97_DB_VERSION_R5' AS check_item,
+       CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM sys_db_version WHERE script_name = 'upgrade_20261201_all.sql' AND script_version = '20261201_YHNY_R5';
 
 -- =====================================================================
 -- [99] 升级后自检（只读，PASS/FAIL）
@@ -1149,5 +1542,9 @@ WHERE (LEFT(rule_code, 3) = 'hr_' AND module <> 'hr')
 -- 99-08 sys_db_version 已登记本次 R3
 SELECT 'SEC93_DB_VERSION_R3' AS check_item,
        CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
-FROM sys_db_version WHERE script_name = 'upgrade_20261201_all.sql' AND script_version = '20261201_YHNY_R4';
+FROM sys_db_version WHERE script_name = 'upgrade_20261201_all.sql' AND script_version = '20261201_YHNY_R5';
+-- 99-98 审批开关初始化完成（15 条）
+SELECT 'SEC93_APPROVAL_SWITCH_INIT' AS check_item,
+       CASE WHEN COUNT(*) = 15 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM sys_approval_switch WHERE switch_key IN ('mk_order_audit','mk_sale_exchange','mk_order_return','mk_contract_approve','mk_contract_change','mk_lead_pool_claim','mk_rebate_offset','mk_content_audit','pms_request_audit','pms_inquiry_audit','pms_contract_audit','pms_contract_change_audit','pms_order_audit','pms_return_audit','pms_invoice_audit');
 SELECT 'UPGRADE_20261201_YHNY_DONE' AS check_item, 'PASS' AS check_result;
