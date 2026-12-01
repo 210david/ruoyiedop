@@ -25,8 +25,8 @@ cd /d "%~dp0"
 set "SQLFILE=upgrade_20261201_all.sql"
 set "BAKFILE=backup_before_20261201.sql"
 set "LOGFILE=upgrade_20261201_run.log"
-set "SQLVER=SCRIPT_VERSION 20261201_YDDF_R2"
-set "EXPECTED_CHECKS=6"
+set "SQLVER=SCRIPT_VERSION 20261201_YDDF_R3"
+set "EXPECTED_CHECKS=7"
 
 if not exist "%SQLFILE%" (
     echo [ERROR] SQL file "%SQLFILE%" not found.
