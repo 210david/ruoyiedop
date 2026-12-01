@@ -9,7 +9,7 @@ rem
 rem What this batch does:
 rem   - mk_number_rule: add rules used by code but missing in DB
 rem       (see header of the SQL file for the full missing list)
-rem   - 5 read-only self check items
+rem   - 7 read-only self check items
 rem
 rem PREREQUISITE: previous upgrade package applied (2026-11-24 baseline).
 rem Idempotent: safe to re-run, second run inserts 0 rows.
@@ -23,10 +23,10 @@ setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
 set "SQLFILE=upgrade_20261201_all.sql"
-set "BAKFILE=backup_before_20261201.sql"
+set "BAKFILE=backup\backup_before_20261201.sql"
 set "LOGFILE=upgrade_20261201_run.log"
-set "SQLVER=SCRIPT_VERSION 20261201_LYJS_R2"
-set "EXPECTED_CHECKS=6"
+set "SQLVER=SCRIPT_VERSION 20261201_LYJS_R3"
+set "EXPECTED_CHECKS=7"
 
 if not exist "%SQLFILE%" (
     echo [ERROR] SQL file "%SQLFILE%" not found.
@@ -110,6 +110,7 @@ if errorlevel 2 (
 )
 
 if not defined DUMP_EXE goto skip_backup
+if not exist backup mkdir backup
 echo.
 echo [STEP 0/3] Backing up %DB_NAME% ...
 "%DUMP_EXE%" -u%DB_USER% -p%DB_PASS% --default-character-set=utf8mb4 --single-transaction --routines --triggers --no-tablespaces %DB_NAME% > "%BAKFILE%"
@@ -175,7 +176,7 @@ echo [STEP 3/3] Done. Next steps:
 echo    1) stop backend      : bin\stop.bat
 echo    2) start backend     : bin\start.bat
 echo       RESTART IS REQUIRED. Number rule cache is refreshed.
-echo    3) frontend          : dist unchanged (no code change this time)
+echo    3) frontend          : replace frontend\dist with this package dist
 echo    4) browser Ctrl+F5, verify:
 echo       - MK   : sale exchange (XSH) / bill reverse (R) rules exist and save ok
 echo       - WMS  : red-letter outbound uses HC prefix

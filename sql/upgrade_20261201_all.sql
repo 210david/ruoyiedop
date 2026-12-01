@@ -6,6 +6,8 @@
 -- 用法  ：mysql -uroot -p --default-character-set=utf8mb4 edop_jsly < upgrade_20261201_all.sql
 --         或直接运行同目录 run_upgrade_20261201_lyjs.bat（自动备份→执行→自检）
 -- 组成  ：[91] 编号规则补齐（代码 generateNumber 已调用但库中缺失，缺失即抛异常）
+--         [92] 历史未引用编号规则停用
+--         [93] 版本登记（sys_db_version）
 --         [99] 升级后自检（PASS/FAIL）
 -- 说明  ：仅补配置数据，不改表结构；营销管理列表只受 module='mk' 影响
 -- 注意  ：执行后重启后端（编号规则有本地缓存）
@@ -14,7 +16,7 @@
 SET NAMES utf8mb4;
 
 -- 版本标识（升级脚本会校验此项，防止服务器上用了旧版 SQL）
-SELECT 'SCRIPT_VERSION 20261201_LYJS_R2' AS script_version;
+SELECT 'SCRIPT_VERSION 20261201_LYJS_R3' AS script_version;
 
 -- =====================================================================
 -- [91] 编号规则补齐
@@ -52,6 +54,25 @@ FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM mk_number_rule WHERE rule_code = 'pms_
 UPDATE mk_number_rule SET status = '1'
  WHERE status <> '1'
    AND rule_code IN ('hr_labor_agreement','hr_organization','hr_position','hr_temp_settlement','pdm_material_apply','qms_supplier_audit');
+
+-- =====================================================================
+-- [93] 版本登记（sys_db_version）
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS sys_db_version (
+  id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+  script_name VARCHAR(200) NOT NULL COMMENT '脚本文件名',
+  script_version VARCHAR(50) NOT NULL COMMENT '脚本版本号',
+  checksum VARCHAR(64) DEFAULT NULL COMMENT '脚本MD5',
+  applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '执行时间',
+  applied_by VARCHAR(64) DEFAULT NULL COMMENT '执行人',
+  PRIMARY KEY (id),
+  KEY idx_script_version (script_version)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='数据库版本登记';
+
+INSERT INTO sys_db_version (script_name, script_version, checksum, applied_by)
+SELECT 'upgrade_20261201_all.sql', '20261201_LYJS_R3', NULL, USER() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM sys_db_version WHERE script_version = '20261201_LYJS_R3');
+
 -- =====================================================================
 -- [99] 升级后自检（只读，PASS/FAIL）
 -- =====================================================================
@@ -68,8 +89,13 @@ SELECT 'SEC91_NUMBER_RULE_HR' AS check_item, CASE WHEN COUNT(*) = 1 THEN 'PASS' 
 -- 99-04 SEC91_NUMBER_RULE_PMS
 SELECT 'SEC91_NUMBER_RULE_PMS' AS check_item, CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM mk_number_rule WHERE rule_code IN ('pms_consumption');
 
--- 99-99 历史遗留未引用规则已停用（6 条）
+-- 99-05 历史遗留未引用规则已停用（6 条）
 SELECT 'SEC92_UNUSED_RULES_DISABLED' AS check_item,
        CASE WHEN COALESCE(SUM(status <> '1'), 0) = 0 THEN 'PASS' ELSE 'FAIL' END AS check_result
 FROM mk_number_rule WHERE rule_code IN ('hr_labor_agreement','hr_organization','hr_position','hr_temp_settlement','pdm_material_apply','qms_supplier_audit');
+
+-- 99-06 版本登记记录
+SELECT 'SEC93_DB_VERSION_ROW' AS check_item,
+       CASE WHEN COUNT(*) >= 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM sys_db_version WHERE script_version = '20261201_LYJS_R3';
 SELECT 'UPGRADE_20261201_LYJS_DONE' AS check_item, 'PASS' AS check_result;
