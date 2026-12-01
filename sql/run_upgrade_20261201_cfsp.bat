@@ -1,36 +1,56 @@
 @echo off
 rem ============================================================
-rem EDOP CFSP - DB incremental upgrade, 2026-12-01
+rem EDOP CFSP - DB incremental upgrade, 2026-12-01 (R4)
 rem
 rem Target DB : edop_cfsp
-rem Script    : upgrade_20261201_all.sql  (single entry, all-in-one)
-rem Steps     : backup -^> apply -^> self check
+rem Script    : upgrade_20261201_all.sql (single entry, all-in-one)
+rem Steps     : backup ^> apply ^> self check ^> record checksum
 rem
-rem What this batch does:
-rem   - mk_number_rule: add rules used by code but missing in DB
-rem       (see header of the SQL file for the full missing list)
-rem   - 4 read-only self check items
+rem Merge scope (time ordered):
+rem   Section 1 : 2026-11-24 full chain  (Kingdee / OA flow / food batch /
+rem               product design / home dashboard / leave flow / AI nav)
+rem   Section 2 : 2026-12-01 number rules + approval switch init
+rem   Section 3 : 2026-12-01 12 missing tables + 23 columns + dict/config
+rem   Section 4 : 2026-12-01 self check + version record
 rem
-rem PREREQUISITE: previous upgrade package applied (2026-11-24 baseline).
-rem Idempotent: safe to re-run, second run inserts 0 rows.
-rem No table structure change, no business data touched.
+rem PREREQUISITE: none. The script is idempotent and can upgrade ANY
+rem               historical version. Safe to re-run; second run is no-op.
 rem Usage: double-click, follow prompts. mysql client only.
 rem Put this .bat together with upgrade_20261201_all.sql in same folder.
 rem NOTE: ASCII-only prompts to avoid codepage issues on server.
-rem NOTE: RESTART backend after upgrade (number rule cache).
+rem NOTE: RESTART backend after upgrade (number rule / menu cache).
 rem ============================================================
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
 set "SQLFILE=upgrade_20261201_all.sql"
-set "BAKFILE=backup_before_20261201.sql"
 set "LOGFILE=upgrade_20261201_run.log"
-set "SQLVER=SCRIPT_VERSION 20261201_CFSP_R3"
-set "EXPECTED_CHECKS=6"
+set "SQLVER=SCRIPT_VERSION 20261201_CFSP_R4"
+set "DBVER=20261201_CFSP_R4"
+set "EXPECTED_CHECKS=12"
 
 if not exist "%SQLFILE%" (
     echo [ERROR] SQL file "%SQLFILE%" not found.
     echo         Keep this .bat in the same folder as the .sql file.
+    echo.
+    pause
+    exit /b 1
+)
+
+rem --- integrity guard: detect truncated / corrupted SQL file ---
+for %%f in ("%SQLFILE%") do set "SQLSIZE=%%~zf"
+if !SQLSIZE! LSS 1000000 (
+    echo [ERROR] SQL file looks too small: !SQLSIZE! bytes.
+    echo         Expected about 3263412 bytes. The file is corrupted or incomplete.
+    echo         Copy upgrade_20261201_all.sql again from the release package.
+    echo.
+    pause
+    exit /b 1
+)
+powershell -NoProfile -Command "if (-not (Select-String -Path '%SQLFILE%' -Pattern 'EDOP CFSP' -Quiet -List)) { exit 1 }"
+if !errorlevel! neq 0 (
+    echo [ERROR] SQL file header is invalid: it does not contain 'EDOP CFSP'.
+    echo         The file is corrupted. Copy it again from the release package.
     echo.
     pause
     exit /b 1
@@ -64,7 +84,7 @@ if not defined DUMP_EXE for %%p in (
 ) do if exist "%%~p" set "DUMP_EXE=%%~p"
 
 echo ============================================================
-echo   EDOP CFSP  -  DB upgrade  2026-12-01
+echo   EDOP CFSP  -  DB upgrade  2026-12-01  (R4)
 echo ============================================================
 echo   mysql  : "%MYSQL_EXE%"
 if defined DUMP_EXE (
@@ -72,16 +92,16 @@ if defined DUMP_EXE (
 ) else (
     echo   dump   : NOT FOUND - automatic backup will be skipped
 )
-echo   script : %SQLFILE%
+echo   script : %SQLFILE%  ^(!SQLSIZE! bytes^)
 echo   target : edop_cfsp
 echo ============================================================
 echo.
 echo   Steps this run:
-echo     1) full backup  -^> %BAKFILE%
-echo     2) apply        -^> %SQLFILE%  (idempotent)
-echo     3) self check   -^> %EXPECTED_CHECKS% read-only items
+echo     0^) full backup  -^> sql\backup\backup_before_20261201_edop_cfsp.sql
+echo     1^) apply        -^> %SQLFILE%  (idempotent, no prerequisite)
+echo     2^) self check   -^> %EXPECTED_CHECKS% read-only items
+echo     3^) version log  -^> write checksum into sys_db_version
 echo.
-echo   PREREQUISITE: previous upgrade package applied before.
 echo   RESTART backend after this upgrade.
 echo.
 
@@ -109,17 +129,18 @@ if errorlevel 2 (
     exit /b 0
 )
 
+if not exist "backup" mkdir "backup"
 if not defined DUMP_EXE goto skip_backup
 echo.
 echo [STEP 0/3] Backing up %DB_NAME% ...
-"%DUMP_EXE%" -u%DB_USER% -p%DB_PASS% --default-character-set=utf8mb4 --single-transaction --routines --triggers --no-tablespaces %DB_NAME% > "%BAKFILE%"
+"%DUMP_EXE%" -u%DB_USER% -p%DB_PASS% --default-character-set=utf8mb4 --single-transaction --routines --triggers --no-tablespaces %DB_NAME% > "backup\backup_before_20261201_edop_cfsp.sql"
 if !errorlevel! neq 0 (
     echo [ERROR] Backup FAILED. Upgrade aborted, database NOT changed.
     echo.
     pause
     exit /b 1
 )
-for %%f in ("%BAKFILE%") do echo [OK] Backup done: %%~nxf  (%%~zf bytes)
+for %%f in ("backup\backup_before_20261201_edop_cfsp.sql") do echo [OK] Backup done: %%~nxf  (%%~zf bytes)
 goto run_upgrade
 
 :skip_backup
@@ -171,16 +192,23 @@ if !errorlevel! neq 0 (
 )
 
 echo.
-echo [STEP 3/3] Done. Next steps:
-echo    1) stop backend      : bin\stop.bat
-echo    2) start backend     : bin\start.bat
-echo       RESTART IS REQUIRED. Number rule cache is refreshed.
-echo    3) frontend          : dist unchanged (no code change this time)
-echo    4) browser Ctrl+F5, verify:
-echo       - MK   : number rule page shows sale exchange (XSH) and bill reverse (R)
-echo       - MK   : sale exchange / bill reverse can be saved, no rule-not-found
-echo       - WMS  : red-letter outbound uses HC prefix
-echo       - HR   : payroll batch gets XCyyyyMM001
+echo [STEP 3/3] Recording checksum into sys_db_version ...
+set "MD5="
+for /f "skip=1 tokens=*" %%h in ('certutil -hashfile "%SQLFILE%" MD5 2^>nul') do if not defined MD5 set "MD5=%%h"
+if defined MD5 set "MD5=%MD5: =%"
+"%MYSQL_EXE%" -u%DB_USER% -p%DB_PASS% --default-character-set=utf8mb4 -e "UPDATE %DB_NAME%.sys_db_version SET checksum='%MD5%' WHERE script_version='%DBVER%';" >nul 2>&1
+echo [OK] Checksum: %MD5%
+
+echo.
+echo [STEP 4/4] Done. Next steps:
+echo    1^) stop backend      : bin\stop.bat
+echo    2^) start backend     : bin\start.bat
+echo       RESTART IS REQUIRED. Number rule / menu cache is refreshed.
+echo    3^) browser Ctrl+F5, verify:
+echo       - MK   : sale exchange / bill reverse / customer price pages open
+echo       - WMS  : warehouse allow-negative switch and red-letter orders
+echo       - PMS  : payment plan page opens
+echo       - SYS  : approval switch page opens
 echo ============================================================
 echo.
 pause
