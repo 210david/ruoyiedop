@@ -862,6 +862,8 @@ onActivated(() => {
   display: grid;
   grid-template-columns: 3fr 2fr;
   gap: 5px;
+  flex: 1;
+  min-height: 0;
   animation: fadeUp 0.6s 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
