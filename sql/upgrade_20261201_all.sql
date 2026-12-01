@@ -14,7 +14,7 @@
 SET NAMES utf8mb4;
 
 -- 版本标识（升级脚本会校验此项，防止服务器上用了旧版 SQL）
-SELECT 'SCRIPT_VERSION 20261201_YHNY_R1' AS script_version;
+SELECT 'SCRIPT_VERSION 20261201_YHNY_R2' AS script_version;
 
 -- =====================================================================
 -- [91] 编号规则补齐
@@ -68,6 +68,14 @@ SELECT 'qms_supplier_rectify', 'qms', '供应商整改单号规则', 'ZG', 'yyyy
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM mk_number_rule WHERE rule_code = 'qms_supplier_rectify');
 
 -- =====================================================================
+-- [92] 清理历史遗留的未引用编号规则（统一停用，不物理删除）
+-- 依据：全代码字面量扫描，以下 rule_code 在 YHNY 代码中无任何引用
+-- 处理：status 置为 '1'（停用），不再参与单号生成；如需恢复改回 '0'
+-- =====================================================================
+UPDATE mk_number_rule SET status = '1'
+ WHERE status <> '1'
+   AND rule_code IN ('hr_labor_agreement','hr_organization','hr_position','hr_temp_settlement','pdm_material_apply','qms_supplier_audit');
+-- =====================================================================
 -- [99] 升级后自检（只读，PASS/FAIL）
 -- =====================================================================
 
@@ -86,4 +94,8 @@ SELECT 'SEC91_NUMBER_RULE_OTHER' AS check_item,
        CASE WHEN COUNT(*) = 5 THEN 'PASS' ELSE 'FAIL' END AS check_result
 FROM mk_number_rule WHERE rule_code IN ('hr_payroll_batch','biz_safety_rule','biz_safety_rule_check','biz_safety_rule_learn_task','qms_supplier_rectify');
 
+-- 99-99 历史遗留未引用规则已停用（6 条）
+SELECT 'SEC92_UNUSED_RULES_DISABLED' AS check_item,
+       CASE WHEN COALESCE(SUM(status <> '1'), 0) = 0 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM mk_number_rule WHERE rule_code IN ('hr_labor_agreement','hr_organization','hr_position','hr_temp_settlement','pdm_material_apply','qms_supplier_audit');
 SELECT 'UPGRADE_20261201_YHNY_DONE' AS check_item, 'PASS' AS check_result;
