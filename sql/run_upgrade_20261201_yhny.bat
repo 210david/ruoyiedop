@@ -29,8 +29,8 @@ cd /d "%~dp0"
 set "SQLFILE=upgrade_20261201_all.sql"
 set "BAKFILE=backup_before_20261201.sql"
 set "LOGFILE=upgrade_20261201_run.log"
-set "SQLVER=SCRIPT_VERSION 20261201_YHNY_R3"
-set "EXPECTED_CHECKS=10"
+set "SQLVER=SCRIPT_VERSION 20261201_YHNY_R4"
+set "EXPECTED_CHECKS=19"
 
 rem ---- check SQL file ----
 if not exist "%SQLFILE%" (

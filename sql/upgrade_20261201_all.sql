@@ -14,7 +14,9 @@
 --         [90.80] 编号规则模块归属修正（hr_/pms_/wms_ 前缀对齐 module）
 --         [91] 编号规则补齐（代码 generateNumber 已调用但库中缺失，缺失即抛异常）
 --         [92] 清理历史遗留未引用编号规则（统一停用）
---         [93] sys_db_version 版本登记（幂等建表+登记 R3）
+--         [93] sys_db_version 版本登记（幂等建表+登记）
+--         [94] 表结构补齐（13 张新表 + 28 个补列，对齐开发库，幂等）
+--         [95] R4 表结构自检（8 项）
 --         [99] 升级后自检（PASS/FAIL）
 -- 说明  ：仅补配置数据，不改表结构；营销管理列表只受 module='mk' 影响
 -- 注意  ：执行后重启后端（编号规则有本地缓存）
@@ -23,7 +25,7 @@
 SET NAMES utf8mb4;
 
 -- 版本标识（升级脚本会校验此项，防止服务器上用了旧版 SQL）
-SELECT 'SCRIPT_VERSION 20261201_YHNY_R3' AS script_version;
+SELECT 'SCRIPT_VERSION 20261201_YHNY_R4' AS script_version;
 -- =====================================================================
 -- [91] 编号规则补齐
 -- 代码调用位置：
@@ -551,10 +553,548 @@ CREATE TABLE IF NOT EXISTS sys_db_version (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='数据库升级版本登记';
 
 INSERT INTO sys_db_version (script_name, script_version, checksum, applied_at, applied_by)
-VALUES ('upgrade_20261201_all.sql', '20261201_YHNY_R3', '', sysdate(), CURRENT_USER())
+VALUES ('upgrade_20261201_all.sql', '20261201_YHNY_R4', '', sysdate(), CURRENT_USER())
 ON DUPLICATE KEY UPDATE script_version = VALUES(script_version),
                         applied_at = VALUES(applied_at),
                         applied_by = VALUES(applied_by);
+
+-- =====================================================================
+-- [94] 表结构补齐（对齐开发库 ruoyi_yhny，幂等）
+-- 背景：R3 只合并了 11-24 之后的增量段，遗漏了此前 dwx 同步带来的
+--       表结构变更（销售换货/销货退货/客户商品价格/单据冲红/付款计划/
+--       审批开关等 13 张新表与约 24 个新列），新 jar 启动后相关功能
+--       保存即报 Unknown column。
+-- 来源：开发库 information_schema / mysqldump 程序化生成，非手工转录
+-- 说明：13 张新表在开发库均为空表，无需数据迁移；仅补结构不改既有数据
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS `mk_bill_reverse` (
+
+  `reverse_id` bigint NOT NULL AUTO_INCREMENT COMMENT '冲红ID',
+  `reverse_no` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '冲红单号（R-）',
+  `biz_type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '业务类型（sale_billing销货 sale_return退货 sale_exchange换货 purchase_billing进货）',
+  `orig_no` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '原单号',
+  `reverse_amount` decimal(14,2) NOT NULL DEFAULT '0.00' COMMENT '冲红金额（正数记录，业务上取负）',
+  `reverse_reason` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '冲红原因（必填）',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '1' COMMENT '状态（1已冲红）',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '操作人',
+  `create_time` datetime DEFAULT NULL COMMENT '冲红时间',
+  PRIMARY KEY (`reverse_id`),
+  UNIQUE KEY `uk_bill_reverse_no` (`reverse_no`),
+  KEY `idx_reverse_orig` (`biz_type`,`orig_no`)
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='单据冲红记录（负数反向单）';
+
+CREATE TABLE IF NOT EXISTS `mk_customer_price` (
+
+  `price_id` bigint NOT NULL AUTO_INCREMENT COMMENT '价格ID',
+  `customer_id` bigint NOT NULL COMMENT '客户ID（mk_customer）',
+  `material_id` bigint NOT NULL COMMENT '物料ID（wms_material，成品）',
+  `default_price` decimal(14,2) NOT NULL DEFAULT '0.00' COMMENT '默认单价',
+  `effective_date` date DEFAULT NULL COMMENT '生效日期',
+  `price_locked` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '0' COMMENT '价格锁定（0未锁 1锁定，锁定后改价不回写）',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '0' COMMENT '状态（0正常 1停用）',
+  `del_flag` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '0' COMMENT '删除标志（0存在 2删除）',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '创建者',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '更新者',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`price_id`),
+  UNIQUE KEY `uk_customer_material` (`customer_id`,`material_id`),
+  KEY `idx_price_customer` (`customer_id`),
+  KEY `idx_price_material` (`material_id`)
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='客户商品价格表（客户×商品默认价）';
+
+CREATE TABLE IF NOT EXISTS `mk_customer_price_log` (
+
+  `log_id` bigint NOT NULL AUTO_INCREMENT COMMENT '日志ID',
+  `price_id` bigint DEFAULT NULL COMMENT '价格ID',
+  `customer_id` bigint NOT NULL COMMENT '客户ID',
+  `material_id` bigint NOT NULL COMMENT '物料ID',
+  `old_price` decimal(14,2) DEFAULT NULL COMMENT '变更前价格',
+  `new_price` decimal(14,2) NOT NULL COMMENT '变更后价格',
+  `change_type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT 'manual' COMMENT '变更类型（manual手工维护 order_writeback单据回写）',
+  `order_no` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '来源单据编号（回写时记录）',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '操作人',
+  `create_time` datetime DEFAULT NULL COMMENT '操作时间',
+  PRIMARY KEY (`log_id`),
+  KEY `idx_price_log_cust` (`customer_id`,`material_id`),
+  KEY `idx_price_log_time` (`create_time`)
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='客户商品价格变更日志';
+
+CREATE TABLE IF NOT EXISTS `mk_price_role_auth` (
+
+  `auth_id` bigint NOT NULL AUTO_INCREMENT COMMENT '授权ID',
+  `role_id` bigint NOT NULL COMMENT '角色ID（sys_role）',
+  `category_id` bigint NOT NULL COMMENT '客户分类节点ID（mk_customer_category，含子节点生效）',
+  `create_by` varchar(64) COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '创建者',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  PRIMARY KEY (`auth_id`),
+  UNIQUE KEY `uk_role_category` (`role_id`,`category_id`)
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='价格权限授权（角色×客户分类节点）';
+
+CREATE TABLE IF NOT EXISTS `mk_sale_exchange` (
+
+  `exchange_id` bigint NOT NULL AUTO_INCREMENT COMMENT '换货单ID',
+  `exchange_no` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '换货单号（XSH-）',
+  `customer_id` bigint NOT NULL COMMENT '客户ID',
+  `order_id` bigint DEFAULT NULL COMMENT '关联订单ID',
+  `order_no` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '关联原销售订单号',
+  `out_warehouse_id` bigint NOT NULL COMMENT '换出仓库ID',
+  `in_warehouse_id` bigint NOT NULL COMMENT '换入仓库ID',
+  `out_amount` decimal(14,2) DEFAULT '0.00' COMMENT '换出金额合计',
+  `in_amount` decimal(14,2) DEFAULT '0.00' COMMENT '换入金额合计',
+  `diff_amount` decimal(14,2) DEFAULT '0.00' COMMENT '换货差额（换出-换入，正数应收/负数应付）',
+  `refunded_amount` decimal(14,2) NOT NULL DEFAULT '0.00' COMMENT '已退差额',
+  `summary` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '摘要',
+  `approve_opinion` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '审批意见',
+  `approve_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '审批人',
+  `approve_time` datetime DEFAULT NULL COMMENT '审批时间',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '4' COMMENT '状态（4草稿 0待审批 1审批通过待换货 2已驳回 3已完成已换货）',
+  `is_reversed` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '0' COMMENT '是否已冲红',
+  `del_flag` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '0',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '',
+  `create_time` datetime DEFAULT NULL,
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '',
+  `update_time` datetime DEFAULT NULL,
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `stock_done` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '0' COMMENT '是否已过账出入库 0否 1是',
+  `refund_date` date DEFAULT NULL COMMENT '最近退款日期',
+  PRIMARY KEY (`exchange_id`),
+  UNIQUE KEY `uk_sale_exchange_no` (`exchange_no`),
+  KEY `idx_exchange_cust` (`customer_id`),
+  KEY `idx_exchange_order` (`order_id`)
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='销售换货单（换出出库+换入入库）';
+
+CREATE TABLE IF NOT EXISTS `mk_sale_exchange_approve_log` (
+
+  `log_id` bigint NOT NULL AUTO_INCREMENT COMMENT '记录ID',
+  `exchange_id` bigint NOT NULL COMMENT '换货单ID',
+  `action_type` char(1) COLLATE utf8mb4_general_ci NOT NULL COMMENT '操作类型（1提交审批 2审批通过 3审批驳回）',
+  `approve_opinion` varchar(500) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '审批意见',
+  `approve_by` varchar(64) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '操作人',
+  `approve_time` datetime DEFAULT NULL COMMENT '操作时间',
+  PRIMARY KEY (`log_id`),
+  KEY `idx_seal_exchange_id` (`exchange_id`)
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='销售换货审批记录';
+
+CREATE TABLE IF NOT EXISTS `mk_sale_exchange_item` (
+
+  `item_id` bigint NOT NULL AUTO_INCREMENT COMMENT '明细ID',
+  `exchange_id` bigint NOT NULL COMMENT '换货单ID',
+  `direction` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '方向（0换出 1换入）',
+  `material_id` bigint NOT NULL COMMENT '物料ID',
+  `quantity` int NOT NULL COMMENT '数量',
+  `unit_price` decimal(14,2) NOT NULL DEFAULT '0.00' COMMENT '单价',
+  `subtotal` decimal(14,2) NOT NULL DEFAULT '0.00' COMMENT '小计',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
+  PRIMARY KEY (`item_id`),
+  KEY `idx_sei_exchange` (`exchange_id`)
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='销售换货明细';
+
+CREATE TABLE IF NOT EXISTS `mk_sale_return` (
+
+  `return_id` bigint NOT NULL AUTO_INCREMENT COMMENT '退货单ID',
+  `return_no` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '退货单号（XT-）',
+  `customer_id` bigint NOT NULL COMMENT '客户ID',
+  `warehouse_id` bigint NOT NULL COMMENT '收货仓库ID（成品库）',
+  `return_amount` decimal(14,2) DEFAULT '0.00' COMMENT '退货总金额',
+  `return_reason` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '退货原因/摘要',
+  `settle_status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '0' COMMENT '结算状态（0待结算 1已现结 2已冲抵往来）',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '1' COMMENT '状态（1已完成，一步式）',
+  `is_reversed` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '0' COMMENT '是否已冲红（0否 1是）',
+  `del_flag` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '0' COMMENT '删除标志',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '制单人',
+  `create_time` datetime DEFAULT NULL COMMENT '录单时间',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '',
+  `update_time` datetime DEFAULT NULL,
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`return_id`),
+  UNIQUE KEY `uk_sale_return_no` (`return_no`),
+  KEY `idx_sale_return_cust` (`customer_id`),
+  KEY `idx_sale_return_time` (`create_time`)
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='销售退货单（一步式入库）';
+
+CREATE TABLE IF NOT EXISTS `mk_sale_return_item` (
+
+  `item_id` bigint NOT NULL AUTO_INCREMENT COMMENT '明细ID',
+  `return_id` bigint NOT NULL COMMENT '退货单ID',
+  `material_id` bigint NOT NULL COMMENT '物料ID',
+  `quantity` int NOT NULL COMMENT '退货数量',
+  `unit_price` decimal(14,2) NOT NULL DEFAULT '0.00' COMMENT '退货单价',
+  `subtotal` decimal(14,2) NOT NULL DEFAULT '0.00' COMMENT '小计',
+  `is_fee` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '0' COMMENT '费用行（0商品行 1费用行如运费，不参与库存）',
+  `fee_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '费用名称（费用行使用，如：运费）',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
+  PRIMARY KEY (`item_id`),
+  KEY `idx_sri_return` (`return_id`)
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='销售退货明细';
+
+CREATE TABLE IF NOT EXISTS `mk_supplier_ap` (
+
+  `ap_id` bigint NOT NULL AUTO_INCREMENT COMMENT '应付记录ID',
+  `supplier_id` bigint NOT NULL COMMENT '供应商ID（wms_supplier）',
+  `ref_type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '单据类型（purchase进货 return退货退款 payment付款核销）',
+  `ref_no` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '关联单据号',
+  `amount` decimal(14,2) NOT NULL DEFAULT '0.00' COMMENT '发生金额（进货正/退货退款与付款负）',
+  `paid_amount` decimal(14,2) DEFAULT '0.00' COMMENT '已核销金额（仅purchase行维护）',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '',
+  `create_time` datetime DEFAULT NULL,
+  PRIMARY KEY (`ap_id`),
+  KEY `idx_ap_supplier` (`supplier_id`),
+  KEY `idx_ap_ref` (`ref_type`,`ref_no`)
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='供应商应付流水（进货+，退货/付款-）';
+
+CREATE TABLE IF NOT EXISTS `pms_payment_plan` (
+
+  `plan_id` bigint NOT NULL AUTO_INCREMENT COMMENT '应付ID',
+  `contract_id` bigint DEFAULT NULL COMMENT '合同ID',
+  `contract_no` varchar(64) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '合同编号',
+  `order_id` bigint DEFAULT NULL COMMENT '采购订单ID',
+  `order_no` varchar(64) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '采购订单编号',
+  `supplier_id` bigint NOT NULL COMMENT '供应商ID',
+  `period_no` int NOT NULL DEFAULT '1' COMMENT '期次',
+  `plan_amount` decimal(14,2) NOT NULL DEFAULT '0.00' COMMENT '应付金额',
+  `return_amount` decimal(18,2) DEFAULT '0.00' COMMENT '退货冲减金额（有效退货单汇总）',
+  `plan_date` date DEFAULT NULL COMMENT '应付日期',
+  `actual_amount` decimal(14,2) NOT NULL DEFAULT '0.00' COMMENT '已付金额',
+  `actual_date` date DEFAULT NULL COMMENT '最近付款日期',
+  `product_detail` varchar(1000) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '商品明细',
+  `payment_status` char(1) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '0' COMMENT '付款状态(0待付款 1已付款 2已逾期 3部分付款)',
+  `payment_method` varchar(10) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '付款方式(0银行转账 1承兑汇票 2现金 3其他)',
+  `bank_account` varchar(100) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '银行账户',
+  `pay_attachment` varchar(500) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '付款凭证附件',
+  `overdue_flag` char(1) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '0' COMMENT '是否逾期(0否 1是)',
+  `source_type` varchar(20) COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'order' COMMENT '来源类型(order=采购订单)',
+  `source_no` varchar(64) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '来源单据编号',
+  `create_by` varchar(64) COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '创建者',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '更新者',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  `remark` varchar(500) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`plan_id`),
+  KEY `idx_pp_order` (`order_id`),
+  KEY `idx_pp_supplier` (`supplier_id`),
+  KEY `idx_pp_status` (`payment_status`),
+  KEY `idx_pp_date` (`plan_date`)
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='采购应付信息表';
+
+CREATE TABLE IF NOT EXISTS `pms_payment_record` (
+
+  `record_id` bigint NOT NULL AUTO_INCREMENT COMMENT '付款记录ID',
+  `plan_id` bigint NOT NULL COMMENT '应付ID',
+  `order_id` bigint DEFAULT NULL COMMENT '采购订单ID',
+  `order_no` varchar(64) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '采购订单编号',
+  `supplier_id` bigint DEFAULT NULL COMMENT '供应商ID',
+  `this_amount` decimal(14,2) NOT NULL DEFAULT '0.00' COMMENT '本次付款金额',
+  `payment_method` varchar(10) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '付款方式(0银行转账 1承兑汇票 2现金 3其他)',
+  `bank_account` varchar(100) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '银行账户',
+  `pay_attachment` varchar(500) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '付款凭证附件',
+  `payment_date` date NOT NULL COMMENT '付款日期',
+  `confirm_status` char(1) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '0' COMMENT '确认状态(0待确认 1已确认 2已驳回)',
+  `confirm_by` varchar(64) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '确认人',
+  `confirm_time` datetime DEFAULT NULL COMMENT '确认时间',
+  `create_by` varchar(64) COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '创建者',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '更新者',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  `remark` varchar(500) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`record_id`),
+  KEY `idx_pr_plan` (`plan_id`),
+  KEY `idx_pr_supplier` (`supplier_id`),
+  KEY `idx_pr_confirm` (`confirm_status`),
+  KEY `idx_pr_date` (`payment_date`)
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='采购实际付款登记表';
+
+CREATE TABLE IF NOT EXISTS `sys_approval_switch` (
+
+  `switch_id` bigint NOT NULL AUTO_INCREMENT COMMENT '开关ID',
+  `switch_key` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '开关编码（业务代码引用，不可变更）',
+  `switch_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '开关名称',
+  `switch_group` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '业务分组（销售管理/合同管理/线索管理/返利管理/内容营销）',
+  `audit_enabled` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '1' COMMENT '审批开关（1启用审批 0关闭审批自动通过）',
+  `effect_desc` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '关闭审批后的效果说明',
+  `order_num` int DEFAULT '0' COMMENT '显示顺序',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '更新者',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '备注',
+  PRIMARY KEY (`switch_id`),
+  UNIQUE KEY `uk_switch_key` (`switch_key`)
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='业务审批开关表';
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'biz_hr_business_trip' AND COLUMN_NAME = 'flow_instance_id');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `biz_hr_business_trip` ADD COLUMN `flow_instance_id` varchar(64) DEFAULT NULL COMMENT ''关联流程实例ID''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'biz_hr_clock_repair' AND COLUMN_NAME = 'flow_instance_id');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `biz_hr_clock_repair` ADD COLUMN `flow_instance_id` varchar(64) DEFAULT NULL COMMENT ''关联流程实例ID''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'biz_hr_leave_request' AND COLUMN_NAME = 'flow_instance_id');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `biz_hr_leave_request` ADD COLUMN `flow_instance_id` varchar(64) DEFAULT NULL COMMENT ''关联流程实例ID''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'biz_hr_outing' AND COLUMN_NAME = 'flow_instance_id');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `biz_hr_outing` ADD COLUMN `flow_instance_id` varchar(64) DEFAULT NULL COMMENT ''关联流程实例ID''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'biz_hr_overtime' AND COLUMN_NAME = 'flow_instance_id');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `biz_hr_overtime` ADD COLUMN `flow_instance_id` varchar(64) DEFAULT NULL COMMENT ''关联流程实例ID''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mk_customer' AND COLUMN_NAME = 'category_id');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `mk_customer` ADD COLUMN `category_id` bigint DEFAULT NULL COMMENT ''客户分类ID''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mk_order_return_item' AND COLUMN_NAME = 'material_id');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `mk_order_return_item` ADD COLUMN `material_id` bigint DEFAULT NULL COMMENT ''物料ID''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mk_order_return_item' AND COLUMN_NAME = 'stock_in_qty');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `mk_order_return_item` ADD COLUMN `stock_in_qty` decimal(14,2) DEFAULT ''0.00'' COMMENT ''已入库数量''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mk_payment_plan' AND COLUMN_NAME = 'source_type');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `mk_payment_plan` ADD COLUMN `source_type` varchar(20) DEFAULT ''order'' COMMENT ''来源类型：order订单 exchange换货''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mk_payment_plan' AND COLUMN_NAME = 'source_no');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `mk_payment_plan` ADD COLUMN `source_no` varchar(64) DEFAULT NULL COMMENT ''来源业务单号''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mk_payment_plan' AND COLUMN_NAME = 'receivable_amount');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `mk_payment_plan` ADD COLUMN `receivable_amount` decimal(14,2) DEFAULT ''0.00'' COMMENT ''应收金额''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mk_payment_plan' AND COLUMN_NAME = 'return_amount');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `mk_payment_plan` ADD COLUMN `return_amount` decimal(14,2) DEFAULT ''0.00'' COMMENT ''退货金额''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mk_payment_plan' AND COLUMN_NAME = 'exchange_diff_amount');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `mk_payment_plan` ADD COLUMN `exchange_diff_amount` decimal(14,2) DEFAULT ''0.00'' COMMENT ''换货差额''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mk_payment_plan' AND COLUMN_NAME = 'settle_direction');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `mk_payment_plan` ADD COLUMN `settle_direction` char(1) DEFAULT 1 COMMENT ''结算方向：1收款 2退款''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mk_price_policy' AND COLUMN_NAME = 'price_locked');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `mk_price_policy` ADD COLUMN `price_locked` char(1) DEFAULT 0 COMMENT ''价格锁定''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'wms_inbound_order' AND COLUMN_NAME = 'red_flag');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `wms_inbound_order` ADD COLUMN `red_flag` char(1) DEFAULT 0 COMMENT ''冲红标识（0正常 1红字反冲）''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'wms_inbound_order' AND COLUMN_NAME = 'red_ref_no');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `wms_inbound_order` ADD COLUMN `red_ref_no` varchar(50) DEFAULT NULL COMMENT ''红冲关联单号''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'wms_material' AND COLUMN_NAME = 'goods_category_id');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `wms_material` ADD COLUMN `goods_category_id` bigint DEFAULT NULL COMMENT ''商品分类ID''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'wms_move_order' AND COLUMN_NAME = 'from_warehouse_id');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `wms_move_order` ADD COLUMN `from_warehouse_id` bigint DEFAULT NULL COMMENT ''源仓库ID''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'wms_move_order' AND COLUMN_NAME = 'to_warehouse_id');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `wms_move_order` ADD COLUMN `to_warehouse_id` bigint DEFAULT NULL COMMENT ''目标仓库ID''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'wms_outbound_order' AND COLUMN_NAME = 'red_flag');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `wms_outbound_order` ADD COLUMN `red_flag` char(1) DEFAULT 0 COMMENT ''冲红标识（0正常 1红字反冲）''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'wms_outbound_order' AND COLUMN_NAME = 'red_ref_no');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `wms_outbound_order` ADD COLUMN `red_ref_no` varchar(50) DEFAULT NULL COMMENT ''红冲关联单号''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'wms_outbound_order_detail' AND COLUMN_NAME = 'material_code');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `wms_outbound_order_detail` ADD COLUMN `material_code` varchar(64) DEFAULT NULL COMMENT ''商品编码冗余''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'wms_outbound_order_detail' AND COLUMN_NAME = 'material_name');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `wms_outbound_order_detail` ADD COLUMN `material_name` varchar(128) DEFAULT NULL COMMENT ''商品名称冗余''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'wms_outbound_order_detail' AND COLUMN_NAME = 'spec_model');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `wms_outbound_order_detail` ADD COLUMN `spec_model` varchar(128) DEFAULT NULL COMMENT ''规格型号冗余''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'wms_outbound_order_detail' AND COLUMN_NAME = 'unit');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `wms_outbound_order_detail` ADD COLUMN `unit` varchar(32) DEFAULT NULL COMMENT ''计量单位冗余''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'wms_warehouse' AND COLUMN_NAME = 'enable_location');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `wms_warehouse` ADD COLUMN `enable_location` tinyint(1) DEFAULT 0 COMMENT ''是否启用库位管理：0仓库级 1库位级''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'wms_warehouse' AND COLUMN_NAME = 'allow_negative');
+SET @sql := IF(@col_exists = 0,
+  'ALTER TABLE `wms_warehouse` ADD COLUMN `allow_negative` char(1) DEFAULT NULL COMMENT ''负库存策略：1允许 0不允许 空跟随全局''',
+  'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- =====================================================================
+-- [95] R4 升级后自检（只读，PASS/FAIL）
+-- =====================================================================
+
+-- 95-01 物料商品分类列
+SELECT 'SEC94_MATERIAL_GOODS_CATEGORY' AS check_item,
+       CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'wms_material' AND COLUMN_NAME = 'goods_category_id';
+
+-- 95-02 客户分类列与价格锁定列
+SELECT 'SEC94_CUSTOMER_CATEGORY_PRICE_LOCK' AS check_item,
+       CASE WHEN COUNT(*) = 2 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('mk_customer','mk_price_policy')
+  AND COLUMN_NAME IN ('category_id','price_locked');
+
+-- 95-03 13 张新表全部就位
+SELECT 'SEC94_NEW_TABLES_13' AS check_item,
+       CASE WHEN COUNT(*) = 13 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM information_schema.TABLES t
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME IN ('mk_bill_reverse','mk_customer_price','mk_customer_price_log','mk_price_role_auth',
+       'mk_sale_exchange','mk_sale_exchange_approve_log','mk_sale_exchange_item','mk_sale_return',
+       'mk_sale_return_item','mk_supplier_ap','pms_payment_plan','pms_payment_record','sys_approval_switch');
+
+-- 95-04 入出库冲红列与仓库库位/负库存列
+SELECT 'SEC94_WMS_RED_AND_WAREHOUSE_COLS' AS check_item,
+       CASE WHEN COUNT(*) = 8 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE()
+  AND ((TABLE_NAME IN ('wms_inbound_order','wms_outbound_order') AND COLUMN_NAME IN ('red_flag','red_ref_no'))
+    OR (TABLE_NAME = 'wms_warehouse' AND COLUMN_NAME IN ('enable_location','allow_negative'))
+    OR (TABLE_NAME = 'wms_move_order' AND COLUMN_NAME IN ('from_warehouse_id','to_warehouse_id')));
+
+-- 95-05 出库明细冗余列与换货明细列（抽查）
+SELECT 'SEC94_DETAIL_AND_EXCHANGE_COLS' AS check_item,
+       CASE WHEN COUNT(*) >= 6 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE()
+  AND ((TABLE_NAME = 'wms_outbound_order_detail' AND COLUMN_NAME IN ('material_code','material_name','spec_model','unit'))
+    OR (TABLE_NAME = 'mk_order_return_item' AND COLUMN_NAME IN ('material_id','stock_in_qty')));
+
+-- 95-06 HR 流程实例列
+SELECT 'SEC94_HR_FLOW_INSTANCE' AS check_item,
+       CASE WHEN COUNT(*) = 5 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME IN ('biz_hr_business_trip','biz_hr_clock_repair','biz_hr_leave_request','biz_hr_outing','biz_hr_overtime')
+  AND COLUMN_NAME = 'flow_instance_id';
+
+-- 95-07 付款计划结算方向列
+SELECT 'SEC94_MK_PAYMENT_PLAN_COLS' AS check_item,
+       CASE WHEN COUNT(*) = 6 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mk_payment_plan'
+  AND COLUMN_NAME IN ('exchange_diff_amount','receivable_amount','return_amount','settle_direction','source_no','source_type');
+
+-- 95-08 版本登记更新为 R4
+SELECT 'SEC95_DB_VERSION_R4' AS check_item,
+       CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM sys_db_version WHERE script_name = 'upgrade_20261201_all.sql' AND script_version = '20261201_YHNY_R4';
+
 -- =====================================================================
 -- [99] 升级后自检（只读，PASS/FAIL）
 -- =====================================================================
@@ -609,5 +1149,5 @@ WHERE (LEFT(rule_code, 3) = 'hr_' AND module <> 'hr')
 -- 99-08 sys_db_version 已登记本次 R3
 SELECT 'SEC93_DB_VERSION_R3' AS check_item,
        CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
-FROM sys_db_version WHERE script_name = 'upgrade_20261201_all.sql' AND script_version = '20261201_YHNY_R3';
+FROM sys_db_version WHERE script_name = 'upgrade_20261201_all.sql' AND script_version = '20261201_YHNY_R4';
 SELECT 'UPGRADE_20261201_YHNY_DONE' AS check_item, 'PASS' AS check_result;
