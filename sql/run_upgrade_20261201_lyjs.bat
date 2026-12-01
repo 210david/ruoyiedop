@@ -9,7 +9,7 @@ rem
 rem What this batch does:
 rem   - mk_number_rule: add rules used by code but missing in DB
 rem       (see header of the SQL file for the full missing list)
-rem   - 7 read-only self check items
+rem   - 10 read-only self check items
 rem
 rem PREREQUISITE: previous upgrade package applied (2026-11-24 baseline).
 rem Idempotent: safe to re-run, second run inserts 0 rows.
@@ -25,8 +25,8 @@ cd /d "%~dp0"
 set "SQLFILE=upgrade_20261201_all.sql"
 set "BAKFILE=backup\backup_before_20261201.sql"
 set "LOGFILE=upgrade_20261201_run.log"
-set "SQLVER=SCRIPT_VERSION 20261201_LYJS_R3"
-set "EXPECTED_CHECKS=7"
+set "SQLVER=SCRIPT_VERSION 20261201_LYJS_R4"
+set "EXPECTED_CHECKS=10"
 
 if not exist "%SQLFILE%" (
     echo [ERROR] SQL file "%SQLFILE%" not found.
