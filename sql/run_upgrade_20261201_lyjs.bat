@@ -9,11 +9,14 @@ rem
 rem What this batch does:
 rem   - mk_number_rule: add rules used by code but missing in DB
 rem       (see header of the SQL file for the full missing list)
-rem   - 10 read-only self check items
+rem   - sys_menu: add 25 missing menus + admin grants
+rem   - table structure: create 21 missing tables, add 36 missing columns
+rem       (all idempotent; existing data is not touched)
+rem   - 12 read-only self check items
 rem
 rem PREREQUISITE: previous upgrade package applied (2026-11-24 baseline).
-rem Idempotent: safe to re-run, second run inserts 0 rows.
-rem No table structure change, no business data touched.
+rem Idempotent: safe to re-run, second run inserts 0 rows / skips DDL.
+rem Business data is never modified.
 rem Usage: double-click, follow prompts. mysql client only.
 rem Put this .bat together with upgrade_20261201_all.sql in same folder.
 rem NOTE: ASCII-only prompts to avoid codepage issues on server.
@@ -25,8 +28,8 @@ cd /d "%~dp0"
 set "SQLFILE=upgrade_20261201_all.sql"
 set "BAKFILE=backup\backup_before_20261201.sql"
 set "LOGFILE=upgrade_20261201_run.log"
-set "SQLVER=SCRIPT_VERSION 20261201_LYJS_R4"
-set "EXPECTED_CHECKS=10"
+set "SQLVER=SCRIPT_VERSION 20261201_LYJS_R5"
+set "EXPECTED_CHECKS=12"
 
 if not exist "%SQLFILE%" (
     echo [ERROR] SQL file "%SQLFILE%" not found.
