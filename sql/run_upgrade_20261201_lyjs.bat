@@ -19,7 +19,7 @@ rem       (wms.stock.allowNegative - negative stock policy)
 rem   - sys_approval_switch: seed 15 approval switches (mk 8 + pms 7)
 rem   - menu display fix: unhide hidden parents, drop duplicate / empty
 rem       wrapper menus, resolve duplicated route paths
-rem   - 21 read-only self check items
+rem   - 22 read-only self check items
 rem
 rem PREREQUISITE: previous upgrade package applied (2026-11-24 baseline).
 rem Idempotent: safe to re-run, second run inserts 0 rows / skips DDL.
@@ -35,8 +35,8 @@ cd /d "%~dp0"
 set "SQLFILE=upgrade_20261201_all.sql"
 set "BAKFILE=backup\backup_before_20261201.sql"
 set "LOGFILE=upgrade_20261201_run.log"
-set "SQLVER=SCRIPT_VERSION 20261201_LYJS_R9"
-set "EXPECTED_CHECKS=21"
+set "SQLVER=SCRIPT_VERSION 20261201_LYJS_R10"
+set "EXPECTED_CHECKS=22"
 
 if not exist "%SQLFILE%" (
     echo [ERROR] SQL file "%SQLFILE%" not found.
