@@ -12,6 +12,7 @@
 --         [95] 表结构补齐（21 张缺失业务表 + 36 个缺失字段，均幂等）
 --         [96] 菜单全量同步（备份后按开发库重建 sys_menu / sys_role_menu）
 --         [97] 系统参数补齐（库存政策-允许负库存 wms.stock.allowNegative）
+--         [98] 菜单显示修正（恢复误隐藏父菜单、清理重复/空壳菜单与路径冲突）
 --         [99] 升级后自检（PASS/FAIL）
 -- 说明  ：[91]-[94] 仅补配置数据；[95] 补缺失表结构（建表/加列均幂等，不改已有列）
 --         [96] 会覆盖生产库全部菜单与角色授权，执行前已自动备份（可回滚）
@@ -21,7 +22,7 @@
 SET NAMES utf8mb4;
 
 -- 版本标识（升级脚本会校验此项，防止服务器上用了旧版 SQL）
-SELECT 'SCRIPT_VERSION 20261201_LYJS_R7' AS script_version;
+SELECT 'SCRIPT_VERSION 20261201_LYJS_R8' AS script_version;
 
 -- =====================================================================
 -- [91] 编号规则补齐
@@ -75,8 +76,8 @@ CREATE TABLE IF NOT EXISTS sys_db_version (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='数据库版本登记';
 
 INSERT INTO sys_db_version (script_name, script_version, checksum, applied_by)
-SELECT 'upgrade_20261201_all.sql', '20261201_LYJS_R7', NULL, USER() FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM sys_db_version WHERE script_version = '20261201_LYJS_R7');
+SELECT 'upgrade_20261201_all.sql', '20261201_LYJS_R8', NULL, USER() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM sys_db_version WHERE script_version = '20261201_LYJS_R8');
 
 -- =====================================================================
 -- [94] 菜单补齐（2026-11-30 至 2026-12-01 新增，代码已上线但库中缺失）
@@ -115,7 +116,7 @@ INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component,
 -- admin 角色授权（仅当菜单存在且未授权时插入）
 INSERT INTO sys_role_menu (role_id, menu_id)
 SELECT 1, m.menu_id FROM sys_menu m
-WHERE m.menu_id IN (907100,907101,907102,907103,907104,907105,907110,907111,907112,907113,907114,907120,907121,907122,907132,907140,907151,907161,907210,907211,907301,9064627,9064628,9064629,9064630)
+WHERE m.menu_id IN (907100,907101,907102,907103,907104,907105,907110,907111,907112,907113,907114,907120,907121,907122,907132,907140,907151,907161,907210,907211,907301,9064627,9064629,9064630)
   AND NOT EXISTS (SELECT 1 FROM sys_role_menu rm WHERE rm.role_id = 1 AND rm.menu_id = m.menu_id);
 
 -- =====================================================================
@@ -8453,6 +8454,30 @@ SELECT '库存政策-允许负库存', 'wms.stock.allowNegative', '0', 'N', 'adm
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'wms.stock.allowNegative');
 
 -- =====================================================================
+-- [98] 菜单显示修正（在 [96] 全量同步之后执行，修正开发库遗留的显示问题）
+-- 1) 推广管理(4552)、投标管理(905886) 被设为隐藏，但其子菜单全部显示，
+--    RuoYi 侧边栏对隐藏父级整棵子树不渲染 → 两个模块“消失”，此处恢复显示。
+-- 2) 9064628 与 9064627 同名/同路径/同 route_name（营销经营流水），
+--    重复路由会导致路由告警或点击无响应，且 9064628 为隐藏副本 → 删除。
+-- 3) 4005 合同订单、4427 合同和订单管理 为隐藏空壳（无子菜单、无组件），
+--    与 4090 销售合同管理 / 4428 采购合同管理 路径相同(contract)，
+--    存在路由覆盖导致空白页的风险 → 删除空壳。
+-- 4) 905894 投标分析 与 4120 营销统计分析 在 9063054 下路径同为 dashboard，
+--    点击“投标分析”会打开“营销统计分析” → 路径改为 bidDashboard。
+-- =====================================================================
+
+UPDATE sys_menu SET visible = '0' WHERE menu_id IN (4552, 905886) AND visible = '1';
+
+CREATE TEMPORARY TABLE IF NOT EXISTS tmp_menu_parent AS SELECT DISTINCT parent_id FROM sys_menu;
+DELETE FROM sys_role_menu WHERE menu_id IN (9064628, 4005, 4427);
+DELETE FROM sys_menu
+ WHERE menu_id IN (9064628, 4005, 4427)
+   AND menu_id NOT IN (SELECT parent_id FROM tmp_menu_parent);
+DROP TEMPORARY TABLE IF EXISTS tmp_menu_parent;
+
+UPDATE sys_menu SET path = 'bidDashboard' WHERE menu_id = 905894 AND path = 'dashboard';
+
+-- =====================================================================
 -- [99] 升级后自检（只读，PASS/FAIL）
 -- =====================================================================
 
@@ -8476,15 +8501,15 @@ FROM mk_number_rule WHERE rule_code IN ('hr_labor_agreement','hr_organization','
 -- 99-06 版本登记记录
 SELECT 'SEC93_DB_VERSION_ROW' AS check_item,
        CASE WHEN COUNT(*) >= 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
-FROM sys_db_version WHERE script_version = '20261201_LYJS_R7';
--- 99-07 菜单补齐（25 条）
-SELECT 'SEC94_MENU_ROWS' AS check_item, CASE WHEN COUNT(*) = 25 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM sys_menu WHERE menu_id IN (907100,907101,907102,907103,907104,907105,907110,907111,907112,907113,907114,907120,907121,907122,907132,907140,907151,907161,907210,907211,907301,9064627,9064628,9064629,9064630);
+FROM sys_db_version WHERE script_version = '20261201_LYJS_R8';
+-- 99-07 菜单补齐（24 条，9064628 重复副本由 [98] 删除）
+SELECT 'SEC94_MENU_ROWS' AS check_item, CASE WHEN COUNT(*) = 24 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM sys_menu WHERE menu_id IN (907100,907101,907102,907103,907104,907105,907110,907111,907112,907113,907114,907120,907121,907122,907132,907140,907151,907161,907210,907211,907301,9064627,9064629,9064630);
 
 -- 99-08 父菜单存在（7 条）
 SELECT 'SEC94_MENU_PARENT' AS check_item, CASE WHEN COUNT(*) = 7 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM sys_menu WHERE menu_id IN (2001,4001,4487,4197,9062210,4000,4441);
 
--- 99-09 admin 授权（25 条）
-SELECT 'SEC94_ROLE_MENU' AS check_item, CASE WHEN COUNT(*) = 25 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM sys_role_menu WHERE role_id = 1 AND menu_id IN (907100,907101,907102,907103,907104,907105,907110,907111,907112,907113,907114,907120,907121,907122,907132,907140,907151,907161,907210,907211,907301,9064627,9064628,9064629,9064630);
+-- 99-09 admin 授权（24 条，9064628 重复副本由 [98] 删除）
+SELECT 'SEC94_ROLE_MENU' AS check_item, CASE WHEN COUNT(*) = 24 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM sys_role_menu WHERE role_id = 1 AND menu_id IN (907100,907101,907102,907103,907104,907105,907110,907111,907112,907113,907114,907120,907121,907122,907132,907140,907151,907161,907210,907211,907301,9064627,9064629,9064630);
 
 -- 99-10 结构补齐：21 张缺失业务表已存在
 SELECT 'SEC95_TABLE_COUNT' AS check_item,
@@ -8538,9 +8563,9 @@ WHERE TABLE_SCHEMA = DATABASE()
   );
 
 
--- 99-12 菜单全量同步：菜单总数与开发库一致
+-- 99-12 菜单全量同步：菜单总数（1704 条 - [98] 删除 3 条空壳/重复 = 1701）
 SELECT 'SEC96_MENU_TOTAL' AS check_item,
-       CASE WHEN COUNT(*) = 1704 THEN 'PASS' ELSE 'FAIL' END AS check_result
+       CASE WHEN COUNT(*) = 1701 THEN 'PASS' ELSE 'FAIL' END AS check_result
 FROM sys_menu;
 
 -- 99-13 菜单全量同步：管理员拥有全部菜单且无孤儿授权
@@ -8549,12 +8574,11 @@ SELECT 'SEC96_ROLE_MENU_TOTAL' AS check_item,
              AND NOT EXISTS (SELECT 1 FROM sys_role_menu rm LEFT JOIN sys_menu m ON m.menu_id = rm.menu_id WHERE m.menu_id IS NULL)
             THEN 'PASS' ELSE 'FAIL' END AS check_result;
 
--- 99-14 菜单全量同步：销售合同/合同订单/销售订单执行结构已更新
+-- 99-14 菜单全量同步：销售合同/销售订单执行结构已更新
 SELECT 'SEC96_KEY_MENU' AS check_item,
-       CASE WHEN COUNT(*) = 3 THEN 'PASS' ELSE 'FAIL' END AS check_result
+       CASE WHEN COUNT(*) = 2 THEN 'PASS' ELSE 'FAIL' END AS check_result
 FROM sys_menu
 WHERE (menu_id = 4090 AND menu_name = '销售合同管理' AND parent_id = 4000)
-   OR (menu_id = 4005 AND menu_name = '合同订单' AND visible = '1')
    OR (menu_id = 4487 AND menu_name = '销售订单执行' AND parent_id = 4000);
 
 -- 99-15 菜单全量同步：备份表已生成（可回滚）
@@ -8569,5 +8593,20 @@ WHERE TABLE_SCHEMA = DATABASE()
 SELECT 'SEC97_NEGATIVE_STOCK_CONFIG' AS check_item,
        CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
 FROM sys_config WHERE config_key = 'wms.stock.allowNegative' AND config_value IN ('0','1');
+
+-- 99-17 菜单显示修正：被隐藏的父菜单已恢复显示（推广管理/投标管理）
+SELECT 'SEC98_PARENT_VISIBLE' AS check_item,
+       CASE WHEN COUNT(*) = 2 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM sys_menu WHERE menu_id IN (4552, 905886) AND visible = '0';
+
+-- 99-18 菜单显示修正：重复/空壳菜单已删除（9064628/4005/4427）
+SELECT 'SEC98_STALE_MENU_GONE' AS check_item,
+       CASE WHEN COUNT(*) = 0 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM sys_menu WHERE menu_id IN (9064628, 4005, 4427);
+
+-- 99-19 菜单显示修正：投标分析路径已改为 bidDashboard（不再与营销统计分析冲突）
+SELECT 'SEC98_BID_DASH_PATH' AS check_item,
+       CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM sys_menu WHERE menu_id = 905894 AND path = 'bidDashboard';
 
 SELECT 'UPGRADE_20261201_LYJS_DONE' AS check_item, 'PASS' AS check_result;
