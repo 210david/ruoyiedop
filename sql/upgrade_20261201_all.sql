@@ -1,0 +1,56 @@
+-- =====================================================================
+-- EDOP CFSP 生产库升级脚本（2026-12-01，增量）
+-- 目标库：edop_cfsp
+-- 前置  ：上一次升级包已执行（2026-11-24 基线）
+-- 幂等  ：可重复执行，第二遍不新增任何数据、不报错，不删业务表
+-- 用法  ：mysql -uroot -p --default-character-set=utf8mb4 edop_cfsp < upgrade_20261201_all.sql
+--         或直接运行同目录 run_upgrade_20261201_cfsp.bat（自动备份→执行→自检）
+-- 组成  ：[91] 编号规则补齐（代码 generateNumber 已调用但库中缺失，缺失即抛异常）
+--         [99] 升级后自检（PASS/FAIL）
+-- 说明  ：仅补配置数据，不改表结构；营销管理列表只受 module='mk' 影响
+-- 注意  ：执行后重启后端（编号规则有本地缓存）
+-- =====================================================================
+
+SET NAMES utf8mb4;
+
+-- 版本标识（升级脚本会校验此项，防止服务器上用了旧版 SQL）
+SELECT 'SCRIPT_VERSION 20261201_CFSP_R1' AS script_version;
+
+-- =====================================================================
+-- [91] 编号规则补齐
+-- 背景：generateNumber(ruleCode) 查不到规则行时直接抛
+--       ServiceException("编号规则'xxx'不存在")，对应单据无法保存。
+-- 本次补齐代码已调用、库中缺失的规则，缺失清单由
+-- 「代码 generateNumber 调用码」与「mk_number_rule 实际数据」全量比对得出。
+-- =====================================================================
+
+INSERT INTO mk_number_rule (rule_code, module, rule_name, prefix, date_format, reset_type, seq_length, seq_start, step, current_seq, connector, prefix_field_enabled, status, auto_enabled, create_by, create_time, remark)
+SELECT 'mk_sale_exchange', 'mk', '销售换货单号', 'XSH', 'yyyyMMdd', '1', 4, 1, 1, 0, '-', '0', '0', '1', 'admin', sysdate(), '销售换货单号（换出出库+换入入库）'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM mk_number_rule WHERE rule_code = 'mk_sale_exchange');
+
+INSERT INTO mk_number_rule (rule_code, module, rule_name, prefix, date_format, reset_type, seq_length, seq_start, step, current_seq, connector, prefix_field_enabled, status, auto_enabled, create_by, create_time, remark)
+SELECT 'mk_red_reverse', 'mk', '冲红单号', 'R', 'yyyyMMdd', '1', 4, 1, 1, 0, '-', '0', '0', '1', 'admin', sysdate(), '单据冲红（负数反向单）'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM mk_number_rule WHERE rule_code = 'mk_red_reverse');
+
+INSERT INTO mk_number_rule (rule_code, module, rule_name, prefix, date_format, reset_type, seq_length, seq_start, step, current_seq, connector, prefix_field_enabled, status, auto_enabled, create_by, create_time, remark)
+SELECT 'wms_outbound_red', 'wms', '红字反冲出库单号规则', 'HC', 'yyyyMMdd', '1', 4, 1, 1, 0, '', '0', '0', '1', 'admin', sysdate(), '销售开单冲红专用（红字反冲）'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM mk_number_rule WHERE rule_code = 'wms_outbound_red');
+
+INSERT INTO mk_number_rule (rule_code, module, rule_name, prefix, date_format, reset_type, seq_length, seq_start, step, current_seq, connector, prefix_field_enabled, status, auto_enabled, create_by, create_time, remark)
+SELECT 'hr_payroll_batch', 'hr', '薪资发放批次号规则', 'XC', 'yyyyMM', '2', 3, 1, 1, 0, '', '0', '0', '1', 'admin', sysdate(), '薪资发放批次号（按月重置）'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM mk_number_rule WHERE rule_code = 'hr_payroll_batch');
+
+-- =====================================================================
+-- [99] 升级后自检（只读，PASS/FAIL）
+-- =====================================================================
+
+-- 99-01 SEC91_NUMBER_RULE_MK
+SELECT 'SEC91_NUMBER_RULE_MK' AS check_item, CASE WHEN COUNT(*) = 2 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM mk_number_rule WHERE rule_code IN ('mk_sale_exchange','mk_red_reverse');
+
+-- 99-02 SEC91_NUMBER_RULE_WMS
+SELECT 'SEC91_NUMBER_RULE_WMS' AS check_item, CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM mk_number_rule WHERE rule_code IN ('wms_outbound_red');
+
+-- 99-03 SEC91_NUMBER_RULE_HR
+SELECT 'SEC91_NUMBER_RULE_HR' AS check_item, CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM mk_number_rule WHERE rule_code IN ('hr_payroll_batch');
+
+SELECT 'UPGRADE_20261201_CFSP_DONE' AS check_item, 'PASS' AS check_result;
