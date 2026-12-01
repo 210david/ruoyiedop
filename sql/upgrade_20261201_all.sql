@@ -15,7 +15,7 @@
 SET NAMES utf8mb4;
 
 -- 版本标识（升级脚本会校验此项，防止服务器上用了旧版 SQL）
-SELECT 'SCRIPT_VERSION 20261201_YLSP_R2' AS script_version;
+SELECT 'SCRIPT_VERSION 20261201_YLSP_R3' AS script_version;
 
 -- 全局保护：关闭外键检查，结束时恢复
 SET @OLD_FOREIGN_KEY_CHECKS = @@FOREIGN_KEY_CHECKS;
@@ -1587,6 +1587,33 @@ SELECT 1, 907320 FROM DUAL WHERE EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 
 
 SELECT 'SEC91_SCHEMA_MENU_PATCH_APPLIED' AS patch_result;
 
+-- ---------- [91.80] 系统参数收敛（负库存/食品索证/AI/新手引导） ----------
+
+INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
+SELECT '库存政策-允许负库存', 'wms.stock.allowNegative', '0', 'N', 'admin', sysdate(), '1=允许负库存（库存不足扣成负数，先出库后补货），0=不允许（严格校验拦截）；仓库表 allow_negative 可按仓库覆盖'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'wms.stock.allowNegative');
+
+INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
+SELECT '检验索证索票放行前置开关', 'food.insp.cert.required', 'true', 'Y', 'admin', sysdate(), '开启后来料检验(IQC)判定放行前必须上传必传证件附件'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'food.insp.cert.required');
+
+INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
+SELECT '检验必传证件类型', 'food.insp.cert.required.types', '1,2', 'Y', 'admin', sysdate(), '必传证件类型，逗号分隔，取字典food_cert_type'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'food.insp.cert.required.types');
+
+INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
+SELECT '表单规则AI生成开关', 'ai.feature.flowable.form_rules', 'true', 'Y', 'admin', sysdate(), '自然语言生成表单规则（设计态，结果需人工确认）'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'ai.feature.flowable.form_rules');
+
+INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
+SELECT '新手上路-全局开关', 'sys.onboard.enabled', 'true', 'Y', 'admin', sysdate(), 'true=全员显示；false=全平台关闭（管理员统一关闭后，用户个人开关不生效）'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'sys.onboard.enabled');
+
+INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
+SELECT 'AI导航开关', 'ai.nav.enabled', 'true', 'Y', 'admin', sysdate(), 'AI问答后是否在答案下方显示可点击的系统功能入口'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'ai.nav.enabled');
+
+
 -- =====================================================================
 -- [99] 2026-12-01 收敛自检（只读，PASS/FAIL）
 -- =====================================================================
@@ -1629,6 +1656,9 @@ SELECT 'SEC91_BUTTON_MENUS_13' AS check_item, CASE WHEN COUNT(*) = 13 THEN 'PASS
 SELECT 'SEC91_BILLFLOW_PERM' AS check_item, CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM sys_menu WHERE menu_id = 907160 AND perms = 'mk:billFlow:list';
 
 SELECT 'SEC91_CUSTOMERAR_PERM' AS check_item, CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM sys_menu WHERE menu_id = 907310 AND perms = 'mk:customerAr:list';
+
+-- 92-13 系统参数（负库存/食品索证/AI/新手引导）
+SELECT 'SEC91_SYS_CONFIG_6' AS check_item, CASE WHEN COUNT(*) = 6 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM sys_config WHERE config_key IN ('wms.stock.allowNegative','food.insp.cert.required','food.insp.cert.required.types','ai.feature.flowable.form_rules','sys.onboard.enabled','ai.nav.enabled');
 
 SELECT 'UPGRADE_20261201_YLSP_DONE' AS check_item, 'PASS' AS check_result;
 
