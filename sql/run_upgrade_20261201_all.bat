@@ -38,7 +38,7 @@ rem runtime artifacts go to .\backup so this folder keeps only bat + sql
 if not exist "backup" mkdir "backup"
 set "BAKFILE=backup\backup_before_20261201.sql"
 set "LOGFILE=backup\upgrade_20261201_run.log"
-set "SQLVER=SCRIPT_VERSION 20261201_YLSP_R1"
+set "SQLVER=SCRIPT_VERSION 20261201_YLSP_R2"
 set "EXPECTED_CHECKS=15"
 
 rem ---- check SQL file ----
@@ -185,8 +185,8 @@ if not defined RUNVER (
     echo        Re-copy %SQLFILE% ^(expected %SQLVER%^) and re-run.
 ) else (
     echo   SQL version : !RUNVER!
-    if not "!RUNVER!"=="20261201_YLSP_R1" (
-        echo [WARN] Version mismatch: expected 20261201_YLSP_R1, executed !RUNVER!
+    if not "!RUNVER!"=="20261201_YLSP_R2" (
+        echo [WARN] Version mismatch: expected 20261201_YLSP_R2, executed !RUNVER!
         echo        Re-copy %SQLFILE% from the release package.
     )
 )

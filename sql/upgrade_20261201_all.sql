@@ -15,7 +15,7 @@
 SET NAMES utf8mb4;
 
 -- 版本标识（升级脚本会校验此项，防止服务器上用了旧版 SQL）
-SELECT 'SCRIPT_VERSION 20261201_YLSP_R1' AS script_version;
+SELECT 'SCRIPT_VERSION 20261201_YLSP_R2' AS script_version;
 
 -- 全局保护：关闭外键检查，结束时恢复
 SET @OLD_FOREIGN_KEY_CHECKS = @@FOREIGN_KEY_CHECKS;
@@ -1409,19 +1409,28 @@ SELECT 1, m.menu_id FROM sys_menu m
 WHERE m.menu_id IN (906210,906211,906212,906213,906214,9062111,9062112,9062113,9062114,9062115,9062116,9062117,9062118,9062121,9062122,9062123,9062124,9062125,9062131,9062132,9062133,9062134,9062141,9062142,9062143,9062144,9062190,9062191,9062192,9062193,9062194,9064659,9064660,9064661,9064662,9064663,9064664)
   AND NOT EXISTS (SELECT 1 FROM sys_role_menu r WHERE r.role_id = 1 AND r.menu_id = m.menu_id);
 
--- ---------- [91.60] 业务全景图（缺失则补建 M 目录 + C 子菜单） ----------
+-- ---------- [91.60] 业务全景图（已有则沿用现有菜单ID，缺失则补建 M 目录 + C 子菜单） ----------
 
+-- 1) 完全没有业务全景图时，补建 M 目录（预置 9064656）
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064656, '业务全景图', 0, 1, 'business-map', 'Layout', '', '', 1, 0, 'M', '0', '0', '', 'guide', 'admin', sysdate(), '新手引导：业务模块全景与数据流向'
-FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path IN ('business-map','/business-map') AND parent_id = 0 AND menu_type IN ('C','M'));
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE path IN ('business-map','/business-map') AND parent_id = 0 AND menu_type IN ('C','M'))
+  AND NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064656);
+
+-- 2) 定位现有 M 目录（无论原ID是多少），并补挂 C 子菜单
+SET @map_m := (SELECT menu_id FROM sys_menu WHERE path IN ('business-map','/business-map') AND parent_id = 0 AND menu_type = 'M' ORDER BY menu_id LIMIT 1);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
-SELECT 9064657, '业务全景图', 9064656, 1, 'index', 'business-map/index', '', 'BusinessMap', 1, 0, 'C', '0', '0', 'business:map:view', 'guide', 'admin', sysdate(), '业务模块全景与数据流向页面'
-FROM DUAL WHERE EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064656) AND NOT EXISTS (SELECT 1 FROM sys_menu WHERE parent_id = 9064656 AND path = 'index');
+SELECT 9064657, '业务全景图', @map_m, 1, 'index', 'business-map/index', '', 'BusinessMap', 1, 0, 'C', '0', '0', 'business:map:view', 'guide', 'admin', sysdate(), '业务模块全景与数据流向页面'
+FROM DUAL WHERE @map_m IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM sys_menu WHERE parent_id = @map_m AND component = 'business-map/index')
+  AND NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064657);
 
+-- 3) 授权：本次补建/补挂的菜单授给全部角色
 INSERT INTO sys_role_menu (role_id, menu_id)
 SELECT r.role_id, m.menu_id FROM sys_role r
-JOIN sys_menu m ON m.menu_id IN (9064656,9064657)
+JOIN sys_menu m ON (m.menu_id IN (9064656, 9064657)
+                 OR (m.parent_id = IFNULL(@map_m, -1) AND m.component = 'business-map/index'))
 WHERE r.del_flag = '0'
   AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id = r.role_id AND x.menu_id = m.menu_id);
 
@@ -1610,8 +1619,8 @@ SELECT 'SEC91_DICT_TYPES_17' AS check_item, CASE WHEN COUNT(*) = 17 THEN 'PASS' 
 -- 92-9 食品模块菜单 37 项
 SELECT 'SEC91_FOOD_MENUS_37' AS check_item, CASE WHEN COUNT(*) = 37 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM sys_menu WHERE menu_id IN (906210,906211,906212,906213,906214,9062111,9062112,9062113,9062114,9062115,9062116,9062117,9062118,9062121,9062122,9062123,9062124,9062125,9062131,9062132,9062133,9062134,9062141,9062142,9062143,9062144,9062190,9062191,9062192,9062193,9062194,9064659,9064660,9064661,9064662,9064663,9064664);
 
--- 92-10 业务全景图 M+C
-SELECT 'SEC91_BUSINESS_MAP' AS check_item, CASE WHEN COUNT(*) >= 2 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM sys_menu WHERE (menu_id = 9064656 AND menu_type = 'M') OR (parent_id = 9064656 AND menu_type = 'C');
+-- 92-10 业务全景图：按页面组件识别（兼容生产已有菜单的不同ID）
+SELECT 'SEC91_BUSINESS_MAP' AS check_item, CASE WHEN EXISTS (SELECT 1 FROM sys_menu WHERE component = 'business-map/index' AND status = '0') THEN 'PASS' ELSE 'FAIL' END AS check_result;
 
 -- 92-11 新增按钮菜单 13 项
 SELECT 'SEC91_BUTTON_MENUS_13' AS check_item, CASE WHEN COUNT(*) = 13 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM sys_menu WHERE menu_id IN (907123,907124,907125,907311,907312,907313,907314,907315,907316,907317,907318,907319,907320);
