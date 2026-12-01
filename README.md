@@ -70,7 +70,7 @@ RuoYi-Vue3
    打包产物：`ruoyi-admin/target/edop-admin-*.jar`
 4. 后端启动（默认端口 8081）：
    ```bash
-   java -jar ruoyi-admin/target/edop-admin-v10.jar
+   java -jar ruoyi-admin/target/edop-admin-lyjs.jar
    ```
 5. 前端启动（默认端口 81）：
    ```bash
