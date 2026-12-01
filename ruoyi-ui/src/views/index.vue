@@ -669,7 +669,7 @@ onActivated(() => {
   padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 5px;
 }
 
 /* ========== 入场动画 ========== */
@@ -705,7 +705,7 @@ onActivated(() => {
   display: grid;
   /* 列数随卡片数变化：岗位只配了 3-4 张卡时铺满一行，不留空位（默认为 5 张固定卡） */
   grid-template-columns: repeat(var(--kpi-cols, 5), minmax(0, 1fr));
-  gap: 14px;
+  gap: 5px;
 }
 
 .kpi-card {
@@ -861,7 +861,7 @@ onActivated(() => {
 .bottom-section {
   display: grid;
   grid-template-columns: 3fr 2fr;
-  gap: 16px;
+  gap: 5px;
   animation: fadeUp 0.6s 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
