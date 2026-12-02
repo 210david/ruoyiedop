@@ -1267,182 +1267,246 @@ FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data WHERE dict_type = 'wms_c
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 907210, '审批开关', 4000, 90, 'approvalSwitch', 'mk/approvalSwitch/index', '', 'MkApprovalSwitch', 1, 0, 'C', '0', '1', 'marketing:switch:list', 'switch', 'admin', sysdate(), ''
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 907210)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = 'approvalSwitch' AND e.parent_id = 4000 AND e.menu_type = 'C' AND e.component = 'mk/approvalSwitch/index')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 4000);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064407, '流程监控', 905829, 3, 'monitor', 'flowable/monitor/index', NULL, '', 1, 0, 'C', '0', '0', 'flowable:monitor:list', 'monitor', 'admin', sysdate(), '全流程实例监控与管理员干预（跳转节点/改派/强制结束/撤销/删除）'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064407)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = 'monitor' AND e.parent_id = 905829 AND e.menu_type = 'C' AND e.component = 'flowable/monitor/index')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 905829);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064408, '监控查询', 9064407, 1, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:monitor:query', '#', 'admin', sysdate(), '查看干预面板与节点信息'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064408)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '#' AND e.parent_id = 9064407 AND e.menu_type = 'F')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064407);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064409, '流程干预', 9064407, 2, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:monitor:intervene', '#', 'admin', sysdate(), '强制跳转任意节点 / 改派办理人'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064409)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '#' AND e.parent_id = 9064407 AND e.menu_type = 'F')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064407);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064410, '流程结束', 9064407, 3, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:monitor:end', '#', 'admin', sysdate(), '强制结束 / 撤销流程'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064410)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '#' AND e.parent_id = 9064407 AND e.menu_type = 'F')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064407);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064411, '流程删除', 9064407, 4, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:monitor:remove', '#', 'admin', sysdate(), '删除流程实例及其历史记录'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064411)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '#' AND e.parent_id = 9064407 AND e.menu_type = 'F')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064407);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064412, '流程重新发起', 9064407, 5, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:monitor:restart', '#', 'admin', sysdate(), '以原单表单数据新建一条流程（新单、新流程编号）'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064412)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '#' AND e.parent_id = 9064407 AND e.menu_type = 'F')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064407);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064413, '流程复活', 9064407, 6, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:monitor:revive', '#', 'admin', sysdate(), '已结束/已中断流程重建运行实例并停在指定节点（强权限）'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064413)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '#' AND e.parent_id = 9064407 AND e.menu_type = 'F')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064407);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064414, '流程监控', 905824, 6, 'monitor', 'flowable/monitor/index', NULL, 'FlowMonitor', 1, 0, 'C', '0', '0', 'flowable:monitor:list', 'monitor', 'admin', sysdate(), '管理员流程监控入口（与 系统管理→流程管理→流程监控 指向同一页面）'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064414)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = 'monitor' AND e.parent_id = 905824 AND e.menu_type = 'C' AND e.component = 'flowable/monitor/index')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 905824);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064415, '流程定义', 905829, 2, 'definition', 'flowable/definition/index', NULL, '', 1, 0, 'C', '0', '0', 'flowable:definition:list', 'component', 'admin', sysdate(), '已部署流程版本管理：多版本查看/查看XML/备注/挂起激活/设为活动版本'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064415)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = 'definition' AND e.parent_id = 905829 AND e.menu_type = 'C' AND e.component = 'flowable/definition/index')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 905829);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064416, '版本查询', 9064415, 1, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:definition:query', '#', 'admin', sysdate(), '查看历史版本 XML / 节点清单'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064416)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '#' AND e.parent_id = 9064415 AND e.menu_type = 'F')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064415);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064417, '版本状态', 9064415, 2, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:definition:state', '#', 'admin', sysdate(), '版本备注 / 挂起激活 / 设为活动版本'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064417)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '#' AND e.parent_id = 9064415 AND e.menu_type = 'F')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064415);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064418, '紧急程度管理', 905829, 6, 'urgency', 'flowable/urgency/index', NULL, '', 1, 0, 'C', '0', '0', 'flowable:urgency:list', 'star', 'admin', sysdate(), '流程紧急程度配置（系统字段 urgency 档位）'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064418)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = 'urgency' AND e.parent_id = 905829 AND e.menu_type = 'C' AND e.component = 'flowable/urgency/index')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 905829);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064419, '紧急程度查询', 9064418, 1, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:urgency:query', '#', 'admin', sysdate(), ''
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064419)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '#' AND e.parent_id = 9064418 AND e.menu_type = 'F')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064418);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064420, '紧急程度新增', 9064418, 2, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:urgency:add', '#', 'admin', sysdate(), ''
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064420)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '#' AND e.parent_id = 9064418 AND e.menu_type = 'F')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064418);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064421, '紧急程度修改', 9064418, 3, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:urgency:edit', '#', 'admin', sysdate(), ''
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064421)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '#' AND e.parent_id = 9064418 AND e.menu_type = 'F')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064418);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064422, '紧急程度删除', 9064418, 4, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:urgency:remove', '#', 'admin', sysdate(), ''
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064422)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '#' AND e.parent_id = 9064418 AND e.menu_type = 'F')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064418);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064423, 'AI流程生成', 905829, 7, 'aigen', 'flowable/aigen/index', NULL, '', 1, 0, 'C', '0', '0', 'flowable:aigen:list', 'magic-stick', 'admin', sysdate(), '上传流程方案，AI自动生成流程表单与流程草稿'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064423)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = 'aigen' AND e.parent_id = 905829 AND e.menu_type = 'C' AND e.component = 'flowable/aigen/index')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 905829);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064424, '任务查询', 9064423, 1, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:aigen:query', '#', 'admin', sysdate(), '查看任务详情与解析结果'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064424)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '#' AND e.parent_id = 9064423 AND e.menu_type = 'F')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064423);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064425, '方案解析', 9064423, 2, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:aigen:analyze', '#', 'admin', sysdate(), '上传方案并调用AI解析'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064425)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '#' AND e.parent_id = 9064423 AND e.menu_type = 'F')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064423);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064426, '生成草稿', 9064423, 3, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:aigen:generate', '#', 'admin', sysdate(), '按确认结果生成表单与流程模型草稿'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064426)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '#' AND e.parent_id = 9064423 AND e.menu_type = 'F')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064423);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064427, '任务删除', 9064423, 4, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:aigen:remove', '#', 'admin', sysdate(), '删除AI流程生成任务'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064427)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '#' AND e.parent_id = 9064423 AND e.menu_type = 'F')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064423);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064428, '规则配置', 905839, 6, '#', '', NULL, '', 1, 0, 'F', '0', '0', 'flowable:form:rule', '#', 'admin', sysdate(), '表单规则配置与 AI 规则生成'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064428)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '#' AND e.parent_id = 905839 AND e.menu_type = 'F')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 905839);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064616, '用印流程台账', 9064600, 0, 'l1', 'flowable/ledger/portal', '{"ledgerId":1}', '', 1, 0, 'C', '0', '0', 'flowable:ledger:view', 'table', 'admin', sysdate(), ''
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064616)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = 'l1' AND e.parent_id = 9064600 AND e.menu_type = 'C' AND e.component = 'flowable/ledger/portal')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064600);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064617, '业务全景图', 0, 1, 'business-map', 'Layout', '', '', 1, 0, 'M', '0', '0', '', 'guide', 'admin', sysdate(), '新手引导：业务模块全景与数据流向'
-FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064617);
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064617)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = 'business-map' AND e.parent_id = 0 AND e.menu_type = 'M' AND e.component = 'Layout');
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064618, '业务全景图', 9064617, 1, 'index', 'business-map/index', '', 'BusinessMap', 1, 0, 'C', '0', '0', 'business:map:view', 'guide', 'admin', sysdate(), '新手引导：业务模块全景与数据流向'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064618)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = 'index' AND e.parent_id = 9064617 AND e.menu_type = 'C' AND e.component = 'business-map/index')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064617);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064619, '库存金额查看', 2080, 4, '', '', '', '', 1, 0, 'F', '0', '0', 'wms:inventory:amount', '#', 'admin', sysdate(), '金额为敏感数据，单独授权；不授予则库存列表不返回金额字段'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064619)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '' AND e.parent_id = 2080 AND e.menu_type = 'F' AND e.menu_name = '库存金额查看')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 2080);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064620, '菜单直达配置', 905788, 8, 'nav', 'ai/nav/index', NULL, '', 1, 0, 'C', '0', '0', 'ai:nav:list', 'guide', 'admin', sysdate(), '维护「问题→系统菜单」意图：别名、示例问句、关联知识文档'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064620)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = 'nav' AND e.parent_id = 905788 AND e.menu_type = 'C' AND e.component = 'ai/nav/index')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 905788);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064621, '菜单直达查询', 9064620, 1, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'ai:nav:query', '#', 'admin', sysdate(), ''
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064621)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '' AND e.parent_id = 9064620 AND e.menu_type = 'F' AND e.menu_name = '菜单直达查询')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064620);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064622, '菜单直达新增', 9064620, 2, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'ai:nav:add', '#', 'admin', sysdate(), ''
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064622)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '' AND e.parent_id = 9064620 AND e.menu_type = 'F' AND e.menu_name = '菜单直达新增')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064620);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064623, '菜单直达修改', 9064620, 3, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'ai:nav:edit', '#', 'admin', sysdate(), ''
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064623)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '' AND e.parent_id = 9064620 AND e.menu_type = 'F' AND e.menu_name = '菜单直达修改')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064620);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064624, '菜单直达删除', 9064620, 4, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'ai:nav:remove', '#', 'admin', sysdate(), ''
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064624)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '' AND e.parent_id = 9064620 AND e.menu_type = 'F' AND e.menu_name = '菜单直达删除')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064620);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064625, '关联功能入口', 905794, 5, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'ai:knowledge:nav', '#', 'admin', sysdate(), '为知识文档设置关联的系统功能入口'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064625)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '' AND e.parent_id = 905794 AND e.menu_type = 'F' AND e.menu_name = '关联功能入口')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 905794);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064627, '营销经营流水', 4000, 10, 'billFlow', 'mk/billFlow/index', NULL, 'MkBillFlow', 1, 0, 'C', '1', '1', 'mk:billFlow:list', 'chart', 'admin', sysdate(), '营销经营流水（销售业务）'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064627)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = 'billFlow' AND e.parent_id = 4000 AND e.menu_type = 'C' AND e.component = 'mk/billFlow/index')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 4000);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064628, '收款流水统计', 4000, 9, 'customerAr', 'mk/customerAr/index', NULL, 'MkCustomerAr', 1, 0, 'C', '0', '1', 'mk:customerAr:list', 'money', 'admin', sysdate(), '按客户统计累计应收/累计已收/当前剩余应收'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064628)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = 'customerAr' AND e.parent_id = 4000 AND e.menu_type = 'C' AND e.component = 'mk/customerAr/index')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 4000);
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 9064629, '收款流水导出', 9064628, 1, '#', '', NULL, '', 1, 0, 'F', '0', '1', 'mk:customerAr:export', '#', 'admin', sysdate(), ''
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064629)
+  AND NOT EXISTS (SELECT 1 FROM sys_menu e WHERE e.path = '#' AND e.parent_id = 9064628 AND e.menu_type = 'F')
   AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064628);
 
+
+
+-- ---------- 4b) 清理历史重复菜单（R5 首版遗留，幂等） ----------
+-- 背景：R5 首版按 menu_id 判重插入，未识别生产库既有的等价菜单（path+parent+type+component 相同、
+--       ID 不同），导致「业务全景图」等 13 组重复。下表列出本脚本可能插入的重复 ID：
+--       若存在同 (path,parent,type,component) 的更小 ID 菜单，则隐藏本条并回收其授权。
+-- 说明：只处理下列明确 ID，不影响其它菜单；等价的原菜单（生产既有）保持可见与授权不变。
+CREATE TEMPORARY TABLE IF NOT EXISTS `_tmp_dup_menu` (menu_id bigint PRIMARY KEY) ENGINE=InnoDB;
+REPLACE INTO `_tmp_dup_menu` (menu_id) VALUES
+ (907210),(9064407),(9064414),(9064415),(9064418),(9064423),(9064428),
+ (9064617),(9064618),(9064619),(9064620),(9064625),(9064627),(9064628);
+
+-- 隐藏重复项：同 path/parent/type/component 存在更小 menu_id 时
+UPDATE sys_menu s
+JOIN sys_menu d ON d.menu_id < s.menu_id AND d.path = s.path AND d.parent_id = s.parent_id
+               AND d.menu_type = s.menu_type AND d.component = s.component
+JOIN `_tmp_dup_menu` t ON t.menu_id = s.menu_id
+SET s.visible = '1';
+
+-- 回收重复项的角色授权（等价原菜单已持有相应权限，不会造成入口丢失）
+DELETE rm FROM sys_role_menu rm
+JOIN `_tmp_dup_menu` t ON t.menu_id = rm.menu_id
+WHERE EXISTS (SELECT 1 FROM sys_menu s JOIN sys_menu d
+              ON d.menu_id < s.menu_id AND d.path = s.path AND d.parent_id = s.parent_id
+                 AND d.menu_type = s.menu_type AND d.component = s.component
+              WHERE s.menu_id = rm.menu_id);
+
+DROP TEMPORARY TABLE IF EXISTS `_tmp_dup_menu`;
 
 -- ---------- 5) 新插菜单授权（授给拥有其父菜单的角色） ----------
 INSERT INTO sys_role_menu (role_id, menu_id)
