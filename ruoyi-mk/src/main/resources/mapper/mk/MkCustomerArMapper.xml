@@ -26,7 +26,7 @@
             <when test="sortField == 'customerName'">t.customerName</when>
             <when test="sortField == 'totalReceivable'">t.totalReceivable</when>
             <when test="sortField == 'totalReceived'">t.totalReceived</when>
-            <otherwise>t.balance</otherwise>
+            <otherwise>balance</otherwise>
         </choose>
         <choose>
             <when test="sortOrder == 'asc'"> ASC</when>

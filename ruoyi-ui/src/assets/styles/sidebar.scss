@@ -60,6 +60,14 @@
       overflow: hidden;
     }
 
+    // 侧边栏 Logo：flex 布局防止标题（整体 inline-block）因宽度不足被换行到第二行，
+    // 而容器 overflow:hidden + 固定 50px 高度把第二行完全裁掉，导致只显示居中图标
+    .sidebar-logo-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     .svg-icon {
       margin-right: 10px !important;
     }
