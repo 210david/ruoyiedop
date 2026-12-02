@@ -1491,20 +1491,29 @@ REPLACE INTO `_tmp_dup_menu` (menu_id) VALUES
  (907210),(9064407),(9064414),(9064415),(9064418),(9064423),(9064428),
  (9064617),(9064618),(9064619),(9064620),(9064625),(9064627),(9064628);
 
--- 隐藏重复项：同 path/parent/type/component 存在更小 menu_id 时
+-- 隐藏重复项：只要存在另一个等价菜单(path+parent+type+component 相同，ID 不同)，
+-- 即隐藏本脚本插入的那一条（保留生产既有的等价菜单）。
 UPDATE sys_menu s
-JOIN sys_menu d ON d.menu_id < s.menu_id AND d.path = s.path AND d.parent_id = s.parent_id
-               AND d.menu_type = s.menu_type AND d.component = s.component
 JOIN `_tmp_dup_menu` t ON t.menu_id = s.menu_id
+JOIN (
+  SELECT s2.menu_id
+  FROM sys_menu s2
+  JOIN sys_menu d
+    ON d.menu_id <> s2.menu_id
+   AND d.path = s2.path AND d.parent_id = s2.parent_id
+   AND d.menu_type = s2.menu_type AND d.component = s2.component
+) dup ON dup.menu_id = s.menu_id
 SET s.visible = '1';
 
 -- 回收重复项的角色授权（等价原菜单已持有相应权限，不会造成入口丢失）
 DELETE rm FROM sys_role_menu rm
 JOIN `_tmp_dup_menu` t ON t.menu_id = rm.menu_id
-WHERE EXISTS (SELECT 1 FROM sys_menu s JOIN sys_menu d
-              ON d.menu_id < s.menu_id AND d.path = s.path AND d.parent_id = s.parent_id
-                 AND d.menu_type = s.menu_type AND d.component = s.component
-              WHERE s.menu_id = rm.menu_id);
+WHERE EXISTS (SELECT 1 FROM sys_menu s
+              WHERE s.menu_id = rm.menu_id AND s.visible = '1'
+                AND EXISTS (SELECT 1 FROM sys_menu d
+                            WHERE d.menu_id <> s.menu_id
+                              AND d.path = s.path AND d.parent_id = s.parent_id
+                              AND d.menu_type = s.menu_type AND d.component = s.component));
 
 DROP TEMPORARY TABLE IF EXISTS `_tmp_dup_menu`;
 
