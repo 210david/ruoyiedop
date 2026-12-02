@@ -27,7 +27,7 @@
 SET NAMES utf8mb4;
 
 -- 版本标识（升级脚本会校验此项，防止服务器上用了旧版 SQL）
-SELECT 'SCRIPT_VERSION 20261201_YHNY_R5' AS script_version;
+SELECT 'SCRIPT_VERSION 20261201_YHNY_R5b' AS script_version;
 -- =====================================================================
 -- [91] 编号规则补齐
 -- 代码调用位置：
@@ -555,7 +555,7 @@ CREATE TABLE IF NOT EXISTS sys_db_version (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='数据库升级版本登记';
 
 INSERT INTO sys_db_version (script_name, script_version, checksum, applied_at, applied_by)
-VALUES ('upgrade_20261201_all.sql', '20261201_YHNY_R5', '', sysdate(), CURRENT_USER())
+VALUES ('upgrade_20261201_all.sql', '20261201_YHNY_R5b', '', sysdate(), CURRENT_USER())
 ON DUPLICATE KEY UPDATE script_version = VALUES(script_version),
                         applied_at = VALUES(applied_at),
                         applied_by = VALUES(applied_by);
@@ -1095,7 +1095,7 @@ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mk_payment_plan'
 -- 95-08 版本登记更新为 R4
 SELECT 'SEC95_DB_VERSION_R4' AS check_item,
        CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
-FROM sys_db_version WHERE script_name = 'upgrade_20261201_all.sql' AND script_version = '20261201_YHNY_R5';
+FROM sys_db_version WHERE script_name = 'upgrade_20261201_all.sql' AND script_version = '20261201_YHNY_R5b';
 
 -- =====================================================================
 -- [93] 审批开关初始化（营销管理 / 采购管理“审批开关”页数据）
@@ -1706,7 +1706,7 @@ WHERE (dict_type='oa_driver_status' AND dict_value='3')
 -- 97-05 版本登记更新为 R5
 SELECT 'SEC97_DB_VERSION_R5' AS check_item,
        CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
-FROM sys_db_version WHERE script_name = 'upgrade_20261201_all.sql' AND script_version = '20261201_YHNY_R5';
+FROM sys_db_version WHERE script_name = 'upgrade_20261201_all.sql' AND script_version = '20261201_YHNY_R5b';
 
 -- =====================================================================
 -- [99] 升级后自检（只读，PASS/FAIL）
@@ -1762,7 +1762,7 @@ WHERE (LEFT(rule_code, 3) = 'hr_' AND module <> 'hr')
 -- 99-08 sys_db_version 已登记本次 R3
 SELECT 'SEC93_DB_VERSION_R3' AS check_item,
        CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
-FROM sys_db_version WHERE script_name = 'upgrade_20261201_all.sql' AND script_version = '20261201_YHNY_R5';
+FROM sys_db_version WHERE script_name = 'upgrade_20261201_all.sql' AND script_version = '20261201_YHNY_R5b';
 -- 99-98 审批开关初始化完成（15 条）
 SELECT 'SEC93_APPROVAL_SWITCH_INIT' AS check_item,
        CASE WHEN COUNT(*) = 15 THEN 'PASS' ELSE 'FAIL' END AS check_result
