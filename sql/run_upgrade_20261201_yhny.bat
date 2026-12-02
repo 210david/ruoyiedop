@@ -205,7 +205,7 @@ echo       - MK   : marketing menu order aligned (contract under MK,
 echo                sale billing under order execution)
 echo       - PMS  : purchase menu order aligned (purchase contract,
 echo                payment management, approval switch)
-echo       - SYS  : SELECT * FROM sys_db_version shows R3 row
+echo       - SYS  : SELECT * FROM sys_db_version shows R5b row
 echo ============================================================
 echo.
 pause
