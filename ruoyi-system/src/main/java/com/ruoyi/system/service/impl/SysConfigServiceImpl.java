@@ -182,10 +182,8 @@ public class SysConfigServiceImpl implements ISysConfigService
     public int updateConfig(SysConfig config)
     {
         SysConfig temp = configMapper.selectConfigById(config.getConfigId());
-        if (!StringUtils.equals(temp.getConfigKey(), config.getConfigKey()))
-        {
-            redisCache.deleteObject(getCacheKey(temp.getConfigKey()));
-        }
+        // 参数键名创建后不允许修改：业务系统按键名读取参数，改名会导致取值失败与缓存错乱
+        config.setConfigKey(temp.getConfigKey());
 
         int row = configMapper.updateConfig(config);
         if (row > 0)

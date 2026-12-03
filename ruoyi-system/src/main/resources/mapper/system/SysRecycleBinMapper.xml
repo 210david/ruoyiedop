@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.recycle.SysRecycleBinMapper">
+
+    <!--
+        说明：表名/列名均来自后端 RecycleBinRegistry 白名单（静态注册，非用户输入），
+        此处使用 ${} 拼接合法；主键值、关键字等用户输入一律使用 #{} 占位。
+    -->
+
+    <!-- 已删除数据查询（del_flag = '2'） -->
+    <select id="selectDeletedRows" resultType="map">
+        SELECT
+        <foreach collection="cols" item="col" separator=",">${col}</foreach>
+        FROM ${tableName}
+        WHERE del_flag = '2'
+        <if test="keyword != null and keyword != ''">
+            AND (
+            <foreach collection="cols" item="col" separator=" OR ">${col} LIKE CONCAT('%', #{keyword}, '%')</foreach>
+            )
+        </if>
+        ORDER BY update_time DESC, ${pk} DESC
+        LIMIT 200
+    </select>
+
+    <!-- 统计条数 -->
+    <select id="countDeletedRows" resultType="long">
+        SELECT COUNT(*) FROM ${tableName}
+        WHERE del_flag = '2'
+        <if test="keyword != null and keyword != ''">
+            AND (
+            <foreach collection="cols" item="col" separator=" OR ">${col} LIKE CONCAT('%', #{keyword}, '%')</foreach>
+            )
+        </if>
+    </select>
+
+    <!-- 恢复：del_flag 置回 '0' -->
+    <update id="restoreRows">
+        UPDATE ${tableName}
+        SET del_flag = '0', update_by = #{updateBy}, update_time = sysdate()
+        WHERE del_flag = '2' AND ${pk} IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
+
+    <!-- 彻底删除：物理 DELETE -->
+    <delete id="purgeRows">
+        DELETE FROM ${tableName}
+        WHERE del_flag = '2' AND ${pk} IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+    <!-- 单条详情（含全部列） -->
+    <select id="selectRowDetail" resultType="map">
+        SELECT * FROM ${tableName}
+        WHERE del_flag = '2' AND ${pk} = #{id}
+        LIMIT 1
+    </select>
+
+    <!-- 白名单中当前库实际存在的表（分支环境模块裁剪时缺表自动跳过，避免概览报错） -->
+    <select id="selectExistingTables" resultType="string">
+        SELECT table_name FROM information_schema.tables
+        WHERE table_schema = DATABASE()
+          AND table_name IN
+        <foreach collection="tables" item="t" open="(" separator="," close=")">#{t}</foreach>
+    </select>
+
+    <!-- 各表回收站数量 -->
+    <select id="countAllTables" resultType="map">
+        SELECT table_name AS tableName, deleted_count AS deletedCount FROM (
+        <foreach collection="tables" item="t" separator=" UNION ALL ">
+            (SELECT '${t}' AS table_name, COUNT(*) AS deleted_count FROM ${t} WHERE del_flag = '2')
+        </foreach>
+        ) x WHERE deleted_count &gt; 0
+    </select>
+
+</mapper>

@@ -37,7 +37,12 @@ const useSettingsStore = defineStore(
       dynamicTitle: storageSetting.dynamicTitle === undefined ? dynamicTitle : storageSetting.dynamicTitle,
       footerVisible: storageSetting.footerVisible === undefined ? footerVisible : storageSetting.footerVisible,
       footerContent: footerContent,
-      isDark: isDark.value
+      isDark: isDark.value,
+      // 首页配置（系统名称/Logo，从后端参数加载）
+      homeConfig: {
+        systemName: '',
+        logo: ''
+      }
     }),
     actions: {
       // 修改布局设置
@@ -59,6 +64,17 @@ const useSettingsStore = defineStore(
         nextTick(() => {
           handleThemeStyle(this.theme)
         })
+      },
+      // 加载首页配置（系统名称/Logo），失败静默不影响使用
+      loadHomeConfig() {
+        import('@/api/system/homeConfig').then(({ getHomeConfig }) => getHomeConfig()).then(data => {
+          this.homeConfig.systemName = data.systemName || ''
+          this.homeConfig.logo = data.logo || ''
+          if (this.homeConfig.systemName) {
+            this.setTitle(this.homeConfig.systemName)
+            document.title = this.homeConfig.systemName
+          }
+        }).catch(() => {})
       }
     }
   })
