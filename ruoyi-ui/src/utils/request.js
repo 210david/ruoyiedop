@@ -151,6 +151,14 @@ service.interceptors.response.use(res => {
   },
   error => {
     console.log('err' + error)
+    // 授权强制拦截（403）：授权未导入/过期/验签失败，静默跳转独立授权页（不弹红色错误，授权页本身已说明状态）
+    const licMsg = error.response?.data?.msg
+    if (error.response?.status === 403 && licMsg && licMsg.includes('授权')) {
+      if (router.currentRoute.value.path !== '/licenseActivate') {
+        router.push('/licenseActivate')
+      }
+      return Promise.reject(error)
+    }
     // suppressError: 非关键请求失败时不弹错误提示
     if (!error.config?.suppressError) {
       let { message } = error
