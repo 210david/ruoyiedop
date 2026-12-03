@@ -166,6 +166,7 @@
 
 <script setup>
 import { getCodeImg } from "@/api/login"
+import { getLicenseStatus } from "@/api/system/license"
 import Cookies from "js-cookie"
 import { encrypt, decrypt } from "@/utils/jsencrypt"
 import useUserStore from '@/store/modules/user'
@@ -266,7 +267,7 @@ function handleLogin() {
         Cookies.remove("rememberMe")
       }
       
-      userStore.login(loginForm.value).then(() => {
+      userStore.login(loginForm.value).then(async () => {
         const query = route.query
         const otherQueryParams = Object.keys(query).reduce((acc, cur) => {
           if (cur !== "redirect") {
@@ -294,6 +295,26 @@ function handleLogin() {
               finalQuery[key] = value
             }
           }
+        }
+        // 授权检查（泛微模式）：登录提交后校验授权状态
+        // 管理员（超级管理员或持有 system:license:import 权限）→ 进入独立授权页；
+        // 普通用户 → 退出登录并提示需管理员授权，不进入系统
+        try {
+          await userStore.getInfo()
+          const isAdmin = userStore.roles.includes('admin') || userStore.permissions.includes('system:license:import')
+          const licRes = await getLicenseStatus()
+          if (licRes.data && licRes.data.blocked) {
+            if (isAdmin) {
+              router.push('/licenseActivate')
+            } else {
+              await userStore.logOut()
+              loading.value = false
+              ElMessage.error('系统授权已到期，请使用管理员账号登录后进行授权')
+            }
+            return
+          }
+        } catch (e) {
+          // 授权状态接口异常：走默认流程，业务接口由后端拦截器兜底
         }
         router.push({ path: redirectPath, query: finalQuery })
       }).catch(() => {

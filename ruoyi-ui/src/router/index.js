@@ -43,6 +43,13 @@ export const constantRoutes = [
     hidden: true
   },
   {
+    // 系统授权独立页（泛微模式：未授权/到期时强制进入，不进入系统）
+    // 注意：不能用 /license，vite dev 会把该 URL 当作根目录 LICENSE 文件返回纯文本
+    path: '/licenseActivate',
+    component: () => import('@/views/system/license/index'),
+    hidden: true
+  },
+  {
     path: '/register',
     component: () => import('@/views/register'),
     hidden: true
@@ -142,6 +149,20 @@ export const constantRoutes = [
     component: () => import('@/views/lock'),
     hidden: true,
     meta: { title: '锁定屏幕' }
+  },
+  {
+    // 系统启用引导（所有登录用户可达：普通用户引导不依赖菜单授权）
+    path: '/system/setupGuide',
+    component: Layout,
+    hidden: true,
+    children: [
+      {
+        path: '',
+        component: () => import('@/views/system/setupGuide/index'),
+        name: 'SetupGuideEntry',
+        meta: { title: '系统启用引导', icon: 'checkbox' }
+      }
+    ]
   },
   {
     path: '/user',

@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv } from 'vite'
+﻿import { defineConfig, loadEnv } from 'vite'
 import path from 'path'
 import createVitePlugins from './vite/plugins'
 
@@ -45,6 +45,21 @@ export default defineConfig(({ mode, command }) => {
       port: 81,
       host: true,
       open: true,
+      // dev server 预热：启动时提前编译高频页面，避免首次打开时按需编译卡顿
+      warmup: {
+        clientFiles: [
+          './src/main.js',
+          './src/App.vue',
+          './src/permission.js',
+          './src/layout/index.vue',
+          './src/views/index.vue',
+          './src/views/login.vue',
+          './src/views/system/menu/index.vue',
+          './src/views/system/user/index.vue',
+          './src/views/system/role/index.vue',
+          './src/views/system/dict/index.vue'
+        ]
+      },
       proxy: {
         // https://cn.vitejs.dev/config/#server-proxy
         '/dev-api': {

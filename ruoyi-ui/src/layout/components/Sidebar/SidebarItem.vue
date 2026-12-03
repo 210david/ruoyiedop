@@ -89,12 +89,26 @@ function resolvePath(routePath, routeQuery) {
     return fullPath
   }
   if (routeQuery) {
-    try {
-      let query = JSON.parse(routeQuery)
-      return { path: fullPath, query: query }
-    } catch (e) {
-      return fullPath
+    // 兼容对象、JSON字符串与裸字符串（module=wms）三种query形态
+    let query = routeQuery
+    if (typeof query === 'string') {
+      try {
+        query = JSON.parse(query)
+      } catch (e) {
+        try {
+          const parsed = {}
+          for (const [k, v] of new URLSearchParams(query)) parsed[k] = v
+          if (Object.keys(parsed).length) {
+            query = parsed
+          } else {
+            return fullPath
+          }
+        } catch (e2) {
+          return fullPath
+        }
+      }
     }
+    return { path: fullPath, query }
   }
   return fullPath
 }

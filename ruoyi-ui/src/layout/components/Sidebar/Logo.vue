@@ -2,7 +2,8 @@
   <div class="sidebar-logo-container" :class="{ 'collapse': collapse }">
     <transition name="sidebarLogoFade">
       <router-link v-if="collapse" key="collapse" class="sidebar-logo-link" to="/">
-        <div class="sidebar-logo-svg">
+        <img v-if="customLogo && isLogoImage(customLogo)" :src="customLogo" class="sidebar-logo-img" alt="logo" />
+        <div v-else class="sidebar-logo-svg">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
             <polyline points="9 22 9 12 15 12 15 22"></polyline>
@@ -10,7 +11,8 @@
         </div>
       </router-link>
       <router-link v-else key="expand" class="sidebar-logo-link" to="/">
-        <div class="sidebar-logo-svg">
+        <img v-if="customLogo && isLogoImage(customLogo)" :src="customLogo" class="sidebar-logo-img" alt="logo" />
+        <div v-else class="sidebar-logo-svg">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
             <polyline points="9 22 9 12 15 12 15 22"></polyline>
@@ -33,8 +35,15 @@ defineProps({
   }
 })
 
-const title = import.meta.env.VITE_APP_TITLE
 const settingsStore = useSettingsStore()
+// 首页配置的系统名称（为空回退编译期标题）
+const title = computed(() => settingsStore.homeConfig.systemName || import.meta.env.VITE_APP_TITLE)
+// 首页配置的自定义Logo（为空回退默认Logo）
+const customLogo = computed(() => settingsStore.homeConfig.logo)
+
+function isLogoImage(url) {
+  return /\.(png|jpe?g|gif|svg|webp)(\?.*)?$/i.test(url || '')
+}
 const sideTheme = computed(() => settingsStore.sideTheme)
 
 // 获取Logo背景色
@@ -79,6 +88,14 @@ const getLogoTextColor = computed(() => {
   overflow: hidden;
 
   & .sidebar-logo-link {
+    & .sidebar-logo-img {
+      width: 32px;
+      height: 32px;
+      object-fit: contain;
+      vertical-align: middle;
+      margin-right: 12px;
+      display: inline-block;
+    }
     height: 100%;
     width: 100%;
 
