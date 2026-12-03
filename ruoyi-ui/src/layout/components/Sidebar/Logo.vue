@@ -2,10 +2,12 @@
   <div class="sidebar-logo-container" :class="{ 'collapse': collapse }">
     <transition name="sidebarLogoFade">
       <router-link v-if="collapse" key="collapse" class="sidebar-logo-link" to="/">
-        <img src="@/assets/images/brand-mark.png" class="sidebar-logo-img" alt="源禾农业" />
+        <img v-if="customLogo && isLogoImage(customLogo)" :src="customLogo" class="sidebar-logo-img" alt="logo" />
+        <img v-else src="@/assets/images/brand-mark.png" class="sidebar-logo-img" alt="品牌标识" />
       </router-link>
       <router-link v-else key="expand" class="sidebar-logo-link" to="/">
-        <img src="@/assets/images/brand-mark.png" class="sidebar-logo-img" alt="源禾农业" />
+        <img v-if="customLogo && isLogoImage(customLogo)" :src="customLogo" class="sidebar-logo-img" alt="logo" />
+        <img v-else src="@/assets/images/brand-mark.png" class="sidebar-logo-img" alt="品牌标识" />
         <h1 class="sidebar-title">{{ title }}</h1>
       </router-link>
     </transition>
@@ -23,8 +25,15 @@ defineProps({
   }
 })
 
-const title = import.meta.env.VITE_APP_TITLE
 const settingsStore = useSettingsStore()
+// 首页配置的系统名称（为空回退编译期标题）
+const title = computed(() => settingsStore.homeConfig.systemName || import.meta.env.VITE_APP_TITLE)
+// 首页配置的自定义Logo（为空回退默认Logo）
+const customLogo = computed(() => settingsStore.homeConfig.logo)
+
+function isLogoImage(url) {
+  return /\.(png|jpe?g|gif|svg|webp)(\?.*)?$/i.test(url || '')
+}
 const sideTheme = computed(() => settingsStore.sideTheme)
 
 // 获取Logo背景色

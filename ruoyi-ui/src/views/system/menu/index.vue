@@ -9,14 +9,18 @@
                   <div class="filter-title"><span class="glyph"></span> 筛选条件</div>
                </div>
                <div class="filter-bar">
-                  <div class="field"><div class="control">
-                        <el-input v-model="queryParams.menuName" placeholder="菜单名称" clearable @keyup.enter="handleQuery">
+                  <div class="field">
+                     <label>菜单名称</label>
+                     <div class="control">
+                        <el-input v-model="queryParams.menuName" placeholder="请输入" clearable @keyup.enter="handleQuery">
                            <template #prefix><el-icon><Search /></el-icon></template>
                         </el-input>
                      </div>
                   </div>
-                  <div class="field"><div class="control is-select">
-                        <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleQuery">
+                  <div class="field">
+                     <label>状态</label>
+                     <div class="control is-select">
+                        <el-select v-model="queryParams.status" placeholder="全部" clearable @change="handleQuery">
                            <el-option
                               v-for="dict in sys_normal_disable"
                               :key="dict.value"
@@ -26,8 +30,10 @@
                         </el-select>
                      </div>
                   </div>
-                  <div class="field"><div class="control is-select">
-                        <el-select v-model="queryParams.menuType" placeholder="类型" clearable @change="handleQuery">
+                  <div class="field">
+                     <label>类型</label>
+                     <div class="control is-select">
+                        <el-select v-model="queryParams.menuType" placeholder="全部" clearable @change="handleQuery">
                            <el-option label="目录" value="M" />
                            <el-option label="菜单" value="C" />
                            <el-option label="按钮" value="F" />
@@ -64,10 +70,13 @@
               <div class="table-wrap">
                  <el-table
                     v-if="refreshTable"
+                    :key="tableKey"
                     ref="tableRef"
                     :data="menuList"
                     row-key="menuId"
                     :default-expand-all="isExpandAll"
+                    :lazy="!isFullMode"
+                    :load="loadChildren"
                     :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
                     @header-dragend="onHeaderDragEnd"
                     border
@@ -387,7 +396,7 @@
 
 <script setup name="Menu">
 import TreePanel from "@/components/TreePanel"
-import { addMenu, delMenu, getMenu, listMenu, updateMenu, updateMenuSort, treeselect } from "@/api/system/menu"
+import { addMenu, delMenu, getMenu, listMenu, listMenuButtons, updateMenu, updateMenuSort } from "@/api/system/menu"
 import SvgIcon from "@/components/SvgIcon"
 import IconSelect from "@/components/IconSelect"
 import { Search, Filter, RefreshLeft, Grid, Close } from "@element-plus/icons-vue"
@@ -435,6 +444,9 @@ const editingSortId = ref(null)
 const sortInputRefs = ref([])
 const menuTreeData = ref([])
 const currentMenuId = ref(null)
+const tableKey = ref(0)
+const isFullMode = ref(false)  // 全量模式（含按钮行）：展开全部或搜索时启用
+let lastFlatMenus = []         // 最近一次接口返回的扁平菜单数据（用于构建树/懒加载）
 
 // 列显隐配置
 const columns = ref({
@@ -475,18 +487,33 @@ const data = reactive({
 
 const { queryParams, form, rules } = toRefs(data)
 
-/** 查询菜单列表 */
+/** 是否处于搜索过滤状态（搜索时返回全量数据含按钮行） */
+function hasSearchFilter() {
+  const q = queryParams.value
+  return !!(q.menuName || q.status || q.menuType)
+}
+
+/** 查询菜单列表（无搜索条件时排除按钮行，按钮在展开时按需加载） */
 function getList() {
   loading.value = true
-  listMenu(queryParams.value).then(response => {
-    let allTree = proxy.handleTree(response.data, "menuId")
+  const full = isFullMode.value || hasSearchFilter()
+  const query = full ? queryParams.value : { ...queryParams.value, excludeButton: true }
+  listMenu(query).then(response => {
+    lastFlatMenus = response.data || []
+    const allTree = proxy.handleTree(lastFlatMenus, "menuId")
     if (currentMenuId.value) {
       // 左侧树选中了某个节点，只显示该节点及其子节点
       menuList.value = filterTreeById(allTree, currentMenuId.value) || []
     } else {
       menuList.value = allTree
     }
+    // 轻量模式：表格按懒加载渲染，子级/按钮展开时加载
+    if (!full) {
+      markLazy(menuList.value)
+    }
     recordOriginalOrders(menuList.value)
+    rebuildMenuTree()
+    tableKey.value++
     applySavedWidths()
   }).catch(() => {
     proxy.$modal.msgError('加载菜单列表失败')
@@ -496,22 +523,80 @@ function getList() {
   })
 }
 
-/** 查询左侧菜单树结构 */
-function getMenuTree() {
-  treeselect().then(response => {
-    menuTreeData.value = response.data
-  }).catch(() => {}).finally(() => {
-    checkPageLoaded()
+/** 轻量懒加载模式：根行标记需要展开加载，children 改由 loadChildren 提供 */
+function markLazy(list) {
+  list.forEach(item => {
+    // 仅当确实存在下级（C 行有按钮、M/C 行有非按钮子级）时才显示展开箭头
+    item.hasChildren = item.menuType === 'C' || lastFlatMenus.some(m => m.parentId === item.menuId && m.menuType !== 'F')
+    item.children = undefined
   })
 }
 
-/** 首次加载：两个请求都完成后关闭整页 loading */
+/** 懒加载：展开目录加载下级（M/C），展开页面菜单加载按钮（F） */
+function loadChildren(row, treeNode, resolve) {
+  if (row.menuType === 'C') {
+    listMenuButtons(row.menuId).then(response => {
+      const buttons = response.data || []
+      recordOriginalOrders(buttons)
+      resolve(buttons)
+    }).catch(() => resolve([]))
+  } else {
+    const children = lastFlatMenus
+      .filter(m => m.parentId === row.menuId && m.menuType !== 'F')
+      .map(m => ({
+        ...m,
+        hasChildren: m.menuType === 'C' || lastFlatMenus.some(x => x.parentId === m.menuId && x.menuType !== 'F'),
+        children: undefined
+      }))
+    recordOriginalOrders(children)
+    resolve(children)
+  }
+}
+
+/** 由扁平菜单数据构建树（排除按钮行），供左侧树与上级菜单下拉复用（纯函数，不突变源数据） */
+function buildTreeOptions() {
+  const nodes = lastFlatMenus
+    .filter(m => m.menuType !== 'F')
+    .map(m => ({ ...m, children: [] }))
+  const nodeMap = {}
+  nodes.forEach(n => { nodeMap[n.menuId] = n })
+  const tree = []
+  nodes.forEach(n => {
+    const parent = nodeMap[n.parentId]
+    if (parent) {
+      parent.children.push(n)
+    } else {
+      tree.push(n)
+    }
+  })
+  return tree
+}
+
+/** 重建左侧树数据（复用列表数据，无需单独请求） */
+function rebuildMenuTree() {
+  menuTreeData.value = toTreePanelNodes(buildTreeOptions())
+}
+
+function toTreePanelNodes(list) {
+  return (list || []).map(item => ({
+    id: item.menuId,
+    label: item.menuName,
+    children: toTreePanelNodes(item.children)
+  }))
+}
+
+/** 查询左侧菜单树结构（复用列表数据） */
+function getMenuTree() {
+  rebuildMenuTree()
+}
+
+/** 首次加载完成后关闭整页 loading */
 const listLoaded = ref(false)
-const treeLoaded = ref(false)
 function checkPageLoaded() {
-  if (!listLoaded.value && !loading.value) listLoaded.value = true
-  if (!treeLoaded.value && menuTreeData.value.length > 0) treeLoaded.value = true
-  if (listLoaded.value && treeLoaded.value) pageLoading.value = false
+  if (!listLoaded.value && !loading.value) {
+    listLoaded.value = true
+    pageLoading.value = false
+  }
 }
 
 /** 从树中查找指定ID的节点及其子树 */
@@ -534,14 +619,12 @@ function handleNodeClick(data) {
   getList()
 }
 
-/** 查询菜单下拉树结构 */
+/** 查询菜单下拉树结构（复用列表数据） */
 function getTreeselect() {
   menuOptions.value = []
-  listMenu().then(response => {
-    const menu = { menuId: 0, menuName: "主类目", children: [] }
-    menu.children = proxy.handleTree(response.data, "menuId")
-    menuOptions.value.push(menu)
-  })
+  const menu = { menuId: 0, menuName: "主类目", children: [] }
+  menu.children = buildTreeOptions()
+  menuOptions.value.push(menu)
 }
 
 /** 取消按钮 */
@@ -612,13 +695,19 @@ function handleAdd(row) {
   title.value = "添加菜单"
 }
 
-/** 展开/折叠操作 */
+/** 展开/折叠操作：首次展开进入全量模式（含按钮行）；折叠恢复轻量模式 */
 function toggleExpandAll() {
-  refreshTable.value = false
+  if (!isFullMode.value && !hasSearchFilter() && !isExpandAll.value) {
+    isFullMode.value = true
+    isExpandAll.value = true
+    getList()
+    return
+  }
   isExpandAll.value = !isExpandAll.value
-  nextTick(() => {
-    refreshTable.value = true
-  })
+  if (!isExpandAll.value && isFullMode.value && !hasSearchFilter()) {
+    isFullMode.value = false
+  }
+  getList()
 }
 
 /** 修改按钮操作 */

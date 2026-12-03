@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import com.ruoyi.common.annotation.Log;
-import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.annotation.RateLimiter;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
@@ -27,12 +26,14 @@ import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.utils.SecurityUtils;
+import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.poi.ExcelUtil;
 import com.ruoyi.system.service.ISysDeptService;
 import com.ruoyi.system.service.ISysPostService;
 import com.ruoyi.system.service.ISysRoleService;
 import com.ruoyi.system.service.ISysUserService;
+import com.ruoyi.web.core.license.LicenseManager;
 
 /**
  * 用户信息
@@ -54,6 +55,9 @@ public class SysUserController extends BaseController
 
     @Autowired
     private ISysPostService postService;
+
+    @Autowired
+    private LicenseManager licenseManager;
 
     /**
      * 获取用户列表
@@ -156,6 +160,12 @@ public class SysUserController extends BaseController
         }
         user.setCreateBy(getUsername());
         user.setPassword(SecurityUtils.encryptPassword(user.getPassword()));
+        // 授权用户数上限校验（License）
+        String limitMsg = licenseManager.checkUserLimit(user.getStatus(), null);
+        if (limitMsg != null)
+        {
+            return error(limitMsg);
+        }
         return toAjax(userService.insertUser(user));
     }
 
@@ -184,6 +194,12 @@ public class SysUserController extends BaseController
             return error("修改用户'" + user.getUserName() + "'失败，邮箱账号已存在");
         }
         user.setUpdateBy(getUsername());
+        // 授权用户数上限校验（License）：启用状态切换占用名额
+        String limitMsg = licenseManager.checkUserLimit(user.getStatus(), user.getUserId());
+        if (limitMsg != null)
+        {
+            return error(limitMsg);
+        }
         return toAjax(userService.updateUser(user));
     }
 
@@ -227,6 +243,12 @@ public class SysUserController extends BaseController
     {
         userService.checkUserAllowed(user);
         userService.checkUserDataScope(user.getUserId());
+        // 授权用户数上限校验（License）：启用时占用名额
+        String limitMsg = licenseManager.checkUserLimit(user.getStatus(), user.getUserId());
+        if (limitMsg != null)
+        {
+            return error(limitMsg);
+        }
         user.setUpdateBy(getUsername());
         return toAjax(userService.updateUserStatus(user));
     }

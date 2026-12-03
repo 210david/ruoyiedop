@@ -11,10 +11,14 @@ import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
 import useTagsViewStore from '@/store/modules/tagsView'
 import { hitShortcut } from '@/api/home'
+import { getSetupGuideStatus } from '@/api/system/setupGuide'
+import { getLicenseStatus } from '@/api/system/license'
 
 NProgress.configure({ showSpinner: false })
 
 const whiteList = ['/login', '/register', '/apidoc', '/openapi-doc', '/h5/register/**', '/h5/signin']
+const SETUP_GUIDE_PATH = '/system/setupGuide'
+const LICENSE_PATH = '/licenseActivate'
 
 const isWhiteList = (path) => {
   return whiteList.some(pattern => isPathMatch(pattern, path))
@@ -32,6 +36,23 @@ router.beforeEach(async (to, from) => {
     if (isWhiteList(to.path)) {
       return true
     }
+    // 授权检查（泛微模式）：已登录但系统未授权/已过期 → 自动退出回登录页；
+    // 登录页保持正常展示，登录提交时校验不通过才进入独立授权页（见 login.vue）。
+    // 未登录直接访问 /license 时无 token，走下方"没有token"分支重定向登录页。
+    if (to.path !== LICENSE_PATH && !useUserStore().licenseChecked) {
+      useUserStore().licenseChecked = true
+      try {
+        const res = await getLicenseStatus()
+        if (res.data && res.data.blocked) {
+          await useUserStore().logOut()
+          ElMessage.error('系统授权已到期，请使用管理员账号登录后进行授权')
+          NProgress.done()
+          return { path: '/login' }
+        }
+      } catch (e) {
+        // 状态接口异常时放行，业务接口由后端拦截器兜底
+      }
+    }
     if (isLock && to.path !== '/lock') {
       NProgress.done()
       return { path: '/lock' }
@@ -45,6 +66,8 @@ router.beforeEach(async (to, from) => {
       try {
         // 拉取user_info信息
         await useUserStore().getInfo()
+        // 加载首页配置（系统名称/Logo），失败静默不影响登录
+        useSettingsStore().loadHomeConfig()
         isRelogin.show = false
         // 根据roles权限生成可访问的路由
         const accessRoutes = await usePermissionStore().generateRoutes()
@@ -59,6 +82,21 @@ router.beforeEach(async (to, from) => {
         await useUserStore().logOut()
         ElMessage.error(err)
         return { path: '/' }
+      }
+    }
+    // 系统启用引导：所有用户每次登录检测一次；未完成且开关开启时自动进入对应引导。
+    // 完全静默：接口未部署/失败均不影响正常使用
+    if (to.path !== SETUP_GUIDE_PATH && !useUserStore().setupGuideRedirected) {
+      useUserStore().setupGuideRedirected = true
+      try {
+        const res = await getSetupGuideStatus()
+        const data = res.data || {}
+        if (data.guideEnabled !== false && !data.completed) {
+          NProgress.done()
+          return { path: SETUP_GUIDE_PATH }
+        }
+      } catch (e) {
+        // 静默跳过
       }
     }
     return true

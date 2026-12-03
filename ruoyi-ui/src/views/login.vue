@@ -1,188 +1,177 @@
 <template>
   <div class="login-page">
+    <!-- 背景装饰 -->
+    <div class="bg-decoration">
+      <div class="deco-circle circle-1"></div>
+      <div class="deco-circle circle-2"></div>
+      <div class="deco-circle circle-3"></div>
+      <div class="deco-ring ring-1"></div>
+      <div class="deco-ring ring-2"></div>
+    </div>
+
+    <!-- 主卡片容器 -->
     <div class="login-card">
-    <!-- ========== 左侧：品牌展示区 ========== -->
-    <section class="brand-panel">
-      <div class="brand-inner">
-        <!-- 顶部品牌标识 -->
-        <header class="brand-header">
-          <img :src="brandLogo" class="brand-logo-img" alt="源禾农业 YUAN HE AGRICULTURE" />
-        </header>
-
-        <!-- 中部品牌故事 -->
-        <div class="brand-story">
-          <span class="brand-eyebrow">源起沃土&nbsp; · &nbsp;蜜育自然</span>
-          <h1 class="brand-slogan">一份蜜上你，<br />安康送给你</h1>
-          <p class="brand-desc">
-            扎根曲靖源头沃土，以生态养蜂与严苛品控守护从蜂场到餐桌的每一步。源头直采、天然纯净、全程可溯——让大自然的醇甜馈赠，成为您安心的选择。
-          </p>
-        </div>
-
-        <!-- 底部价值数据 -->
-        <footer class="brand-footer">
-          <div class="brand-stats">
-            <div class="stat-item">
-              <span class="stat-num">100%</span>
-              <span class="stat-label">天然成熟蜜 · 0 添加</span>
+      <!-- 左侧信息栏 -->
+      <div class="info-section">
+        <div class="info-content">
+          <!-- Logo -->
+          <div class="logo-wrap">
+            <div class="logo-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                <polyline points="9 22 9 12 15 12 15 22"></polyline>
+              </svg>
             </div>
-            <div class="stat-item">
-              <span class="stat-num">12+</span>
-              <span class="stat-label">年生态养蜂经验</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-num">2000+</span>
-              <span class="stat-label">亩生态蜜源基地</span>
+            <div class="logo-text">
+              <span class="logo-main">EDOP</span>
+              <span class="logo-sub">ENTERPRISE DIGITAL OPERATION PLATFORM</span>
             </div>
           </div>
-          <div class="brand-divider"></div>
-          <div class="copyright">© 2026 曲靖源禾农业开发有限公司&nbsp; 保留所有权利</div>
-        </footer>
-      </div>
 
-      <!-- 蜂巢装饰纹理 -->
-      <svg class="honeycomb-deco" viewBox="0 0 240 360" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M120 330 L120 90" stroke="#FFFFFF" stroke-width="2" />
-        <path d="M96 120 L120 106 L144 120 L144 148 L120 162 L96 148 Z" stroke="#FFFFFF" stroke-width="2" />
-        <path d="M96 148 L72 162 L96 176 L120 162 M144 148 L168 162 L144 176 L120 162" stroke="#FFFFFF" stroke-width="2" />
-        <path d="M96 176 L120 162 L144 176 L144 204 L120 218 L96 204 Z" stroke="#FFFFFF" stroke-width="2" />
-        <path d="M96 204 L72 218 L96 232 L120 218 M144 204 L168 218 L144 232 L120 218" stroke="#FFFFFF" stroke-width="2" />
-        <path d="M96 232 L120 218 L144 232 L144 260 L120 274 L96 260 Z" stroke="#FFFFFF" stroke-width="2" />
-        <path d="M96 260 L72 274 L96 288 L120 274 M144 260 L168 274 L144 288 L120 274" stroke="#FFFFFF" stroke-width="2" />
-        <path d="M120 90 C108 66 132 56 120 36 C116 58 138 66 120 90Z" fill="#FFFFFF" />
-      </svg>
-    </section>
+          <!-- 主标题 -->
+          <h1 class="main-title">
+            <span class="title-white">EDOP</span><span class="title-blue">企业数字化运营平台</span>
+          </h1>
 
-    <!-- ========== 右侧：登录表单区 ========== -->
-    <section class="form-panel">
-      <div class="form-wrap">
-        <!-- 表单标题 -->
-        <div class="login-form-header">
-          <span class="form-eyebrow">WELCOME BACK&nbsp; / &nbsp;欢迎回来</span>
-          <h2 class="form-title">登录管理平台</h2>
-          <p class="form-subtitle">请输入您的账号信息，安全便捷地进入源禾农业数字平台</p>
+          <!-- 描述 -->
+          <p class="desc-text">EDOP 企业数字化运营平台：一站式赋能企业全链路数字化转型。</p>
+
+          <!-- 功能列表 -->
+          <ul class="feature-list">
+            <li class="feature-item">
+              <span class="check-icon">✓</span>
+              <span>全链路业务协同管理</span>
+            </li>
+            <li class="feature-item">
+              <span class="check-icon">✓</span>
+              <span>实时数据智能分析</span>
+            </li>
+            <li class="feature-item">
+              <span class="check-icon">✓</span>
+              <span>多维度运营决策支持</span>
+            </li>
+          </ul>
         </div>
 
-        <!-- 登录表单（保留原有字段、校验与登录流程） -->
-        <el-form ref="loginRef" :model="loginForm" :rules="loginRules" class="login-form">
-          <!-- 用户名 -->
-          <el-form-item prop="username" class="field-item">
-            <div class="field-block">
-              <label class="field-label">账号 / 手机号</label>
-              <div class="input-shell">
-                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="8" r="3.5"></circle>
-                  <path d="M5 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"></path>
+        <!-- 版权 -->
+        <div class="copyright">
+          © 2026 EDOP Enterprise Platform. All rights reserved.
+        </div>
+      </div>
+
+      <!-- 右侧登录栏 -->
+      <div class="login-section">
+        <div class="login-content">
+          <!-- 欢迎区 -->
+          <div class="welcome-area">
+            <h2 class="welcome-title">欢迎回来</h2>
+            <p class="welcome-subtitle">请登录您的账户以继续</p>
+          </div>
+
+          <!-- 登录表单 -->
+          <el-form ref="loginRef" :model="loginForm" :rules="loginRules" class="login-form">
+            <!-- 用户名 -->
+            <el-form-item prop="username">
+              <div class="custom-input-wrapper">
+                <svg class="input-prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
                 </svg>
                 <el-input
                   v-model="loginForm.username"
                   type="text"
                   auto-complete="off"
-                  placeholder="请输入账号或手机号"
-                  class="brand-input"
+                  placeholder="请输入用户名"
+                  class="dark-input"
                 />
               </div>
-            </div>
-          </el-form-item>
+            </el-form-item>
 
-          <!-- 密码 -->
-          <el-form-item prop="password" class="field-item">
-            <div class="field-block">
-              <label class="field-label">登录密码</label>
-              <div class="input-shell">
-                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="5" y="10" width="14" height="10" rx="2"></rect>
-                  <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+            <!-- 密码 -->
+            <el-form-item prop="password">
+              <div class="custom-input-wrapper">
+                <svg class="input-prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                 </svg>
                 <el-input
                   v-model="loginForm.password"
                   type="password"
                   auto-complete="off"
-                  placeholder="请输入登录密码"
-                  class="brand-input"
+                  placeholder="请输入密码"
+                  class="dark-input"
                   show-password
                   @keyup.enter="handleLogin"
                 />
               </div>
-            </div>
-          </el-form-item>
+            </el-form-item>
 
-          <!-- 验证码 -->
-          <el-form-item prop="code" v-if="captchaEnabled" class="field-item">
-            <div class="field-block">
-              <label class="field-label">验证码</label>
-              <div class="captcha-row">
-                <div class="input-shell">
-                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="3" width="18" height="18" rx="2"></rect>
-                    <path d="M9 9h6v6H9z"></path>
-                    <path d="M9 12h6M12 9v6"></path>
+            <!-- 验证码 -->
+            <el-form-item prop="code" v-if="captchaEnabled">
+              <div class="captcha-wrapper">
+                <div class="custom-input-wrapper captcha-input">
+                  <svg class="input-prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="9" y1="9" x2="15" y2="15"></line>
+                    <line x1="15" y1="9" x2="9" y2="15"></line>
                   </svg>
                   <el-input
                     v-model="loginForm.code"
                     auto-complete="off"
                     placeholder="请输入验证码"
-                    class="brand-input"
+                    class="dark-input"
                     @keyup.enter="handleLogin"
                   />
                 </div>
-                <div class="captcha-img" @click="getCode" title="点击刷新验证码">
+                <div class="captcha-img" @click="getCode">
                   <img :src="codeUrl" alt="验证码" />
                 </div>
               </div>
+            </el-form-item>
+
+            <!-- 选项 -->
+            <div class="form-options">
+              <el-checkbox v-model="loginForm.rememberMe" class="custom-checkbox">
+                <span class="checkbox-label">记住密码</span>
+              </el-checkbox>
+              <a href="javascript:void(0)" class="forgot-link" @click="handleForgot">忘记密码?</a>
             </div>
-          </el-form-item>
 
-          <!-- 选项 -->
-          <div class="form-options">
-            <el-checkbox v-model="loginForm.rememberMe" class="brand-checkbox">
-              <span class="checkbox-label">记住我</span>
-            </el-checkbox>
-            <a href="javascript:void(0)" class="forgot-link" @click="handleForgot">忘记密码？</a>
-          </div>
+            <!-- 登录按钮 -->
+            <el-form-item class="btn-item">
+              <el-button
+                :loading="loading"
+                type="primary"
+                class="submit-btn"
+                @click.prevent="handleLogin"
+              >
+                <span v-if="!loading">
+                  登录
+                  <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                  </svg>
+                </span>
+                <span v-else>登录中...</span>
+              </el-button>
+            </el-form-item>
+          </el-form>
 
-          <!-- 登录按钮 -->
-          <el-form-item class="submit-item">
-            <el-button
-              :loading="loading"
-              type="primary"
-              class="submit-btn"
-              @click.prevent="handleLogin"
-            >
-              <span v-if="!loading">
-                安全登录
-                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M5 12h14M19 12l-6-6M19 12l-6 6"></path>
-                </svg>
-              </span>
-              <span v-else>登录中...</span>
-            </el-button>
-          </el-form-item>
-        </el-form>
-
-        <!-- 安全提示 -->
-        <div class="secure-note">
-          <svg class="secure-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2l8 3v6c0 5.5-3.5 9.5-8 11-4.5-1.5-8-5.5-8-11V5l8-3z"></path>
-            <path d="M9 12l2 2 4-4"></path>
-          </svg>
-          <span>您的数据已通过加密通道安全传输，请放心登录</span>
+          <!-- 版本 -->
+          <div class="version-text">EDOP Enterprise Platform v1.0</div>
         </div>
-
-        <div class="version-text">源禾农业数字化运营平台 v1.0</div>
       </div>
-    </section>
     </div>
   </div>
 </template>
 
 <script setup>
 import { getCodeImg } from "@/api/login"
+import { getLicenseStatus } from "@/api/system/license"
 import Cookies from "js-cookie"
 import { encrypt, decrypt } from "@/utils/jsencrypt"
 import useUserStore from '@/store/modules/user'
 import useTagsViewStore from '@/store/modules/tagsView'
 import { ElMessage } from 'element-plus'
-import brandLogo from '@/assets/images/brand-logo-light.png'
 
 const userStore = useUserStore()
 const route = useRoute()
@@ -231,22 +220,18 @@ function getCookie() {
   const username = Cookies.get("username")
   const password = Cookies.get("password")
   const rememberMe = Cookies.get("rememberMe")
-
+  
   if (username && rememberMe) {
     loginForm.value.username = username
     loginForm.value.rememberMe = Boolean(rememberMe)
-
+    
     // 如果存在密码，解密后填充
     if (password) {
       try {
-        const decrypted = decrypt(password)
-        loginForm.value.password = decrypted || ''
+        loginForm.value.password = decrypt(password)
       } catch (e) {
         console.error('密码解密失败', e)
-        // 解密失败时清除记住密码的cookie并置空
-        Cookies.remove("username")
-        Cookies.remove("password")
-        Cookies.remove("rememberMe")
+        // 解密失败时清除密码
         loginForm.value.password = ''
       }
     }
@@ -261,33 +246,28 @@ function getCookie() {
 }
 
 watch(route, (newRoute) => {
-  redirect.value = newRoute.query && newRoute.query.redirect
+    redirect.value = newRoute.query && newRoute.query.redirect
 }, { immediate: true })
 
 function handleLogin() {
   proxy.$refs.loginRef.validate(valid => {
     if (valid) {
       loading.value = true
-
+      
       // 记住密码逻辑
       if (loginForm.value.rememberMe) {
         localStorage.setItem('rememberedUsername', loginForm.value.username)
-        try {
-          Cookies.set("username", loginForm.value.username, { expires: 30 })
-          Cookies.set("password", encrypt(loginForm.value.password), { expires: 30 })
-          Cookies.set("rememberMe", loginForm.value.rememberMe, { expires: 30 })
-        } catch (e) {
-          // cookie加密失败不阻断登录
-          console.error('记住密码加密失败', e)
-        }
+        Cookies.set("username", loginForm.value.username, { expires: 30 })
+        Cookies.set("password", encrypt(loginForm.value.password), { expires: 30 })
+        Cookies.set("rememberMe", loginForm.value.rememberMe, { expires: 30 })
       } else {
         localStorage.removeItem('rememberedUsername')
         Cookies.remove("username")
         Cookies.remove("password")
         Cookies.remove("rememberMe")
       }
-
-      userStore.login(loginForm.value).then(() => {
+      
+      userStore.login(loginForm.value).then(async () => {
         const query = route.query
         const otherQueryParams = Object.keys(query).reduce((acc, cur) => {
           if (cur !== "redirect") {
@@ -316,6 +296,26 @@ function handleLogin() {
             }
           }
         }
+        // 授权检查（泛微模式）：登录提交后校验授权状态
+        // 管理员（超级管理员或持有 system:license:import 权限）→ 进入独立授权页；
+        // 普通用户 → 退出登录并提示需管理员授权，不进入系统
+        try {
+          await userStore.getInfo()
+          const isAdmin = userStore.roles.includes('admin') || userStore.permissions.includes('system:license:import')
+          const licRes = await getLicenseStatus()
+          if (licRes.data && licRes.data.blocked) {
+            if (isAdmin) {
+              router.push('/licenseActivate')
+            } else {
+              await userStore.logOut()
+              loading.value = false
+              ElMessage.error('系统授权已到期，请使用管理员账号登录后进行授权')
+            }
+            return
+          }
+        } catch (e) {
+          // 授权状态接口异常：走默认流程，业务接口由后端拦截器兜底
+        }
         router.push({ path: redirectPath, query: finalQuery })
       }).catch(() => {
         loading.value = false
@@ -333,584 +333,472 @@ function handleForgot() {
 </script>
 
 <style lang="scss" scoped>
-/* ============ 全局 ============ */
+// 外层页面
 .login-page {
+  width: 100vw;
+  height: 100vh;
+  background: linear-gradient(135deg, #0A1430 0%, #1A143A 50%, #0A1430 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 100vh;
-  padding: 40px clamp(24px, 7vw, 112px);
-  background-color: #F4F1E9;
-  background-image:
-    radial-gradient(circle at 12% 12%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0) 38%),
-    radial-gradient(circle at 88% 86%, rgba(223, 214, 193, 0.55) 0%, rgba(223, 214, 193, 0) 45%);
-  font-family: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  position: relative;
+  overflow: hidden;
 }
 
-/* 居中登录卡片（四周留白，内部左右分屏） */
+// 背景装饰
+.bg-decoration {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.deco-circle {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(64, 169, 255, 0.1);
+
+  &.circle-1 {
+    width: 300px;
+    height: 300px;
+    top: -100px;
+    left: -100px;
+  }
+
+  &.circle-2 {
+    width: 200px;
+    height: 200px;
+    bottom: 10%;
+    left: 20%;
+  }
+
+  &.circle-3 {
+    width: 150px;
+    height: 150px;
+    top: 20%;
+    right: 10%;
+  }
+}
+
+.deco-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(64, 169, 255, 0.1);
+
+  &.ring-1 {
+    width: 400px;
+    height: 400px;
+    top: -150px;
+    right: -100px;
+  }
+
+  &.ring-2 {
+    width: 250px;
+    height: 250px;
+    bottom: -80px;
+    left: 30%;
+  }
+}
+
+// 主卡片
 .login-card {
+  width: 90%;
+  max-width: 1200px;
+  aspect-ratio: 16 / 9;
+  max-height: 90vh;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(10px);
   display: flex;
-  width: 100%;
-  max-width: 1280px;
-  height: clamp(560px, calc(100vh - 80px), 820px);
   overflow: hidden;
-  border-radius: 20px;
-  background: #FFFFFF;
-  box-shadow: 0 24px 64px rgba(45, 58, 48, 0.14), 0 4px 14px rgba(45, 58, 48, 0.05);
+  position: relative;
+  z-index: 1;
 }
 
-/* ============ 左侧品牌区 ============ */
-.brand-panel {
-  position: relative;
-  flex: 0 0 50%;
-  height: 100%;
-  overflow: hidden;
-  background: linear-gradient(90deg, #053826 0%, #08693A 55%, #0E8A4B 100%);
-}
-
-.brand-inner {
-  position: relative;
-  z-index: 2;
-  box-sizing: border-box;
-  width: 100%;
-  height: 100%;
-  padding: 48px 52px;
+// 左侧信息栏
+.info-section {
+  flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  padding: 50px;
+  background: linear-gradient(135deg, rgba(22, 37, 112, 0.6) 0%, rgba(64, 42, 128, 0.4) 100%);
 }
 
-.brand-header {
+.info-content {
+  max-width: 450px;
+}
+
+// Logo
+.logo-wrap {
   display: flex;
   align-items: center;
+  gap: 12px;
+  margin-bottom: 50px;
 }
 
-.brand-logo-img {
-  display: block;
-  width: 108px;
-  height: auto;
+.logo-icon {
+  width: 48px;
+  height: 48px;
+  color: #fff;
+
+  svg {
+    width: 100%;
+    height: 100%;
+  }
 }
 
-.brand-story {
-  max-width: 520px;
-}
-
-.brand-eyebrow {
-  display: inline-block;
-  padding: 8px 16px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #D9E9DC;
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 1px;
-}
-
-.brand-slogan {
-  margin: 20px 0 18px;
-  font-size: 44px;
-  font-weight: 700;
-  line-height: 1.36;
-  color: #FFFFFF;
-  letter-spacing: 1px;
-}
-
-.brand-desc {
-  margin: 0;
-  max-width: 500px;
-  font-size: 15px;
-  line-height: 1.7;
-  color: #CFE0D2;
-}
-
-.brand-footer {
-  width: 100%;
-}
-
-.brand-stats {
+.logo-text {
   display: flex;
-  gap: 0;
+  flex-direction: column;
 }
 
-.stat-item {
-  flex: 1;
+.logo-main {
+  font-size: 28px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 2px;
+  line-height: 1;
+}
+
+.logo-sub {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.5);
+  letter-spacing: 0.5px;
+  margin-top: 4px;
+}
+
+// 主标题
+.main-title {
+  margin: 0 0 20px 0;
   display: flex;
   flex-direction: column;
   gap: 5px;
 }
 
-.stat-num {
-  font-size: 28px;
+.title-white {
+  font-size: 42px;
   font-weight: 700;
-  color: #F5A623;
-  line-height: 1.1;
+  color: #fff;
+  letter-spacing: 4px;
+  line-height: 1.2;
 }
 
-.stat-label {
-  font-size: 12px;
-  color: #CFE0D2;
+.title-blue {
+  font-size: 32px;
+  font-weight: 700;
+  color: #40A9FF;
+  line-height: 1.2;
 }
 
-.brand-divider {
-  height: 1px;
-  margin: 18px 0 14px;
-  background: rgba(255, 255, 255, 0.18);
+// 描述
+.desc-text {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.6);
+  line-height: 1.8;
+  margin: 0 0 30px 0;
 }
 
-.copyright {
-  font-size: 11px;
-  color: #9FBDA8;
+// 功能列表
+.feature-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.honeycomb-deco {
-  position: absolute;
-  right: 46px;
-  top: 25%;
-  width: 240px;
-  height: 360px;
-  opacity: 0.15;
-  pointer-events: none;
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.8);
 }
 
-/* ============ 右侧表单区 ============ */
-.form-panel {
-  flex: 1;
-  height: 100%;
-  box-sizing: border-box;
-  padding: 40px 52px;
+.check-icon {
+  width: 20px;
+  height: 20px;
+  background: rgba(64, 169, 255, 0.15);
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #FFFFFF;
+  color: #3684FF;
+  font-size: 11px;
+  flex-shrink: 0;
 }
 
-.form-wrap {
-  width: 100%;
-  max-width: 440px;
+// 版权
+copyright {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
 }
 
-.login-form-header {
-  margin-bottom: 32px;
-}
-
-.form-eyebrow {
-  display: block;
-  margin-bottom: 10px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #7FA650;
-  letter-spacing: 1.5px;
-}
-
-.form-title {
-  margin: 0 0 8px;
-  font-size: 34px;
-  font-weight: 700;
-  color: #1E3A2B;
-  line-height: 1.3;
-}
-
-.form-subtitle {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: #84938A;
-}
-
-/* ---- 字段 ---- */
-.field-item {
-  margin-bottom: 20px;
-}
-
-.field-block {
-  width: 100%;
-}
-
-.field-label {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #2E3B33;
-}
-
-.input-shell {
+// 右侧登录栏
+.login-section {
+  flex: 1;
   display: flex;
   align-items: center;
-  box-sizing: border-box;
+  justify-content: center;
+  padding: 50px;
+  background: rgba(10, 20, 48, 0.5);
+}
+
+.login-content {
   width: 100%;
-  height: 52px;
-  padding: 0 16px;
-  gap: 12px;
-  background: #F7F9F6;
-  border: 1px solid #DBE5DC;
-  border-radius: 10px;
-  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  max-width: 350px;
+}
+
+// 欢迎区
+.welcome-area {
+  margin-bottom: 30px;
+}
+
+.welcome-title {
+  font-size: 28px;
+  font-weight: 600;
+  color: #fff;
+  margin: 0 0 8px 0;
+}
+
+.welcome-subtitle {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.4);
+  margin: 0;
+}
+
+// 表单
+.login-form {
+  :deep(.el-form-item) {
+    margin-bottom: 16px;
+
+    &.btn-item {
+      margin-top: 24px;
+      margin-bottom: 0;
+    }
+  }
+}
+
+// 自定义输入框
+.custom-input-wrapper {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 0 14px;
+  height: 48px;
+  transition: all 0.3s;
 
   &:hover {
-    border-color: #A9C47F;
+    border-color: rgba(64, 169, 255, 0.5);
   }
 
   &:focus-within {
-    background: #FFFFFF;
-    border-color: #2E6B4F;
-    box-shadow: 0 0 0 3px rgba(46, 107, 79, 0.10);
+    border-color: #3684FF;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .input-prefix-icon {
+    width: 18px;
+    height: 18px;
+    color: rgba(255, 255, 255, 0.4);
+    flex-shrink: 0;
+    margin-right: 10px;
   }
 }
 
-.input-icon {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  color: #9AA99E;
-}
-
-:deep(.brand-input) {
+// 深色输入框 - 强制覆盖 Element Plus 样式
+:deep(.dark-input) {
   flex: 1;
   min-width: 0;
 
   .el-input__wrapper {
+    background-color: transparent !important;
     background: transparent !important;
     box-shadow: none !important;
     padding: 0 !important;
   }
 
   .el-input__inner {
-    height: 50px;
+    height: 46px;
+    color: #fff !important;
     font-size: 14px;
-    color: #1E3A2B;
     background: transparent !important;
 
     &::placeholder {
-      color: #A6B2AA;
+      color: rgba(255, 255, 255, 0.3) !important;
     }
   }
 
-  .el-input__suffix {
-    color: #9AA99E;
+  // 密码框特殊处理
+  &.el-input--password {
+    .el-input__wrapper {
+      background-color: transparent !important;
+      background: transparent !important;
+    }
 
-    &:hover {
-      color: #2E6B4F;
+    .el-input__suffix {
+      color: rgba(255, 255, 255, 0.4);
+      margin-left: 8px;
+
+      &:hover {
+        color: rgba(255, 255, 255, 0.7);
+      }
     }
   }
 }
 
-.captcha-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-
-  .input-shell {
-    flex: 1;
-    min-width: 0;
-  }
-}
-
-.captcha-img {
-  box-sizing: border-box;
-  width: 120px;
-  height: 52px;
-  flex-shrink: 0;
-  border-radius: 10px;
-  border: 1px solid #DBE5DC;
-  background: #F7F9F6;
-  overflow: hidden;
-  cursor: pointer;
-  transition: border-color 0.2s ease;
-
-  &:hover {
-    border-color: #2E6B4F;
-  }
-
-  img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-}
-
-/* ---- 选项 ---- */
+// 选项
 .form-options {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  margin-top: 2px;
+  align-items: center;
+  margin-top: 8px;
 }
 
-:deep(.brand-checkbox) {
-  height: 20px;
-
-  .el-checkbox__input {
+.custom-checkbox {
+  :deep(.el-checkbox__input) {
     .el-checkbox__inner {
-      width: 16px;
-      height: 16px;
-      border-color: #C9D6CC;
-      border-radius: 4px;
-      background: #FFFFFF;
+      background: transparent;
+      border-color: rgba(255, 255, 255, 0.3);
+      width: 14px;
+      height: 14px;
+
+      &::after {
+        border-color: #3684FF;
+        border-width: 2px;
+      }
     }
 
-    &.is-checked .el-checkbox__inner,
-    &.is-indeterminate .el-checkbox__inner {
-      background: #2E6B4F;
-      border-color: #2E6B4F;
+    &.is-checked .el-checkbox__inner {
+      background: transparent;
+      border-color: #3684FF;
     }
   }
 
-  .el-checkbox__label {
-    padding-left: 8px;
+  :deep(.el-checkbox__label) {
+    padding-left: 6px;
   }
 }
 
 .checkbox-label {
   font-size: 13px;
-  color: #5B6B60;
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .forgot-link {
   font-size: 13px;
-  font-weight: 500;
-  color: #4E8C5A;
+  color: rgba(255, 255, 255, 0.6);
   text-decoration: none;
-  transition: color 0.2s ease;
+  transition: color 0.2s;
 
   &:hover {
-    color: #2E6B4F;
+    color: #3684FF;
   }
 }
 
-/* ---- 登录按钮 ---- */
-.submit-item {
-  margin-top: 26px;
-  margin-bottom: 0;
-}
-
-:deep(.submit-btn.el-button) {
+// 登录按钮
+.submit-btn {
   width: 100%;
-  height: 54px;
+  height: 48px;
+  background: #3684FF;
   border: none;
-  border-radius: 10px;
-  background: #2E6B4F;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  color: #FFFFFF;
-  box-shadow: 0 6px 14px rgba(14, 106, 59, 0.24);
-  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #fff;
+  transition: all 0.3s;
 
-  &:hover,
-  &:focus {
-    background: #245842;
-    box-shadow: 0 8px 18px rgba(14, 106, 59, 0.30);
-    transform: translateY(-1px);
+  &:hover {
+    background: #2a75e6;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(54, 132, 255, 0.4);
   }
 
   span {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
   }
 
   .btn-icon {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
   }
 }
 
-/* ---- 安全提示 ---- */
-.secure-note {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  margin-top: 18px;
-  font-size: 11.5px;
-  color: #9AA99E;
-}
-
-.secure-icon {
-  width: 14px;
-  height: 14px;
-  color: #7FA650;
-  flex-shrink: 0;
-}
-
-/* ---- 版本信息 ---- */
+// 版本
 .version-text {
-  margin-top: 26px;
   text-align: center;
-  font-size: 11px;
-  color: #B7C2B9;
+  margin-top: 30px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.3);
 }
 
-/* ============ 响应式适配 ============ */
-@media (max-width: 1180px) {
-  .login-page {
-    padding: 28px 32px;
-  }
+// 验证码区域
+.captcha-wrapper {
+  display: flex;
+  gap: 12px;
+  align-items: center;
 
-  .login-card {
-    max-width: 1100px;
-  }
-
-  .brand-inner {
-    padding: 40px 40px;
-  }
-
-  .brand-slogan {
-    font-size: 38px;
-  }
-
-  .form-panel {
-    padding: 36px 40px;
-  }
-}
-
-@media (max-width: 900px) {
-  .login-page {
-    padding: 0;
-  }
-
-  /* 窄屏无留白空间，卡片铺满并改为上下堆叠 */
-  .login-card {
-    flex-direction: column;
-    height: auto;
-    min-height: 100vh;
-    border-radius: 0;
-    box-shadow: none;
-  }
-
-  .brand-panel {
-    flex: none;
-    height: auto;
-  }
-
-  .brand-inner {
-    height: auto;
-    padding: 28px 26px 26px;
-    gap: 18px;
-  }
-
-  .brand-slogan {
-    margin: 14px 0 0;
-    font-size: 24px;
-    line-height: 1.4;
-  }
-
-  .brand-eyebrow {
-    padding: 6px 12px;
-    font-size: 11px;
-  }
-
-  .brand-desc,
-  .brand-footer,
-  .honeycomb-deco {
-    display: none;
-  }
-
-  .form-panel {
-    height: auto;
-    padding: 30px 26px 40px;
-    align-items: flex-start;
-  }
-
-  .form-wrap {
-    max-width: 520px;
-  }
-
-  .login-form-header {
-    margin-bottom: 24px;
-  }
-
-  .form-title {
-    font-size: 28px;
-  }
-}
-
-@media (max-width: 480px) {
-  .brand-inner {
-    padding: 22px 20px;
-  }
-
-  .brand-logo-img {
-    width: 92px;
-  }
-
-  .brand-slogan {
-    font-size: 21px;
-  }
-
-  .form-panel {
-    padding: 26px 20px 36px;
-  }
-
-  .form-title {
-    font-size: 26px;
-  }
-
-  .form-subtitle {
-    font-size: 12.5px;
+  .captcha-input {
+    flex: 1;
   }
 
   .captcha-img {
-    width: 100px;
+    width: 120px;
+    height: 48px;
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: pointer;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: all 0.3s;
+
+    &:hover {
+      border-color: rgba(64, 169, 255, 0.5);
+    }
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
   }
 }
 
-/* 矮屏（笔记本常见 720p）收紧纵向间距，避免卡片底部内容被裁切 */
-@media (min-width: 901px) and (max-height: 800px) {
-  .login-page {
-    padding-top: 20px;
-    padding-bottom: 20px;
+// 响应式
+@media (max-width: 900px) {
+  .login-card {
+    flex-direction: column;
+    width: 95%;
+    max-height: 90vh;
+    aspect-ratio: auto;
+    overflow-y: auto;
   }
 
-  .brand-inner {
-    padding: 32px 44px;
+  .info-section,
+  .login-section {
+    padding: 30px 40px;
   }
 
-  .brand-slogan {
-    margin: 14px 0 12px;
-    font-size: 36px;
+  .title-white {
+    font-size: 32px;
   }
 
-  .brand-desc {
-    font-size: 13px;
-    line-height: 1.6;
-  }
-
-  .stat-num {
+  .title-blue {
     font-size: 24px;
   }
 
-  .brand-divider {
-    margin: 12px 0 10px;
-  }
-
-  .form-panel {
-    padding: 28px 44px;
-  }
-
-  .login-form-header {
-    margin-bottom: 22px;
-  }
-
-  .form-title {
-    font-size: 30px;
-  }
-
-  .field-item {
-    margin-bottom: 14px;
-  }
-
-  .secure-note {
-    margin-top: 12px;
-  }
-
-  .version-text {
-    margin-top: 14px;
+  .info-section {
+    min-height: auto;
   }
 }
 </style>
