@@ -1,0 +1,14 @@
+﻿ruoyi-ui/src/views/mk/bid/index.vue :: 5
+ruoyi-ui/src/views/mk/contract/index.vue :: 1
+ruoyi-ui/src/views/mk/customer/index.vue :: 1
+ruoyi-ui/src/views/mk/dealerFlow/index.vue :: 1
+ruoyi-ui/src/views/mk/order/index.vue :: 1
+ruoyi-ui/src/views/mk/payment/index.vue :: 4
+ruoyi-ui/src/views/mk/pricePolicy/index.vue :: 1
+ruoyi-ui/src/views/mk/returnOrder/index.vue :: 2
+ruoyi-ui/src/views/pms/order/index.vue :: 1
+ruoyi-ui/src/views/pms/return/index.vue :: 1
+ruoyi-ui/src/views/wms/inbound/index.vue :: 1
+ruoyi-ui/src/views/wms/material/index.vue :: 1
+ruoyi-ui/src/views/wms/outbound/index.vue :: 2
+ruoyi-wms/src/main/java/com/ruoyi/wms/service/impl/WmsWarehouseServiceImpl.java :: 1

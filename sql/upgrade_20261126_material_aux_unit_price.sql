@@ -5,21 +5,21 @@
 USE RUOYI_DWX;
 
 SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA='RUOYI_DWX' AND TABLE_NAME='wms_material' AND COLUMN_NAME='aux_unit');
+  WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='wms_material' AND COLUMN_NAME='aux_unit');
 SET @sql := IF(@col_exists=0,
   'ALTER TABLE wms_material ADD COLUMN aux_unit varchar(20) DEFAULT NULL COMMENT ''辅助计量单位（如：件/箱）'' AFTER unit',
   'SELECT 1');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA='RUOYI_DWX' AND TABLE_NAME='wms_material' AND COLUMN_NAME='aux_rate');
+  WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='wms_material' AND COLUMN_NAME='aux_rate');
 SET @sql := IF(@col_exists=0,
   'ALTER TABLE wms_material ADD COLUMN aux_rate decimal(18,4) DEFAULT NULL COMMENT ''辅助单位换算率（1辅助单位=aux_rate×基本单位）'' AFTER aux_unit',
   'SELECT 1');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA='RUOYI_DWX' AND TABLE_NAME='wms_material' AND COLUMN_NAME='sale_price');
+  WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='wms_material' AND COLUMN_NAME='sale_price');
 SET @sql := IF(@col_exists=0,
   'ALTER TABLE wms_material ADD COLUMN sale_price decimal(18,2) DEFAULT NULL COMMENT ''商品默认售价'' AFTER cost_price',
   'SELECT 1');

@@ -66,6 +66,9 @@ public class SysMenu extends BaseEntity
     /** 菜单图标 */
     private String icon;
 
+    /** 查询时是否排除按钮类型（菜单管理列表按需加载，仅查询参数用） */
+    private Boolean excludeButton;
+
     /** 子菜单 */
     private List<SysMenu> children = new ArrayList<SysMenu>();
 
@@ -213,6 +216,16 @@ public class SysMenu extends BaseEntity
     public void setStatus(String status)
     {
         this.status = status;
+    }
+
+    public Boolean getExcludeButton()
+    {
+        return excludeButton;
+    }
+
+    public void setExcludeButton(Boolean excludeButton)
+    {
+        this.excludeButton = excludeButton;
     }
 
     @Size(min = 0, max = 100, message = "权限标识长度不能超过100个字符")

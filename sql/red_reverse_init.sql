@@ -33,10 +33,10 @@ INSERT INTO mk_number_rule (rule_code, module, rule_name, prefix, date_format, r
 VALUES ('wms_outbound_red', 'wms', '红字反冲出库单号规则', 'HC', 'yyyyMMdd', '1', 4, 1, 1, 0, '', '', '0', 'admin', NOW(), '销售开单冲红专用（红字反冲）', '1')
 ON DUPLICATE KEY UPDATE rule_name = VALUES(rule_name);
 
--- 3. 销售订单「冲红」按钮权限（挂在销售开单 4100 下）
-INSERT INTO sys_menu (menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
-VALUES ('订单冲红', 4100, 13, '', NULL, '', '', 1, 0, 'F', '0', '0', 'marketing:order:red', '#', 'admin', NOW(), '销售开单冲红（红字反冲）')
-ON DUPLICATE KEY UPDATE menu_name = VALUES(menu_name);
+-- 3. 销售订单「冲红」按钮权限（挂在销售开单 4100 下，固定 menu_id 9064628，幂等）
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064628, '订单冲红', 4100, 13, '', NULL, '', '', 1, 0, 'F', '0', '0', 'marketing:order:red', '#', 'admin', NOW(), '销售开单冲红（红字反冲）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064628 OR perms = 'marketing:order:red');
 
 -- 4. 授权管理员角色（角色 key 为 admin 的角色拥有全部权限，无需处理；如需显式授权其他角色请按 role_id 执行）
 -- INSERT INTO sys_role_menu (role_id, menu_id) SELECT role_id, (SELECT menu_id FROM sys_menu WHERE perms='marketing:order:red' LIMIT 1) FROM sys_role WHERE role_key='admin';

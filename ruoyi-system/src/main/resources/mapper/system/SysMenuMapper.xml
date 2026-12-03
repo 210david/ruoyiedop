@@ -48,10 +48,19 @@
 			<if test="menuType != null and menuType != ''">
 				AND menu_type = #{menuType}
 			</if>
+			<if test="excludeButton != null and excludeButton">
+				AND menu_type != 'F'
+			</if>
 		</where>
 		order by parent_id, order_num
 	</select>
-	
+
+	<select id="selectButtonsByParent" parameterType="Long" resultMap="SysMenuResult">
+		<include refid="selectMenuVo"/>
+		where parent_id = #{parentId} and menu_type = 'F'
+		order by parent_id, order_num
+	</select>
+
 	<select id="selectMenuTreeAll" resultMap="SysMenuResult">
 		select distinct m.menu_id, m.parent_id, m.menu_name, m.path, m.component, m.`query`, m.route_name, m.visible, m.status, ifnull(m.perms,'') as perms, m.is_frame, m.is_cache, m.menu_type, m.icon, m.order_num, m.create_time
 		from sys_menu m where m.menu_type in ('M', 'C') and m.status = 0
@@ -76,6 +85,9 @@
 		</if>
 		<if test="menuType != null and menuType != ''">
             AND m.menu_type = #{menuType}
+		</if>
+		<if test="excludeButton != null and excludeButton">
+            AND m.menu_type != 'F'
 		</if>
 		order by m.parent_id, m.order_num
 	</select>

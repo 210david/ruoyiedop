@@ -48,7 +48,7 @@ UPDATE mk_sale_exchange e
 INNER JOIN (
     SELECT order_no, MIN(order_id) AS order_id, COUNT(*) AS cnt
     FROM mk_order WHERE del_flag = '0' GROUP BY order_no HAVING COUNT(*) = 1
-) o ON o.order_no = e.order_no
+) o ON o.order_no = e.order_no COLLATE utf8mb4_general_ci
 SET e.order_id = o.order_id
 WHERE e.order_id IS NULL;
 
@@ -57,7 +57,7 @@ WHERE e.order_id IS NULL;
 -- 4.1 换货应收（settle_direction=1）的收款记录转到订单计划，作为订单真实收款
 UPDATE mk_payment_record r
 INNER JOIN mk_payment_plan p ON p.plan_id = r.plan_id AND p.source_type = 'exchange' AND p.settle_direction = '1'
-INNER JOIN mk_sale_exchange e ON e.exchange_no = p.source_no
+INNER JOIN mk_sale_exchange e ON e.exchange_no COLLATE utf8mb4_general_ci = p.source_no
 INNER JOIN mk_payment_plan op ON op.order_id = e.order_id AND op.plan_id <> p.plan_id
 SET r.plan_id = op.plan_id,
     r.contract_id = op.contract_id,
@@ -65,7 +65,7 @@ SET r.plan_id = op.plan_id,
 
 -- 4.2 换货应退（settle_direction=2）的已退金额累计到换货单
 UPDATE mk_sale_exchange e
-INNER JOIN mk_payment_plan p ON p.source_type = 'exchange' AND p.settle_direction = '2' AND p.source_no = e.exchange_no
+INNER JOIN mk_payment_plan p ON p.source_type = 'exchange' AND p.settle_direction = '2' AND p.source_no = e.exchange_no COLLATE utf8mb4_general_ci
 SET e.refunded_amount = IFNULL(p.actual_amount, 0),
     e.refund_date = (SELECT MAX(r.payment_date) FROM mk_payment_record r WHERE r.plan_id = p.plan_id)
 WHERE IFNULL(p.actual_amount, 0) > 0;

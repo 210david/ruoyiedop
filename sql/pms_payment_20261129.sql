@@ -119,22 +119,22 @@ DELETE FROM sys_role_menu WHERE menu_id = 4427;
 DELETE FROM sys_menu WHERE menu_id = 4427 AND menu_name = '合同和订单管理';
 
 -- ----------------------------
--- 5. 新增"付款管理"菜单（应付信息 + 实际付款登记）
+-- 5. 新增"付款管理"菜单（应付信息 + 实际付款登记，固定 menu_id，幂等）
 -- ----------------------------
 SELECT @pid := 4441; -- 采购订单执行
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
-VALUES (907301, '付款管理', @pid, 5, 'payment', 'pms/payment/index', 1, 0, 'C', '0', '0', 'pms:payment:list', 'money', 'admin', NOW(), '采购付款管理（应付信息+实际付款登记）');
+SELECT 907301, '付款管理', @pid, 5, 'payment', 'pms/payment/index', 1, 0, 'C', '0', '0', 'pms:payment:list', 'money', 'admin', NOW(), '采购付款管理（应付信息+实际付款登记）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 907301 OR perms = 'pms:payment:list');
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
-VALUES
- (907302, '应付查询',   907301, 1, '#', '', 1, 0, 'F', '0', '0', 'pms:payment:query',   '#', 'admin', NOW(), ''),
- (907303, '应付新增',   907301, 2, '#', '', 1, 0, 'F', '0', '0', 'pms:payment:add',     '#', 'admin', NOW(), ''),
- (907304, '应付修改',   907301, 3, '#', '', 1, 0, 'F', '0', '0', 'pms:payment:edit',    '#', 'admin', NOW(), ''),
- (907305, '应付删除',   907301, 4, '#', '', 1, 0, 'F', '0', '0', 'pms:payment:remove',  '#', 'admin', NOW(), ''),
- (907306, '应付导出',   907301, 5, '#', '', 1, 0, 'F', '0', '0', 'pms:payment:export',  '#', 'admin', NOW(), ''),
- (907307, '付款登记',   907301, 6, '#', '', 1, 0, 'F', '0', '0', 'pms:payment:record',  '#', 'admin', NOW(), ''),
- (907308, '付款确认',   907301, 7, '#', '', 1, 0, 'F', '0', '0', 'pms:payment:confirm', '#', 'admin', NOW(), '');
+SELECT 907302, '应付查询', 907301, 1, '#', '', 1, 0, 'F', '0', '0', 'pms:payment:query',   '#', 'admin', NOW(), '' WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 907302)
+UNION ALL SELECT 907303, '应付新增', 907301, 2, '#', '', 1, 0, 'F', '0', '0', 'pms:payment:add',     '#', 'admin', NOW(), '' WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 907303)
+UNION ALL SELECT 907304, '应付修改', 907301, 3, '#', '', 1, 0, 'F', '0', '0', 'pms:payment:edit',    '#', 'admin', NOW(), '' WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 907304)
+UNION ALL SELECT 907305, '应付删除', 907301, 4, '#', '', 1, 0, 'F', '0', '0', 'pms:payment:remove',  '#', 'admin', NOW(), '' WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 907305)
+UNION ALL SELECT 907306, '应付导出', 907301, 5, '#', '', 1, 0, 'F', '0', '0', 'pms:payment:export',  '#', 'admin', NOW(), '' WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 907306)
+UNION ALL SELECT 907307, '付款登记', 907301, 6, '#', '', 1, 0, 'F', '0', '0', 'pms:payment:record',  '#', 'admin', NOW(), '' WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 907307)
+UNION ALL SELECT 907308, '付款确认', 907301, 7, '#', '', 1, 0, 'F', '0', '0', 'pms:payment:confirm', '#', 'admin', NOW(), '' WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 907308);
 
 -- 5.2 授权：与"采购订单"现有授权角色保持一致
 INSERT INTO sys_role_menu (role_id, menu_id)

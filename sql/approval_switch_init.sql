@@ -46,18 +46,22 @@ INSERT INTO `sys_approval_switch` (`switch_key`, `switch_name`, `switch_group`, 
 ('mk_content_audit',    '内容审核',       '内容营销', '1', '营销内容提交后自动审核通过并发布', 80, sysdate(), '营销内容审核')
 ON DUPLICATE KEY UPDATE `switch_name` = VALUES(`switch_name`), `switch_group` = VALUES(`switch_group`), `effect_desc` = VALUES(`effect_desc`), `order_num` = VALUES(`order_num`);
 
--- 3. 菜单：营销管理(4000)下新增"审批开关"页面
-INSERT INTO sys_menu (menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
-VALUES ('审批开关', 4000, 90, 'approvalSwitch', 'mk/approvalSwitch/index', '', '', 1, 0, 'C', '0', '0', 'marketing:switch:list', 'switch', 'admin', sysdate(), '业务审批开关配置（关闭后提交自动审批通过）');
-SET @approvalSwitchMenuId = LAST_INSERT_ID();
+-- 3. 菜单：营销管理(4000)下新增"审批开关"页面（固定 menu_id 9064626，幂等）
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064626, '审批开关', 4000, 90, 'approvalSwitch', 'mk/approvalSwitch/index', '', '', 1, 0, 'C', '0', '0', 'marketing:switch:list', 'switch', 'admin', sysdate(), '业务审批开关配置（关闭后提交自动审批通过）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064626 OR perms = 'marketing:switch:list');
+SET @approvalSwitchMenuId = 9064626;
 
--- 4. 按钮权限：切换开关
-INSERT INTO sys_menu (menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
-VALUES ('审批开关修改', @approvalSwitchMenuId, 1, '', '', '', '', 1, 0, 'F', '0', '0', 'marketing:switch:edit', '#', 'admin', sysdate(), '切换审批开/关');
+-- 4. 按钮权限：切换开关（固定 menu_id 9064627，幂等）
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064627, '审批开关修改', @approvalSwitchMenuId, 1, '', '', '', '', 1, 0, 'F', '0', '0', 'marketing:switch:edit', '#', 'admin', sysdate(), '切换审批开/关'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064627 OR perms = 'marketing:switch:edit');
 
 -- 5. 授权：分配给超级管理员角色（role_id=1，RuoYi 超管默认可见，此处登记便于其他角色参照复制）
 INSERT INTO sys_role_menu (role_id, menu_id)
-SELECT 1, menu_id FROM sys_menu WHERE menu_id IN (@approvalSwitchMenuId) OR (@approvalSwitchMenuId IS NOT NULL AND parent_id = @approvalSwitchMenuId);
+SELECT 1, m.menu_id FROM sys_menu m
+WHERE (m.menu_id = @approvalSwitchMenuId OR m.parent_id = @approvalSwitchMenuId)
+  AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id = 1 AND x.menu_id = m.menu_id);
 
 -- 回滚脚本（如需撤销）：
 -- DELETE FROM sys_role_menu WHERE menu_id IN (SELECT menu_id FROM (SELECT menu_id FROM sys_menu WHERE perms LIKE 'marketing:switch:%') t);

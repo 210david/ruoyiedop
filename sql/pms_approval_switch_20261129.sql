@@ -21,18 +21,22 @@ INSERT INTO `sys_approval_switch` (`switch_key`, `switch_name`, `switch_group`, 
 ('pms_invoice_audit',          '发票结算审批',   '采购管理', '1', '采购发票提交审核后系统自动审核通过，可继续登记付款', 170, sysdate(), '采购发票结算审批')
 ON DUPLICATE KEY UPDATE `switch_name` = VALUES(`switch_name`), `switch_group` = VALUES(`switch_group`), `effect_desc` = VALUES(`effect_desc`), `order_num` = VALUES(`order_num`);
 
--- 2. 菜单：采购管理(4197)下新增"审批开关"页面
-INSERT INTO sys_menu (menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
-VALUES ('审批开关', 4197, 90, 'approvalSwitch', 'pms/approvalSwitch/index', '', '', 1, 0, 'C', '0', '0', 'pms:switch:list', 'switch', 'admin', sysdate(), '采购业务审批开关配置（关闭后提交自动审批通过）');
-SET @pmsSwitchMenuId = LAST_INSERT_ID();
+-- 2. 菜单：采购管理(4197)下新增"审批开关"页面（固定 menu_id 9064629，幂等）
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064629, '审批开关', 4197, 90, 'approvalSwitch', 'pms/approvalSwitch/index', '', '', 1, 0, 'C', '0', '0', 'pms:switch:list', 'switch', 'admin', sysdate(), '采购业务审批开关配置（关闭后提交自动审批通过）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064629 OR perms = 'pms:switch:list');
+SET @pmsSwitchMenuId = 9064629;
 
--- 3. 按钮权限：切换开关
-INSERT INTO sys_menu (menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
-VALUES ('审批开关修改', @pmsSwitchMenuId, 1, '', '', '', '', 1, 0, 'F', '0', '0', 'pms:switch:edit', '#', 'admin', sysdate(), '切换采购审批开/关');
+-- 3. 按钮权限：切换开关（固定 menu_id 9064630，幂等）
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 9064630, '审批开关修改', @pmsSwitchMenuId, 1, '', '', '', '', 1, 0, 'F', '0', '0', 'pms:switch:edit', '#', 'admin', sysdate(), '切换采购审批开/关'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064630 OR perms = 'pms:switch:edit');
 
 -- 4. 授权：分配给超级管理员角色（role_id=1，RuoYi 超管默认可见，此处登记便于其他角色参照复制）
 INSERT INTO sys_role_menu (role_id, menu_id)
-SELECT 1, menu_id FROM sys_menu WHERE menu_id = @pmsSwitchMenuId OR parent_id = @pmsSwitchMenuId;
+SELECT 1, m.menu_id FROM sys_menu m
+WHERE (m.menu_id = @pmsSwitchMenuId OR m.parent_id = @pmsSwitchMenuId)
+  AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id = 1 AND x.menu_id = m.menu_id);
 
 -- 回滚脚本（如需撤销）：
 -- DELETE FROM sys_role_menu WHERE menu_id IN (SELECT menu_id FROM (SELECT menu_id FROM sys_menu WHERE perms LIKE 'pms:switch:%') t);

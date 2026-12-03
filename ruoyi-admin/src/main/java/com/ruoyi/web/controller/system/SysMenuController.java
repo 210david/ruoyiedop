@@ -60,6 +60,16 @@ public class SysMenuController extends BaseController
     }
 
     /**
+     * 查询指定菜单下的按钮列表（菜单管理按钮按需加载）
+     */
+    @PreAuthorize("@ss.hasPermi('system:menu:query')")
+    @GetMapping(value = "/buttons/{parentId}")
+    public AjaxResult buttons(@PathVariable("parentId") Long parentId)
+    {
+        return success(menuService.selectButtonsByParent(parentId));
+    }
+
+    /**
      * 根据菜单编号获取详细信息
      */
     @PreAuthorize("@ss.hasPermi('system:menu:query')")

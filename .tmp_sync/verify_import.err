@@ -1,0 +1,2 @@
+mysql: [Warning] Using a password on the command line interface can be insecure.
+ERROR 1062 (23000) at line 18936: Duplicate entry '705' for key 'sys_dict_data.PRIMARY'
