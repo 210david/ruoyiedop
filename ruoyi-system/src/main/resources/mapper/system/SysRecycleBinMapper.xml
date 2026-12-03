@@ -57,6 +57,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         LIMIT 1
     </select>
 
+    <!-- 白名单中当前库实际存在的表（分支环境模块裁剪时缺表自动跳过，避免概览报错） -->
+    <select id="selectExistingTables" resultType="string">
+        SELECT table_name FROM information_schema.tables
+        WHERE table_schema = DATABASE()
+          AND table_name IN
+        <foreach collection="tables" item="t" open="(" separator="," close=")">#{t}</foreach>
+    </select>
+
     <!-- 各表回收站数量 -->
     <select id="countAllTables" resultType="map">
         SELECT table_name AS tableName, deleted_count AS deletedCount FROM (

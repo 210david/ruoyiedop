@@ -27,8 +27,9 @@ const useUserStore = defineStore(
       avatar: '',
       roles: [],
       permissions: [],
-      // 本次会话是否已检测过系统启用引导（每次登录仅自动检测一次）
-      setupGuideRedirected: false
+      // 系统启用引导跳转标记（每次登录仅检测一次）
+      setupGuideRedirected: false,
+      licenseChecked: false
     }),
     actions: {
       // 登录
@@ -43,7 +44,7 @@ const useUserStore = defineStore(
             this.token = res.token
             // 新登录后重置密码提示标记，保证每次登录只提示一次
             cache.session.remove('pwdTipShown')
-            // 新登录后重置启用引导检测标记，保证每次登录重新检测
+            // 重新登录后允许引导检测重新执行一次
             this.setupGuideRedirected = false
             useLockStore().unlockScreen()
             resolve()

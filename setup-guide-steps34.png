@@ -1,0 +1,175 @@
+### Page
+- Page URL: http://localhost:8086/system/sys-config/setupGuide
+- Page Title: 云淀淀粉数字化运营平台
+### Snapshot
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic:
+      - generic:
+        - link:
+          - /url: /
+          - generic:
+            - img
+      - generic:
+        - generic:
+          - generic:
+            - menubar:
+              - generic:
+                - link:
+                  - /url: /index
+                  - menuitem:
+                    - generic:
+                      - img
+              - generic:
+                - link:
+                  - /url: /business-map/index
+                  - menuitem:
+                    - generic:
+                      - img
+              - generic:
+                - menuitem:
+                  - generic:
+                    - img
+              - generic:
+                - menuitem:
+                  - generic:
+                    - img
+              - generic:
+                - menuitem:
+                  - generic:
+                    - img
+              - generic:
+                - menuitem:
+                  - generic:
+                    - img
+              - generic:
+                - menuitem:
+                  - generic:
+                    - img
+              - generic:
+                - menuitem:
+                  - generic:
+                    - img
+              - generic:
+                - menuitem:
+                  - generic:
+                    - img
+              - generic:
+                - menuitem:
+                  - generic:
+                    - img
+              - generic:
+                - menuitem:
+                  - generic:
+                    - img
+              - generic:
+                - menuitem:
+                  - generic:
+                    - img
+              - generic:
+                - link:
+                  - /url: /message
+                  - menuitem:
+                    - generic:
+                      - img
+              - generic:
+                - menuitem:
+                  - generic:
+                    - img
+              - generic:
+                - menuitem:
+                  - generic:
+                    - img
+              - generic:
+                - menuitem:
+                  - generic:
+                    - img
+              - generic:
+                - menuitem:
+                  - generic:
+                    - img
+    - generic [ref=e4]:
+      - generic [ref=e5]:
+        - generic [ref=e6]:
+          - img [ref=e8] [cursor=pointer]
+          - navigation "面包屑" [ref=e10]:
+            - generic [ref=e11]:
+              - link "首页" [ref=e12]
+              - text: /
+            - generic [ref=e13]:
+              - link "系统管理" [ref=e14]
+              - text: /
+            - generic [ref=e15]:
+              - link "系统设置" [ref=e16]
+              - text: /
+            - link "系统启用引导" [ref=e18]
+          - button "系统管理员" [ref=e22] [cursor=pointer]:
+            - img [ref=e24]
+            - generic [ref=e25]: 系统管理员
+            - img [ref=e27]
+        - generic [ref=e29]:
+          - img [ref=e32]
+          - generic [ref=e36]:
+            - link "工作台" [ref=e37] [cursor=pointer]:
+              - /url: /index
+            - link "系统启用引导" [ref=e38] [cursor=pointer]:
+              - /url: /system/sys-config/setupGuide
+              - text: 系统启用引导
+              - img [ref=e40]
+          - img [ref=e44]
+          - button [ref=e47] [cursor=pointer]:
+            - img [ref=e49]
+          - generic "刷新页面" [ref=e51] [cursor=pointer]:
+            - img [ref=e53]
+            - text: 刷新
+      - generic [ref=e57]:
+        - generic [ref=e60]:
+          - img [ref=e62]
+          - generic [ref=e66]:
+            - generic [ref=e67]: 系统启用引导
+            - generic [ref=e68]: 首次启用配置向导 · 可随时跳过
+          - generic [ref=e70]: 管理员
+        - generic [ref=e72]:
+          - generic [ref=e73]:
+            - generic [ref=e77]: "1"
+            - generic [ref=e78]:
+              - generic [ref=e79]: 欢迎
+              - generic [ref=e80]: 了解启用引导
+          - generic [ref=e81]:
+            - generic [ref=e85]: "2"
+            - generic [ref=e86]:
+              - generic [ref=e87]: 企业信息
+              - generic [ref=e88]: 确认企业名称
+          - generic [ref=e89]:
+            - generic [ref=e93]: "3"
+            - generic [ref=e94]:
+              - generic [ref=e95]: 组织架构
+              - generic [ref=e96]: 建立部门体系
+          - generic [ref=e97]:
+            - generic [ref=e101]: "4"
+            - generic [ref=e102]:
+              - generic [ref=e103]: 引导与安全
+              - generic [ref=e104]: 开关·账号安全
+          - generic [ref=e105]:
+            - generic [ref=e108]: "5"
+            - generic [ref=e109]:
+              - generic [ref=e110]: 模块启用
+              - generic [ref=e111]: 开启业务模块
+        - generic [ref=e113]:
+          - img [ref=e115]
+          - heading "欢迎使用数字化运营平台" [level=2] [ref=e119]
+          - paragraph [ref=e120]:
+            - text: 首次启用时，建议按步骤完成基础配置：确认企业信息、建立组织架构、检查账号安全、启用业务模块。
+            - text: 全程约 5 分钟，可随时跳过；「引导与安全」一步可设置普通用户登录时是否自动进入使用引导。
+          - button "开始使用" [ref=e121] [cursor=pointer]:
+            - generic [ref=e122]:
+              - text: 开始使用
+              - img [ref=e124]
+          - generic [ref=e126]:
+            - generic [ref=e127]: 企业信息确认
+            - generic [ref=e129]: 组织架构搭建
+            - generic [ref=e131]: 账号安全加固
+            - generic [ref=e133]: 业务模块启停
+  - img
+```

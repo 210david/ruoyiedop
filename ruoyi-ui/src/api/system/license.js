@@ -1,5 +1,13 @@
 import request from '@/utils/request'
 
+// 授权状态快检（前端路由守卫用）：blocked=true 时强制进入独立授权页
+export function getLicenseStatus() {
+  return request({
+    url: '/system/license/status',
+    method: 'get'
+  })
+}
+
 // 查询系统授权信息（含机器标识码、状态、剩余天数）
 export function getLicenseInfo() {
   return request({

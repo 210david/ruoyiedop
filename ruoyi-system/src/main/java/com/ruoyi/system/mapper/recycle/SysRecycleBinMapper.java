@@ -85,4 +85,12 @@ public interface SysRecycleBinMapper
      * @return 表名 -> 数量
      */
     public List<Map<String, Object>> countAllTables(@Param("tables") List<String> tables);
+
+    /**
+     * 查询白名单中当前库实际存在的表（information_schema 校验）
+     *
+     * @param tables 白名单表名列表
+     * @return 当前库中存在的表名列表
+     */
+    public List<String> selectExistingTables(@Param("tables") List<String> tables);
 }

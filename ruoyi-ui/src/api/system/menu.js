@@ -9,6 +9,14 @@ export function listMenu(query) {
   })
 }
 
+// 查询指定菜单下的按钮列表（按需加载）
+export function listMenuButtons(parentId) {
+  return request({
+    url: '/system/menu/buttons/' + parentId,
+    method: 'get'
+  })
+}
+
 // 查询菜单详细
 export function getMenu(menuId) {
   return request({

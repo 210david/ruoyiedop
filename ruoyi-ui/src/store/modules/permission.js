@@ -95,13 +95,21 @@ function filterAsyncRouter(asyncRouterMap, lastRouter = false, type = false) {
     if (type && route.children) {
       route.children = filterChildren(route.children)
     }
-    // 菜单query参数解析（如 inspType=OQC），转为路由query对象供页面预置筛选
+    // 菜单query参数解析（支持 {"k":v} JSON 与 inspType=OQC 两种格式），转为路由query对象供页面预置筛选
     if (typeof route.query === 'string' && route.query) {
-      const queryObj = {}
-      route.query.split('&').forEach(pair => {
-        const idx = pair.indexOf('=')
-        if (idx > 0) queryObj[pair.slice(0, idx)] = decodeURIComponent(pair.slice(idx + 1))
-      })
+      const raw = route.query.trim()
+      let queryObj = {}
+      if (raw.startsWith('{')) {
+        try {
+          const parsed = JSON.parse(raw)
+          if (parsed && typeof parsed === 'object') queryObj = parsed
+        } catch (e) { /* 非法JSON按空query处理 */ }
+      } else {
+        raw.split('&').forEach(pair => {
+          const idx = pair.indexOf('=')
+          if (idx > 0) queryObj[pair.slice(0, idx)] = decodeURIComponent(pair.slice(idx + 1))
+        })
+      }
       route.query = queryObj
     }
     if (route.component) {

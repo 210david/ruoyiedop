@@ -43,3 +43,40 @@ export function purgeRows(data) {
     data
   })
 }
+
+// ===== 流程回收站（流程监控删除的流程实例） =====
+
+// 流程回收站列表（分页 + 关键字）
+export function listFlowRecycle(params) {
+  return request({
+    url: '/system/recycleBin/flow/list',
+    method: 'get',
+    params
+  })
+}
+
+// 流程回收站详情（含快照摘要）
+export function getFlowRecycleDetail(recycleId) {
+  return request({
+    url: '/system/recycleBin/flow/detail/' + recycleId,
+    method: 'get'
+  })
+}
+
+// 恢复流程实例（按快照回插 Flowable 历史表）
+export function restoreFlow(recycleIds) {
+  return request({
+    url: '/system/recycleBin/flow/restore',
+    method: 'post',
+    data: { recycleIds }
+  })
+}
+
+// 彻底删除快照记录（物理 DELETE，不可恢复）
+export function purgeFlow(recycleIds) {
+  return request({
+    url: '/system/recycleBin/flow/purge',
+    method: 'delete',
+    data: { recycleIds }
+  })
+}

@@ -82,10 +82,16 @@ public class SysRecycleBinServiceImpl implements ISysRecycleBinService
     @Override
     public List<Map<String, Object>> overview()
     {
-        List<String> tables = new ArrayList<>();
+        List<String> registered = new ArrayList<>();
         for (RecycleBinRegistry.TableEntry entry : RecycleBinRegistry.all())
         {
-            tables.add(entry.getTable());
+            registered.add(entry.getTable());
+        }
+        // 仅统计当前库实际存在的表：分支环境按模块裁剪后白名单中缺表自动跳过
+        List<String> tables = recycleBinMapper.selectExistingTables(registered);
+        if (tables.isEmpty())
+        {
+            return new ArrayList<>();
         }
         Map<String, Long> countMap = new HashMap<>();
         for (Map<String, Object> row : recycleBinMapper.countAllTables(tables))
@@ -96,12 +102,20 @@ public class SysRecycleBinServiceImpl implements ISysRecycleBinService
         List<Map<String, Object>> result = new ArrayList<>();
         for (RecycleBinRegistry.TableEntry entry : RecycleBinRegistry.all())
         {
+            // 当前库不存在的表（分支环境按模块裁剪）直接跳过，避免树节点可见但查询报错
+            if (!tables.contains(entry.getTable()))
+            {
+                continue;
+            }
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("table", entry.getTable());
             item.put("module", entry.getModule());
             item.put("moduleLabel", RecycleBinRegistry.MODULE_LABELS.get(entry.getModule()));
             item.put("label", entry.getLabel());
             item.put("deletedCount", countMap.getOrDefault(entry.getTable(), 0L));
+            item.put("category", entry.getCategory());
+            item.put("categoryLabel", RecycleBinRegistry.CATEGORY_LABELS.get(entry.getCategory()));
+            item.put("restorable", entry.isRestorable());
             result.add(item);
         }
         return result;
@@ -116,8 +130,18 @@ public class SysRecycleBinServiceImpl implements ISysRecycleBinService
         RecycleBinRegistry.TableEntry entry = requireEntry(tableName);
         List<String> cols = listCols(entry);
 
-        long total = recycleBinMapper.countDeletedRows(entry.getTable(), keyword, cols);
-        List<Map<String, Object>> rows = recycleBinMapper.selectDeletedRows(entry.getTable(), entry.getPk(), cols, keyword);
+        long total;
+        List<Map<String, Object>> rows;
+        try
+        {
+            total = recycleBinMapper.countDeletedRows(entry.getTable(), keyword, cols);
+            rows = recycleBinMapper.selectDeletedRows(entry.getTable(), entry.getPk(), cols, keyword);
+        }
+        catch (org.springframework.jdbc.BadSqlGrammarException e)
+        {
+            // 白名单已注册但当前库未建表（分支环境模块裁剪）：给出友好提示而非 SQL 报错
+            throw new ServiceException("【" + entry.getLabel() + "】数据表在当前系统未启用（" + entry.getTable() + " 不存在）");
+        }
 
         // LIMIT 200 预查后内存分页（回收站数据量有限，避免动态 LIMIT 拼接）
         int fromIndex = Math.max(0, (pageNum - 1) * pageSize);
@@ -131,6 +155,9 @@ public class SysRecycleBinServiceImpl implements ISysRecycleBinService
         result.put("label", entry.getLabel());
         result.put("pk", entry.getPk());
         result.put("display", entry.getDisplay());
+        result.put("category", entry.getCategory());
+        result.put("categoryLabel", RecycleBinRegistry.CATEGORY_LABELS.get(entry.getCategory()));
+        result.put("restorable", entry.isRestorable());
         return result;
     }
 
@@ -141,6 +168,11 @@ public class SysRecycleBinServiceImpl implements ISysRecycleBinService
     public int restore(String tableName, List<String> ids, String updateBy)
     {
         RecycleBinRegistry.TableEntry entry = requireEntry(tableName);
+        // 恢复范围控制：仅核心基础数据/核心业务数据支持恢复，一般数据暂不开放恢复
+        if (!entry.isRestorable())
+        {
+            throw new ServiceException("【" + entry.getLabel() + "】为一般业务数据，暂不支持恢复，仅可查询与彻底删除");
+        }
         List<String> checkedIds = checkIds(ids);
         return recycleBinMapper.restoreRows(entry.getTable(), entry.getPk(), checkedIds, updateBy);
     }
