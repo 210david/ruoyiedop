@@ -22,13 +22,23 @@ REM Create data and log directories
 if not exist "%REDIS_HOME%\data" mkdir "%REDIS_HOME%\data"
 if not exist "%REDIS_HOME%\logs" mkdir "%REDIS_HOME%\logs"
 
-REM Check if port already in use
-netstat -ano | findstr ":%REDIS_PORT% " | findstr LISTENING >nul 2>&1
-if %errorlevel% equ 0 (
-    echo %WARN% Port %REDIS_PORT% already in use, Redis may be running
+REM Check if port already in use, and verify the process is really redis-server.exe
+set "REDIS_PID="
+for /f "tokens=5" %%a in ('netstat -ano ^| findstr ":%REDIS_PORT% " ^| findstr LISTENING') do set "REDIS_PID=%%a"
+if not defined REDIS_PID goto start_redis
+
+REM Port occupied - confirm whether it is really redis-server.exe
+tasklist /fi "PID eq %REDIS_PID%" | findstr /i "redis-server.exe" >nul 2>&1
+if errorlevel 1 (
+    echo %ERR% Port %REDIS_PORT% is occupied by another process, PID: %REDIS_PID%
+    echo %INFO% Please resolve the port conflict before starting Redis
     pause
-    exit /b 0
+    exit /b 1
 )
+echo %WARN% Redis is already running, Port: %REDIS_PORT%
+exit /b 0
+
+:start_redis
 
 REM Start Redis (background)
 cd /d "%REDIS_HOME%"

@@ -20,6 +20,14 @@ public interface SysMenuMapper
     public List<SysMenu> selectMenuList(SysMenu menu);
 
     /**
+     * 查询指定菜单下的按钮列表（菜单管理按钮按需加载）
+     *
+     * @param parentId 父菜单ID
+     * @return 按钮列表
+     */
+    public List<SysMenu> selectButtonsByParent(Long parentId);
+
+    /**
      * 根据用户所有权限
      *
      * @return 权限列表

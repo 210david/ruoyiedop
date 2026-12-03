@@ -136,6 +136,10 @@ public class FlowProcessServiceImpl implements IFlowProcessService
     @Autowired
     private com.ruoyi.flowable.service.FlowDefinitionResolver flowDefinitionResolver;
 
+    /** 流程回收站：删除实例前快照归档，支持恢复 */
+    @Autowired
+    private com.ruoyi.flowable.service.FlowRecycleBinService flowRecycleBinService;
+
     /** 流程图「已查看人员」记录（泛微式：谁打开过该节点但还没办理） */
     @Autowired
     private com.ruoyi.flowable.service.FlowNodeViewService flowNodeViewService;
@@ -1125,6 +1129,8 @@ public class FlowProcessServiceImpl implements IFlowProcessService
         {
             throw new ServiceException("流程实例不存在");
         }
+        // 删除前先做回收站快照归档（失败则中止删除，避免数据不可恢复）
+        flowRecycleBinService.snapshotAndRecord(instanceId, SecurityUtils.getUsername());
         // 运行中先停止，再连历史一起删除（否则历史表残留、流程图仍能找到实例）
         ProcessInstance running = runtimeService.createProcessInstanceQuery().processInstanceId(instanceId)
                 .singleResult();

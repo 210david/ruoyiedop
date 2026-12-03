@@ -2,14 +2,16 @@
   <div class="sidebar-logo-container" :class="{ 'collapse': collapse }">
     <transition name="sidebarLogoFade">
       <router-link v-if="collapse" key="collapse" class="sidebar-logo-link" to="/">
-        <span class="sidebar-logo-inner">
+        <img v-if="customLogo && isLogoImage(customLogo)" :src="customLogo" class="sidebar-logo-img" alt="logo" />
+        <span v-else class="sidebar-logo-inner">
           <span class="sidebar-logo-mark">
             <img :src="logoMark" alt="郎鹰金属" />
           </span>
         </span>
       </router-link>
       <router-link v-else key="expand" class="sidebar-logo-link" to="/">
-        <span class="sidebar-logo-inner">
+        <img v-if="customLogo && isLogoImage(customLogo)" :src="customLogo" class="sidebar-logo-img" alt="logo" />
+        <span v-else class="sidebar-logo-inner">
           <span class="sidebar-logo-mark">
             <img :src="logoMark" alt="郎鹰金属" />
           </span>
@@ -36,8 +38,15 @@ defineProps({
   }
 })
 
-const title = import.meta.env.VITE_APP_TITLE
 const settingsStore = useSettingsStore()
+// 首页配置的系统名称（为空回退编译期标题）
+const title = computed(() => settingsStore.homeConfig.systemName || import.meta.env.VITE_APP_TITLE)
+// 首页配置的自定义Logo（为空回退默认Logo）
+const customLogo = computed(() => settingsStore.homeConfig.logo)
+
+function isLogoImage(url) {
+  return /\.(png|jpe?g|gif|svg|webp)(\?.*)?$/i.test(url || '')
+}
 const sideTheme = computed(() => settingsStore.sideTheme)
 
 // 当前 Logo 背景是否为深色（决定用反白版还是原色版）
@@ -99,6 +108,14 @@ const logoMark = computed(() => (isDarkBackground.value ? logoToneLight : logoTo
   justify-content: center;
 
   & .sidebar-logo-link {
+    & .sidebar-logo-img {
+      width: 32px;
+      height: 32px;
+      object-fit: contain;
+      vertical-align: middle;
+      margin-right: 12px;
+      display: inline-block;
+    }
     display: block;
     height: 100%;
     max-width: 100%;

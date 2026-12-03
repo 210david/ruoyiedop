@@ -16,16 +16,25 @@
         <div class="info-content">
           <!-- Logo -->
           <div class="logo-wrap">
-            <img class="logo-full" :src="logoFull" alt="QUJING LANG EAGLE 郎鹰金属" />
+            <div class="logo-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                <polyline points="9 22 9 12 15 12 15 22"></polyline>
+              </svg>
+            </div>
+            <div class="logo-text">
+              <span class="logo-main">EDOP</span>
+              <span class="logo-sub">ENTERPRISE DIGITAL OPERATION PLATFORM</span>
+            </div>
           </div>
 
           <!-- 主标题 -->
           <h1 class="main-title">
-            <span class="title-white">郎鹰金属</span><span class="title-blue">数字化运营平台</span>
+            <span class="title-white">EDOP</span><span class="title-blue">企业数字化运营平台</span>
           </h1>
 
           <!-- 描述 -->
-          <p class="desc-text">郎鹰金属数字化运营平台：一站式赋能企业全链路数字化转型。</p>
+          <p class="desc-text">EDOP 企业数字化运营平台：一站式赋能企业全链路数字化转型。</p>
 
           <!-- 功能列表 -->
           <ul class="feature-list">
@@ -46,7 +55,7 @@
 
         <!-- 版权 -->
         <div class="copyright">
-          © 2026 郎鹰金属 Qujing Lang Eagle Metal Components Co. Ltd
+          © 2026 EDOP Enterprise Platform. All rights reserved.
         </div>
       </div>
 
@@ -148,7 +157,7 @@
           </el-form>
 
           <!-- 版本 -->
-          <div class="version-text">郎鹰金属数字化运营平台 v1.0</div>
+          <div class="version-text">EDOP Enterprise Platform v1.0</div>
         </div>
       </div>
     </div>
@@ -157,12 +166,12 @@
 
 <script setup>
 import { getCodeImg } from "@/api/login"
+import { getLicenseStatus } from "@/api/system/license"
 import Cookies from "js-cookie"
 import { encrypt, decrypt } from "@/utils/jsencrypt"
 import useUserStore from '@/store/modules/user'
 import useTagsViewStore from '@/store/modules/tagsView'
 import { ElMessage } from 'element-plus'
-import logoFull from '@/assets/logo/ly-logo-full-light.png'
 
 const userStore = useUserStore()
 const route = useRoute()
@@ -171,7 +180,7 @@ const { proxy } = getCurrentInstance()
 
 const loginForm = ref({
   username: "admin",
-  password: "ly@123456",
+  password: "admin123",
   rememberMe: false,
   code: "",
   uuid: ""
@@ -258,7 +267,7 @@ function handleLogin() {
         Cookies.remove("rememberMe")
       }
       
-      userStore.login(loginForm.value).then(() => {
+      userStore.login(loginForm.value).then(async () => {
         const query = route.query
         const otherQueryParams = Object.keys(query).reduce((acc, cur) => {
           if (cur !== "redirect") {
@@ -286,6 +295,26 @@ function handleLogin() {
               finalQuery[key] = value
             }
           }
+        }
+        // 授权检查（泛微模式）：登录提交后校验授权状态
+        // 管理员（超级管理员或持有 system:license:import 权限）→ 进入独立授权页；
+        // 普通用户 → 退出登录并提示需管理员授权，不进入系统
+        try {
+          await userStore.getInfo()
+          const isAdmin = userStore.roles.includes('admin') || userStore.permissions.includes('system:license:import')
+          const licRes = await getLicenseStatus()
+          if (licRes.data && licRes.data.blocked) {
+            if (isAdmin) {
+              router.push('/licenseActivate')
+            } else {
+              await userStore.logOut()
+              loading.value = false
+              ElMessage.error('系统授权已到期，请使用管理员账号登录后进行授权')
+            }
+            return
+          }
+        } catch (e) {
+          // 授权状态接口异常：走默认流程，业务接口由后端拦截器兜底
         }
         router.push({ path: redirectPath, query: finalQuery })
       }).catch(() => {
@@ -405,15 +434,39 @@ function handleForgot() {
 .logo-wrap {
   display: flex;
   align-items: center;
-  margin-bottom: 40px;
+  gap: 12px;
+  margin-bottom: 50px;
 }
 
-.logo-full {
-  height: 96px;
-  width: auto;
-  max-width: 100%;
-  display: block;
-  object-fit: contain;
+.logo-icon {
+  width: 48px;
+  height: 48px;
+  color: #fff;
+
+  svg {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.logo-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.logo-main {
+  font-size: 28px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 2px;
+  line-height: 1;
+}
+
+.logo-sub {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.5);
+  letter-spacing: 0.5px;
+  margin-top: 4px;
 }
 
 // 主标题
@@ -479,9 +532,9 @@ function handleForgot() {
 }
 
 // 版权
-.copyright {
+copyright {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.4);
 }
 
 // 右侧登录栏
@@ -734,10 +787,6 @@ function handleForgot() {
   .info-section,
   .login-section {
     padding: 30px 40px;
-  }
-
-  .logo-full {
-    height: 72px;
   }
 
   .title-white {
