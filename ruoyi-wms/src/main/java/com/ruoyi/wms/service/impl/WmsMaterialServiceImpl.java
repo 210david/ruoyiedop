@@ -255,7 +255,7 @@ public class WmsMaterialServiceImpl implements IWmsMaterialService
         item.put("materialName", row.getMaterialName() != null ? row.getMaterialName() : "");
         item.put("specModel", row.getSpecModel() != null ? row.getSpecModel() : "");
         item.put("unit", dictText(row.getUnit(), UNIT_REVERSE));
-        item.put("materialType", dictText(row.getMaterialType(), MATERIAL_TYPE_REVERSE));
+        item.put("materialType", dictText(row.getMaterialType(), materialTypeValueToLabel()));
         item.put("goodsCategoryName", row.getGoodsCategoryName() != null ? row.getGoodsCategoryName() : "");
         item.put("barcode", row.getBarcode() != null ? row.getBarcode() : "");
         item.put("isBatchManage", dictText(row.getIsBatchManage(), YES_NO_REVERSE));
@@ -277,7 +277,7 @@ public class WmsMaterialServiceImpl implements IWmsMaterialService
         item.put("materialName", row.getMaterialName() != null ? row.getMaterialName() : "");
         item.put("specModel", row.getSpecModel() != null ? row.getSpecModel() : "");
         item.put("unit", dictText(row.getUnit(), UNIT_REVERSE));
-        item.put("materialType", dictText(row.getMaterialType(), MATERIAL_TYPE_REVERSE));
+        item.put("materialType", dictText(row.getMaterialType(), materialTypeValueToLabel()));
         item.put("goodsCategoryName", row.getGoodsCategoryName() != null ? row.getGoodsCategoryName() : "");
         item.put("barcode", row.getBarcode() != null ? row.getBarcode() : "");
         item.put("isBatchManage", dictText(row.getIsBatchManage(), YES_NO_REVERSE));
@@ -349,23 +349,54 @@ public class WmsMaterialServiceImpl implements IWmsMaterialService
         return null;
     }
 
-    /** 物料类型 文字→数字 映射表 */
-    private static final Map<String, String> MATERIAL_TYPE_MAP = new HashMap<>();
-    /** 物料类型 数字→文字 映射表（用于导入结果展示） */
-    private static final Map<String, String> MATERIAL_TYPE_REVERSE = new HashMap<>();
-    static {
-        MATERIAL_TYPE_MAP.put("原材料", "0");
-        MATERIAL_TYPE_MAP.put("半成品", "1");
-        MATERIAL_TYPE_MAP.put("成品", "2");
-        MATERIAL_TYPE_MAP.put("辅料", "3");
-        MATERIAL_TYPE_MAP.put("服务", "4");
-        MATERIAL_TYPE_MAP.put("工程", "5");
-        MATERIAL_TYPE_REVERSE.put("0", "原材料");
-        MATERIAL_TYPE_REVERSE.put("1", "半成品");
-        MATERIAL_TYPE_REVERSE.put("2", "成品");
-        MATERIAL_TYPE_REVERSE.put("3", "辅料");
-        MATERIAL_TYPE_REVERSE.put("4", "服务");
-        MATERIAL_TYPE_REVERSE.put("5", "工程");
+    /** 物料类型字典类型（取值以字典为准，禁止硬编码：4 类口径 成品=1，6 类口径 成品=2） */
+    private static final String MATERIAL_TYPE_DICT = "wms_material_type";
+
+    /** 物料类型 标签→编码：按字典实时解析 */
+    private Map<String, String> materialTypeLabelToValue()
+    {
+        Map<String, String> map = new LinkedHashMap<>();
+        List<SysDictData> dicts = DictUtils.getDictCache(MATERIAL_TYPE_DICT);
+        if (dicts != null)
+        {
+            for (SysDictData d : dicts)
+            {
+                if (d.getDictLabel() != null && d.getDictValue() != null)
+                {
+                    map.put(d.getDictLabel().trim(), d.getDictValue());
+                }
+            }
+        }
+        return map;
+    }
+
+    /** 物料类型 编码→标签：按字典实时解析 */
+    private Map<String, String> materialTypeValueToLabel()
+    {
+        Map<String, String> map = new LinkedHashMap<>();
+        List<SysDictData> dicts = DictUtils.getDictCache(MATERIAL_TYPE_DICT);
+        if (dicts != null)
+        {
+            for (SysDictData d : dicts)
+            {
+                if (d.getDictLabel() != null && d.getDictValue() != null)
+                {
+                    map.put(d.getDictValue(), d.getDictLabel().trim());
+                }
+            }
+        }
+        return map;
+    }
+
+    /** 是否为「成品」：按字典标签判断，避免数字口径变化导致误判 */
+    private boolean isFinishedType(String materialType)
+    {
+        if (StringUtils.isEmpty(materialType))
+        {
+            return false;
+        }
+        String label = DictUtils.getDictLabel(MATERIAL_TYPE_DICT, materialType);
+        return label != null && "成品".equals(label.trim());
     }
     /** 计量单位 文字→数字 映射表 */
     private static final Map<String, String> UNIT_MAP = new HashMap<>();
@@ -416,7 +447,7 @@ public class WmsMaterialServiceImpl implements IWmsMaterialService
     private void resolveGoodsCategory(WmsMaterial row, String operName)
     {
         // 商品分类和基本条码仅对成品类型有意义（与管家婆商品分类一致）
-        if (!"2".equals(row.getMaterialType()))
+        if (!isFinishedType(row.getMaterialType()))
         {
             row.setGoodsCategoryId(null);
             row.setGoodsCategoryName(null);
@@ -469,7 +500,7 @@ public class WmsMaterialServiceImpl implements IWmsMaterialService
         String materialType = row.getMaterialType();
         if (StringUtils.isNotEmpty(materialType))
         {
-            String code = normalizeDict(materialType, MATERIAL_TYPE_MAP, MATERIAL_TYPE_REVERSE);
+            String code = normalizeDict(materialType, materialTypeLabelToValue(), materialTypeValueToLabel());
             if (code == null)
             {
                 throw new RuntimeException("物料类型值不合法，请填写文字：原材料、半成品、成品、辅料、服务、工程（或留空）");
