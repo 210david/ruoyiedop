@@ -100,6 +100,7 @@ import { goodsCategoryTree, addGoodsCategory, updateGoodsCategory, delGoodsCateg
 
 const { proxy } = getCurrentInstance()
 
+const categoryTreeRef = ref(null)
 const categoryList = ref([])
 const categoryOptions = ref([])
 /** 分类总数（含所有层级），用于顶部统计 */
@@ -137,6 +138,7 @@ function sortCategories(nodes) {
 function getList() {
   loading.value = true
   checkedIds.value = []
+  categoryTreeRef.value && categoryTreeRef.value.setCheckedKeys([])
   goodsCategoryTree(queryParams.value).then(res => {
     categoryList.value = sortCategories(res.data || [])
     loading.value = false
@@ -145,7 +147,7 @@ function getList() {
 
 /** 勾选变化（含父子联动的半选节点不参与批量删除） */
 function onCheck() {
-  checkedIds.value = proxy.$refs['categoryTreeRef'] ? proxy.$refs['categoryTreeRef'].getCheckedKeys() : []
+  checkedIds.value = categoryTreeRef.value ? categoryTreeRef.value.getCheckedKeys(false) : []
 }
 
 /** 批量删除：父子同时勾选可一并删除，被物料引用的分类会提示 */
