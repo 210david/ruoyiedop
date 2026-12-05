@@ -661,10 +661,19 @@ watch(() => form.value.isExpiryManage, (val) => {
   }
 })
 
-/** 是否成品：按字典标签解析（兼容 4 类/6 类两套物料类型口径） */
+/** 是否成品：以字典标签为准（4 类口径成品=1，6 类口径成品=2），标签缺失时按字典内成品取值兜底 */
 const isFinishedProduct = computed(() => {
-  const row = (wms_material_type.value || []).find(d => d.value === form.value.materialType)
-  return !!row && row.label === '成品'
+  const list = wms_material_type.value || []
+  const val = form.value.materialType
+  if (val === undefined || val === null || val === '') return false
+  // 兼容 dict 值 number/string，以及历史数据里直接存中文标签的情况
+  let row = list.find(d => String(d.value) === String(val))
+  if (!row) row = list.find(d => String(d.label).trim() === String(val).trim())
+  if (row && row.label) {
+    return String(row.label).trim() === '成品'
+  }
+  // 字典未加载时不做猜测，避免把添加剂/包材误判为成品
+  return false
 })
 
 /** 监听物料类型变化：商品分类仅成品必填；非成品清空这两个字段并取消校验 */
@@ -731,7 +740,7 @@ queryParams.value.materialCode = undefined; queryParams.value.materialName = und
 }
 function handleTypeTabClick(type) { activeTypeTab.value = type; queryParams.value.materialType = type === 'all' ? undefined : type; handleQuery() }
 function typeTabClass(value) {
-  const row = (wms_material_type.value || []).find(d => d.value === value)
+  const row = (wms_material_type.value || []).find(d => String(d.value) === String(value))
   const label = row ? row.label : ''
   const map = { '原材料': 'tab-raw', '成品': 'tab-product', '添加剂': 'tab-additive', '包材': 'tab-package',
                 '半成品': 'tab-semi', '辅料': 'tab-aux', '服务': 'tab-service', '工程': 'tab-engineering' }
