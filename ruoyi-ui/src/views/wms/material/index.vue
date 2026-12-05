@@ -661,8 +661,8 @@ watch(() => form.value.isExpiryManage, (val) => {
   }
 })
 
-/** 是否成品（2=成品）：仅成品显示商品分类和基本条码 */
-const isFinishedProduct = computed(() => form.value.materialType === '2')
+/** 是否成品（1=成品）：仅成品显示商品分类和基本条码 */
+const isFinishedProduct = computed(() => form.value.materialType === '1')
 
 /** 监听物料类型变化：商品分类仅成品必填；非成品清空这两个字段并取消校验 */
 watch(() => form.value.materialType, () => {
@@ -727,7 +727,7 @@ function resetQuery() {
 queryParams.value.materialCode = undefined; queryParams.value.materialName = undefined; queryParams.value.materialType = undefined; queryParams.value.isBatchManage = undefined; queryParams.value.isExpiryManage = undefined; queryParams.value.status = undefined; queryParams.value.params = {}; dateRange.value = []; activeTypeTab.value = 'all'; handleQuery()
 }
 function handleTypeTabClick(type) { activeTypeTab.value = type; queryParams.value.materialType = type === 'all' ? undefined : type; handleQuery() }
-function typeTabClass(value) { const map = { '0': 'tab-raw', '1': 'tab-semi', '2': 'tab-product', '3': 'tab-aux', '4': 'tab-service', '5': 'tab-engineering' }; return map[value] || '' }
+function typeTabClass(value) { const map = { '0': 'tab-raw', '1': 'tab-product', '2': 'tab-additive', '3': 'tab-package' }; return map[value] || '' }
 function loadTypeCounts() {
   listMaterial({ pageNum: 1, pageSize: 999 }).then(res => {
     const counts = { all: res.total };
@@ -923,21 +923,15 @@ loadTypeCounts()
 .wms-material-page .status-tab.tab-raw .dot { background:var(--amber-500); }
 .wms-material-page .status-tab.tab-raw .count { background:var(--amber-50); color:var(--amber-700); }
 .wms-material-page .status-tab.is-active.tab-raw .count { background:var(--amber-500); color:#fff; }
-.wms-material-page .status-tab.tab-semi .dot { background:var(--blue-500); }
-.wms-material-page .status-tab.tab-semi .count { background:var(--blue-50); color:var(--blue-700); }
-.wms-material-page .status-tab.is-active.tab-semi .count { background:var(--blue-500); color:#fff; }
 .wms-material-page .status-tab.tab-product .dot { background:var(--green-500); }
 .wms-material-page .status-tab.tab-product .count { background:var(--green-50); color:var(--green-700); }
 .wms-material-page .status-tab.is-active.tab-product .count { background:var(--green-500); color:#fff; }
-.wms-material-page .status-tab.tab-aux .dot { background:#8b5cf6; }
-.wms-material-page .status-tab.tab-aux .count { background:var(--violet-50); color:#7c3aed; }
-.wms-material-page .status-tab.is-active.tab-aux .count { background:#8b5cf6; color:#fff; }
-.wms-material-page .status-tab.tab-service .dot { background:#06b6d4; }
-.wms-material-page .status-tab.tab-service .count { background:#ecfeff; color:#0e7490; }
-.wms-material-page .status-tab.is-active.tab-service .count { background:#06b6d4; color:#fff; }
-.wms-material-page .status-tab.tab-engineering .dot { background:var(--ink-400); }
-.wms-material-page .status-tab.tab-engineering .count { background:var(--ink-100); color:var(--ink-500); }
-.wms-material-page .status-tab.is-active.tab-engineering .count { background:var(--ink-400); color:#fff; }
+.wms-material-page .status-tab.tab-additive .dot { background:#8b5cf6; }
+.wms-material-page .status-tab.tab-additive .count { background:var(--violet-50); color:#7c3aed; }
+.wms-material-page .status-tab.is-active.tab-additive .count { background:#8b5cf6; color:#fff; }
+.wms-material-page .status-tab.tab-package .dot { background:#06b6d4; }
+.wms-material-page .status-tab.tab-package .count { background:#ecfeff; color:#0e7490; }
+.wms-material-page .status-tab.is-active.tab-package .count { background:#06b6d4; color:#fff; }
 
 /* ===== Toolbar ===== */
 .wms-material-page .toolbar { display:flex; align-items:center; justify-content:space-between; padding:12px 20px; border-bottom:1px solid var(--ink-200); background:var(--ink-50); }

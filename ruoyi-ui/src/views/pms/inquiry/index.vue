@@ -620,16 +620,12 @@ const computedEstimateAmount = computed(() => {
 /** 根据采购类型限制可选物料类型 */
 const allowedMaterialTypes = computed(() => {
   const purchaseType = form.value.purchaseType;
-  if (purchaseType === '1') {
-    // 服务：仅服务类物料（materialType='4'）
-    return ['4'];
-  } else if (purchaseType === '2') {
-    // 工程：仅工程类物料（materialType='5'）
-    return ['5'];
-  } else {
-    // 物资：原材料/半成品/成品/辅料（0/1/2/3）
+  if (purchaseType === '1' || purchaseType === '2') {
+    // 服务/工程类采购：不再对应物料类型，可选全部四类
     return ['0', '1', '2', '3'];
   }
+  // 物资：原材料/成品/添加剂/包材（0/1/2/3）
+  return ['0', '1', '2', '3'];
 });
 
 /** 从报价明细中提取单价 */

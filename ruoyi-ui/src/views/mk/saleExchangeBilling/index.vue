@@ -1015,7 +1015,7 @@
     <!-- 订单选择弹窗 -->
     <order-picker ref="orderPickerRef" title="选择换货订单" biz-type="mk" :statuses="['3','4']" :request="fetchExchangeOrders" hint="仅显示部分出库 / 已出库且仍有可换商品的订单（已全部退回的订单不在列表中）" @confirm="onOrderPicked" />
     <!-- 换发商品选择弹窗 -->
-    <material-picker ref="inMaterialPickerRef" term="商品" title="选择商品" :material-types="['2']" @confirm="onInMaterialConfirm" />
+    <material-picker ref="inMaterialPickerRef" term="商品" title="选择商品" :material-types="['1']" @confirm="onInMaterialConfirm" />
   </div>
 </template>
 
