@@ -94,6 +94,11 @@ const props = defineProps({
   materialTypes: {
     type: Array,
     default: () => []
+  },
+  /** 物料类型标签列表（按字典标签过滤，兼容 4 类/6 类两套物料类型口径，优先于 materialTypes） */
+  materialTypeLabels: {
+    type: Array,
+    default: () => []
   }
 })
 
@@ -119,10 +124,21 @@ const queryParams = reactive({
   status: '0'
 })
 
-/** 可选的物料类型（受 props.materialTypes 限制） */
+/** 按标签解析出的类型值（兼容 4 类/6 类两种字典口径） */
+const resolvedTypeValues = computed(() => {
+  if (props.materialTypeLabels.length > 0) {
+    return (wms_material_type.value || [])
+      .filter(d => props.materialTypeLabels.includes(d.label))
+      .map(d => d.value)
+  }
+  return props.materialTypes
+})
+
+/** 可选的物料类型（受 props.materialTypes / materialTypeLabels 限制） */
 const availableMaterialTypes = computed(() => {
-  if (props.materialTypes.length > 0) {
-    return wms_material_type.value.filter(d => props.materialTypes.includes(d.value))
+  const vals = resolvedTypeValues.value
+  if (vals.length > 0) {
+    return wms_material_type.value.filter(d => vals.includes(d.value))
   }
   return wms_material_type.value
 })
@@ -132,7 +148,7 @@ function onOpen() {
   queryParams.materialCode = undefined
   queryParams.materialName = undefined
   queryParams.materialType = undefined
-  queryParams.materialTypes = props.materialTypes.length > 0 ? [...props.materialTypes] : []
+  queryParams.materialTypes = resolvedTypeValues.value.length > 0 ? [...resolvedTypeValues.value] : []
   queryParams.pageNum = 1
   selectedId.value = pendingId.value
   selectedRow.value = null

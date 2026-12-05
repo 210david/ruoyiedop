@@ -17,6 +17,11 @@ export function delGoodsCategory(categoryId) {
   return request({ url: '/wms/goodsCategory/' + categoryId, method: 'delete' })
 }
 
+/** 批量删除商品分类 */
+export function delGoodsCategoryBatch(categoryIds) {
+  return request({ url: '/wms/goodsCategory/batch/' + categoryIds.join(','), method: 'delete' })
+}
+
 // 客户分类树（前台维护）
 export function customerCategoryTree(query) {
   return request({ url: '/mk/customerCategory/tree', method: 'get', params: query })

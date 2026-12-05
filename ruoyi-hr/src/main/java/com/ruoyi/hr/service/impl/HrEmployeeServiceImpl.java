@@ -391,6 +391,11 @@ public class HrEmployeeServiceImpl implements IHrEmployeeService
         {
             return;
         }
+        // 登录账号只允许字母/数字/下划线/点/横线/@，避免出现中文账号
+        if (!hrEmployee.getUserName().matches("^[a-zA-Z0-9_.@-]{2,30}$"))
+        {
+            throw new ServiceException("登录账号「" + hrEmployee.getUserName() + "」不合法，只能使用字母、数字及 _ . - @，长度 2-30");
+        }
         if (StringUtils.isEmpty(hrEmployee.getPassword()))
         {
             throw new ServiceException("填写了登录账号，请设置初始密码");

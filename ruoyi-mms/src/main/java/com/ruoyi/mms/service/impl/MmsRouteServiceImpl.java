@@ -18,6 +18,8 @@ import com.ruoyi.mms.mapper.MmsRouteAuditLogMapper;
 import com.ruoyi.mms.mapper.MmsRouteMapper;
 import com.ruoyi.mms.service.IMmsRouteService;
 import com.ruoyi.mk.service.IMkNumberRuleService;
+import com.ruoyi.common.core.domain.entity.SysDictData;
+import com.ruoyi.system.service.ISysDictDataService;
 
 /**
  * 工艺路线 Service实现
@@ -27,6 +29,9 @@ import com.ruoyi.mk.service.IMkNumberRuleService;
 @Service
 public class MmsRouteServiceImpl implements IMmsRouteService
 {
+    @Autowired
+    private ISysDictDataService dictDataService;
+
     @Autowired
     private MmsRouteMapper routeMapper;
 
@@ -314,9 +319,10 @@ public class MmsRouteServiceImpl implements IMmsRouteService
             return;
         }
         String materialType = routeMapper.selectMaterialTypeById(route.getProductId());
-        if (materialType != null && !"1".equals(materialType))
+        // 按字典标签解析：成品或半成品都可配置工艺路线（兼容 4 类/6 类两套物料类型字典）
+        if (materialType != null && !isProducibleMaterialType(materialType))
         {
-            throw new ServiceException("工艺路线仅支持成品，原材料[" + route.getProductCode() + "]不需要工艺加工，请重新选择产品");
+            throw new ServiceException("工艺路线仅支持半成品或成品，原材料[" + route.getProductCode() + "]不需要工艺加工，请重新选择产品");
         }
     }
 
@@ -473,5 +479,27 @@ public class MmsRouteServiceImpl implements IMmsRouteService
         {
             return version + "-v2";
         }
+    }
+
+    /**
+     * 判断物料类型是否可配置工艺路线（成品或半成品）。
+     * 物料类型字典存在两套口径（4 类 / 6 类），按字典标签解析，避免硬编码值判断错误。
+     */
+    private boolean isProducibleMaterialType(String materialTypeValue)
+    {
+        List<SysDictData> list = dictDataService.selectDictDataByType("wms_material_type");
+        if (list != null)
+        {
+            for (SysDictData d : list)
+            {
+                if (materialTypeValue.equals(d.getDictValue()))
+                {
+                    String label = d.getDictLabel();
+                    return "成品".equals(label) || "半成品".equals(label);
+                }
+            }
+        }
+        // 字典缺失时兜底：4 类口径成品=1，6 类口径半成品=1/成品=2
+        return "1".equals(materialTypeValue) || "2".equals(materialTypeValue);
     }
 }

@@ -780,7 +780,7 @@ const rules = {
   phone: [{ pattern: /^1[3-9]\d{9}$/, message: '手机号格式不正确', trigger: 'blur' }],
   orgId: [{ required: true, message: '所属部门不能为空', trigger: 'change' }],
   positionName: [{ required: true, message: '岗位不能为空', trigger: 'change' }],
-};
+  userName: [{ pattern: /^[a-zA-Z0-9_.@-]{2,30}$/, message: '登录账号只能使用字母、数字及 _ . - @（2-30位），不能使用中文', trigger: 'blur' }],};
 
 /** ===== 身份证号校验与自动识别 ===== */
 const idCardRegex = /^[1-9]\d{5}(18|19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{3}[0-9X]$/;

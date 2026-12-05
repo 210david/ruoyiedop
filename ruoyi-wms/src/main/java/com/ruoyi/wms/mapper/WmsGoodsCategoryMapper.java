@@ -25,4 +25,7 @@ public interface WmsGoodsCategoryMapper
     public int updateCategory(WmsGoodsCategory category);
 
     public int deleteCategoryById(Long categoryId);
+
+    /** 批量删除（引用保护：有子节点或被物料引用时报错） */
+    public int deleteCategoryByIds(Long[] categoryIds);
 }

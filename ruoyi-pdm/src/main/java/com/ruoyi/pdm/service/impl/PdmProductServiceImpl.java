@@ -15,6 +15,8 @@ import com.ruoyi.pdm.domain.PdmProductCategory;
 import com.ruoyi.pdm.mapper.PdmProductMapper;
 import com.ruoyi.pdm.mapper.PdmProductCategoryMapper;
 import com.ruoyi.pdm.service.IPdmProductService;
+import com.ruoyi.common.core.domain.entity.SysDictData;
+import com.ruoyi.system.service.ISysDictDataService;
 
 /**
  * 产品档案 Service 实现
@@ -34,6 +36,9 @@ public class PdmProductServiceImpl implements IPdmProductService
 
     @Autowired
     private PdmProductCategoryMapper categoryMapper;
+
+    @Autowired
+    private ISysDictDataService dictDataService;
 
     @Override
     @DataScope(deptAlias = "pdm_product")
@@ -189,13 +194,13 @@ public class PdmProductServiceImpl implements IPdmProductService
         {
             throw new ServiceException("请选择产品对应的物料");
         }
-        // 产品档案仅允许挂接成品类型物料（material_type='1'）
+        // 产品档案仅允许挂接「成品」类物料（按字典标签解析，兼容 4 类/6 类两套物料类型字典）
         String materialType = productMapper.selectMaterialType(product.getMaterialId());
         if (materialType == null)
         {
             throw new ServiceException("所选物料不存在或已删除，请重新选择");
         }
-        if (!"1".equals(materialType))
+        if (!isFinishedMaterialType(materialType))
         {
             throw new ServiceException("产品档案仅可挂接物料类型为「成品」的物料，请重新选择");
         }
@@ -213,5 +218,27 @@ public class PdmProductServiceImpl implements IPdmProductService
                 throw new ServiceException("产品编码【" + codeDup.getProductCode() + "】已被其他产品档案占用（含已删除记录），请更换物料");
             }
         }
+    }
+
+    /**
+     * 判断物料类型是否为「成品」。
+     * 物料类型字典存在两套口径（4 类：原材料/成品/添加剂/包材；6 类：原材料/半成品/成品/辅料/服务/工程），
+     * 这里按字典标签解析，避免硬编码值在两种口径下判断错误。
+     */
+    private boolean isFinishedMaterialType(String materialTypeValue)
+    {
+        List<SysDictData> list = dictDataService.selectDictDataByType("wms_material_type");
+        if (list != null)
+        {
+            for (SysDictData d : list)
+            {
+                if (materialTypeValue.equals(d.getDictValue()))
+                {
+                    return "成品".equals(d.getDictLabel());
+                }
+            }
+        }
+        // 字典缺失时兜底：两套口径下"成品"的值并集
+        return "1".equals(materialTypeValue) || "2".equals(materialTypeValue);
     }
 }
