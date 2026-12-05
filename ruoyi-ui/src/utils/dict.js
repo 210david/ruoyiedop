@@ -24,3 +24,20 @@ export function useDict(...args) {
     return toRefs(res.value)
   })()
 }
+
+/**
+ * 从字典数组中按标签取键值（标签不存在时返回 null）
+ * 用于成品/半成品等按语义判断的场景，避免硬编码数字（4 类口径成品=1，6 类口径成品=2）
+ * @param {Ref<Array>|Array} dictRef useDict 返回的字典 ref，或字典数组
+ * @param {string} label 字典标签，如 '成品'
+ */
+export function dictValueByLabel(dictRef, label) {
+  const list = dictRef && dictRef.value ? dictRef.value : (Array.isArray(dictRef) ? dictRef : [])
+  const item = list.find(d => String(d.label).trim() === label)
+  return item ? String(item.value) : null
+}
+
+/** 批量：把一组标签转成键值数组（用于列表接口 materialTypes 参数） */
+export function dictValuesByLabels(dictRef, labels) {
+  return (labels || []).map(l => dictValueByLabel(dictRef, l)).filter(v => v !== null)
+}

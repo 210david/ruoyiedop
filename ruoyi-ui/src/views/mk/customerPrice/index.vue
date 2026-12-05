@@ -123,9 +123,12 @@ import { customerCategoryTree, goodsCategoryTree } from '@/api/wms/goodsCategory
 import { listProductMaterials, listPriceByCustomer, batchSavePrices, getPriceAuth, savePriceAuth } from '@/api/mk/customerPrice'
 import { listRole } from '@/api/system/role'
 import ExcelImportDialog from '@/components/ExcelImportDialog'
+import { dictValueByLabel } from '@/utils/dict'
 
 const { proxy } = getCurrentInstance()
-const { wms_unit } = proxy.useDict('wms_unit')
+const { wms_unit, wms_material_type } = proxy.useDict('wms_unit', 'wms_material_type')
+/** 成品类型值：按字典标签解析，禁止硬编码数字 */
+const finishedTypeValue = computed(() => dictValueByLabel(wms_material_type, '成品'))
 function unitLabel(unit) {
   if (unit == null || unit === '') return '-'
   const item = wms_unit.value.find(d => d.value == unit) || wms_unit.value.find(d => d.label == unit)
@@ -184,7 +187,7 @@ function selectCustomer(c) {
 function loadPrices() {
   priceLoading.value = true
   Promise.all([
-    listProductMaterials({ pageNum: 1, pageSize: 999, materialType: '2' }),
+    listProductMaterials({ pageNum: 1, pageSize: 999, materialType: finishedTypeValue.value }),
     listPriceByCustomer(currentCustomer.value.customerId)
   ]).then(([mRes, pRes]) => {
     const priceMap = {}
