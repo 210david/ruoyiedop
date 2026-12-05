@@ -123,10 +123,11 @@
 <script setup name="WmsGoodsView">
 import { listMaterial } from '@/api/wms/material'
 import { goodsCategoryTree } from '@/api/wms/goodsCategory'
+import { dictValueByLabel } from '@/utils/dict'
 import { Search, Refresh, Download, Folder, FolderOpened } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()
-const { wms_unit } = proxy.useDict('wms_unit')
+const { wms_unit, wms_material_type } = proxy.useDict('wms_unit', 'wms_material_type')
 function unitLabel(unit) {
   if (unit == null || unit === '') return '-'
   const item = wms_unit.value.find(d => d.value == unit) || wms_unit.value.find(d => d.label == unit)
@@ -153,10 +154,13 @@ const queryParams = ref({
   materialCode: undefined,
   materialName: undefined,
   barcode: undefined,
-  materialType: '2', // 成品
+  materialType: undefined, // 成品过滤值由字典标签解析后赋值
   goodsCategoryId: undefined,
   status: undefined
 })
+
+/** 成品类型值（按字典标签解析，禁止硬编码） */
+const finishedTypeValue = computed(() => dictValueByLabel(wms_material_type, '成品'))
 
 /** 只读视图：仅展示正常与停用的成品，含停用分类下的商品 */
 function loadTree() {
@@ -190,7 +194,12 @@ function handleNodeClick(node) {
 
 function getList() {
   loading.value = true
-  listMaterial(queryParams.value).then(res => {
+  // 只在字典解析出成品类型时过滤，避免误查成其他类型
+  const params = { ...queryParams.value }
+  if (!params.materialType && finishedTypeValue.value) {
+    params.materialType = finishedTypeValue.value
+  }
+  listMaterial(params).then(res => {
     goodsList.value = res.rows
     total.value = res.total
     loading.value = false
