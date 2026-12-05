@@ -662,7 +662,18 @@ watch(() => form.value.isExpiryManage, (val) => {
 })
 
 /** 是否成品（2=成品）：仅成品显示商品分类和基本条码 */
-const isFinishedProduct = computed(() => form.value.materialType === '2')
+/** 是否成品：以字典标签为准（4 类口径成品=1，6 类口径成品=2），禁止硬编码数字 */
+const isFinishedProduct = computed(() => {
+  const list = wms_material_type.value || []
+  const val = form.value.materialType
+  if (val === undefined || val === null || val === '') return false
+  let row = list.find(d => String(d.value) === String(val))
+  if (!row) row = list.find(d => String(d.label).trim() === String(val).trim())
+  if (row && row.label) {
+    return String(row.label).trim() === '成品'
+  }
+  return false
+})
 
 /** 监听物料类型变化：商品分类仅成品必填；非成品清空这两个字段并取消校验 */
 watch(() => form.value.materialType, () => {
