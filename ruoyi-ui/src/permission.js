@@ -24,6 +24,26 @@ const isWhiteList = (path) => {
   return whiteList.some(pattern => isPathMatch(pattern, path))
 }
 
+/**
+ * 动态路由是否尚未初始化（或已失效）。
+ *
+ * 不能用 roles.length === 0 判断：登录页在跳转前已调用 getInfo() 填充 roles，
+ * 此时守卫会误认为"已初始化"而跳过 generateRoutes()，导致首次登录菜单为空
+ * （刷新页面后 Pinia 状态重置，守卫重新走初始化流程，菜单才出现）。
+ *
+ * 这里改用"当前 token 是否对应当前已生成的路由"判断：
+ * - 首次登录：sidebarRouters 为空 → 需要生成；
+ * - 同一浏览器换账号/重新登录：token 变化 → 旧路由作废，需要重新生成。
+ */
+const isRouterNotReady = () => {
+  const permissionStore = usePermissionStore()
+  if (permissionStore.sidebarRouters.length === 0) {
+    return true
+  }
+  const token = getToken()
+  return !!token && permissionStore.loadedToken !== token
+}
+
 router.beforeEach(async (to, from) => {
   NProgress.start()
   if (getToken()) {
@@ -61,11 +81,13 @@ router.beforeEach(async (to, from) => {
       NProgress.done()
       return { path: '/' }
     }
-    if (useUserStore().roles.length === 0) {
+    if (isRouterNotReady()) {
       isRelogin.show = true
       try {
-        // 拉取user_info信息
-        await useUserStore().getInfo()
+        // 拉取user_info信息（登录页已拉取过则跳过，避免重复请求）
+        if (useUserStore().roles.length === 0) {
+          await useUserStore().getInfo()
+        }
         // 加载首页配置（系统名称/Logo），失败静默不影响登录
         useSettingsStore().loadHomeConfig()
         isRelogin.show = false
