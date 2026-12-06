@@ -1,6 +1,7 @@
 import auth from '@/plugins/auth'
 import router, { constantRoutes, dynamicRoutes } from '@/router'
 import { getRouters } from '@/api/menu'
+import { getToken } from '@/utils/auth'
 import Layout from '@/layout/index'
 import ParentView from '@/components/ParentView'
 import InnerLink from '@/layout/components/InnerLink'
@@ -16,7 +17,9 @@ const usePermissionStore = defineStore(
       addRoutes: [],
       defaultRoutes: [],
       topbarRouters: [],
-      sidebarRouters: []
+      sidebarRouters: [],
+      /** 生成这些路由时所用的登录 token：token 变化即判定路由失效，需重新生成 */
+      loadedToken: ''
     }),
     actions: {
       setRoutes(routes) {
@@ -51,6 +54,8 @@ const usePermissionStore = defineStore(
             this.setSidebarRouters(constantRoutes.concat(sidebarRoutes))
             this.setDefaultRoutes(sidebarRoutes)
             this.setTopbarRoutes(defaultRoutes)
+            // 记录生成时的 token，用于判断路由是否对应当前登录态
+            this.loadedToken = getToken() || ''
             resolve(rewriteRoutes)
           })
         })
