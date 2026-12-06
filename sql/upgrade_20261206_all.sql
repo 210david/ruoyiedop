@@ -14,13 +14,14 @@
 --        mk_shipment / mk_shipment_detail / mk_customer_price / mk_customer_price_log /
 --        mk_price_policy）
 --        · 数据口径 = 开发库 2026-12-06 核对后权威数据（46 户历史应收导入修正 +
---          合并单元格客户归属修正 + 孤儿退货明细作废）
+--          合并单元格客户归属修正 + 孤儿退货明细作废 + 历史退货单补记
+--          「已退货入库 + 已退款」终态，防止重复一键退货入库/重复退款）
 --        · REPLACE 仅按主键覆盖：本地数据集内的行以本地为准下发；
 --          生产库中本地数据集之外的新增业务行不受影响、予以保留
 --        · 核对后总账（含全部收款计划）：应收 2,909,344.30 / 退货 108,800.85 /
 --          已收 1,502,927.57 / 未收 1,297,615.88；有效退货单 17 张
 --   [11] 数据卫生：已删除订单的孤儿明细统一作废（幂等）
---   [99] 只读自检（10 项，全部 PASS 才算升级成功）
+--   [99] 只读自检（11 项，全部 PASS 才算升级成功）
 --   [30] 版本登记（sys_db_version）
 --
 -- 注意        :
@@ -223,6 +224,15 @@ CASE WHEN NOT EXISTS (SELECT 1 FROM mk_order WHERE order_no = 'XS2026120146' AND
 SELECT '10 order_count_51' AS check_item,
 CASE WHEN NOT EXISTS (SELECT 1 FROM mk_order WHERE order_no = 'XS2026120102' AND del_flag = '0') THEN 'PASS'
      WHEN (SELECT COUNT(*) FROM mk_order) = 51 THEN 'PASS'
+     ELSE 'FAIL' END AS result;
+
+-- 11 历史导入退货单均为终态（已退货入库 + 已退款，防重复入库/重复退款；本地无该数据集时自动跳过）
+SELECT '11 historical_return_terminal' AS check_item,
+CASE WHEN NOT EXISTS (SELECT 1 FROM mk_order WHERE order_no = 'XS2026120102' AND del_flag = '0') THEN 'PASS'
+     WHEN (SELECT COUNT(*) FROM mk_order_return
+           WHERE del_flag = '0' AND remark LIKE '历史应收导入%补建%'
+             AND (return_status <> '6' OR refund_amount IS NULL
+                  OR ABS(refund_amount - return_amount) > 0.005)) = 0 THEN 'PASS'
      ELSE 'FAIL' END AS result;
 
 -- =====================================================================================
