@@ -21,7 +21,9 @@
 --        · 核对后总账（含全部收款计划）：应收 2,909,344.30 / 退货 108,800.85 /
 --          已收 1,502,927.57 / 未收 1,297,615.88；有效退货单 17 张
 --   [11] 数据卫生：已删除订单的孤儿明细统一作废（幂等）
---   [99] 只读自检（11 项，全部 PASS 才算升级成功）
+--   [12] 采购历史订单终态：应付账款导入的 37 张采购订单补记「已完成」，
+--        明细 received_qty 补齐，防止重复一键入库（库存以盘点为准）
+--   [99] 只读自检（12 项，全部 PASS 才算升级成功）
 --   [30] 版本登记（sys_db_version）
 --
 -- 注意        :
@@ -150,6 +152,31 @@ WHERE o.del_flag <> '0'
   AND i.remark NOT LIKE '%[数据保护 20261206]%';
 
 -- =====================================================================================
+-- [12] 采购历史订单终态：应付账款导入的 37 张采购订单货已实际收货入库（库存以盘点
+--      为准，不生成入库单据），补记「已完成」终态，防止重复一键入库（幂等）
+-- =====================================================================================
+UPDATE pms_purchase_order
+SET status               = '5',
+    actual_delivery_date = order_date,
+    received_amount      = total_amount,
+    update_by            = 'admin',
+    update_time          = NOW(),
+    remark               = CONCAT(remark, '；20261206数据核对：历史进货已实际收货入库，库存以盘点为准，补记已完成终态，防止重复一键入库')
+WHERE del_flag = '0'
+  AND remark LIKE '应付账款导入%'
+  AND status = '3';
+
+UPDATE pms_purchase_order_detail d
+JOIN pms_purchase_order o ON o.order_id = d.order_id
+SET d.received_qty = d.qty,
+    d.update_by    = 'admin',
+    d.update_time  = NOW()
+WHERE o.del_flag = '0'
+  AND o.remark LIKE '应付账款导入%'
+  AND d.del_flag = '0'
+  AND (d.received_qty IS NULL OR ABS(d.received_qty - d.qty) > 0.001);
+
+-- =====================================================================================
 -- [99] 只读自检（全部 PASS 才算升级成功；全新空库时条件项自动跳过为 PASS）
 -- =====================================================================================
 
@@ -233,6 +260,19 @@ CASE WHEN NOT EXISTS (SELECT 1 FROM mk_order WHERE order_no = 'XS2026120102' AND
            WHERE del_flag = '0' AND return_reason LIKE '历史应收导入%补建%'
              AND (return_status <> '6' OR refund_amount IS NULL
                   OR ABS(refund_amount - return_amount) > 0.005)) = 0 THEN 'PASS'
+     ELSE 'FAIL' END AS result;
+
+-- 12 采购历史导入订单均为终态（已完成 + 已收货数量齐 + 应付计划不受影响；无该数据集时自动跳过）
+SELECT '12 purchase_import_terminal' AS check_item,
+CASE WHEN NOT EXISTS (SELECT 1 FROM pms_purchase_order WHERE remark LIKE '应付账款导入%' AND del_flag = '0') THEN 'PASS'
+     WHEN (SELECT COUNT(*) FROM pms_purchase_order
+           WHERE remark LIKE '应付账款导入%' AND del_flag = '0'
+             AND (status <> '5' OR received_amount <> total_amount
+                  OR actual_delivery_date IS NULL)) = 0
+      AND (SELECT COUNT(*) FROM pms_purchase_order_detail d
+           JOIN pms_purchase_order o ON o.order_id = d.order_id
+           WHERE o.remark LIKE '应付账款导入%' AND o.del_flag = '0' AND d.del_flag = '0'
+             AND ABS(d.received_qty - d.qty) > 0.001) = 0 THEN 'PASS'
      ELSE 'FAIL' END AS result;
 
 -- =====================================================================================

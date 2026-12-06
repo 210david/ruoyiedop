@@ -43,7 +43,7 @@ set "BAKFILE=backup\backup_before_20261206.sql"
 set "LOGFILE=backup\upgrade_20261206_run.log"
 set "SQLVER=SCRIPT_VERSION 20261206_R1"
 set "SQLVERNUM=20261206_R1"
-set "EXPECTED_CHECKS=11"
+set "EXPECTED_CHECKS=12"
 
 rem ---- check SQL file ----
 if not exist "%SQLFILE%" (
@@ -100,7 +100,7 @@ echo.
 echo   Steps this run:
 echo     1) full backup  -^> %BAKFILE%
 echo     2) apply        -^> %SQLFILE%  (idempotent)
-echo     3) self check   -\^> 11 read-only items
+echo     3) self check   -\^> 12 read-only items
 echo.
 echo   PREREQUISITE: baseline_20261205 applied before.
 echo   WARNING: this batch syncs the VERIFIED sales order and
