@@ -92,3 +92,25 @@ ruoyi-ui/dwx-vite.err
 ruoyi-ui/dwx-vite.out
 sql/backup/
 sql/edop_full.sql
+
+# 一次性数据修复/备份脚本与临时产物（不入库）
+token.txt
+purge_plan.json
+sql/backup_*.sql
+sql/prod_*.sql
+源码验收包.zip
+源码验收包/
+docx报告与验收材料/
+
+# 根目录需求截图
+/ar-1600.png
+/order-1600.png
+/page-return.png
+/ret-1600.png
+/ret-after-merge.png
+
+# 一次性存量数据修复/核对脚本（不入库）
+sql/fix_legacy_*.sql
+sql/fix_merged_cell_*.sql
+sql/verify_legacy_*.sql
+
