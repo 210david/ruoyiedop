@@ -114,3 +114,6 @@ sql/fix_legacy_*.sql
 sql/fix_merged_cell_*.sql
 sql/verify_legacy_*.sql
 
+
+# SQL 打包临时构建产物
+sql/_build/
