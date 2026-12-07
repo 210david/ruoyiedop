@@ -20,6 +20,16 @@
         <el-button icon="RefreshLeft" size="small" @click="resetQuery">重置</el-button>
       </div>
 
+      <!-- 多选模式：已选印章标签栏 -->
+      <div v-if="multiple" v-show="selectedRows.length > 0" class="seal-picker-selected">
+        <span class="selected-label">已选 {{ selectedRows.length }} 枚：</span>
+        <div class="selected-tags">
+          <el-tag v-for="(item, idx) in selectedRows" :key="item.sealId" closable size="small" @close="removeSelected(idx)" style="margin: 2px 4px 2px 0">
+            {{ item.sealName }}
+          </el-tag>
+        </div>
+      </div>
+
       <!-- 印章表格 -->
       <div class="seal-picker-table">
         <el-table
@@ -32,7 +42,14 @@
           height="360"
           size="small"
         >
-          <el-table-column width="45" align="center">
+          <!-- 多选模式：checkbox 列（以 selectedRows 为唯一数据源，天然跨页保留） -->
+          <el-table-column v-if="multiple" width="45" align="center">
+            <template #default="{ row }">
+              <el-checkbox :model-value="isPicked(row)" @change="togglePick(row)" @click.stop />
+            </template>
+          </el-table-column>
+          <!-- 单选模式：radio 列 -->
+          <el-table-column v-else width="45" align="center">
             <template #default="{ row }">
               <el-radio :model-value="selectedId" :value="row.sealId" @click.stop="onRowClick(row)"><span /></el-radio>
             </template>
@@ -62,7 +79,8 @@
     </div>
     <template #footer>
       <el-button @click="visible = false">取 消</el-button>
-      <el-button type="primary" @click="handleConfirm" :disabled="!selectedId">确 定</el-button>
+      <el-button v-if="multiple" type="primary" @click="handleConfirm" :disabled="selectedRows.length === 0">确 定</el-button>
+      <el-button v-else type="primary" @click="handleConfirm" :disabled="!selectedId">确 定</el-button>
     </template>
   </el-dialog>
 </template>
@@ -78,6 +96,11 @@ const props = defineProps({
   title: {
     type: String,
     default: '选择印章'
+  },
+  /** 多选模式：checkbox 勾选、跨页保留、确认返回行数组 */
+  multiple: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -89,10 +112,11 @@ const list = ref([])
 const total = ref(0)
 const selectedId = ref(null)
 const selectedRow = ref(null)
+const selectedRows = ref([])  // 多选模式：跨页已选行
 const tableRef = ref()
 
 /** 打开时由父页面带入的当前选中印章，用于回显 */
-let pending = { id: null, name: '' }
+let pending = { id: null, name: '', rows: [] }
 
 const queryParams = reactive({
   pageNum: 1,
@@ -104,6 +128,11 @@ const queryParams = reactive({
 function onOpen() {
   queryParams.sealName = undefined
   queryParams.pageNum = 1
+  if (props.multiple) {
+    selectedRows.value = (pending.rows || []).map(r => ({ sealId: r.sealId, sealName: r.sealName }))
+    getList()
+    return
+  }
   selectedId.value = pending.id || null
   selectedRow.value = null
   // 修改场景：先回填当前已选印章，避免其不在当前页时确定按钮不可用
@@ -130,8 +159,8 @@ function getList() {
     list.value = res.rows
     total.value = res.total
     loading.value = false
-    // 回显选中行：命中当前页时用行数据补全信息
-    if (selectedId.value) {
+    // 单选模式：回显选中行：命中当前页时用行数据补全信息（多选由 checkbox 依 selectedRows 自动回显）
+    if (!props.multiple && selectedId.value) {
       const hit = (list.value || []).find(r => r.sealId === selectedId.value)
       if (hit) {
         selectedRow.value = hit
@@ -159,19 +188,53 @@ function resetQuery() {
 
 /** 行点击 - 选中 */
 function onRowClick(row) {
+  if (props.multiple) {
+    togglePick(row)
+    return
+  }
   selectedId.value = row.sealId
   selectedRow.value = row
 }
 
-/** 行双击 - 确认 */
+/** 行双击 - 确认（仅单选模式） */
 function onRowDblClick(row) {
+  if (props.multiple) return
   selectedId.value = row.sealId
   selectedRow.value = row
   handleConfirm()
 }
 
+/** 多选：是否已勾选（按 sealId 判定，跨页/回显统一口径） */
+function isPicked(row) {
+  return selectedRows.value.some(r => r.sealId === row.sealId)
+}
+
+/** 多选：切换勾选 */
+function togglePick(row) {
+  const idx = selectedRows.value.findIndex(r => r.sealId === row.sealId)
+  if (idx >= 0) {
+    selectedRows.value.splice(idx, 1)
+  } else {
+    selectedRows.value.push({ sealId: row.sealId, sealName: row.sealName })
+  }
+}
+
+/** 多选模式：移除已选印章 */
+function removeSelected(idx) {
+  selectedRows.value.splice(idx, 1)
+}
+
 /** 确认选择 */
 function handleConfirm() {
+  if (props.multiple) {
+    if (selectedRows.value.length === 0) return
+    emit('confirm', selectedRows.value.map(r => ({
+      sealId: r.sealId,
+      sealName: r.sealName
+    })))
+    visible.value = false
+    return
+  }
   if (!selectedId.value || !selectedRow.value) return
   emit('confirm', {
     sealId: selectedRow.value.sealId,
@@ -182,11 +245,15 @@ function handleConfirm() {
 
 /**
  * 打开弹窗
- * @param {Number|String} currentSealId 当前已选印章ID（回显用）
- * @param {String} currentSealName 当前已选印章名称（回显用，缺省时仅保留ID）
+ * 单选：open(currentSealId, currentSealName)
+ * 多选：open(null, 已选行数组 [{sealId, sealName}])
  */
 function open(currentSealId, currentSealName) {
-  pending = { id: currentSealId || null, name: currentSealName || '' }
+  if (props.multiple) {
+    pending = { id: null, name: '', rows: Array.isArray(currentSealName) ? currentSealName : [] }
+  } else {
+    pending = { id: currentSealId || null, name: currentSealName || '', rows: [] }
+  }
   visible.value = true
 }
 
@@ -205,6 +272,25 @@ defineExpose({ open })
   margin-bottom: 12px;
   flex-wrap: wrap;
   gap: 4px;
+}
+
+.seal-picker-selected {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  background: #f0f7ff;
+  border: 1px solid #d6e4ff;
+  border-radius: 8px;
+
+  .selected-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #409eff;
+    margin-right: 4px;
+  }
+
+  .selected-tags {
+    display: inline;
+  }
 }
 
 .seal-picker-table {
