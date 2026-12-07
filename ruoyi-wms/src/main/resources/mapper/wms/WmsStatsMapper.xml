@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.wms.mapper.WmsStatsMapper">
+
+    <!-- 决策支持指标专用统计（WmsStatsProvider），口径对应 bi_metric_dict。
+         取价口径（已确认 v1）：物料入库均价 = avg(入库上架明细 unit_price)，来源 wms_inbound_order_detail。 -->
+
+    <!-- 物料入库均价（临时表复用片段）：有上架记录且单价有效的物料 -->
+    <sql id="materialAvgPrice">
+        select material_id, avg(unit_price) as ref_price
+        from wms_inbound_order_detail
+        where del_flag = '0'
+          and putaway_qty is not null and putaway_qty &gt; 0
+          and unit_price is not null and unit_price &gt; 0
+        group by material_id
+    </sql>
+
+    <select id="selectOutboundCost" resultType="java.math.BigDecimal">
+        select sum(d.actual_qty * p.ref_price)
+        from wms_outbound_order o
+        inner join wms_outbound_order_detail d on d.order_id = o.order_id and d.del_flag = '0'
+        inner join (<include refid="materialAvgPrice" />) p on p.material_id = d.material_id
+        where o.del_flag = '0'
+          and o.status = '3'
+          and d.actual_qty is not null and d.actual_qty &gt; 0
+          and o.complete_date &gt;= #{beginDate}
+          and o.complete_date &lt; #{endDate}
+    </select>
+
+    <select id="selectInventoryAmount" resultType="java.math.BigDecimal">
+        select sum(i.qty * p.ref_price)
+        from wms_inventory i
+        inner join (<include refid="materialAvgPrice" />) p on p.material_id = i.material_id
+        where i.del_flag = '0'
+          and i.qty &gt; 0
+    </select>
+
+    <select id="selectSlowStockAmount" resultType="java.math.BigDecimal">
+        select ifnull(sum(i.qty * p.ref_price), 0)
+        from wms_inventory i
+        inner join (<include refid="materialAvgPrice" />) p on p.material_id = i.material_id
+        left join (
+            select d.material_id, max(o.complete_date) as last_outbound
+            from wms_outbound_order o
+            inner join wms_outbound_order_detail d on d.order_id = o.order_id and d.del_flag = '0'
+            where o.del_flag = '0' and o.status = '3'
+            group by d.material_id
+        ) ob on ob.material_id = i.material_id
+        where i.del_flag = '0'
+          and i.qty &gt; 0
+          and (ob.last_outbound is null
+               or ob.last_outbound &lt; date_sub(#{metricDate}, interval 90 day))
+    </select>
+
+    <!-- 库存预警数量：低库存+积压+临期+过期（与 WmsStatisticsMapper.selectStockAlertSummary 口径一致） -->
+    <select id="selectStockAlertCount" resultType="java.lang.Long">
+        select count(*) from (
+            SELECT 'low_stock' AS alert_type
+            FROM wms_material m
+            INNER JOIN wms_inventory i ON m.material_id = i.material_id AND i.del_flag = '0'
+            WHERE m.del_flag = '0' AND m.safety_stock_min IS NOT NULL AND m.safety_stock_min > 0 AND m.status = '0'
+            GROUP BY m.material_id, m.safety_stock_min
+            HAVING IFNULL(SUM(i.qty), 0) <![CDATA[ < ]]> MAX(m.safety_stock_min)
+
+            UNION ALL
+
+            SELECT 'overstock' AS alert_type
+            FROM wms_material m
+            INNER JOIN wms_inventory i ON m.material_id = i.material_id AND i.del_flag = '0'
+            WHERE m.del_flag = '0' AND m.safety_stock_max IS NOT NULL AND m.safety_stock_max > 0 AND m.status = '0'
+            GROUP BY m.material_id, m.safety_stock_max
+            HAVING IFNULL(SUM(i.qty), 0) <![CDATA[ > ]]> MAX(m.safety_stock_max)
+
+            UNION ALL
+
+            SELECT 'near_expiry' AS alert_type
+            FROM wms_inventory i
+            INNER JOIN wms_material m ON i.material_id = m.material_id AND m.del_flag = '0'
+            WHERE i.del_flag = '0'
+              AND m.is_expiry_manage = '1'
+              AND i.expiry_date IS NOT NULL
+              AND i.qty > 0
+              AND i.expiry_date <![CDATA[ > ]]> NOW()
+              AND DATEDIFF(i.expiry_date, NOW()) <![CDATA[ <= ]]> IFNULL(m.expiry_alert_days, 30)
+
+            UNION ALL
+
+            SELECT 'expired' AS alert_type
+            FROM wms_inventory i
+            INNER JOIN wms_material m ON i.material_id = m.material_id AND m.del_flag = '0'
+            WHERE i.del_flag = '0'
+              AND m.is_expiry_manage = '1'
+              AND i.expiry_date IS NOT NULL
+              AND i.qty > 0
+              AND i.expiry_date <![CDATA[ < ]]> NOW()
+        ) t
+    </select>
+
+</mapper>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.qms.mapper.QmsStatsMapper">
+
+    <!-- 决策支持指标专用统计（QmsStatsProvider），口径与 QMS 看板一致 -->
+
+    <select id="selectInspCount" resultType="java.util.HashMap">
+        select
+            sum(task_status = '2' and inspect_result = '1') as pass,
+            sum(task_status = '2') as completed
+        from qms_insp_task
+        where del_flag = '0'
+    </select>
+
+    <select id="selectNcrOpenCount" resultType="java.lang.Long">
+        select count(*)
+        from qms_ncr
+        where del_flag = '0'
+          and ncr_status &lt;&gt; '4'
+    </select>
+
+    <select id="selectCapaCount" resultType="java.util.HashMap">
+        select
+            sum(capa_status = '3') as closed,
+            count(*) as total
+        from qms_capa
+        where del_flag = '0'
+    </select>
+
+</mapper>
