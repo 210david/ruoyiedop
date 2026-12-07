@@ -190,9 +190,9 @@ echo    2) start backend     : bin\start.bat
 echo       RESTART IS REQUIRED. Job and config caches are refreshed.
 echo    3) frontend          : replace frontend\dist with this package dist
 echo    4) browser Ctrl+F5, verify:
-echo       - PJM perms        : non-admin users open payment/worklog/milestone/etc
-                            without 403 (users must re-login first)
-       - OA seal apply    : multi-select seals saved and joined by a dot char
+echo       - PJM perms        : non-admin 403 fix on payment/worklog/milestone etc
+echo                            (non-admin users must RE-LOGIN first to load new perms)
+echo       - OA seal apply    : multi-select seals saved and joined by a dot char
 echo       - Safety / OA      : cert and vehicle insurance remind config pages
 echo       - BI               : metric alert list and snapshot jobs registered
 echo       - PJM              : project settlement / warranty fields editable,
