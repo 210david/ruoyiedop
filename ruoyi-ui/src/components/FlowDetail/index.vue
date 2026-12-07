@@ -148,7 +148,7 @@
   </el-dialog>
 
   <!-- 打印专用视图：Teleport 到 body，屏幕上不显示，仅 window.print() 时输出 -->
-  <FlowPrintView v-if="printReady" :meta="printCfg.meta" :fields="printCfg.fields" :grid="printCfg.grid" :values="printCfg.values" :template-name="printCfg.templateName" />
+  <FlowPrintView v-if="printReady" :meta="printCfg.meta" :fields="printCfg.fields" :grid="printCfg.grid" :values="printCfg.values" :template-name="printCfg.templateName" :tasks="historyTasks" />
 </template>
 
 <script setup name="FlowDetail">
@@ -318,6 +318,7 @@ async function doPrint() {
   } catch (e) {
     // 模板接口异常不影响打印：继续用当前显示模板
   }
+  printCfg.value = cfg;
   printReady.value = true;
   await nextTick();
   setTimeout(() => {
