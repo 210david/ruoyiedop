@@ -140,6 +140,18 @@ FROM sys_approval_switch WHERE switch_key IN ('mk_order_audit','mk_sale_exchange
 SELECT 'UPGRADE_20261201_CFSP_DONE' AS check_item, 'PASS' AS check_result;
 -- 99-30 流程台账前台菜单修复：为所有台账补建缺失的二级菜单（幂等）
 --       与 sql/flow_ledger_menu_repair_20261207.sql 内容一致
+-- 先补 menu_id 列（历史库缺列会导致台账查询报 Unknown column 'menu_id'）
+SET @ddl := (SELECT IF(
+    EXISTS(SELECT 1 FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'flow_ledger')
+    AND NOT EXISTS(SELECT 1 FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'flow_ledger' AND COLUMN_NAME = 'menu_id'),
+    'ALTER TABLE flow_ledger ADD COLUMN menu_id bigint(20) DEFAULT NULL COMMENT ''前台菜单ID'' AFTER order_num',
+    'DO 0'));
+PREPARE stmt_add_menu_id FROM @ddl;
+EXECUTE stmt_add_menu_id;
+DEALLOCATE PREPARE stmt_add_menu_id;
+
 DROP PROCEDURE IF EXISTS sp_flow_ledger_menu_repair;
 DELIMITER $$
 CREATE PROCEDURE sp_flow_ledger_menu_repair()
