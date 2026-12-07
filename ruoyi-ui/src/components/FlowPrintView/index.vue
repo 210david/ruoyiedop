@@ -4,42 +4,35 @@
   <Teleport to="body">
     <div id="flow-print-root" class="fp-root">
     <div class="fp-sheet">
-      <header class="fp-head">
-        <div class="fp-head-main">
-          <div class="fp-process">{{ meta.processName || '流程审批单' }}</div>
-          <div class="fp-title">{{ meta.title || '—' }}</div>
-        </div>
-        <div class="fp-head-side">
-          <div class="fp-kv"><span>当前节点</span><b>{{ meta.nodeName || '—' }}</b></div>
-          <div class="fp-kv"><span>实例编号</span><b>{{ shortId(meta.instanceId) }}</b></div>
-        </div>
-      </header>
-
-      <div class="fp-bar">
-        <span class="fp-chip" :class="{ 'is-tpl': !!templateName }">
-          {{ templateName ? '打印模板：' + templateName : '打印模板：当前节点显示模板' }}
-        </span>
-        <span class="fp-chip">打印人：{{ meta.printUser || '—' }}</span>
-        <span class="fp-chip">打印时间：{{ printTime }}</span>
-      </div>
-
       <div class="fp-body">
         <FormGridRender v-if="grid" :grid="grid" :fields="fields" :values="values" :editable="false" />
-        <table class="fp-plain" v-else-if="fields.length">
-          <tbody>
-            <tr v-for="f in fields" :key="f.field">
-              <th>{{ f.label || f.field }}</th>
-              <td>{{ displayValue(f) }}</td>
-            </tr>
-          </tbody>
-        </table>
         <div class="fp-empty" v-else>该节点未配置表单内容</div>
       </div>
 
-      <footer class="fp-foot">
-        <span>本页由系统自动生成，打印内容以系统记录为准</span>
-        <span>{{ meta.printUser || '' }} · {{ printTime }}</span>
-      </footer>
+      <!-- 签字意见：与流程状态页签同一口径，待办环节也列出（方便手签） -->
+      <div class="fp-opinions" v-if="opinions.length">
+        <div class="fp-op-title">签字意见</div>
+        <table class="fp-op-table">
+          <thead>
+            <tr>
+              <th style="width:18%">审批环节</th>
+              <th style="width:12%">审批人</th>
+              <th style="width:10%">动作</th>
+              <th style="width:18%">时间</th>
+              <th>签字意见</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(r, i) in opinions" :key="i">
+              <td>{{ r.node }}</td>
+              <td>{{ r.person }}</td>
+              <td>{{ r.action }}</td>
+              <td class="fp-time">{{ r.time }}</td>
+              <td class="fp-pre">{{ r.note }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
     </div>
   </Teleport>
@@ -47,9 +40,10 @@
 
 <script setup name="FlowPrintView">
 import FormGridRender from '@/components/FormGridRender.vue'
+import { htmlToText } from '@/utils'
 
 const props = defineProps({
-  /** 打印抬头信息：{ processName, title, nodeName, instanceId, printUser } */
+  /** 打印抬头信息：{ processName, title, nodeName, instanceId, printUser }（抬头不再打印，保留入参兼容调用方） */
   meta: { type: Object, default: () => ({}) },
   /** 表单字段定义（打印模板快照，或当前节点显示模板） */
   fields: { type: Array, default: () => [] },
@@ -58,31 +52,51 @@ const props = defineProps({
   /** 表单数据 */
   values: { type: Object, default: () => ({}) },
   /** 打印模板名称；为空表示用的是「当前节点显示模板」 */
-  templateName: { type: String, default: '' }
+  templateName: { type: String, default: '' },
+  /** 审批历史（与流程状态页签同一数据源），打印件尾部输出签字意见表 */
+  tasks: { type: Array, default: () => [] }
 })
 
-/** 打印时间：挂载即定格，避免打印瞬间与预览不一致 */
-const printTime = ref(formatNow())
-
-function formatNow() {
-  const d = new Date()
-  const p = n => String(n).padStart(2, '0')
-  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes())
+/** 各办理动作 → 文案（与 FlowOpinion 组件同一口径） */
+const ACTION_MAP = {
+  start: '发起提交',
+  approved: '同意',
+  rejected: '驳回',
+  delegate: '转办',
+  canceled: '撤销',
+  intervene: '管理员干预'
 }
 
-/** 实例编号太长时只留首尾，打印件上主要给人眼核对 */
-function shortId(id) {
-  const s = String(id || '')
-  return s.length > 18 ? s.slice(0, 8) + '…' + s.slice(-6) : (s || '—')
+/** 富文本意见 → 纯文本（保留换行，去掉 \u0000 分隔符） */
+function opinionOf(comment) {
+  try {
+    return htmlToText(comment || '')
+      .replace(/\u0000/g, ' ')
+      .split('\n')
+      .map(s => s.trim())
+      .filter(Boolean)
+      .join('\n')
+  } catch (e) {
+    return ''
+  }
 }
 
-/** 无网格布局时的纯文本回显：明细表只显示条数，避免打印件被撑爆 */
-function displayValue(f) {
-  const v = props.values ? props.values[f.field] : ''
-  if (Array.isArray(v)) return v.length ? v.length + ' 条明细' : '—'
-  if (v === null || v === undefined || v === '') return '—'
-  return String(v)
-}
+/** 打印件签字意见行：剔除流程结束/抄送等技术行，未办环节保留（动作=待办理，意见留白） */
+const opinions = computed(() => {
+  return (props.tasks || [])
+    .filter(t => t && t.taskId !== '__end__' && !['cc', 'ccSend', 'end'].includes(t.outcome))
+    .map(t => {
+      const pending = !t.endTime && t.outcome !== 'start'
+      const time = String((pending ? t.createTime : t.endTime) || t.createTime || '')
+      return {
+        node: t.taskName || '—',
+        person: t.assigneeName || (t.assigneeId ? String(t.assigneeId) : '—'),
+        action: pending ? '待办理' : (t.skipped ? '未办理' : (ACTION_MAP[t.outcome] || '已办理')),
+        time: time.slice(0, 16),
+        note: opinionOf(t.comment) || '—'
+      }
+    })
+})
 
 /* 打印期间给 body 打标记：隐藏 #app，只输出本视图 */
 onMounted(() => document.body.classList.add('fp-printing'))
@@ -102,81 +116,23 @@ onBeforeUnmount(() => document.body.classList.remove('fp-printing'))
     margin: 0 auto;
   }
 
-  .fp-head {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 16px;
-    padding-bottom: 10px;
-    border-bottom: 2px solid #1f2937;
-
-    .fp-process {
-      font-size: 13px;
-      color: #4b5563;
-      letter-spacing: 2px;
-    }
-
-    .fp-title {
-      margin-top: 2px;
-      font-size: 22px;
-      font-weight: 700;
-      letter-spacing: 2px;
-    }
-
-    .fp-head-side {
-      text-align: right;
-      white-space: nowrap;
-    }
-
-    .fp-kv {
-      font-size: 12px;
-      color: #6b7280;
-
-      b {
-        margin-left: 6px;
-        color: #1f2937;
-        font-weight: 600;
-      }
-    }
-  }
-
-  .fp-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 10px;
-    padding: 8px 0;
-
-    .fp-chip {
-      padding: 1px 8px;
-      border: 1px solid #d1d5db;
-      border-radius: 3px;
-      font-size: 12px;
-      color: #4b5563;
-
-      &.is-tpl {
-        border-color: #93c5fd;
-        color: #1d4ed8;
-        background: #eff6ff;
-      }
-    }
-  }
-
   .fp-body {
     padding-top: 4px;
 
-    /* 打印件的表格：整宽铺开、允许内容换行，避免长文本被裁掉 */
+    /* 打印件的表格：整宽铺开，保留显示模板的原始列宽（auto 布局按设定宽度+内容伸缩），
+       填充列归零：fixed+列宽强制 auto 会把右侧填充列也均分出一块带边框的空白 */
     :deep(.fgr-wrap) {
       overflow: visible !important;
     }
 
     :deep(.fgr-table) {
       width: 100% !important;
-      table-layout: fixed;
+      table-layout: auto;
       border-collapse: collapse;
     }
 
-    :deep(.fgr-table col) {
-      width: auto !important;
+    :deep(.fgr-fill-col) {
+      width: 0;
     }
 
     :deep(.fgr-cell) {
@@ -200,42 +156,48 @@ onBeforeUnmount(() => document.body.classList.remove('fp-printing'))
     }
   }
 
-  .fp-plain {
-    width: 100%;
-    border-collapse: collapse;
-
-    th,
-    td {
-      border: 1px solid #d1d5db;
-      padding: 6px 10px;
-      text-align: left;
-      vertical-align: top;
-      font-weight: 400;
-    }
-
-    th {
-      width: 22%;
-      background: #f9fafb;
-      color: #4b5563;
-      white-space: nowrap;
-    }
-  }
-
   .fp-empty {
     padding: 24px 0;
     text-align: center;
     color: #9ca3af;
   }
 
-  .fp-foot {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
+  .fp-opinions {
     margin-top: 18px;
-    padding-top: 8px;
-    border-top: 1px solid #e5e7eb;
-    font-size: 11px;
-    color: #9ca3af;
+
+    .fp-op-title {
+      margin-bottom: 8px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .fp-op-table {
+      width: 100%;
+      border-collapse: collapse;
+
+      th,
+      td {
+        border: 1px solid #d1d5db;
+        padding: 6px 10px;
+        text-align: left;
+        vertical-align: top;
+        word-break: break-word;
+      }
+
+      th {
+        background: #f9fafb;
+        color: #4b5563;
+        white-space: nowrap;
+      }
+
+      .fp-time {
+        white-space: nowrap;
+      }
+
+      .fp-pre {
+        white-space: pre-wrap;
+      }
+    }
   }
 }
 </style>
@@ -257,10 +219,6 @@ onBeforeUnmount(() => document.body.classList.remove('fp-printing'))
     display: block !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
-  }
-
-  body.fp-printing #flow-print-root .fp-head {
-    break-inside: avoid;
   }
 
   /* 附件字段只打印文件名，预览/下载等操作链接不进纸面 */

@@ -331,7 +331,7 @@
     <UserPicker ref="userPickerRef" :multiple="userPickMode === 'cc'" scope="all" :title="userPickTitle" @confirm="onUserPicked" />
 
     <!-- 打印专用视图：屏幕不显示，window.print() 时作为唯一输出（节点打印模板 / 显示模板） -->
-    <FlowPrintView v-if="printReady" :meta="printCfg.meta" :fields="printCfg.fields" :grid="printCfg.grid" :values="printCfg.values" :template-name="printCfg.templateName" />
+    <FlowPrintView v-if="printReady" :meta="printCfg.meta" :fields="printCfg.fields" :grid="printCfg.grid" :values="printCfg.values" :template-name="printCfg.templateName" :tasks="historyTasks" />
 
     <!-- 附件上传 -->
     <el-dialog v-model="attachOpen" title="上传附件" width="520px" append-to-body class="rd-dialog">
