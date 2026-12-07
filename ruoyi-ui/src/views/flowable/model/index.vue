@@ -765,14 +765,14 @@
                       </div>
                       <div class="props-tip">每个节点可设置独立表单、表单样式与字段必填</div>
                     </el-form-item>
-                    <el-form-item v-if="!selectedElement.isEnd" label="打印模板">
+                    <el-form-item label="打印模板">
                       <div class="props-link-row">
                         <el-button link type="primary" class="props-link" :title="printTemplateText(selectedElement)" @click="openPrintTemplate(selectedElement)">{{
                           printTemplateText(selectedElement)
                         }}</el-button>
                         <el-button link type="primary" icon="Setting" class="props-link-gear" title="配置打印模板" @click="openPrintTemplate(selectedElement)" />
                       </div>
-                      <div class="props-tip">办理页「打印」使用的模板；未配置时自动用该节点的显示模板</div>
+                      <div class="props-tip">{{ selectedElement.isEnd ? '归档后打印使用的模板；未配置时用最后办理节点模板，仍未配置则用单据显示模板' : '办理页「打印」使用的模板；未配置时自动用该节点的显示模板' }}</div>
                     </el-form-item>
                     <el-form-item v-if="selectedElement.isUserTask" label="签字意见">
                       <div class="props-link-row">
@@ -1866,10 +1866,10 @@
       <el-form label-width="96px" size="small">
         <el-form-item label="打印方式">
           <el-radio-group v-model="printTplDraft.mode">
-            <el-radio value="display">跟随当前节点显示模板</el-radio>
+            <el-radio value="display">{{ printTplDraft.isEnd ? '不指定（用最后办理节点模板）' : '跟随当前节点显示模板' }}</el-radio>
             <el-radio value="form">使用指定表单模板</el-radio>
           </el-radio-group>
-          <div class="props-tip">选「跟随」时，办理页打印效果与屏幕上看到的表单一致</div>
+          <div class="props-tip">{{ printTplDraft.isEnd ? '选「不指定」时，归档件打印用最后办理节点模板，仍未配置则用单据显示模板' : '选「跟随」时，办理页打印效果与屏幕上看到的表单一致' }}</div>
         </el-form-item>
         <el-form-item label="打印模板" v-if="printTplDraft.mode === 'form'">
           <el-select v-model="printTplDraft.formId" filterable placeholder="选择表单库中的表单" style="width: 100%">
@@ -4705,12 +4705,12 @@ async function loadNodeFormTemplates() {
   }
 }
 
-/* ===== 节点打印模板：办理页打印优先用节点配置，未配置回退节点显示模板 ===== */
+/* ===== 节点打印模板：办理页打印优先用节点配置；归档件优先用结束节点配置，未配置回退最后办理节点/显示模板 ===== */
 /** nodeId → { nodeId, templateFormId, templateName } */
 const nodePrintMap = ref({});
 const printTplOpen = ref(false);
 const printTplSaving = ref(false);
-const printTplDraft = ref({ nodeId: '', nodeName: '', mode: 'display', formId: '' });
+const printTplDraft = ref({ nodeId: '', nodeName: '', isEnd: false, mode: 'display', formId: '' });
 
 async function loadNodePrintTemplates() {
   const modelId = designModel.value && designModel.value.modelId;
@@ -4734,7 +4734,8 @@ async function loadNodePrintTemplates() {
 function printTemplateText(node) {
   if (!node) return '跟随节点显示模板';
   const hit = nodePrintMap.value[node.id];
-  return hit && hit.templateName ? '打印模板：' + hit.templateName : '跟随节点显示模板';
+  if (hit && hit.templateName) return '打印模板：' + hit.templateName;
+  return node.isEnd ? '未配置（用最后办理节点模板）' : '跟随节点显示模板';
 }
 
 function openPrintTemplate(node) {
@@ -4743,6 +4744,7 @@ function openPrintTemplate(node) {
   printTplDraft.value = {
     nodeId: node.id,
     nodeName: node.name || '',
+    isEnd: !!node.isEnd,
     mode: hit ? 'form' : 'display',
     formId: hit && hit.templateFormId ? String(hit.templateFormId) : '',
   };
@@ -4764,7 +4766,7 @@ async function savePrintTemplate() {
       const map = { ...nodePrintMap.value };
       delete map[d.nodeId];
       nodePrintMap.value = map;
-      proxy.$modal.msgSuccess('已改为跟随节点显示模板');
+      proxy.$modal.msgSuccess(d.isEnd ? '已取消归档件专用模板' : '已改为跟随节点显示模板');
     } else {
       const form = formOptions.value.find((f) => String(f.formId) === String(d.formId));
       const payload = {
