@@ -448,7 +448,20 @@ SELECT 'MK_MENU_ALIGN_APPLIED' AS align_result;
 -- =====================================================================
 
 -- ---------- 1) 解散合同和订单管理 ----------
-UPDATE sys_menu SET visible = '1' WHERE menu_id = 4427;
+-- 4427 为隐藏空目录（无子菜单），与 4428 同挂 4197 且 path 均为 contract：
+-- 路由 /pms/contract 被 4427 抢先注册，采购合同管理打开白屏、页签显示"合同和订单管理"。
+-- 修复（2026-12-02 方案，幂等）：定向删除 4427 及其角色授权残留。
+-- 仅删此单条冲突菜单的授权行，不触碰其他 sys_role_menu 数据（符合打包规范 4.1 授权红线）。
+-- 各分支库（yddf/yhny/ylsp 等）已验证 4427 无子菜单，可安全删除。
+DELETE FROM sys_role_menu WHERE menu_id = 4427;
+DELETE FROM sys_menu WHERE menu_id = 4427 AND menu_type = 'M';
+
+-- 自检：4427 应已删除，4428 采购合同管理应存在且 path/component 正确
+SELECT 'SEC9060_MENU_4427_REMOVED' AS check_item,
+       CASE WHEN NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 4427)
+            AND EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 4428
+                        AND path = 'contract' AND component = 'pms/contract/index')
+       THEN 'PASS' ELSE 'FAIL' END AS check_result;
 UPDATE sys_menu SET menu_name = '采购合同管理', parent_id = 4197, order_num = 4, path = 'contract',
        component = 'pms/contract/index', perms = 'pms:contract:list', icon = 'clipboard' WHERE menu_id = 4428;
 UPDATE sys_menu SET menu_name = '进货开单', parent_id = 4441, order_num = 1, path = 'order',

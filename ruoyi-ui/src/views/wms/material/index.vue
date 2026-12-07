@@ -760,7 +760,9 @@ function reset() {
     materialId: undefined,
     materialCode: undefined,
     materialName: undefined,
-    materialType: '0',
+    // 物料类型不设默认值：6 类口径（7~12）下 '0' 无对应字典项，下拉会直接显示裸值"0"；
+    // 字典项为必填校验，留空由用户选择（placeholder"请选择"）
+    materialType: undefined,
     goodsCategoryId: undefined,
     specModel: undefined,
     barcode: undefined,
