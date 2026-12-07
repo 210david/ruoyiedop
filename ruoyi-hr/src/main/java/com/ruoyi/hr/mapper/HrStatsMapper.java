@@ -44,4 +44,23 @@ public interface HrStatsMapper
      * @return [{status, cnt}]
      */
     List<Map<String, Object>> selectEmployeeStatusCount();
+
+    /**
+     * 指定日期在职人数（HR_HEADCOUNT）：入职日期 ≤ 指定日 且（未离职 或 离职日期 > 指定日）
+     *
+     * @param day 统计基准日（零点）
+     */
+    Long selectHeadcountAt(@Param("day") Date day);
+
+    /**
+     * 指定日期前在职人数（HR_LEAVE_RATE 分母：期初在职），入职 < day 且（未离职 或 离职 ≥ day）
+     *
+     * @param day 期初日期（月初零点）
+     */
+    Long selectHeadcountBefore(@Param("day") Date day);
+
+    /**
+     * 区间离职人数（HR_LEAVE_RATE 分子）：离职日期落在 [start, end)
+     */
+    Long selectLeaveCount(@Param("start") Date start, @Param("end") Date end);
 }

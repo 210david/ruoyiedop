@@ -38,4 +38,31 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         group by employee_status
     </select>
 
+    <select id="selectHeadcountAt" resultType="java.lang.Long">
+        select count(*)
+        from biz_hr_employee
+        where del_flag = '0'
+          and entry_date is not null
+          and entry_date &lt;= #{day}
+          and (leave_date is null or leave_date &gt; #{day})
+    </select>
+
+    <select id="selectHeadcountBefore" resultType="java.lang.Long">
+        select count(*)
+        from biz_hr_employee
+        where del_flag = '0'
+          and entry_date is not null
+          and entry_date &lt; #{day}
+          and (leave_date is null or leave_date &gt;= #{day})
+    </select>
+
+    <select id="selectLeaveCount" resultType="java.lang.Long">
+        select count(*)
+        from biz_hr_employee
+        where del_flag = '0'
+          and leave_date is not null
+          and leave_date &gt;= #{start}
+          and leave_date &lt; #{end}
+    </select>
+
 </mapper>
