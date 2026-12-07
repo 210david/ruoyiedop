@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mk.mapper.MkStatsMapper">
+
+    <!-- 决策支持指标专用统计（MkStatsProvider），口径对应 bi_metric_dict -->
+
+    <select id="selectSigAmount" resultType="java.math.BigDecimal">
+        select ifnull(sum(contract_amount), 0)
+        from mk_contract
+        where del_flag = '0'
+          and contract_status = '2'
+          and contract_amount is not null
+          and effective_date &gt;= #{monthStart}
+          and effective_date &lt; #{dayEnd}
+    </select>
+
+    <select id="selectReceiptAmount" resultType="java.math.BigDecimal">
+        select ifnull(sum(actual_amount), 0)
+        from mk_payment_plan
+        where actual_amount is not null
+          and actual_amount &gt; 0
+          and actual_date is not null
+          and actual_date &gt;= #{monthStart}
+          and actual_date &lt; #{dayEnd}
+    </select>
+
+    <select id="selectOppWinCount" resultType="java.util.HashMap">
+        select
+            sum(opportunity_status = '1') as win,
+            sum(opportunity_status in ('1', '2')) as closed
+        from mk_opportunity
+        where del_flag = '0'
+    </select>
+
+    <select id="selectLeadConvertCount" resultType="java.util.HashMap">
+        select
+            sum(lead_status = '4') as converted,
+            count(*) as total
+        from mk_lead
+        where del_flag = '0'
+          and lead_status &lt;&gt; '5'
+    </select>
+
+    <select id="selectOtcCycleAvg" resultType="java.math.BigDecimal">
+        select avg(datediff(t.last_actual, c.sign_date))
+        from mk_contract c
+        inner join (
+            select contract_id,
+                   sum(actual_amount) as paid_total,
+                   max(actual_date) as last_actual
+            from mk_payment_plan
+            where actual_amount is not null
+              and actual_amount &gt; 0
+              and actual_date is not null
+              and actual_date &lt; #{dayEnd}
+            group by contract_id
+        ) t on t.contract_id = c.contract_id
+        where c.del_flag = '0'
+          and c.contract_amount is not null
+          and c.contract_amount &gt; 0
+          and c.sign_date is not null
+          and t.paid_total &gt;= c.contract_amount
+    </select>
+
+</mapper>

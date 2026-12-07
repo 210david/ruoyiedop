@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.dms.mapper.DmsStatsMapper">
+
+    <!-- 决策支持指标专用统计（DmsStatsProvider），口径对应 bi_metric_dict -->
+
+    <select id="selectDownHours" resultType="java.math.BigDecimal">
+        select ifnull(sum(downtime_duration), 0)
+        from dms_work_order
+        where del_flag = '0'
+          and order_type = '0'
+          and downtime_duration is not null
+          and report_time &gt;= #{monthStart}
+          and report_time &lt; #{dayEnd}
+    </select>
+
+</mapper>

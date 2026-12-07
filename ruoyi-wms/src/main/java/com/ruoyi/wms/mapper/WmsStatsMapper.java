@@ -35,4 +35,10 @@ public interface WmsStatsMapper
      * @param metricDate 统计基准日
      */
     public BigDecimal selectSlowStockAmount(@Param("metricDate") Date metricDate);
+
+    /**
+     * 库存预警数量（WMS_ALERT_CNT）：低库存+积压+临期+过期四类预警条目合计
+     * （复用 WMS 统一预警模型 WmsStatisticsMapper.selectStockAlertSummary 的口径）
+     */
+    public Long selectStockAlertCount();
 }

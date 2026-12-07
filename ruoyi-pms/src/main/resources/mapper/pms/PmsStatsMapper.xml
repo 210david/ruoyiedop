@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.pms.mapper.PmsStatsMapper">
+
+    <!-- 决策支持指标专用统计（PmsStatsProvider），口径对应 bi_metric_dict -->
+
+    <select id="selectOrderLineOntimeCount" resultType="java.util.HashMap">
+        select
+            sum(o.actual_delivery_date is not null and o.actual_delivery_date &lt;= o.expect_delivery_date) as ontime,
+            count(*) as total
+        from pms_purchase_order_detail d
+        inner join pms_purchase_order o on o.order_id = d.order_id
+        where o.del_flag = '0'
+          and o.status = '5'
+          and o.expect_delivery_date is not null
+          and d.del_flag = '0'
+    </select>
+
+    <select id="selectValidOrderAmount" resultType="java.math.BigDecimal">
+        select sum(total_amount)
+        from pms_purchase_order
+        where del_flag = '0'
+          and status in ('2', '3', '4', '5')
+          and total_amount is not null
+          and total_amount &gt; 0
+    </select>
+
+    <select id="selectTopSupplierAmount" resultType="java.math.BigDecimal">
+        select sum(t.amt)
+        from (
+            select supplier_name, sum(total_amount) as amt
+            from pms_purchase_order
+            where del_flag = '0'
+              and status in ('2', '3', '4', '5')
+              and total_amount is not null
+              and total_amount &gt; 0
+            group by supplier_name
+            order by amt desc
+            limit 5
+        ) t
+    </select>
+
+</mapper>
