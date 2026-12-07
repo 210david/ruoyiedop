@@ -13,6 +13,7 @@
 --         [98F] BI 决策支持阈值预警（bi_metric_alert 表 + 快照/对账/预警任务）
 --         [98G] PJM 结算金额/质保金字段 + 质保金到期提醒（sys_config/字典/任务）
 --         [98H] PJM 按钮权限补建（29 个）+ 角色批量授权，修复非管理员 403
+--         [98I] 营销客户类型字典补建（mk_customer_type，修复客户类型下拉显示原始值）
 --         [99] 升级后自检（PASS/FAIL）
 -- 说明  ：全部变更幂等，只新增表/列/配置数据，不修改已有业务数据
 -- 注意  ：执行后重启后端（编号规则与定时任务有缓存）
@@ -21,7 +22,7 @@
 SET NAMES utf8mb4;
 
 -- 版本标识（升级脚本会校验此项，防止服务器上用了旧版 SQL）
-SELECT 'SCRIPT_VERSION 20261207_LYJS_R2' AS script_version;
+SELECT 'SCRIPT_VERSION 20261207_LYJS_R3' AS script_version;
 
 -- =====================================================================
 -- [91] 编号规则补齐
@@ -75,8 +76,8 @@ CREATE TABLE IF NOT EXISTS sys_db_version (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='数据库版本登记';
 
 INSERT INTO sys_db_version (script_name, script_version, checksum, applied_by)
-SELECT 'upgrade_20261207_all.sql', '20261207_LYJS_R2', NULL, USER() FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM sys_db_version WHERE script_version = '20261207_LYJS_R2');
+SELECT 'upgrade_20261207_all.sql', '20261207_LYJS_R3', NULL, USER() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM sys_db_version WHERE script_version = '20261207_LYJS_R3');
 
 -- =====================================================================
 -- [94] 菜单补齐（2026-11-30 至 2026-12-01 新增，代码已上线但库中缺失）
@@ -9031,6 +9032,37 @@ WHERE rm.menu_id = b.parent_id
   AND NOT EXISTS (SELECT 1 FROM sys_role_menu t WHERE t.role_id = rm.role_id AND t.menu_id = b.menu_id);
 
 -- =====================================================================
+-- [98I] 营销客户类型字典补建（2026-12-07）
+-- 背景：前端客户管理（mk/customer）使用字典 mk_customer_type 渲染客户类型，
+--       但生产库中该字典类型与数据均不存在 ⇒ 新增客户下拉无选项、直接显示
+--       原始值（1/2/3），列表页标签回退为默认文案。
+-- 语义：1=企业客户（默认） 2=经销商 3=个人客户（与前端 isDealer/isPersonal、
+--       经销商筛选 customerType='2' 约定一致）
+-- 幂等：NOT EXISTS 防重，已有字典自动跳过
+-- 生效：字典有缓存，执行后需重启后端或重登（字典缓存随登录刷新）
+-- =====================================================================
+
+-- 98I-1 字典类型
+INSERT INTO sys_dict_type (dict_name, dict_type, status, create_by, create_time, remark)
+SELECT '客户类型', 'mk_customer_type', '0', 'admin', NOW(), '营销客户类型（1企业客户 2经销商 3个人客户）'
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM sys_dict_type WHERE dict_type = 'mk_customer_type');
+
+-- 98I-2 字典数据
+INSERT INTO sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+SELECT 1, '企业客户', '1', 'mk_customer_type', '', 'primary', 'Y', '0', 'admin', NOW(), '默认类型'
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data WHERE dict_type = 'mk_customer_type' AND dict_value = '1');
+INSERT INTO sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+SELECT 2, '经销商', '2', 'mk_customer_type', '', 'warning', 'N', '0', 'admin', NOW(), '可设置上级经销商'
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data WHERE dict_type = 'mk_customer_type' AND dict_value = '2');
+INSERT INTO sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+SELECT 3, '个人客户', '3', 'mk_customer_type', '', 'success', 'N', '0', 'admin', NOW(), '按手机号建档'
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data WHERE dict_type = 'mk_customer_type' AND dict_value = '3');
+
+-- =====================================================================
 -- [99] 升级后自检（只读，PASS/FAIL）
 -- =====================================================================
 
@@ -9054,7 +9086,7 @@ FROM mk_number_rule WHERE rule_code IN ('hr_labor_agreement','hr_organization','
 -- 99-06 版本登记记录
 SELECT 'SEC93_DB_VERSION_ROW' AS check_item,
        CASE WHEN COUNT(*) >= 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
-FROM sys_db_version WHERE script_version = '20261207_LYJS_R2';
+FROM sys_db_version WHERE script_version = '20261207_LYJS_R3';
 -- 99-07 菜单补齐（24 条，9064628 重复副本由 [98] 删除）
 SELECT 'SEC94_MENU_ROWS' AS check_item, CASE WHEN COUNT(*) = 24 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM sys_menu WHERE menu_id IN (907100,907101,907102,907103,907104,907105,907110,907111,907112,907113,907114,907120,907121,907122,907132,907140,907151,907161,907210,907211,907301,9064627,9064629,9064630);
 
@@ -9313,5 +9345,11 @@ SELECT 'SEC98H_PJM_PERM_ROLES' AS check_item,
                          AND NOT EXISTS (SELECT 1 FROM sys_role_menu rc
                                          WHERE rc.role_id = rp.role_id AND rc.menu_id = c.menu_id))
        ) THEN 'PASS' ELSE 'FAIL' END AS check_result;
+
+-- 99-append [98I] 自检：客户类型字典齐备（类型 1 条 + 数据 3 条）
+SELECT 'SEC98I_CUSTOMER_TYPE_DICT' AS check_item,
+       CASE WHEN (SELECT COUNT(*) FROM sys_dict_type WHERE dict_type = 'mk_customer_type') = 1
+            AND (SELECT COUNT(*) FROM sys_dict_data WHERE dict_type = 'mk_customer_type') = 3
+            THEN 'PASS' ELSE 'FAIL' END AS check_result;
 
 SELECT 'UPGRADE_20261207_LYJS_DONE' AS check_item, 'PASS' AS check_result;
