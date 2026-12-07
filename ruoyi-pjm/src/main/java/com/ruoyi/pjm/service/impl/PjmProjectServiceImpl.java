@@ -234,12 +234,27 @@ public class PjmProjectServiceImpl implements IPjmProjectService
         project.setUpdateBy(SecurityUtils.getUsername());
         int rows = projectMapper.updateProject(project);
 
-        // ★ 级联保存附件：清旧存新
+        // ★ 级联保存附件：清旧存新（保留原附件的上传人/上传时间，新附件取当前用户）
         if (project.getAttachmentList() != null)
         {
+            Map<Long, PjmProjectAttachment> oldAttMap = new HashMap<>();
+            for (PjmProjectAttachment old : attachmentMapper.selectByProjectId(project.getProjectId()))
+            {
+                oldAttMap.put(old.getAttachmentId(), old);
+            }
             attachmentMapper.deleteByProjectId(project.getProjectId());
             for (PjmProjectAttachment att : project.getAttachmentList())
             {
+                PjmProjectAttachment oldAtt = att.getAttachmentId() != null ? oldAttMap.get(att.getAttachmentId()) : null;
+                if (oldAtt != null)
+                {
+                    att.setCreateBy(oldAtt.getCreateBy());
+                    att.setCreateTime(oldAtt.getCreateTime());
+                }
+                else if (att.getCreateBy() == null || att.getCreateBy().isEmpty())
+                {
+                    att.setCreateBy(SecurityUtils.getUsername());
+                }
                 att.setAttachmentId(null);
                 att.setProjectId(project.getProjectId());
                 if (att.getDelFlag() == null) att.setDelFlag("0");

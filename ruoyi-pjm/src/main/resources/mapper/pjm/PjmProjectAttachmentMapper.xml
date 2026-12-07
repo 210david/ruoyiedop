@@ -58,7 +58,7 @@
             remark, del_flag, create_by, create_time
         ) VALUES (
             #{projectId}, #{attachmentType}, #{fileName}, #{fileUrl}, #{fileSize}, #{fileExt},
-            #{remark}, #{delFlag}, #{createBy}, sysdate()
+            #{remark}, #{delFlag}, #{createBy}, COALESCE(#{createTime}, sysdate())
         )
     </insert>
 
