@@ -12,6 +12,9 @@ import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.utils.poi.ExcelUtil;
+import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.system.domain.SysConfig;
+import com.ruoyi.system.service.ISysConfigService;
 import com.ruoyi.oa.domain.OaVehicle;
 import com.ruoyi.oa.service.IOaVehicleService;
 import jakarta.servlet.http.HttpServletResponse;
@@ -23,8 +26,14 @@ import jakarta.servlet.http.HttpServletResponse;
 @RequestMapping("/oa/vehicle")
 public class OaVehicleController extends BaseController
 {
+    /** 车辆保险到期提前提醒天数配置键 */
+    private static final String INSURANCE_REMIND_DAYS_KEY = "oa.vehicle.insurance.remind.days";
+
     @Autowired
     private IOaVehicleService oaVehicleService;
+
+    @Autowired
+    private ISysConfigService sysConfigService;
 
     @PreAuthorize("@ss.hasPermi('oa:vehicle:list')")
     @GetMapping("/list")
@@ -106,5 +115,82 @@ public class OaVehicleController extends BaseController
     public AjaxResult remove(@PathVariable Long[] vehicleIds)
     {
         return toAjax(oaVehicleService.deleteOaVehicleByIds(vehicleIds));
+    }
+
+    /**
+     * 获取车辆保险到期提醒周期配置（车辆管理列表页「提醒配置」）
+     */
+    @PreAuthorize("@ss.hasPermi('oa:vehicle:edit')")
+    @GetMapping("/remindConfig")
+    public AjaxResult getRemindConfig()
+    {
+        int days = parseRemindDays(sysConfigService.selectConfigByKey(INSURANCE_REMIND_DAYS_KEY));
+        AjaxResult result = AjaxResult.success();
+        result.put("remindDays", days);
+        return result;
+    }
+
+    /**
+     * 保存车辆保险到期提醒周期配置（车辆管理列表页「提醒配置」）
+     */
+    @PreAuthorize("@ss.hasPermi('oa:vehicle:edit')")
+    @Log(title = "车辆保险到期提醒配置", businessType = BusinessType.UPDATE)
+    @PutMapping("/remindConfig")
+    public AjaxResult saveRemindConfig(@RequestBody java.util.Map<String, Object> body)
+    {
+        Object val = body == null ? null : body.get("remindDays");
+        if (val == null)
+        {
+            return error("提醒周期天数不能为空");
+        }
+        int days;
+        try
+        {
+            days = Integer.parseInt(String.valueOf(val).trim());
+        }
+        catch (NumberFormatException e)
+        {
+            return error("提醒周期天数必须为数字");
+        }
+        if (days < 1 || days > 365)
+        {
+            return error("提醒周期天数须在 1~365 之间");
+        }
+
+        SysConfig query = new SysConfig();
+        query.setConfigKey(INSURANCE_REMIND_DAYS_KEY);
+        List<SysConfig> list = sysConfigService.selectConfigList(query);
+        if (list == null || list.isEmpty())
+        {
+            SysConfig config = new SysConfig();
+            config.setConfigName("车辆保险到期提前提醒天数");
+            config.setConfigKey(INSURANCE_REMIND_DAYS_KEY);
+            config.setConfigValue(String.valueOf(days));
+            config.setConfigType("N");
+            config.setCreateBy(getUsername());
+            sysConfigService.insertConfig(config);
+        }
+        else
+        {
+            SysConfig config = list.get(0);
+            config.setConfigValue(String.valueOf(days));
+            config.setUpdateBy(getUsername());
+            sysConfigService.updateConfig(config);
+        }
+        return success();
+    }
+
+    private int parseRemindDays(String val)
+    {
+        if (StringUtils.isNotEmpty(val))
+        {
+            try
+            {
+                int days = Integer.parseInt(val.trim());
+                if (days > 0 && days <= 365) return days;
+            }
+            catch (NumberFormatException ignored) { }
+        }
+        return 30;
     }
 }

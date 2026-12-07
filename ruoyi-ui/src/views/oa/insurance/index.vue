@@ -83,6 +83,7 @@
           <div class="toolbar-divider"></div>
           <el-button type="warning" plain icon="Download" @click="handleExport" v-hasPermi="['oa:insurance:export']">导出</el-button>
           <el-button type="info" plain icon="Upload" @click="handleImport" v-hasPermi="['oa:insurance:import']">导入</el-button>
+          <el-button type="info" plain icon="Bell" @click="openRemindConfig" v-hasPermi="['oa:vehicle:edit']">提醒配置</el-button>
         </div>
         <div class="right">
           <right-toolbar v-model:showSearch="showSearch" @queryTable="getList" :columns="columns" storageKey="oa_insurance_index"></right-toolbar>
@@ -353,12 +354,34 @@
       :tips="['车牌号、起保日期、到期日期为必填项；车牌号须存在于车辆台账', '保单号可不填，填写时用于识别重复数据', '状态请填写字典值（如：状态 0=有效）', '勾选“更新已存在的数据”后，相同保单号的记录将被覆盖更新']"
       @success="getList"
     />
+
+    <!-- ===== 提醒配置弹窗 ===== -->
+    <el-dialog v-model="remindOpen" width="520px" append-to-body draggable class="rd-dialog">
+      <template #header>
+        <div class="rd-detail-header">
+          <div class="rd-detail-header-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>
+          <span class="rd-detail-header-title">车辆保险到期提醒配置</span>
+        </div>
+      </template>
+      <el-form label-width="110px">
+        <el-form-item label="提前提醒天数">
+          <el-input-number v-model="remindDays" :min="1" :max="365" :step="1" step-strictly controls-position="right" style="width: 160px" />
+          <span style="margin-left: 8px; color: var(--ink-500)">天</span>
+        </el-form-item>
+        <el-form-item label=" ">
+          <div style="font-size: 13px; color: var(--ink-500); line-height: 1.7">
+            按车辆台账的保险到期日扫描，到期日前 N 天（含当天）生成到期提醒，每天早上8点定时执行，提醒记录在「安全生产 → 到期提醒」台账中查看与处理。
+          </div>
+        </el-form-item>
+      </el-form>
+      <template #footer><div class="dialog-footer"><el-button type="primary" :loading="remindSaving" @click="submitRemindConfig">确 定</el-button><el-button @click="remindOpen = false">取 消</el-button></div></template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup name="OaInsurance">
 import { listOaInsurance, getOaInsurance, addOaInsurance, updateOaInsurance, delOaInsurance } from '@/api/oa/insurance'
-import { getOaVehicle } from '@/api/oa/vehicle'
+import { getOaVehicle, getVehicleRemindConfig, saveVehicleRemindConfig } from '@/api/oa/vehicle'
 import { useDetailCard } from '@/composables/useDetailCard'
 import { useColumnResize } from '@/composables/useColumnResize'
 import ExcelImportDialog from '@/components/ExcelImportDialog'
@@ -394,6 +417,20 @@ const startDateRange = ref([])
 const endDateRange = ref([])
 const activeStatusTab = ref('all')
 const statusCounts = ref({ all: 0, '0': 0, '1': 0, '2': 0 })
+
+const remindOpen = ref(false)
+const remindSaving = ref(false)
+const remindDays = ref(30)
+function openRemindConfig() {
+  getVehicleRemindConfig().then(res => { remindDays.value = Number(res.data?.remindDays ?? 30) || 30; remindOpen.value = true })
+}
+function submitRemindConfig() {
+  remindSaving.value = true
+  saveVehicleRemindConfig({ remindDays: remindDays.value }).then(() => {
+    proxy.$modal.msgSuccess('提醒配置保存成功')
+    remindOpen.value = false
+  }).finally(() => { remindSaving.value = false })
+}
 
 const columns = ref({
   policyNo: { label: '保单号', visible: true },

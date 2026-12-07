@@ -57,6 +57,7 @@
           <el-button type="danger" plain icon="Delete" :disabled="multiple" @click="handleDelete" v-hasPermi="['safety:cert:remove']">删除</el-button>
           <div class="toolbar-divider"></div>
           <el-button type="warning" plain icon="Download" @click="handleExport" v-hasPermi="['safety:cert:export']">导出</el-button>
+          <el-button type="info" plain icon="Bell" @click="openRemindConfig" v-hasPermi="['safety:cert:edit']">提醒配置</el-button>
         </div>
         <div class="right">
           <right-toolbar v-model:showSearch="showSearch" @queryTable="getList" :columns="columns" storageKey="safety_cert_columns" />
@@ -196,11 +197,33 @@
       <template #footer><el-button @click="viewOpen = false">关 闭</el-button></template>
     </el-dialog>
     <file-preview ref="filePreviewRef" />
+
+    <!-- ===== 提醒配置弹窗 ===== -->
+    <el-dialog v-model="remindOpen" width="520px" append-to-body draggable class="rd-dialog">
+      <template #header>
+        <div class="rd-detail-header">
+          <div class="rd-detail-header-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>
+          <span class="rd-detail-header-title">证照到期提醒配置</span>
+        </div>
+      </template>
+      <el-form label-width="110px">
+        <el-form-item label="提前提醒天数">
+          <el-input-number v-model="remindDays" :min="1" :max="365" :step="1" step-strictly controls-position="right" style="width: 160px" />
+          <span style="margin-left: 8px; color: var(--ink-500)">天</span>
+        </el-form-item>
+        <el-form-item label=" ">
+          <div style="font-size: 13px; color: var(--ink-500); line-height: 1.7">
+            证照有效期前 N 天（含当天）生成到期提醒，每天早上8点定时扫描，提醒记录在「安全生产 → 到期提醒」台账中查看与处理。
+          </div>
+        </el-form-item>
+      </el-form>
+      <template #footer><div class="dialog-footer"><el-button type="primary" :loading="remindSaving" @click="submitRemindConfig">确 定</el-button><el-button @click="remindOpen = false">取 消</el-button></div></template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup name="SafetyCert">
-import { listCert, getCert, addCert, updateCert, delCert } from '@/api/safety/cert'
+import { listCert, getCert, addCert, updateCert, delCert, getRemindConfig, saveRemindConfig } from '@/api/safety/cert'
 import { useColumnResize } from '@/composables/useColumnResize'
 import { useDetailCard } from '@/composables/useDetailCard'
 import { Search, Filter, RefreshLeft, ArrowDown } from '@element-plus/icons-vue'
@@ -311,6 +334,15 @@ function reset() {
 }
 
 function certTypeLabel(type) { const item = safety_license_type.value.find(d => d.value == type); return item ? item.label : '-' }
+
+const remindOpen = ref(false)
+const remindSaving = ref(false)
+const remindDays = ref(30)
+function openRemindConfig() { getRemindConfig().then(res => { remindDays.value = Number(res.data?.remindDays ?? 30) || 30; remindOpen.value = true }) }
+function submitRemindConfig() {
+  remindSaving.value = true
+  saveRemindConfig({ remindDays: remindDays.value }).then(() => { proxy.$modal.msgSuccess('提醒配置保存成功'); remindOpen.value = false }).finally(() => { remindSaving.value = false })
+}
 
 getList()
 </script>
