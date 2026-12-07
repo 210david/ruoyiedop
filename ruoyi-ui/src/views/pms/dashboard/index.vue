@@ -151,17 +151,17 @@
               <span class="chart-panel__desc">最近10条采购订单记录</span>
             </div>
             <div class="chart-panel__body" style="padding: 0;">
-              <el-table :data="recentOrders" border size="small">
-                <el-table-column label="采购单号" prop="orderNo" min-width="160" />
-                <el-table-column label="供应商" prop="supplierName" min-width="200" show-overflow-tooltip />
-                <el-table-column label="状态" prop="status" width="100" align="center">
+              <el-table :data="recentOrders" border size="small" ref="tableRef" @header-dragend="onHeaderDragEnd">
+                <el-table-column label="采购单号" prop="orderNo" :min-width="colWidth('orderNo', 160)" resizable />
+                <el-table-column label="供应商" prop="supplierName" :min-width="colWidth('supplierName', 200)" show-overflow-tooltip resizable />
+                <el-table-column label="状态" prop="status" :width="colWidth('status', 100)" align="center" resizable>
                   <template #default="scope"><dict-tag :options="pms_order_status" :value="scope.row.status" /></template>
                 </el-table-column>
-                <el-table-column label="采购日期" prop="orderDate" width="120" align="center" />
-                <el-table-column label="总金额" prop="totalAmount" width="130" align="right">
+                <el-table-column label="采购日期" prop="orderDate" :width="colWidth('orderDate', 120)" align="center" resizable />
+                <el-table-column label="总金额" prop="totalAmount" :min-width="colWidth('totalAmount', 130)" align="right" resizable>
                   <template #default="scope"><span class="rd-amount">{{ formatMoney(scope.row.totalAmount) }}</span></template>
                 </el-table-column>
-                <el-table-column label="采购员" prop="buyerName" width="100" />
+                <el-table-column label="采购员" prop="buyerName" :width="colWidth('buyerName', 100)" resizable />
               </el-table>
             </div>
           </div>
@@ -176,6 +176,9 @@ import * as echarts from 'echarts'
 import { Document, Files, ShoppingCart } from '@element-plus/icons-vue'
 import { getDashboardSummary, getRecentOrders, getOrderStatusDist, getContractStatusDist, getInquiryStatusDist, getMonthlyTrend, getSupplierRanking } from '@/api/pms/dashboard'
 import { formatMoney } from '@/composables/useDetailCard'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('pms_dashboard_index')
+
 
 const { proxy } = getCurrentInstance()
 const { pms_order_status } = proxy.useDict('pms_order_status')
@@ -420,6 +423,7 @@ function loadData() {
     summary.value = sumRes.data || {}
     recentOrders.value = ordRes.data || []
     loading.value = false
+    applySavedWidths()
     lastUpdate.value = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
     nextTick(() => {
       renderContractStatus(conDistRes.data || [])
@@ -431,6 +435,7 @@ function loadData() {
     })
   }).catch(() => {
     loading.value = false
+    applySavedWidths()
   })
 }
 

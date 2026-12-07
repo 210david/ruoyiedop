@@ -479,7 +479,7 @@ import { QuestionFilled, OfficeBuilding, CircleClose } from '@element-plus/icons
 const { proxy } = getCurrentInstance()
 const router = useRouter()
 const { collapsedCards, toggleCard } = useDetailCard(['e0', 'e1', 'e2', 'v0', 'v1', 'v2'])
-const { colWidth, onHeaderDragEnd, tableRef } = useColumnResize('oa_vehicle_index')
+const {  colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('oa_vehicle_index')
 const { oa_vehicle_type: vehicleTypeOptions } = proxy.useDict('oa_vehicle_type')
 const { oa_vehicle_status: vehicleStatusOptions } = proxy.useDict('oa_vehicle_status')
 
@@ -559,6 +559,7 @@ function getList() {
     vehicleList.value = response.rows
     total.value = response.total
     loading.value = false
+    applySavedWidths()
     loadStatusCounts()
   })
 }

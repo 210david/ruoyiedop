@@ -295,7 +295,7 @@ const activeTab = ref('all')
 const typeCounts = ref({ all: 0, '1': 0, '2': 0 })
 const title = ref('')
 const formRef = ref()
-const { colWidth, onHeaderDragEnd, tableRef } = useColumnResize('safety_vehicle_index')
+const {  colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('safety_vehicle_index')
 const { collapsedCards, toggleCard } = useDetailCard(['c0', 'c1', 'c2'])
 
 const columns = reactive({

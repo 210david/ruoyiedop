@@ -164,23 +164,23 @@
           <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.publish }" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
         </div>
         <div class="rd-card-body" v-show="!collapsedCards.publish">
-          <el-table :data="pkgs" border size="small">
-            <el-table-column label="渠道" width="120" align="center">
+          <el-table :data="pkgs" border size="small" ref="tableRef" @header-dragend="onHeaderDragEnd">
+            <el-table-column label="渠道" :width="colWidth('渠道', 120)" align="center" resizable>
               <template #default="scope"><span class="badge" :class="channelBadgeClass(scope.row.channelType)"><span class="dot"></span>{{ channelLabel(scope.row.channelType) }}</span></template>
             </el-table-column>
-            <el-table-column label="包标题" prop="packageTitle" min-width="160" show-overflow-tooltip>
+            <el-table-column label="包标题" prop="packageTitle" :min-width="colWidth('packageTitle', 160)" show-overflow-tooltip resizable>
               <template #default="scope">{{ scope.row.packageTitle || '—' }}</template>
             </el-table-column>
-            <el-table-column label="状态" width="100" align="center">
+            <el-table-column label="状态" :width="colWidth('状态', 100)" align="center" resizable>
               <template #default="scope"><span class="badge" :class="packageStatusBadgeClass(scope.row.packageStatus)">{{ packageStatusLabel(scope.row.packageStatus) }}</span></template>
             </el-table-column>
-            <el-table-column label="发布链接" min-width="200" show-overflow-tooltip>
+            <el-table-column label="发布链接" :min-width="colWidth('发布链接', 200)" show-overflow-tooltip resizable>
               <template #default="scope">
                 <el-link v-if="scope.row.publishUrl" type="primary" :underline="false" :href="scope.row.publishUrl" target="_blank">{{ scope.row.publishUrl }}</el-link>
                 <span v-else>—</span>
               </template>
             </el-table-column>
-            <el-table-column label="发布时间" prop="publishTime" width="170" align="center">
+            <el-table-column label="发布时间" prop="publishTime" :min-width="colWidth('publishTime', 170)" align="center" resizable>
               <template #default="scope">{{ scope.row.publishTime || '—' }}</template>
             </el-table-column>
             <el-table-column label="操作" width="170" align="center" fixed="right" class-name="col-action">
@@ -278,6 +278,9 @@ import { useDetailCard } from '@/composables/useDetailCard'
 import MkMaterialPicker from '@/components/MkMaterialPicker/index.vue'
 import ActivityPicker from '@/components/ActivityPicker/index.vue'
 import ChannelPicker from '@/components/ChannelPicker/index.vue'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('mk_content_detail_index')
+
 
 const { collapsedCards, toggleCard } = useDetailCard(['basic', 'package', 'publish', 'auditLog'])
 
@@ -318,7 +321,7 @@ const editable = computed(() => isNew.value || content.value.auditStatus === '0'
 
 /** 加载内容详情（主档+内容包集合） */
 function loadData() {
-  if (isNew.value) { loading.value = false; resetForm(); return }
+  if (isNew.value) { loading.value = false; applySavedWidths(); resetForm(); return }
   loading.value = true
   getContent(contentId.value).then(res => {
     const data = res.data || {}

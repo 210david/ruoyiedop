@@ -77,30 +77,30 @@
 
       <!-- 表格 -->
       <div class="table-wrap">
-        <el-table v-loading="loading" :data="list" border class="app-table">
+        <el-table v-loading="loading" :data="list" border class="app-table" ref="tableRef" @header-dragend="onHeaderDragEnd">
           <el-table-column type="index" label="序号" width="70" align="center" />
-          <el-table-column label="请假标题" prop="title" min-width="150" show-overflow-tooltip>
+          <el-table-column label="请假标题" prop="title" :min-width="colWidth('title', 150)" show-overflow-tooltip resizable>
             <template #default="scope"
               ><span class="col-strong">{{ scope.row.title }}</span></template
             >
           </el-table-column>
-          <el-table-column label="类型" prop="leaveType" width="90" align="center">
+          <el-table-column label="类型" prop="leaveType" :width="colWidth('leaveType', 90)" align="center" resizable>
             <template #default="scope">
               <span class="badge violet">{{ leaveTypeLabel(scope.row.leaveType) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="开始日期" prop="startDate" width="110" align="center" />
-          <el-table-column label="结束日期" prop="endDate" width="110" align="center" />
-          <el-table-column label="天数" prop="days" width="80" align="right" class-name="col-num" />
-          <el-table-column label="状态" prop="status" width="100" align="center">
+          <el-table-column label="开始日期" prop="startDate" :width="colWidth('startDate', 110)" align="center" resizable />
+          <el-table-column label="结束日期" prop="endDate" :width="colWidth('endDate', 110)" align="center" resizable />
+          <el-table-column label="天数" prop="days" :width="colWidth('days', 80)" align="right" class-name="col-num" resizable />
+          <el-table-column label="状态" prop="status" :width="colWidth('status', 100)" align="center" resizable>
             <template #default="scope">
               <span class="badge" :class="statusBadge(scope.row.status)"> <span class="dot"></span>{{ statusLabel(scope.row.status) }} </span>
             </template>
           </el-table-column>
-          <el-table-column label="审批意见" prop="auditOpinion" min-width="140" show-overflow-tooltip>
+          <el-table-column label="审批意见" prop="auditOpinion" :min-width="colWidth('auditOpinion', 140)" show-overflow-tooltip resizable>
             <template #default="scope">{{ scope.row.auditOpinion || '-' }}</template>
           </el-table-column>
-          <el-table-column label="申请时间" prop="createTime" width="170" align="center" />
+          <el-table-column label="申请时间" prop="createTime" :min-width="colWidth('createTime', 170)" align="center" resizable />
           <el-table-column label="操作" width="200" align="center" fixed="right" class-name="col-action">
             <template #default="scope">
               <div class="action-btn-row">
@@ -298,6 +298,9 @@ import WmProcessDiagram from '@/components/WmProcessDiagram.vue';
 import FlowOpinion from '@/components/FlowOpinion/index.vue';
 import request from '@/utils/request';
 import { Search, Filter } from '@element-plus/icons-vue';
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('flowable_leave_index')
+
 
 const { proxy } = getCurrentInstance();
 
@@ -381,10 +384,10 @@ function getList() {
     .then((res) => {
       list.value = res.rows || [];
       total.value = res.total;
-      loading.value = false;
+      loading.value = false; applySavedWidths();
     })
     .catch(() => {
-      loading.value = false;
+      loading.value = false; applySavedWidths();
     });
 }
 

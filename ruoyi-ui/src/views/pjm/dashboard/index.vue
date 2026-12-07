@@ -97,19 +97,19 @@
           </div>
         </div>
         <div class="table-wrap">
-          <el-table :data="riskList" border class="app-table" max-height="360">
-            <el-table-column label="类型" width="90" align="center">
+          <el-table :data="riskList" border class="app-table" max-height="360" ref="tableRef" @header-dragend="onHeaderDragEnd">
+            <el-table-column label="类型" :width="colWidth('类型', 90)" align="center" resizable>
               <template #default="scope">
                 <span class="badge" :class="scope.row.riskType === '1' ? 'amber' : 'red'">{{ scope.row.riskType === '1' ? '风险' : '问题' }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="标题" prop="title" show-overflow-tooltip min-width="180" />
-            <el-table-column label="等级" width="100" align="center">
+            <el-table-column label="标题" prop="title" show-overflow-tooltip :min-width="colWidth('title', 180)" resizable />
+            <el-table-column label="等级" :width="colWidth('等级', 100)" align="center" resizable>
               <template #default="scope">
                 <span class="badge" :class="riskLevelBadge(scope.row.level)">{{ riskLevelLabel(scope.row.level) }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="状态" width="110" align="center">
+            <el-table-column label="状态" :width="colWidth('状态', 110)" align="center" resizable>
               <template #default="scope">
                 <span class="badge" :class="riskStatusBadge(scope.row.status)">
                   <span class="dot"></span>{{ riskStatusLabel(scope.row.status) }}
@@ -130,6 +130,9 @@ import { listProject, getProject } from '@/api/pjm/project'
 import { listMilestone } from '@/api/pjm/milestone'
 import { listRisk } from '@/api/pjm/risk'
 import ProjectPicker from '@/components/ProjectPicker/index.vue'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('pjm_dashboard_index')
+
 
 const selectedProjectId = ref(null)
 const projectOptions = ref([])

@@ -68,15 +68,15 @@
           <el-table-column label="所属项目" prop="projectName" key="projectName" :min-width="180" resizable show-overflow-tooltip>
             <template #default="scope">{{ getProjectName(scope.row.projectId) }}</template>
           </el-table-column>
-          <el-table-column label="资料类型" prop="attachmentType" key="attachmentType" width="120" resizable align="center">
+          <el-table-column label="资料类型" prop="attachmentType" key="attachmentType" :width="colWidth('attachmentType', 120)" resizable align="center">
             <template #default="scope">
               <span class="badge" :class="typeBadge(scope.row.attachmentType)">{{ typeLabel(scope.row.attachmentType) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="上传人" prop="createBy" key="createBy" width="110" resizable align="center">
+          <el-table-column label="上传人" prop="createBy" key="createBy" :width="colWidth('createBy', 110)" resizable align="center">
             <template #default="scope">{{ scope.row.createBy || '-' }}</template>
           </el-table-column>
-          <el-table-column label="上传时间" prop="createTime" key="createTime" width="170" resizable align="center">
+          <el-table-column label="上传时间" prop="createTime" key="createTime" :min-width="colWidth('createTime', 170)" resizable align="center">
             <template #default="scope">{{ scope.row.createTime || '-' }}</template>
           </el-table-column>
           <el-table-column label="备注" prop="remark" key="remark" :min-width="160" resizable show-overflow-tooltip>
@@ -230,7 +230,7 @@ function onProjectPickerConfirm(p) {
   handleQuery()
 }
 const columns = reactive({ fileName: { visible: true }, attachmentType: { visible: true } })
-const { colWidth, onHeaderDragEnd, tableRef } = useColumnResize('pjm_attachment_index')
+const {  colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('pjm_attachment_index')
 
 const activeFilterCount = computed(() => {
   let c = 0

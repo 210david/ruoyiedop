@@ -393,7 +393,7 @@ import { QuestionFilled } from '@element-plus/icons-vue'
 const { proxy } = getCurrentInstance()
 const router = useRouter()
 const { collapsedCards, toggleCard } = useDetailCard(['e0', 'e1', 'e2', 'v0', 'v1', 'v2'])
-const { colWidth, onHeaderDragEnd, tableRef } = useColumnResize('oa_seal_index')
+const {  colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('oa_seal_index')
 const { oa_seal_type: sealTypeOptions } = proxy.useDict('oa_seal_type')
 const { oa_seal_status: sealStatusOptions } = proxy.useDict('oa_seal_status')
 
@@ -464,6 +464,7 @@ function getList() {
     sealList.value = response.rows
     total.value = response.total
     loading.value = false
+    applySavedWidths()
     loadStatusCounts()
   })
 }

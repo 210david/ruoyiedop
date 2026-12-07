@@ -70,18 +70,18 @@
               <span v-else>-</span>
             </template>
           </el-table-column>
-          <el-table-column label="日期格式" prop="dateFormat" key="dateFormat" width="120" align="center" v-if="columns.dateFormat.visible">
+          <el-table-column label="日期格式" prop="dateFormat" key="dateFormat" :width="colWidth('dateFormat', 120)" align="center" v-if="columns.dateFormat.visible" resizable>
             <template #default="scope"><span v-if="scope.row.dateFormat" class="col-mono">{{ scope.row.dateFormat }}</span><span v-else>-</span></template>
           </el-table-column>
-          <el-table-column label="重置类型" prop="resetType" key="resetType" width="100" align="center" v-if="columns.resetType.visible">
+          <el-table-column label="重置类型" prop="resetType" key="resetType" :width="colWidth('resetType', 100)" align="center" v-if="columns.resetType.visible" resizable>
             <template #default="scope"><span class="badge violet">{{ resetTypeLabel(scope.row.resetType) }}</span></template>
           </el-table-column>
-          <el-table-column label="序列号长度" prop="seqLength" key="seqLength" width="100" align="center" v-if="columns.seqLength.visible" />
-          <el-table-column label="当前序列号" prop="currentSeq" key="currentSeq" width="100" align="center" v-if="columns.currentSeq.visible" />
-          <el-table-column label="预览编号" prop="preview" key="preview" width="200" v-if="columns.preview.visible">
+          <el-table-column label="序列号长度" prop="seqLength" key="seqLength" :width="colWidth('seqLength', 100)" align="center" v-if="columns.seqLength.visible" resizable />
+          <el-table-column label="当前序列号" prop="currentSeq" key="currentSeq" :width="colWidth('currentSeq', 100)" align="center" v-if="columns.currentSeq.visible" resizable />
+          <el-table-column label="预览编号" prop="preview" key="preview" :min-width="colWidth('preview', 200)" v-if="columns.preview.visible" resizable>
             <template #default="scope"><span class="col-mono" style="color: var(--brand-600); font-weight: 600;">{{ scope.row.preview }}</span></template>
           </el-table-column>
-          <el-table-column label="状态" prop="status" key="status" width="100" align="center" v-if="columns.status.visible">
+          <el-table-column label="状态" prop="status" key="status" :width="colWidth('status', 100)" align="center" v-if="columns.status.visible" resizable>
             <template #default="scope"><span class="badge" :class="badgeClass(scope.row.status)"><span class="dot"></span>{{ statusLabel(scope.row.status) }}</span></template>
           </el-table-column>
           <el-table-column label="备注" prop="remark" key="remark" :min-width="colWidth('remark', 200)" resizable :show-overflow-tooltip="true" v-if="columns.remark.visible" />

@@ -79,17 +79,17 @@
             <span class="chart-panel__desc">最近10条检验记录</span>
           </div>
           <div class="chart-panel__body" style="padding: 0;">
-<el-table :data="recentInspTasks" border size="small">
+<el-table :data="recentInspTasks" border size="small" ref="tableRef" @header-dragend="onHeaderDragEnd">
 <el-table-column type="index" label="序号" width="85" align="center" />
-<el-table-column label="任务编号" prop="taskNo" min-width="140" />
-              <el-table-column label="类型" prop="taskType" width="80" align="center">
+<el-table-column label="任务编号" prop="taskNo" :min-width="colWidth('taskNo', 140)" resizable />
+              <el-table-column label="类型" prop="taskType" :width="colWidth('taskType', 80)" align="center" resizable>
                 <template #default="scope"><dict-tag :options="qms_insp_type" :value="scope.row.taskType" /></template>
               </el-table-column>
-              <el-table-column label="物料" prop="materialName" min-width="160" show-overflow-tooltip />
-              <el-table-column label="状态" prop="taskStatus" width="80" align="center">
+              <el-table-column label="物料" prop="materialName" :min-width="colWidth('materialName', 160)" show-overflow-tooltip resizable />
+              <el-table-column label="状态" prop="taskStatus" :width="colWidth('taskStatus', 80)" align="center" resizable>
                 <template #default="scope"><dict-tag :options="qms_insp_task_status" :value="scope.row.taskStatus" /></template>
               </el-table-column>
-              <el-table-column label="结果" prop="inspectResult" width="80" align="center">
+              <el-table-column label="结果" prop="inspectResult" :width="colWidth('inspectResult', 80)" align="center" resizable>
                 <template #default="scope"><dict-tag :options="qms_insp_result" :value="scope.row.inspectResult" /></template>
               </el-table-column>
             </el-table>
@@ -125,6 +125,9 @@
 import * as echarts from 'echarts'
 import { Document, CircleCheck, Warning, CircleClose } from '@element-plus/icons-vue'
 import { getDashboardSummary, getInspTypeDist, getDefectLevelDist, getRecentInspTasks, getRecentNcrs } from '@/api/qms/dashboard'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('qms_dashboard_index')
+
 
 const { proxy } = getCurrentInstance()
 const { qms_insp_type, qms_insp_task_status, qms_insp_result, qms_defect_level, qms_ncr_status } = proxy.useDict('qms_insp_type', 'qms_insp_task_status', 'qms_insp_result', 'qms_defect_level', 'qms_ncr_status')
@@ -159,6 +162,7 @@ function loadData() {
       renderDefectLevelChart(defectLevelRes.data)
     })
     loading.value = false
+    applySavedWidths()
   })
 }
 

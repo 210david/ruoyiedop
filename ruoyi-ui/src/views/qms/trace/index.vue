@@ -55,25 +55,25 @@
       <el-tabs v-model="fallbackTab" class="fallback-tabs">
         <!-- 检验记录 -->
         <el-tab-pane :label="`检验记录 (${fallbackData.inspectTasks?.length || 0})`" name="insp">
-          <el-table :data="fallbackData.inspectTasks || []" border size="small">
-            <el-table-column label="任务编号" prop="taskNo" min-width="120" />
-            <el-table-column label="检验类型" prop="taskType" min-width="80">
+          <el-table :data="fallbackData.inspectTasks || []" border size="small" ref="tableRef" @header-dragend="onHeaderDragEnd">
+            <el-table-column label="任务编号" prop="taskNo" :min-width="colWidth('taskNo', 120)" resizable />
+            <el-table-column label="检验类型" prop="taskType" :min-width="colWidth('taskType', 80)" resizable>
               <template #default="s">
                 <el-tag :type="inspTypeColor(s.row.taskType)" size="small">{{ s.row.taskType }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="来源单号" prop="sourceNo" min-width="120" />
-            <el-table-column label="物料" min-width="160">
+            <el-table-column label="来源单号" prop="sourceNo" :min-width="colWidth('sourceNo', 120)" resizable />
+            <el-table-column label="物料" :min-width="colWidth('物料', 160)" resizable>
               <template #default="s">{{ s.row.materialCode }} / {{ s.row.materialName }}</template>
             </el-table-column>
-            <el-table-column label="供应商" prop="supplierName" min-width="120" />
-            <el-table-column label="判定结果" min-width="80">
+            <el-table-column label="供应商" prop="supplierName" :min-width="colWidth('supplierName', 120)" resizable />
+            <el-table-column label="判定结果" :min-width="colWidth('判定结果', 80)" resizable>
               <template #default="s">
                 <el-tag :type="s.row.inspectResult === '1' ? 'success' : 'danger'" size="small">{{ s.row.inspectResult === '1' ? '合格' : '不合格' }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="检验员" prop="inspectorName" min-width="80" />
-            <el-table-column label="检验时间" prop="inspectTime" min-width="150" />
+            <el-table-column label="检验员" prop="inspectorName" :min-width="colWidth('inspectorName', 80)" resizable />
+            <el-table-column label="检验时间" prop="inspectTime" :min-width="colWidth('inspectTime', 150)" resizable />
           </el-table>
           <el-empty v-if="!fallbackData.inspectTasks?.length" description="无检验记录" :image-size="60" />
         </el-tab-pane>
@@ -476,6 +476,9 @@
 import { ref, reactive, getCurrentInstance, onMounted } from 'vue'
 import { forwardTrace, backwardTrace, fallbackTrace } from '@/api/qms/trace'
 import { useRouter, useRoute } from 'vue-router'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('qms_trace_index')
+
 
 const { proxy } = getCurrentInstance()
 const { qms_genealogy_source } = proxy.useDict('qms_genealogy_source')

@@ -19,8 +19,7 @@
             :height="tableHeight"
             highlight-current-row
             @row-click="getCacheKeys"
-            style="width: 100%"
-          >
+            style="width: 100%" ref="tableRef" @header-dragend="onHeaderDragEnd">
             <el-table-column
               label="序号"
               width="60"
@@ -156,6 +155,9 @@
 
 <script setup name="CacheList">
 import { listCacheName, listCacheKey, getCacheValue, clearCacheName, clearCacheKey, clearCacheAll } from "@/api/monitor/cache"
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('monitor_cache_list_index')
+
 
 const { proxy } = getCurrentInstance()
 
@@ -173,6 +175,7 @@ function getCacheNames() {
   listCacheName().then(response => {
     cacheNames.value = response.data
     loading.value = false
+    applySavedWidths()
   })
 }
 

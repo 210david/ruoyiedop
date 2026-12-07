@@ -113,7 +113,7 @@
             </template>
           </el-table-column>
           <!-- ★ 关联标准列 -->
-          <el-table-column label="关联标准" prop="riskStdCode" key="riskStdCode" width="280" resizable show-overflow-tooltip v-if="columns.riskStdCode?.visible !== false">
+          <el-table-column label="关联标准" prop="riskStdCode" key="riskStdCode" :min-width="colWidth('riskStdCode', 280)" resizable show-overflow-tooltip v-if="columns.riskStdCode?.visible !== false">
             <template #default="scope">{{ scope.row.riskStdCode || '-' }}</template>
           </el-table-column>
           <el-table-column label="等级" prop="level" key="level" :width="colWidth('level', 100)" resizable align="center" v-if="columns.level.visible">

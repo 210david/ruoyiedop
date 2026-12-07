@@ -62,45 +62,45 @@
       </div>
 
       <div class="table-wrap" v-if="!queryParams.projectId">
-        <el-table v-loading="summaryLoading" :data="summaryList" border class="app-table">
+        <el-table v-loading="summaryLoading" :data="summaryList" border class="app-table" ref="tableRef" @header-dragend="onHeaderDragEnd">
           <el-table-column type="index" label="序号" width="70" align="center" />
-          <el-table-column label="项目编号" prop="projectNo" width="150" align="center">
+          <el-table-column label="项目编号" prop="projectNo" :min-width="colWidth('projectNo', 150)" align="center" resizable>
             <template #default="scope"><span class="col-mono">{{ scope.row.projectNo }}</span></template>
           </el-table-column>
-          <el-table-column label="项目名称" prop="projectName" min-width="220" show-overflow-tooltip />
-          <el-table-column label="合同总额(元)" width="150" align="right" class-name="col-num">
+          <el-table-column label="项目名称" prop="projectName" :min-width="colWidth('projectName', 220)" show-overflow-tooltip resizable />
+          <el-table-column label="合同总额(元)" :min-width="colWidth('合同总额(元)', 150)" align="right" class-name="col-num" resizable>
             <template #default="scope"><span class="col-amt">{{ money(scope.row.contractAmount) }}</span></template>
           </el-table-column>
-          <el-table-column label="实际结算(元)" width="150" align="right" class-name="col-num">
+          <el-table-column label="实际结算(元)" :min-width="colWidth('实际结算(元)', 150)" align="right" class-name="col-num" resizable>
             <template #default="scope"><span class="col-amt">{{ money(scope.row.settlementAmount) }}</span></template>
           </el-table-column>
-          <el-table-column label="质保金额(元)" width="150" align="right" class-name="col-num">
+          <el-table-column label="质保金额(元)" :min-width="colWidth('质保金额(元)', 150)" align="right" class-name="col-num" resizable>
             <template #default="scope"><span class="col-amt">{{ money(scope.row.warrantyAmount) }}</span></template>
           </el-table-column>
-          <el-table-column label="质保金比例" width="110" align="center">
+          <el-table-column label="质保金比例" :width="colWidth('质保金比例', 110)" align="center" resizable>
             <template #default="scope">{{ Number(scope.row.warrantyPercent || 0).toFixed(2) }}%</template>
           </el-table-column>
-          <el-table-column label="已收工程款(元)" width="150" align="right" class-name="col-num">
+          <el-table-column label="已收工程款(元)" :min-width="colWidth('已收工程款(元)', 150)" align="right" class-name="col-num" resizable>
             <template #default="scope"><span class="col-amt">{{ money(progressReceived(scope.row)) }}</span></template>
           </el-table-column>
-          <el-table-column label="已收质保金(元)" width="150" align="right" class-name="col-num">
+          <el-table-column label="已收质保金(元)" :min-width="colWidth('已收质保金(元)', 150)" align="right" class-name="col-num" resizable>
             <template #default="scope"><span class="col-amt">{{ money(warrantyReceived(scope.row)) }}</span></template>
           </el-table-column>
-          <el-table-column label="质保金状态" width="120" align="center">
+          <el-table-column label="质保金状态" :width="colWidth('质保金状态', 120)" align="center" resizable>
             <template #default="scope">
               <el-tag size="small" :type="warrantyStatusType(scope.row)" effect="light">{{ warrantyStatus(scope.row) }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="已开票(元)" width="150" align="right" class-name="col-num">
+          <el-table-column label="已开票(元)" :min-width="colWidth('已开票(元)', 150)" align="right" class-name="col-num" resizable>
             <template #default="scope"><span class="col-amt">{{ money(scope.row.invoicedAmount) }}</span></template>
           </el-table-column>
-          <el-table-column label="待收工程款(元)" width="150" align="right" class-name="col-num">
+          <el-table-column label="待收工程款(元)" :min-width="colWidth('待收工程款(元)', 150)" align="right" class-name="col-num" resizable>
             <template #default="scope"><span class="col-amt">{{ money(pendingProgress(scope.row)) }}</span></template>
           </el-table-column>
-          <el-table-column label="待收质保金(元)" width="150" align="right" class-name="col-num">
+          <el-table-column label="待收质保金(元)" :min-width="colWidth('待收质保金(元)', 150)" align="right" class-name="col-num" resizable>
             <template #default="scope"><span class="col-amt">{{ money(pendingWarranty(scope.row)) }}</span></template>
           </el-table-column>
-          <el-table-column label="工程款回款比例" width="180">
+          <el-table-column label="工程款回款比例" :min-width="colWidth('工程款回款比例', 180)" resizable>
             <template #default="scope">
               <div class="pbar-wrap">
                 <div class="pbar">

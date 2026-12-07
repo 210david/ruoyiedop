@@ -245,6 +245,7 @@ function getList() {
     ledgerList.value = res.rows || []
     total.value = res.total || 0
     loading.value = false
+    applySavedWidths()
   }).catch(() => { loading.value = false })
 }
 
