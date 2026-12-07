@@ -248,6 +248,39 @@ class OaFlowBindListenerTest
                 "sealApply", sealVars("不存在的印章", "携出盖章"))));
     }
 
+    @Test
+    @DisplayName("用印申请：印章多选（「、」分隔）→ 逐枚关联印章台账")
+    void sealApply_multiSealsBindEach()
+    {
+        listener.onApplicationEvent(event(FlowFormSubmitEvent.PHASE_COMPLETE, "sealApply",
+                "Activity_seal", "综合管理部审核并盖章", sealVars("公司公章、合同专用章", "携出盖章")));
+
+        verify(jdbcTemplate).update(
+                "UPDATE biz_oa_seal SET flow_instance_id = ?, status = CASE WHEN status = '0' THEN '3' ELSE status END WHERE seal_name = ? AND del_flag = '0'",
+                INSTANCE_ID, "公司公章");
+        verify(jdbcTemplate).update(
+                "UPDATE biz_oa_seal SET flow_instance_id = ?, status = CASE WHEN status = '0' THEN '3' ELSE status END WHERE seal_name = ? AND del_flag = '0'",
+                INSTANCE_ID, "合同专用章");
+    }
+
+    @Test
+    @DisplayName("用印申请：逗号分隔或含空白（历史兼容）→ 按段拆分并去空白逐枚关联")
+    void sealApply_commaSeparatedSealsBindEach()
+    {
+        listener.onApplicationEvent(event(FlowFormSubmitEvent.PHASE_START, "sealApply",
+                sealVars("公司公章， 合同专用章,法人章", null)));
+
+        verify(jdbcTemplate).update(
+                "UPDATE biz_oa_seal SET flow_instance_id = ? WHERE seal_name = ? AND del_flag = '0'",
+                INSTANCE_ID, "公司公章");
+        verify(jdbcTemplate).update(
+                "UPDATE biz_oa_seal SET flow_instance_id = ? WHERE seal_name = ? AND del_flag = '0'",
+                INSTANCE_ID, "合同专用章");
+        verify(jdbcTemplate).update(
+                "UPDATE biz_oa_seal SET flow_instance_id = ? WHERE seal_name = ? AND del_flag = '0'",
+                INSTANCE_ID, "法人章");
+    }
+
     // ==================== 隔离与容错 ====================
 
     @Test
