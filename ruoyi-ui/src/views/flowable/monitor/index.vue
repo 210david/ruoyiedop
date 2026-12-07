@@ -134,8 +134,14 @@
             <right-toolbar v-model:showSearch="showSearch" @queryTable="getList" :columns="columns" storageKey="flowable_monitor_columns" />
           </div>
 
+          <div class="batch-bar" style="display:flex; justify-content:flex-end; align-items:center; gap:12px; padding:0 0 8px 0;">
+            <span v-if="selectedInstances.length" style="color:#909399;font-size:13px;">已选 {{ selectedInstances.length }} 条</span>
+            <el-button type="danger" plain icon="Delete" :disabled="!selectedInstances.length"
+              v-hasPermi="['flowable:monitor:remove']" @click="handleBatchDelete">批量删除</el-button>
+          </div>
           <div class="table-wrap">
-            <el-table ref="tableRef" v-loading="loading" :data="list" border class="app-table" @header-dragend="onHeaderDragEnd">
+            <el-table ref="tableRef" v-loading="loading" :data="list" border class="app-table" @header-dragend="onHeaderDragEnd" @selection-change="handleSelectionChange">
+              <el-table-column type="selection" width="42" align="center" />
               <el-table-column type="index" label="序号" :width="colWidth('序号', 85)" align="center" />
               <el-table-column v-if="columns.title.visible" label="流程标题" prop="title" key="title" :min-width="colWidth('title', 210)" show-overflow-tooltip>
                 <template #default="scope">
@@ -895,6 +901,32 @@ function confirmRemove(row) {
     refreshAll()
   }).catch(e => {
     if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError('删除失败：' + (e?.message || e))
+  })
+}
+
+// ===== 批量删除：逐条调用后端删除接口（后端逐条鉴权，失败不影响其余） =====
+const selectedInstances = ref([])
+
+function handleSelectionChange(rows) {
+  selectedInstances.value = rows
+}
+
+function handleBatchDelete() {
+  if (!selectedInstances.value.length) return
+  const ids = selectedInstances.value.map(r => r.instanceId)
+  proxy.$modal.confirm('确认删除选中的 ' + ids.length + ' 个流程？删除后流程实例与全部审批记录将被彻底清除，不可恢复。', '批量删除', {
+    confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning'
+  }).then(async () => {
+    const results = await Promise.allSettled(ids.map(id => deleteMonitorProcess(id)))
+    const ok = results.filter(r => r.status === 'fulfilled').length
+    const fail = results.length - ok
+    if (fail === 0) proxy.$modal.msgSuccess('已删除 ' + ok + ' 个流程')
+    else if (ok === 0) proxy.$modal.msgError('批量删除失败，请检查权限后重试')
+    else proxy.$modal.msgWarning('已删除 ' + ok + ' 个，失败 ' + fail + ' 个（无权限或已被删除的流程会失败）')
+    selectedInstances.value = []
+    refreshAll()
+  }).catch(e => {
+    if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError('批量删除失败：' + (e?.message || e))
   })
 }
 
