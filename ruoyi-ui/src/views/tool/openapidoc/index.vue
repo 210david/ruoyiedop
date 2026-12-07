@@ -67,15 +67,15 @@
             <pre class="code-block">curl -H "X-API-Key: YOUR_API_KEY" http://your-server:8081/openapi/v1/wms/material/list</pre>
 
             <h3>响应结构</h3>
-            <el-table :data="responseStructures" border>
-              <el-table-column prop="code" label="HTTP状态码" width="120" />
+            <el-table :data="responseStructures" border ref="tableRef" @header-dragend="onHeaderDragEnd">
+              <el-table-column prop="code" label="HTTP状态码" :width="colWidth('code', 120)" resizable />
               <el-table-column prop="desc" label="说明" />
-              <el-table-column prop="example" label="示例" min-width="200" />
+              <el-table-column prop="example" label="示例" :min-width="colWidth('example', 200)" resizable />
             </el-table>
 
             <h3>模块总览</h3>
             <el-table :data="apiModules" border>
-              <el-table-column prop="name" label="模块名称" width="200" />
+              <el-table-column prop="name" label="模块名称" min-width="200" />
               <el-table-column prop="code" label="模块编码" width="100" />
               <el-table-column prop="desc" label="包含功能" />
               <el-table-column label="接口数" width="80">
@@ -96,7 +96,7 @@
             <!-- 请求参数 -->
             <h3>请求参数</h3>
             <el-table :data="currentApi.params" border size="small">
-              <el-table-column prop="name" label="参数名" width="180" />
+              <el-table-column prop="name" label="参数名" min-width="180" />
               <el-table-column prop="type" label="类型" width="100" />
               <el-table-column label="必填" width="70">
                 <template #default="{ row }">
@@ -113,7 +113,7 @@
             <template v-if="currentApi.responseFields && currentApi.responseFields.length">
               <h3>响应字段说明</h3>
               <el-table :data="currentApi.responseFields" border size="small">
-                <el-table-column prop="name" label="字段名" width="180" />
+                <el-table-column prop="name" label="字段名" min-width="180" />
                 <el-table-column prop="type" label="类型" width="120" />
                 <el-table-column prop="desc" label="说明" min-width="250" />
               </el-table>
@@ -150,6 +150,9 @@
 import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { API_BASE_INFO, API_MODULES, ALL_APIS } from './apiData'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('tool_openapidoc_index')
+
 
 const route = useRoute()
 const baseInfo = API_BASE_INFO

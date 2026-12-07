@@ -370,7 +370,7 @@ import { QuestionFilled } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()
 const { collapsedCards, toggleCard } = useDetailCard(['e0', 'e1', 'e2', 'v0', 'v1', 'v2'])
-const { colWidth, onHeaderDragEnd, tableRef } = useColumnResize('oa_document_index')
+const {  colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('oa_document_index')
 const { oa_doc_type: docTypeOptions, oa_doc_level: docLevelOptions, oa_doc_status: docStatusOptions } = proxy.useDict('oa_doc_type', 'oa_doc_level', 'oa_doc_status')
 
 const importRef = ref()
@@ -435,6 +435,7 @@ function getList() {
     documentList.value = response.rows
     total.value = response.total
     loading.value = false
+    applySavedWidths()
     loadStatusCounts()
   })
 }

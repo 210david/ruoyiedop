@@ -87,8 +87,7 @@
                 stripe
                 :row-class-name="tableRowClassName"
                 style="width: 100%"
-                :default-expand-all="false"
-              >
+                :default-expand-all="false" ref="tableRef" @header-dragend="onHeaderDragEnd">
                 <el-table-column type="expand">
                   <template #default="{ row }">
                     <div class="api-detail">
@@ -110,14 +109,14 @@
                       <div v-if="row.params && row.params.length" class="detail-section">
                         <div class="detail-label">请求参数</div>
                         <el-table :data="row.params" size="small" border style="width: 100%">
-                          <el-table-column prop="name" label="参数名" width="160" />
-                          <el-table-column prop="type" label="类型" width="120" />
-                          <el-table-column label="位置" width="80">
+                          <el-table-column prop="name" label="参数名" :min-width="colWidth('name', 160)" resizable />
+                          <el-table-column prop="type" label="类型" :width="colWidth('type', 120)" resizable />
+                          <el-table-column label="位置" :width="colWidth('位置', 80)" resizable>
                             <template #default="{ row: p }">
                               <el-tag size="small" :type="paramPosType(p.in)">{{ p.in || 'query' }}</el-tag>
                             </template>
                           </el-table-column>
-                          <el-table-column label="必填" width="70">
+                          <el-table-column label="必填" :width="colWidth('必填', 70)" resizable>
                             <template #default="{ row: p }">
                               <el-tag size="small" :type="p.required ? 'danger' : 'info'">{{ p.required ? '是' : '否' }}</el-tag>
                             </template>
@@ -151,25 +150,25 @@
                   </template>
                 </el-table-column>
 
-                <el-table-column label="方式" width="90" align="center">
+                <el-table-column label="方式" :width="colWidth('方式', 90)" align="center" resizable>
                   <template #default="{ row }">
                     <el-tag :type="methodTagType(row.method)" effect="dark" size="small" style="font-weight: bold">{{ row.method }}</el-tag>
                   </template>
                 </el-table-column>
 
-                <el-table-column label="接口路径" min-width="280">
+                <el-table-column label="接口路径" :min-width="colWidth('接口路径', 280)" resizable>
                   <template #default="{ row }">
                     <span class="api-path">{{ row.path }}</span>
                   </template>
                 </el-table-column>
 
-                <el-table-column label="接口说明" min-width="220">
+                <el-table-column label="接口说明" :min-width="colWidth('接口说明', 220)" resizable>
                   <template #default="{ row }">
                     <span class="api-summary">{{ row.summary }}</span>
                   </template>
                 </el-table-column>
 
-                <el-table-column label="权限" width="200">
+                <el-table-column label="权限" :min-width="colWidth('权限', 200)" resizable>
                   <template #default="{ row }">
                     <el-tag size="small" type="warning">{{ row.permission }}</el-tag>
                   </template>
@@ -192,6 +191,9 @@ import { useRoute } from 'vue-router'
 import { Document, Search, Folder, CopyDocument } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { API_MODULES, getStats } from './apiData'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('tool_apidoc_index')
+
 
 const route = useRoute()
 const stats = getStats()

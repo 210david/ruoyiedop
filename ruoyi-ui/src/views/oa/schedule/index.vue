@@ -54,24 +54,24 @@
 
       <!-- 列表视图 -->
       <div v-show="viewMode === 'list'">
-        <el-table v-loading="loading" :data="scheduleList" @selection-change="handleSelectionChange">
+        <el-table v-loading="loading" :data="scheduleList" @selection-change="handleSelectionChange" ref="tableRef" @header-dragend="onHeaderDragEnd">
           <el-table-column type="selection" width="55" align="center" />
-          <el-table-column label="日程标题" prop="title" show-overflow-tooltip min-width="160" />
-          <el-table-column label="类型" prop="scheduleType" width="100" align="center">
+          <el-table-column label="日程标题" prop="title" show-overflow-tooltip :min-width="colWidth('title', 160)" resizable />
+          <el-table-column label="类型" prop="scheduleType" :width="colWidth('scheduleType', 100)" align="center" resizable>
             <template #default="scope">
               <dict-tag :options="oa_schedule_type" :value="scope.row.scheduleType" />
             </template>
           </el-table-column>
-          <el-table-column label="开始时间" prop="startTime" width="150" align="center">
+          <el-table-column label="开始时间" prop="startTime" :min-width="colWidth('startTime', 150)" align="center" resizable>
             <template #default="scope">{{ scope.row.allDay === '1' ? parseTime(scope.row.startTime, '{y}-{m}-{d}') + ' 全天' : scope.row.startTime }}</template>
           </el-table-column>
-          <el-table-column label="结束时间" prop="endTime" width="150" align="center">
+          <el-table-column label="结束时间" prop="endTime" :min-width="colWidth('endTime', 150)" align="center" resizable>
             <template #default="scope">{{ scope.row.endTime || '-' }}</template>
           </el-table-column>
-          <el-table-column label="地点" prop="location" show-overflow-tooltip min-width="120" />
-          <el-table-column label="参与人" prop="participants" show-overflow-tooltip min-width="120" />
-          <el-table-column label="所属人" prop="owner" width="100" align="center" />
-          <el-table-column label="状态" prop="status" width="90" align="center">
+          <el-table-column label="地点" prop="location" show-overflow-tooltip :min-width="colWidth('location', 120)" resizable />
+          <el-table-column label="参与人" prop="participants" show-overflow-tooltip :min-width="colWidth('participants', 120)" resizable />
+          <el-table-column label="所属人" prop="owner" :width="colWidth('owner', 100)" align="center" resizable />
+          <el-table-column label="状态" prop="status" :width="colWidth('status', 90)" align="center" resizable>
             <template #default="scope">
               <dict-tag :options="oa_schedule_status" :value="scope.row.status" />
             </template>
@@ -182,6 +182,9 @@ import { listOaSchedule, listMySchedule, getOaSchedule, addOaSchedule, updateOaS
 import { parseTime } from '@/utils/ruoyi';
 import useUserStore from '@/store/modules/user';
 import UserPicker from '@/components/UserPicker/index.vue';
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('oa_schedule_index')
+
 
 const { proxy } = getCurrentInstance();
 const { oa_schedule_type, oa_schedule_status } = proxy.useDict("oa_schedule_type", "oa_schedule_status");
@@ -233,7 +236,7 @@ function getList() {
   listOaSchedule(params).then(response => {
     scheduleList.value = response.rows;
     total.value = response.total;
-    loading.value = false;
+    loading.value = false; applySavedWidths();
   });
   loadCalendar();
 }

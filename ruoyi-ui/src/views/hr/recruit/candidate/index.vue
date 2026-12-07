@@ -377,7 +377,7 @@ import { QuestionFilled } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()
 const { collapsedCards, toggleCard } = useDetailCard(['e0', 'e1', 'e2', 'v0', 'v1', 'v2'])
-const { colWidth, onHeaderDragEnd, tableRef } = useColumnResize('hr_recruit_candidate_index')
+const {  colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('hr_recruit_candidate_index')
 const { hr_recruit_channel: channelOptions, hr_education: educationOptions, hr_recruit_result: resultOptions, hr_recruit_candidate_status: candidateStatusOptions } = proxy.useDict('hr_recruit_channel', 'hr_education', 'hr_recruit_result', 'hr_recruit_candidate_status')
 
 const candidateList = ref([])
@@ -442,6 +442,7 @@ function getList() {
     candidateList.value = response.rows
     total.value = response.total
     loading.value = false
+    applySavedWidths()
     loadStatusCounts()
   })
 }

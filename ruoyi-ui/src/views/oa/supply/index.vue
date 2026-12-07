@@ -358,7 +358,7 @@ import { QuestionFilled } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()
 const { collapsedCards, toggleCard } = useDetailCard(['e0', 'e1', 'e2', 'v0', 'v1', 'v2'])
-const { colWidth, onHeaderDragEnd, tableRef } = useColumnResize('oa_supply_index')
+const {  colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('oa_supply_index')
 const { oa_supply_type: supplyTypeOptions, oa_supply_status: supplyStatusOptions } = proxy.useDict('oa_supply_type', 'oa_supply_status')
 
 const importRef = ref()
@@ -432,6 +432,7 @@ function getList() {
     supplyList.value = response.rows
     total.value = response.total
     loading.value = false
+    applySavedWidths()
     loadStatusCounts()
   })
 }

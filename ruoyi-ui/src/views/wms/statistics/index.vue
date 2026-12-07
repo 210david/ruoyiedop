@@ -160,7 +160,7 @@
       <el-table ref="tableRef" border v-loading="alertLoading" :data="alertList" style="width: 100%" @header-dragend="onHeaderDragEnd">
         <el-table-column type="index" label="序号" key="序号" :width="colWidth('序号', 85)" resizable align="center" />
         <el-table-column label="物料编码" prop="materialCode" :width="colWidth('materialCode', 140)" resizable />
-        <el-table-column label="物料名称" prop="materialName" show-overflow-tooltip min-width="180" />
+        <el-table-column label="物料名称" prop="materialName" show-overflow-tooltip :min-width="colWidth('materialName', 180)" resizable />
         <el-table-column label="规格型号" prop="specModel" :min-width="colWidth('specModel', 160)" resizable show-overflow-tooltip />
         <el-table-column label="物料类型" prop="materialType" :width="colWidth('materialType', 100)" resizable align="center">
           <template #default="scope"><dict-tag :options="wms_material_type" :value="scope.row.materialType" /></template>
@@ -173,7 +173,7 @@
         </el-table-column>
         <el-table-column label="安全下限" prop="safetyStockMin" :width="colWidth('safetyStockMin', 110)" resizable align="center" />
         <el-table-column label="安全上限" prop="safetyStockMax" :width="colWidth('safetyStockMax', 110)" resizable align="center" />
-        <el-table-column label="缺口" width="100" align="center">
+        <el-table-column label="缺口" :width="colWidth('缺口', 100)" align="center" resizable>
           <template #default="scope">
             <span style="color: #f56c6c; font-weight: bold">{{ (Number(scope.row.safetyStockMin) - Number(scope.row.qty)).toFixed(2) }}</span>
           </template>

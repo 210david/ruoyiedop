@@ -133,9 +133,9 @@
         <span class="nlq-summary-text">{{ resultSummary }}</span>
       </div>
 
-      <el-table :data="resultRows" border size="small" max-height="480" class="nlq-table" :header-cell-style="{ background: '#F8FAFC', color: '#111827', fontWeight: 600 }">
+      <el-table :data="resultRows" border size="small" max-height="480" class="nlq-table" :header-cell-style="{ background: '#F8FAFC', color: '#111827', fontWeight: 600 }" ref="tableRef" @header-dragend="onHeaderDragEnd">
         <el-table-column type="index" label="#" width="56" align="center" />
-        <el-table-column v-for="col in resultColumns" :key="col" :label="col" :prop="col" min-width="130" show-overflow-tooltip>
+        <el-table-column v-for="col in resultColumns" :key="col" :label="col" :prop="col" :min-width="colWidth('col', 130)" show-overflow-tooltip resizable>
           <template #default="{ row }">
             <span class="nlq-cell">{{ formatCell(row[col]) }}</span>
           </template>
@@ -163,6 +163,9 @@
 import { onUnmounted } from 'vue'
 import { nlQuery, nlQueryStream } from '@/api/ai/manage'
 import { getToken } from '@/utils/auth'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('ai_nlquery_index')
+
 
 const question = ref('')
 const querying = ref(false)

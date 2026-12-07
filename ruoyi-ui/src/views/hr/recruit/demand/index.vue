@@ -339,7 +339,7 @@ import { QuestionFilled } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()
 const { collapsedCards, toggleCard } = useDetailCard(['e0', 'e1', 'e2', 'v0', 'v1', 'v2'])
-const { colWidth, onHeaderDragEnd, tableRef } = useColumnResize('hr_recruit_demand_index')
+const {  colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('hr_recruit_demand_index')
 const { hr_recruit_post_type: postTypeOptions, hr_recruit_demand_status: demandStatusOptions } = proxy.useDict('hr_recruit_post_type', 'hr_recruit_demand_status')
 
 const demandList = ref([])
@@ -402,6 +402,7 @@ function getList() {
     demandList.value = response.rows
     total.value = response.total
     loading.value = false
+    applySavedWidths()
     loadStatusCounts()
   })
 }

@@ -75,7 +75,7 @@
         </template>
       </el-table-column>
       <el-table-column label="物料编码" prop="materialCode" :width="colWidth('materialCode', 130)" resizable />
-      <el-table-column label="物料名称" prop="materialName" min-width="180" show-overflow-tooltip />
+      <el-table-column label="物料名称" prop="materialName" :min-width="colWidth('materialName', 180)" show-overflow-tooltip resizable />
       <el-table-column label="规格型号" prop="specModel" :min-width="colWidth('specModel', 160)" resizable show-overflow-tooltip />
       <el-table-column label="物料类型" prop="materialType" :width="colWidth('materialType', 100)" resizable align="center">
         <template #default="scope"><dict-tag :options="wms_material_type" :value="scope.row.materialType" /></template>
@@ -110,7 +110,7 @@
           <span v-else>—</span>
         </template>
       </el-table-column>
-      <el-table-column label="预警说明" min-width="180" show-overflow-tooltip>
+      <el-table-column label="预警说明" :min-width="colWidth('预警说明', 180)" show-overflow-tooltip resizable>
         <template #default="scope">{{ alertDesc(scope.row) }}</template>
       </el-table-column>
       <el-table-column label="操作" width="80" align="center">
@@ -176,6 +176,7 @@ function getList() {
     alertList.value = res.rows
     total.value = res.total
     loading.value = false
+    applySavedWidths()
   })
 }
 

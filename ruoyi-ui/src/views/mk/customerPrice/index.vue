@@ -47,30 +47,30 @@
               <el-input v-model="goodsFilter" placeholder="搜索商品名称/编号" clearable style="width:220px" @input="filterGoods" />
               <span class="tip">价格留空的商品表示尚未设置默认价；保存后开单自动带出；改价将自动回写（价格锁定的除外）</span>
             </div>
-            <el-table v-loading="priceLoading" :data="filteredGoods" border stripe max-height="560">
+            <el-table v-loading="priceLoading" :data="filteredGoods" border stripe max-height="560" ref="tableRef" @header-dragend="onHeaderDragEnd">
               <el-table-column type="index" label="序号" width="60" align="center" />
-              <el-table-column prop="materialCode" label="商品编码" width="140">
+              <el-table-column prop="materialCode" label="商品编码" :min-width="colWidth('materialCode', 140)" resizable>
                 <template #default="scope"><span class="mono">{{ scope.row.materialCode }}</span></template>
               </el-table-column>
-              <el-table-column prop="materialName" label="商品名称" min-width="200" show-overflow-tooltip />
-              <el-table-column prop="specModel" label="规格" min-width="110" show-overflow-tooltip />
-              <el-table-column prop="unit" label="单位" width="70" align="center">
+              <el-table-column prop="materialName" label="商品名称" :min-width="colWidth('materialName', 200)" show-overflow-tooltip resizable />
+              <el-table-column prop="specModel" label="规格" :min-width="colWidth('specModel', 110)" show-overflow-tooltip resizable />
+              <el-table-column prop="unit" label="单位" :width="colWidth('unit', 70)" align="center" resizable>
                 <template #default="scope">{{ unitLabel(scope.row.unit) }}</template>
               </el-table-column>
-              <el-table-column prop="costPrice" label="最新进价" width="100" align="right">
+              <el-table-column prop="costPrice" label="最新进价" :width="colWidth('costPrice', 100)" align="right" resizable>
                 <template #default="scope">{{ scope.row.costPrice != null ? scope.row.costPrice : '-' }}</template>
               </el-table-column>
-              <el-table-column label="默认售价" width="160" align="center">
+              <el-table-column label="默认售价" :min-width="colWidth('默认售价', 160)" align="center" resizable>
                 <template #default="scope">
                   <el-input-number v-model="scope.row.defaultPrice" :min="0" :precision="2" :controls="false" size="small" style="width:120px" />
                 </template>
               </el-table-column>
-              <el-table-column label="价格锁定" width="90" align="center">
+              <el-table-column label="价格锁定" :width="colWidth('价格锁定', 90)" align="center" resizable>
                 <template #default="scope">
                   <el-switch v-model="scope.row.priceLocked" active-value="1" inactive-value="0" />
                 </template>
               </el-table-column>
-              <el-table-column prop="effectiveDate" label="当前生效价" width="110" align="center">
+              <el-table-column prop="effectiveDate" label="当前生效价" :width="colWidth('effectiveDate', 110)" align="center" resizable>
                 <template #default="scope">{{ scope.row.currentPrice != null ? scope.row.currentPrice : '未设价' }}</template>
               </el-table-column>
             </el-table>
@@ -124,6 +124,9 @@ import { listProductMaterials, listPriceByCustomer, batchSavePrices, getPriceAut
 import { listRole } from '@/api/system/role'
 import ExcelImportDialog from '@/components/ExcelImportDialog'
 import { dictValueByLabel } from '@/utils/dict'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('mk_customerPrice_index')
+
 
 const { proxy } = getCurrentInstance()
 const { wms_unit, wms_material_type } = proxy.useDict('wms_unit', 'wms_material_type')

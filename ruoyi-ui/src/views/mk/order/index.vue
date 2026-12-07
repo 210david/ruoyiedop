@@ -121,7 +121,7 @@
               </span>
             </template>
           </el-table-column>
-          <el-table-column label="售后" width="110" align="center">
+          <el-table-column label="售后" :width="colWidth('售后', 110)" align="center" resizable>
             <template #default="scope">
               <el-tag v-if="Number(scope.row.hasReturn) > 0" size="small" type="warning" effect="light" style="margin-right:4px;">退货</el-tag>
               <el-tag v-if="Number(scope.row.hasExchange) > 0" size="small" type="info" effect="light">换货</el-tag>

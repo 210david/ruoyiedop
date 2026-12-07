@@ -355,7 +355,7 @@ import { QuestionFilled } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()
 const { collapsedCards, toggleCard } = useDetailCard(['e0', 'e1', 'e2', 'v0', 'v1', 'v2'])
-const { colWidth, onHeaderDragEnd, tableRef } = useColumnResize('oa_notice_index')
+const {  colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('oa_notice_index')
 const { oa_notice_type: noticeTypeOptions, oa_notice_priority: noticePriorityOptions, oa_notice_status: noticeStatusOptions } = proxy.useDict('oa_notice_type', 'oa_notice_priority', 'oa_notice_status')
 
 const importRef = ref()
@@ -418,6 +418,7 @@ function getList() {
     noticeList.value = response.rows
     total.value = response.total
     loading.value = false
+    applySavedWidths()
     loadStatusCounts()
   })
 }

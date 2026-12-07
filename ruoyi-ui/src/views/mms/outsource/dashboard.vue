@@ -152,15 +152,15 @@
               <span class="chart-panel__desc">按逾期天数降序，最多显示10条</span>
             </div>
             <div class="chart-panel__body" style="padding: 0; height: auto;">
-              <el-table :data="overview.overdueList || []" border stripe size="small">
+              <el-table :data="overview.overdueList || []" border stripe size="small" ref="tableRef" @header-dragend="onHeaderDragEnd">
                 <el-table-column type="index" label="序号" width="70" align="center" />
-                <el-table-column label="外协单号" align="center" prop="outsourceNo" width="150" />
-                <el-table-column label="工单编号" align="center" prop="workOrderNo" width="140" />
-                <el-table-column label="产品名称" align="center" prop="productName" min-width="120" show-overflow-tooltip />
-                <el-table-column label="供应商" align="center" prop="supplierName" min-width="120" show-overflow-tooltip />
-                <el-table-column label="委外数量" align="center" prop="outQty" width="100" />
-                <el-table-column label="计划回厂日期" align="center" prop="planBackDate" width="120" />
-                <el-table-column label="逾期天数" align="center" prop="overdueDays" width="100">
+                <el-table-column label="外协单号" align="center" prop="outsourceNo" :min-width="colWidth('outsourceNo', 150)" resizable />
+                <el-table-column label="工单编号" align="center" prop="workOrderNo" :min-width="colWidth('workOrderNo', 140)" resizable />
+                <el-table-column label="产品名称" align="center" prop="productName" :min-width="colWidth('productName', 120)" show-overflow-tooltip resizable />
+                <el-table-column label="供应商" align="center" prop="supplierName" :min-width="colWidth('supplierName', 120)" show-overflow-tooltip resizable />
+                <el-table-column label="委外数量" align="center" prop="outQty" :width="colWidth('outQty', 100)" resizable />
+                <el-table-column label="计划回厂日期" align="center" prop="planBackDate" :width="colWidth('planBackDate', 120)" resizable />
+                <el-table-column label="逾期天数" align="center" prop="overdueDays" :width="colWidth('overdueDays', 100)" resizable>
                   <template #default="scope">
                     <el-tag type="danger" size="small">{{ scope.row.overdueDays }} 天</el-tag>
                   </template>
@@ -178,6 +178,9 @@
 import * as echarts from 'echarts'
 import { Document, Upload, Download, Van, Coin, AlarmClock } from '@element-plus/icons-vue'
 import { getOutsourceOverview, getOutsourceStatusDist, getOutsourceTrend, getOutsourceSupplierTop10, getOutsourceProductTop10 } from '@/api/mms/outsource'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('mms_outsource_dashboard_index')
+
 
 const loading = ref(true)
 const lastUpdate = ref('')
@@ -348,6 +351,7 @@ function loadData() {
   ]).then(([ovRes, statusRes, trendRes, supplierRes, productRes]) => {
     overview.value = ovRes.data || {}
     loading.value = false
+    applySavedWidths()
     lastUpdate.value = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
     nextTick(() => {
       renderStatus(statusRes.data || [])
@@ -357,6 +361,7 @@ function loadData() {
     })
   }).catch(() => {
     loading.value = false
+    applySavedWidths()
   })
 }
 

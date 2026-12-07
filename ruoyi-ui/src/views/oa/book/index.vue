@@ -363,7 +363,7 @@ import { QuestionFilled } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()
 const { collapsedCards, toggleCard } = useDetailCard(['e0', 'e1', 'e2', 'v0', 'v1', 'v2'])
-const { colWidth, onHeaderDragEnd, tableRef } = useColumnResize('oa_book_index')
+const {  colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('oa_book_index')
 const { oa_book_type: bookTypeOptions, oa_book_status: bookStatusOptions } = proxy.useDict('oa_book_type', 'oa_book_status')
 
 const importRef = ref()
@@ -435,6 +435,7 @@ function getList() {
     bookList.value = response.rows
     total.value = response.total
     loading.value = false
+    applySavedWidths()
     loadStatusCounts()
   })
 }

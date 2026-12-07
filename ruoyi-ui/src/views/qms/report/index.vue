@@ -158,22 +158,22 @@
           </el-card>
         </el-col>
       </el-row>
-      <el-table :data="targetSummary.targets" border size="small" v-if="targetSummary.targets && targetSummary.targets.length > 0">
-        <el-table-column label="年份" prop="targetYear" width="80" align="center" />
-        <el-table-column label="月份" prop="targetMonth" width="80" align="center" />
-        <el-table-column label="维度" prop="dimension" width="100" />
-        <el-table-column label="维度值" prop="dimensionVal" min-width="120" show-overflow-tooltip />
-        <el-table-column label="目标合格率(%)" prop="targetPassRate" width="120" align="center" />
-        <el-table-column label="实际合格率(%)" prop="actualPassRate" width="120" align="center">
+      <el-table :data="targetSummary.targets" border size="small" v-if="targetSummary.targets && targetSummary.targets.length > 0" ref="tableRef" @header-dragend="onHeaderDragEnd">
+        <el-table-column label="年份" prop="targetYear" :width="colWidth('targetYear', 80)" align="center" resizable />
+        <el-table-column label="月份" prop="targetMonth" :width="colWidth('targetMonth', 80)" align="center" resizable />
+        <el-table-column label="维度" prop="dimension" :width="colWidth('dimension', 100)" resizable />
+        <el-table-column label="维度值" prop="dimensionVal" :min-width="colWidth('dimensionVal', 120)" show-overflow-tooltip resizable />
+        <el-table-column label="目标合格率(%)" prop="targetPassRate" :width="colWidth('targetPassRate', 120)" align="center" resizable />
+        <el-table-column label="实际合格率(%)" prop="actualPassRate" :width="colWidth('actualPassRate', 120)" align="center" resizable>
           <template #default="scope">
             <span :style="{ color: scope.row.actualPassRate >= scope.row.targetPassRate ? '#67c23a' : '#f56c6c' }">
               {{ scope.row.actualPassRate }}
             </span>
           </template>
         </el-table-column>
-        <el-table-column label="目标PPM" prop="targetPpm" width="90" align="center" />
-        <el-table-column label="实际PPM" prop="actualPpm" width="90" align="center" />
-        <el-table-column label="达成" prop="achievement" width="80" align="center">
+        <el-table-column label="目标PPM" prop="targetPpm" :width="colWidth('targetPpm', 90)" align="center" resizable />
+        <el-table-column label="实际PPM" prop="actualPpm" :width="colWidth('actualPpm', 90)" align="center" resizable />
+        <el-table-column label="达成" prop="achievement" :width="colWidth('achievement', 80)" align="center" resizable>
           <template #default="scope">
             <el-tag :type="scope.row.achievement === '1' ? 'success' : 'danger'" size="small">
               {{ scope.row.achievement === '1' ? '已达成' : '未达成' }}
@@ -250,7 +250,7 @@
       <el-table :data="reportList" border>
         <el-table-column label="报表名称" prop="name" min-width="160" />
         <el-table-column label="周期类型" prop="periodType" width="120" align="center" />
-        <el-table-column label="选择日期" width="200">
+        <el-table-column label="选择日期" min-width="200">
           <template #default="scope">
             <el-date-picker
               v-model="scope.row.date"
@@ -274,6 +274,9 @@
 
 <script setup name="QmsReport">
 import request from '@/utils/request'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('qms_report_index')
+
 const { proxy } = getCurrentInstance()
 
 const summary = ref({})
