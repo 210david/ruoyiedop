@@ -62,7 +62,7 @@
                      <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
                   </template>
                </el-table-column>
-               <el-table-column label="创建时间" align="center" prop="createTime" width="180">
+               <el-table-column label="创建时间" align="center" prop="createTime" :min-width="colWidth('createTime', 180)" resizable>
                   <template #default="scope">
                      <span>{{ parseTime(scope.row.createTime) }}</span>
                   </template>
@@ -121,6 +121,7 @@ function getList() {
     userList.value = response.rows
     total.value = response.total
     loading.value = false
+    applySavedWidths()
   })
 }
 

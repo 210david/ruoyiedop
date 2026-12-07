@@ -27,18 +27,18 @@
       </div>
 
       <!-- 第一层：流水总览 -->
-      <el-table ref="flowTable" v-loading="loading" :data="flowRows" border stripe max-height="520" :default-sort="{ prop: 'billDate', order: 'descending' }" @selection-change="handleSelectionChange" @sort-change="handleSortChange">
+      <el-table ref="flowTable" v-loading="loading" :data="flowRows" border stripe max-height="520" :default-sort="{ prop: 'billDate', order: 'descending' }" @selection-change="handleSelectionChange" @sort-change="handleSortChange" @header-dragend="onHeaderDragEnd">
         <el-table-column type="selection" width="50" align="center" />
         <el-table-column type="index" label="序号" width="60" align="center" :index="indexMethod" />
-        <el-table-column prop="billDate" label="日期" width="160" align="center" sortable="custom">
+        <el-table-column prop="billDate" label="日期" :min-width="colWidth('billDate', 160)" align="center" sortable="custom" resizable>
           <template #default="s">{{ fmtDate(s.row.billDate) }}</template>
         </el-table-column>
-        <el-table-column prop="billType" label="单据类型" width="130" align="center" sortable="custom">
+        <el-table-column prop="billType" label="单据类型" :min-width="colWidth('billType', 130)" align="center" sortable="custom" resizable>
           <template #default="scope">
             <el-tag :type="typeTag(scope.row)" size="small">{{ scope.row.billType }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="billNo" label="单据编号" width="190" sortable="custom">
+        <el-table-column prop="billNo" label="单据编号" :min-width="colWidth('billNo', 190)" sortable="custom" resizable>
           <template #default="s">
             <el-button v-if="billRoute(s.row)" link type="primary" class="drill-link" :title="'查看原单：' + s.row.targetNo" @click="drillBill(s.row)">
               <span class="mono">{{ s.row.billNo }}</span>
@@ -46,21 +46,21 @@
             <span v-else class="mono">{{ s.row.billNo }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="partnerName" label="供应商" min-width="200" sortable="custom">
+        <el-table-column prop="partnerName" label="供应商" :min-width="colWidth('partnerName', 200)" sortable="custom" resizable>
           <template #default="s">
             <el-button v-if="s.row.partnerId" link type="primary" class="drill-link" title="查看该供应商期间对账单" @click="drillSupplier(s.row)">{{ s.row.partnerName }}</el-button>
             <span v-else>{{ s.row.partnerName }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="goods" label="商品" min-width="260" show-overflow-tooltip sortable="custom">
+        <el-table-column prop="goods" label="商品" :min-width="colWidth('goods', 260)" show-overflow-tooltip sortable="custom" resizable>
           <template #default="s">{{ s.row.goods || '-' }}</template>
         </el-table-column>
-        <el-table-column prop="amount" label="金额" width="130" align="right" sortable="custom">
+        <el-table-column prop="amount" label="金额" :min-width="colWidth('amount', 130)" align="right" sortable="custom" resizable>
           <template #default="s">
             <b :style="{ color: Number(s.row.amount) < 0 ? '#c0392b' : '#1a1a2e' }">{{ fmt(s.row.amount) }}</b>
           </template>
         </el-table-column>
-        <el-table-column prop="operName" label="制单人" width="100" align="center" sortable="custom" />
+        <el-table-column prop="operName" label="制单人" :width="colWidth('operName', 100)" align="center" sortable="custom" resizable />
       </el-table>
 
       <el-pagination
@@ -163,6 +163,9 @@
 <script setup name="PmsBillFlow">
 import { flowList, supplierFlow } from '@/api/pms/billFlow'
 import { download } from '@/utils/request'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('pms_billFlow_index')
+
 
 const router = useRouter()
 const route = useRoute()
@@ -229,6 +232,7 @@ function loadFlow() {
     flowRows.value = res.rows || []
     total.value = res.total || 0
     loading.value = false
+    applySavedWidths()
   }).catch(() => loading.value = false)
 }
 

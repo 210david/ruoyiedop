@@ -43,7 +43,7 @@
           <el-table-column label="合格数量" prop="totalGoodQty" key="totalGoodQty" :width="colWidth('totalGoodQty', 120)" resizable align="center" v-if="columns.totalGoodQty.visible" />
           <el-table-column label="不良数量" prop="totalDefectQty" key="totalDefectQty" :width="colWidth('totalDefectQty', 120)" resizable align="center" v-if="columns.totalDefectQty.visible" />
           <el-table-column label="报工次数" prop="reportCount" key="reportCount" :width="colWidth('reportCount', 100)" resizable align="center" v-if="columns.reportCount.visible" />
-          <el-table-column label="AI日报" width="110" align="center" fixed="right">
+          <el-table-column label="AI日报" :width="colWidth('AI日报', 110)" align="center" fixed="right" resizable>
             <template #default="scope">
               <AiAssistButton v-hasPermi="['mms:ai:dailyReport']" button-text="生成" size="small" button-type="primary" :api="aiDailyReport" :params="[scope.row.statDate ? parseTime(scope.row.statDate, '{y}-{m}-{d}') : null]" @result="d => onDailyReport(d, scope.row)" />
             </template>

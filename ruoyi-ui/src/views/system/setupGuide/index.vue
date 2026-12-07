@@ -106,10 +106,10 @@
             <span>当前已建 <b>{{ status.deptCount }}</b> 个部门</span>
             <span class="summary-hint">完整维护可稍后前往「系统管理 → 组织用户管理 → 部门管理」</span>
           </div>
-          <el-table :data="deptTree" v-loading="deptLoading" row-key="deptId" default-expand-all border class="app-table dept-table">
-            <el-table-column prop="deptName" label="部门名称" min-width="220" />
-            <el-table-column prop="orderNum" label="排序" width="80" align="center" />
-            <el-table-column label="状态" width="100" align="center">
+          <el-table :data="deptTree" v-loading="deptLoading" row-key="deptId" default-expand-all border class="app-table dept-table" ref="tableRef" @header-dragend="onHeaderDragEnd">
+            <el-table-column prop="deptName" label="部门名称" :min-width="colWidth('deptName', 220)" resizable />
+            <el-table-column prop="orderNum" label="排序" :width="colWidth('orderNum', 80)" align="center" resizable />
+            <el-table-column label="状态" :width="colWidth('状态', 100)" align="center" resizable>
               <template #default="scope">
                 <el-tag :type="scope.row.status === '0' ? 'success' : 'info'" size="small" round>{{ scope.row.status === '0' ? '正常' : '停用' }}</el-tag>
               </template>
@@ -320,6 +320,9 @@ import { getSetupGuideStatus, completeSetupGuide, getGuideSetting, saveGuideSett
 import { listDept, getDept, addDept, updateDept } from "@/api/system/dept"
 import { updateUserPwd } from "@/api/system/user"
 import { listModule, changeModuleStatus } from "@/api/system/module"
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('system_setupGuide_index')
+
 
 const { proxy } = getCurrentInstance()
 const router = useRouter()
@@ -408,6 +411,7 @@ function getStatus() {
     }
   }).finally(() => {
     loading.value = false
+    applySavedWidths()
   })
 }
 
