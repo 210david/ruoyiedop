@@ -12,6 +12,7 @@
 --         [98E] 证照/车辆保险到期提醒周期配置 + 定时任务注册
 --         [98F] BI 决策支持阈值预警（bi_metric_alert 表 + 快照/对账/预警任务）
 --         [98G] PJM 结算金额/质保金字段 + 质保金到期提醒（sys_config/字典/任务）
+--         [98H] PJM 按钮权限补建（29 个）+ 角色批量授权，修复非管理员 403
 --         [99] 升级后自检（PASS/FAIL）
 -- 说明  ：全部变更幂等，只新增表/列/配置数据，不修改已有业务数据
 -- 注意  ：执行后重启后端（编号规则与定时任务有缓存）
@@ -20,7 +21,7 @@
 SET NAMES utf8mb4;
 
 -- 版本标识（升级脚本会校验此项，防止服务器上用了旧版 SQL）
-SELECT 'SCRIPT_VERSION 20261207_LYJS_R1' AS script_version;
+SELECT 'SCRIPT_VERSION 20261207_LYJS_R2' AS script_version;
 
 -- =====================================================================
 -- [91] 编号规则补齐
@@ -74,8 +75,8 @@ CREATE TABLE IF NOT EXISTS sys_db_version (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='数据库版本登记';
 
 INSERT INTO sys_db_version (script_name, script_version, checksum, applied_by)
-SELECT 'upgrade_20261207_all.sql', '20261207_LYJS_R1', NULL, USER() FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM sys_db_version WHERE script_version = '20261207_LYJS_R1');
+SELECT 'upgrade_20261207_all.sql', '20261207_LYJS_R2', NULL, USER() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM sys_db_version WHERE script_version = '20261207_LYJS_R2');
 
 -- =====================================================================
 -- [94] 菜单补齐（2026-11-30 至 2026-12-01 新增，代码已上线但库中缺失）
@@ -8900,6 +8901,136 @@ SELECT '质保金到期提醒扫描', 'DEFAULT', 'pjm', 'pjmWarrantyRemindTask.s
 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM sys_job WHERE invoke_target = 'pjmWarrantyRemindTask.scanWarrantyDue');
 -- =====================================================================
+-- [98H] PJM 按钮权限补建 + 角色批量授权（2026-12-07，源：deploy/config/sql/fix_pjm_payment_perms.sql）
+-- 背景：后端各 Controller 的 @PreAuthorize 要求的 52 个 pjm:* 权限中，
+--       有 29 个在 sys_menu 中没有任何按钮记录 ⇒ 除 admin 外任何角色
+--       都无法被授予 ⇒ 项目回款/工时填报/里程碑/WBS/团队/变更/开票/
+--       采购台账/看板风险等接口全部 403。
+-- 幂等：NOT EXISTS 防重，已有记录自动跳过；授权为“父菜单已分配的角色
+--       自动获得对应按钮权限”。
+-- 生效：执行后相关人员需退出并重新登录（权限在登录时加载缓存）。
+-- =====================================================================
+
+-- 98H-1 项目立项(906203)：项目结项
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '项目结项', 906203, 11, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:project:close', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:project:close');
+
+-- 98H-2 WBS任务分解(906214)：任务查询/详情
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT 'WBS任务查询', 906214, 1, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:task:list', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:task:list');
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT 'WBS任务详情', 906214, 2, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:task:query', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:task:query');
+
+-- 98H-3 项目团队(906215)：成员列表查询/详情/修改
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '成员列表查询', 906215, 1, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:member:list', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:member:list');
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '成员详情', 906215, 2, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:member:query', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:member:query');
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '成员修改', 906215, 3, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:member:edit', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:member:edit');
+
+-- 98H-4 变更管理(906223)：变更列表查询
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '变更列表查询', 906223, 6, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:change:list', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:change:list');
+
+-- 98H-5 项目采购台账(906229)：采购台账查询
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '采购台账查询', 906229, 1, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:pms:list', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:pms:list');
+
+-- 98H-6 项目看板(906230)：风险查询/详情/新增/修改/删除
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '风险查询', 906230, 1, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:risk:list', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:risk:list');
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '风险详情', 906230, 2, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:risk:query', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:risk:query');
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '风险新增', 906230, 3, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:risk:add', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:risk:add');
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '风险修改', 906230, 4, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:risk:edit', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:risk:edit');
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '风险删除', 906230, 5, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:risk:remove', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:risk:remove');
+
+-- 98H-7 里程碑管理(906601)：查询/详情/新增/修改/删除
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '里程碑查询', 906601, 1, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:milestone:list', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:milestone:list');
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '里程碑详情', 906601, 2, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:milestone:query', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:milestone:query');
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '里程碑新增', 906601, 3, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:milestone:add', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:milestone:add');
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '里程碑修改', 906601, 4, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:milestone:edit', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:milestone:edit');
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '里程碑删除', 906601, 5, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:milestone:remove', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:milestone:remove');
+
+-- 98H-8 项目回款(906602)：查询/详情/新增/修改/删除
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '回款查询', 906602, 1, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:payment:list', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:payment:list');
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '回款详情', 906602, 2, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:payment:query', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:payment:query');
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '回款新增', 906602, 3, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:payment:add', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:payment:add');
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '回款修改', 906602, 4, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:payment:edit', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:payment:edit');
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '回款删除', 906602, 5, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:payment:remove', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:payment:remove');
+
+-- 98H-9 工时填报(906604)：查询/详情/新增/修改/删除
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '工时查询', 906604, 1, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:worklog:list', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:worklog:list');
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '工时详情', 906604, 2, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:worklog:query', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:worklog:query');
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '工时新增', 906604, 3, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:worklog:add', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:worklog:add');
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '工时修改', 906604, 4, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:worklog:edit', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:worklog:edit');
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '工时删除', 906604, 5, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:worklog:remove', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:worklog:remove');
+
+-- 98H-10 开票管理(906605)：开票列表查询
+INSERT INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `remark`)
+SELECT '开票列表查询', 906605, 7, '', NULL, NULL, 1, 0, 'F', '0', '0', 'pjm:invoice:list', '#', 'admin', NOW(), '补建按钮权限（后端接口必需）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'pjm:invoice:list');
+
+-- 98H-11 批量授权：把各按钮权限授予所有已分配其父菜单的角色
+--        （已能看到该页面的角色，自动获得对应按钮权限）
+INSERT INTO `sys_role_menu` (`role_id`, `menu_id`)
+SELECT rm.role_id, b.menu_id
+FROM sys_role_menu rm
+JOIN sys_menu b
+  ON b.parent_id IN (906203, 906214, 906215, 906223, 906229, 906230, 906601, 906602, 906604, 906605)
+ AND b.menu_type = 'F'
+ AND b.perms LIKE 'pjm:%'
+WHERE rm.menu_id = b.parent_id
+  AND NOT EXISTS (SELECT 1 FROM sys_role_menu t WHERE t.role_id = rm.role_id AND t.menu_id = b.menu_id);
+
+-- =====================================================================
 -- [99] 升级后自检（只读，PASS/FAIL）
 -- =====================================================================
 
@@ -8923,7 +9054,7 @@ FROM mk_number_rule WHERE rule_code IN ('hr_labor_agreement','hr_organization','
 -- 99-06 版本登记记录
 SELECT 'SEC93_DB_VERSION_ROW' AS check_item,
        CASE WHEN COUNT(*) >= 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
-FROM sys_db_version WHERE script_version = '20261207_LYJS_R1';
+FROM sys_db_version WHERE script_version = '20261207_LYJS_R2';
 -- 99-07 菜单补齐（24 条，9064628 重复副本由 [98] 删除）
 SELECT 'SEC94_MENU_ROWS' AS check_item, CASE WHEN COUNT(*) = 24 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM sys_menu WHERE menu_id IN (907100,907101,907102,907103,907104,907105,907110,907111,907112,907113,907114,907120,907121,907122,907132,907140,907151,907161,907210,907211,907301,9064627,9064629,9064630);
 
@@ -8985,9 +9116,9 @@ WHERE TABLE_SCHEMA = DATABASE()
   );
 
 
--- 99-12 菜单全量同步：菜单总数（1704 条 - [98] 删除 3 条空壳/重复 = 1701）
+-- 99-12 菜单全量同步：菜单总数（R11 后 1714 + [98H] 补建 29 个按钮权限 = 1743）
 SELECT 'SEC96_MENU_TOTAL' AS check_item,
-       CASE WHEN COUNT(*) = 1714 THEN 'PASS' ELSE 'FAIL' END AS check_result
+       CASE WHEN COUNT(*) = 1743 THEN 'PASS' ELSE 'FAIL' END AS check_result
 FROM sys_menu;
 
 -- 99-13 菜单全量同步：管理员拥有全部菜单且无孤儿授权
@@ -9165,5 +9296,22 @@ SELECT 'SEC98G_PJM_WARRANTY_JOB' AS check_item,
             AND (SELECT COUNT(*) FROM sys_job WHERE invoke_target = 'pjmWarrantyRemindTask.scanWarrantyDue') = 1
             AND (SELECT COUNT(*) FROM sys_dict_data WHERE dict_type = 'sys_message_biz_source' AND dict_value = 'pjm') = 1
             THEN 'PASS' ELSE 'FAIL' END AS check_result;
+
+-- 99-append [98H] 自检：PJM 按钮权限关键标识齐备（13 个分组代表标识）
+SELECT 'SEC98H_PJM_PERM_MENUS' AS check_item,
+       CASE WHEN COUNT(DISTINCT perms) = 13 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM sys_menu
+WHERE menu_type = 'F' AND perms IN ('pjm:project:close','pjm:task:list','pjm:task:query','pjm:member:list','pjm:member:query','pjm:member:edit','pjm:change:list','pjm:pms:list','pjm:risk:list','pjm:risk:query','pjm:risk:add','pjm:risk:edit','pjm:risk:remove');
+
+-- 99-append [98H] 自检：凡已分配 pjm 页面菜单的角色，均拥有其全部按钮权限（不变量，环境无关）
+SELECT 'SEC98H_PJM_PERM_ROLES' AS check_item,
+       CASE WHEN NOT EXISTS (
+         SELECT 1 FROM sys_role_menu rp
+         WHERE rp.menu_id IN (906203, 906214, 906215, 906223, 906229, 906230, 906601, 906602, 906604, 906605)
+           AND EXISTS (SELECT 1 FROM sys_menu c
+                       WHERE c.parent_id = rp.menu_id AND c.menu_type = 'F' AND c.perms LIKE 'pjm:%'
+                         AND NOT EXISTS (SELECT 1 FROM sys_role_menu rc
+                                         WHERE rc.role_id = rp.role_id AND rc.menu_id = c.menu_id))
+       ) THEN 'PASS' ELSE 'FAIL' END AS check_result;
 
 SELECT 'UPGRADE_20261207_LYJS_DONE' AS check_item, 'PASS' AS check_result;

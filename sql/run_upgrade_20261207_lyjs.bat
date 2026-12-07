@@ -18,9 +18,11 @@ rem   - [98F] BI metric threshold alert: bi_metric_alert table
 rem       + snapshot / reconcile / alert quartz jobs
 rem   - [98G] PJM settlement / warranty columns on pjm_project,
 rem       receipt_type on pjm_payment, remind config + job
-rem   - 33 read-only self check items
+rem   - [98H] PJM button permission menus (29) + role grants, fix non-admin 403
+rem   - 35 read-only self check items
 rem
 rem PREREQUISITE: upgrade_20261201_all.sql (R11) already applied.
+rem R2: adds PJM button permission repair (29 menus + role grants) on top of R1.
 rem Idempotent: safe to re-run, second run inserts 0 rows / skips DDL.
 rem Business data is never modified.
 rem Usage: double-click, follow prompts. mysql client only.
@@ -34,8 +36,8 @@ cd /d "%~dp0"
 set "SQLFILE=upgrade_20261207_all.sql"
 set "BAKFILE=backup\backup_before_20261207.sql"
 set "LOGFILE=upgrade_20261207_run.log"
-set "SQLVER=SCRIPT_VERSION 20261207_LYJS_R1"
-set "EXPECTED_CHECKS=33"
+set "SQLVER=SCRIPT_VERSION 20261207_LYJS_R2"
+set "EXPECTED_CHECKS=35"
 
 if not exist "%SQLFILE%" (
     echo [ERROR] SQL file "%SQLFILE%" not found.
@@ -91,7 +93,8 @@ echo     2) apply        -^> %SQLFILE%  (idempotent)
 echo     3) self check   -^> %EXPECTED_CHECKS% read-only items
 echo.
 echo   PREREQUISITE: 20261201 upgrade package (R11) applied before.
-echo   RESTART backend after this upgrade.
+echo   R2: + PJM button permission repair (29 menus + role grants, non-admin 403 fix).
+echo   RESTART backend after this upgrade. Users need to RE-LOGIN for new perms.
 echo.
 
 set "DB_USER=root"
@@ -187,7 +190,9 @@ echo    2) start backend     : bin\start.bat
 echo       RESTART IS REQUIRED. Job and config caches are refreshed.
 echo    3) frontend          : replace frontend\dist with this package dist
 echo    4) browser Ctrl+F5, verify:
-echo       - OA seal apply    : multi-select seals saved and joined by a dot char
+echo       - PJM perms        : non-admin users open payment/worklog/milestone/etc
+                            without 403 (users must re-login first)
+       - OA seal apply    : multi-select seals saved and joined by a dot char
 echo       - Safety / OA      : cert and vehicle insurance remind config pages
 echo       - BI               : metric alert list and snapshot jobs registered
 echo       - PJM              : project settlement / warranty fields editable,
