@@ -51,6 +51,18 @@ public class SafetyRemindServiceImpl implements ISafetyRemindService
     }
 
     @Override
+    public SafetyRemind selectUnhandledRemind(String remindType, Long relatedId)
+    {
+        return safetyRemindMapper.selectUnhandledRemind(remindType, relatedId);
+    }
+
+    @Override
+    public int refreshRemindContent(SafetyRemind safetyRemind)
+    {
+        return safetyRemindMapper.refreshRemindContent(safetyRemind);
+    }
+
+    @Override
     public List<Map<String, Object>> getRemindCountByType()
     {
         return safetyRemindMapper.selectRemindCountByType();
