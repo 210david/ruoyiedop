@@ -103,3 +103,7 @@ nul
 login-check.png
 material-add-*.png
 wbs-upload-dialog.png
+
+# 本地数据库备份(含生产数据,禁止入库)
+local_edop_jsly_backup_*.sql
+*_backup_*.sql
