@@ -83,23 +83,23 @@
           </div>
 
           <div class="table-wrap">
-            <el-table v-loading="loading" :data="invList" border class="app-table">
+            <el-table v-loading="loading" :data="invList" border class="app-table" ref="tableRef" @header-dragend="onHeaderDragEnd">
               <el-table-column type="index" label="序号" width="70" align="center" />
-              <el-table-column label="商品编号" prop="materialNumber" width="130" align="center" show-overflow-tooltip />
-              <el-table-column label="商品名称" prop="materialName" min-width="200" show-overflow-tooltip />
-              <el-table-column label="规格型号" prop="specModel" min-width="140" show-overflow-tooltip />
-              <el-table-column label="仓库名称" prop="stockName" min-width="130" align="center" show-overflow-tooltip />
-              <el-table-column label="基本单位" prop="unitName" width="90" align="center" />
-              <el-table-column label="即时库存" prop="qty" width="110" align="right">
+              <el-table-column label="商品编号" prop="materialNumber" :min-width="colWidth('materialNumber', 130)" align="center" show-overflow-tooltip resizable />
+              <el-table-column label="商品名称" prop="materialName" :min-width="colWidth('materialName', 200)" show-overflow-tooltip resizable />
+              <el-table-column label="规格型号" prop="specModel" :min-width="colWidth('specModel', 140)" show-overflow-tooltip resizable />
+              <el-table-column label="仓库名称" prop="stockName" :min-width="colWidth('stockName', 130)" align="center" show-overflow-tooltip resizable />
+              <el-table-column label="基本单位" prop="unitName" :width="colWidth('unitName', 90)" align="center" resizable />
+              <el-table-column label="即时库存" prop="qty" :width="colWidth('qty', 110)" align="right" resizable>
                 <template #default="scope"><span class="num">{{ num(scope.row.qty) }}</span></template>
               </el-table-column>
-              <el-table-column label="可用库存" prop="validQty" width="110" align="right">
+              <el-table-column label="可用库存" prop="validQty" :width="colWidth('validQty', 110)" align="right" resizable>
                 <template #default="scope"><span class="num">{{ num(scope.row.validQty) }}</span></template>
               </el-table-column>
-              <el-table-column label="可出库数量" prop="availableOutQty" width="120" align="right">
+              <el-table-column label="可出库数量" prop="availableOutQty" :width="colWidth('availableOutQty', 120)" align="right" resizable>
                 <template #default="scope"><span class="num">{{ num(scope.row.availableOutQty) }}</span></template>
               </el-table-column>
-              <el-table-column label="分类" prop="categoryName" min-width="120" align="center" show-overflow-tooltip>
+              <el-table-column label="分类" prop="categoryName" :min-width="colWidth('categoryName', 120)" align="center" show-overflow-tooltip resizable>
                 <template #default="scope">
                   <span class="badge violet" v-if="scope.row.categoryName">{{ scope.row.categoryName }}</span>
                   <span v-else>-</span>
@@ -124,6 +124,9 @@
 <script setup name="KdInventory">
 import { listInventory, listInventoryCategories, syncInventory } from '@/api/kingdee/inventory'
 import { Search, RefreshLeft, Refresh, RefreshRight, Filter, Sort, Fold, Expand, Folder, Collection } from '@element-plus/icons-vue'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('kingdee_inventory_index')
+
 
 const { proxy } = getCurrentInstance()
 
@@ -152,8 +155,10 @@ function getList() {
     invList.value = response.rows
     total.value = response.total
     loading.value = false
+    applySavedWidths()
   }).catch(() => {
     loading.value = false
+    applySavedWidths()
   })
 }
 

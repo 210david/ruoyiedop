@@ -202,7 +202,7 @@
                 <el-progress :percentage="Number(scope.row.conversionRate || 0)" :stroke-width="14" :text-inside="true" :color="getProgressColor(scope.row.conversionRate)" />
               </template>
             </el-table-column>
-            <el-table-column label="平均成交" prop="avgDealAmount" width="120" align="right" sortable>
+            <el-table-column label="平均成交" prop="avgDealAmount" :width="colWidth('avgDealAmount', 120)" align="right" sortable resizable>
               <template #default="scope">
                 <span class="amount-text">¥{{ formatWan(scope.row.avgDealAmount) }}万</span>
               </template>

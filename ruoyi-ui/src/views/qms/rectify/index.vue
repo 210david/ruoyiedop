@@ -368,6 +368,7 @@ function getList() {
     list.value = res.rows
     total.value = res.total
     loading.value = false
+    applySavedWidths()
     loadStatusCounts()
   })
 }

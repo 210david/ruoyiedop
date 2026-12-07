@@ -211,7 +211,7 @@ import { listPlan, getPlan, addPlan, updatePlan, delPlan, listBill, generateBill
 import { useColumnResize } from '@/composables/useColumnResize'
 import { useDetailCard } from '@/composables/useDetailCard'
 import { QuestionFilled, ArrowDown } from '@element-plus/icons-vue'
-const { colWidthPlan, onPlanHeaderDragEnd, planTableRef, applyPlanSavedWidths } = useColumnResize('hr_commission_plan')
+const {  colWidthPlan, onPlanHeaderDragEnd, planTableRef, applyPlanSavedWidths, applySavedWidths } = useColumnResize('hr_commission_plan')
 const { colWidthBill, onBillHeaderDragEnd, billTableRef, applyBillSavedWidths } = useColumnResize('hr_commission_bill')
 const { collapsedCards, toggleCard } = useDetailCard(['pc0','pc1'])
 const { proxy } = getCurrentInstance()
@@ -282,11 +282,11 @@ function formatAmount(v) { return v != null ? Number(v).toLocaleString('zh-CN', 
 function dictLabel(options, val) { const arr = Array.isArray(options) ? options : options.value; const item = arr?.find(d => d.value == val); return item ? item.label : '' }
 function getPlanList() {
   loading.value = true
-  listPlan({ pageNum: 1, pageSize: 100 }).then(res => { planList.value = res.rows; loading.value = false; applyPlanSavedWidths() })
+  listPlan({ pageNum: 1, pageSize: 100 }).then(res => { planList.value = res.rows; loading.value = false; applySavedWidths(); applyPlanSavedWidths() })
 }
 function getBillList() {
   loading.value = true
-  listBill(billQuery.value).then(res => { billList.value = res.rows; billTotal.value = res.total; loading.value = false; applyBillSavedWidths() })
+  listBill(billQuery.value).then(res => { billList.value = res.rows; billTotal.value = res.total; loading.value = false; applySavedWidths(); applyBillSavedWidths() })
 }
 function resetBillQuery() { billQuery.value.period = undefined; getBillList() }
 function handleAddPlan() { planForm.value = { planName: undefined, calcBase: undefined, planType: '0', baseRatio: undefined, bonusThreshold: undefined, bonusRatio: undefined, tiers: [], remark: undefined }; planTitle.value = '新增提成方案'; planOpen.value = true }

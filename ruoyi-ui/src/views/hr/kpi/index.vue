@@ -316,7 +316,7 @@ import { listScheme, getScheme, addScheme, updateScheme, delScheme, listKpiRecor
 import { useColumnResize } from '@/composables/useColumnResize'
 import { useDetailCard } from '@/composables/useDetailCard'
 import { QuestionFilled, ArrowRight } from '@element-plus/icons-vue'
-const { colWidthScheme, onSchemeHeaderDragEnd, schemeTableRef, applySchemeSavedWidths } = useColumnResize('hr_kpi_scheme')
+const {  colWidthScheme, onSchemeHeaderDragEnd, schemeTableRef, applySchemeSavedWidths, applySavedWidths } = useColumnResize('hr_kpi_scheme')
 const { colWidthRecord, onRecordHeaderDragEnd, recordTableRef, applyRecordSavedWidths } = useColumnResize('hr_kpi_record')
 const { collapsedCards, toggleCard } = useDetailCard(['sc0','sc1','ic0'])
 const { proxy } = getCurrentInstance()
@@ -391,11 +391,11 @@ const activeRecordFilterCount = computed(() => {
 })
 function getSchemeList() {
   loading.value = true
-  listScheme({ pageNum: 1, pageSize: 100 }).then(res => { schemeList.value = res.rows; loading.value = false; applySchemeSavedWidths() })
+  listScheme({ pageNum: 1, pageSize: 100 }).then(res => { schemeList.value = res.rows; loading.value = false; applySavedWidths(); applySchemeSavedWidths() })
 }
 function getRecordList() {
   loading.value = true
-  listKpiRecord(recordQuery.value).then(res => { recordList.value = res.rows; recordTotal.value = res.total; loading.value = false; applyRecordSavedWidths() })
+  listKpiRecord(recordQuery.value).then(res => { recordList.value = res.rows; recordTotal.value = res.total; loading.value = false; applySavedWidths(); applyRecordSavedWidths() })
 }
 function resetRecordQuery() { recordQuery.value.period = undefined; recordQuery.value.employeeName = undefined; getRecordList() }
 function dictLabel(options, val) { const arr = Array.isArray(options) ? options : options.value; const item = arr?.find(d => d.value == val); return item ? item.label : '' }

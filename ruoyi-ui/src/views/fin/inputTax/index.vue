@@ -89,12 +89,12 @@
         </div>
       </div>
       <div class="table-wrap">
-        <el-table :data="expiringList" size="small" border>
-          <el-table-column prop="invoiceNo" label="发票号码" width="160" align="center" />
-          <el-table-column prop="partnerName" label="供应商" min-width="160" align="center" show-overflow-tooltip />
-          <el-table-column prop="invoiceDate" label="开票日期" width="120" align="center" />
-          <el-table-column prop="deductDeadline" label="抵扣截止" width="120" align="center" />
-          <el-table-column label="进项税额" width="130" align="center">
+        <el-table :data="expiringList" size="small" border ref="tableRef" @header-dragend="onHeaderDragEnd">
+          <el-table-column prop="invoiceNo" label="发票号码" :min-width="colWidth('invoiceNo', 160)" align="center" resizable />
+          <el-table-column prop="partnerName" label="供应商" :min-width="colWidth('partnerName', 160)" align="center" show-overflow-tooltip resizable />
+          <el-table-column prop="invoiceDate" label="开票日期" :width="colWidth('invoiceDate', 120)" align="center" resizable />
+          <el-table-column prop="deductDeadline" label="抵扣截止" :width="colWidth('deductDeadline', 120)" align="center" resizable />
+          <el-table-column label="进项税额" :min-width="colWidth('进项税额', 130)" align="center" resizable>
             <template #default="{ row }">
               <span class="rd-amount">{{ fmt(row.taxAmount) }}</span>
             </template>

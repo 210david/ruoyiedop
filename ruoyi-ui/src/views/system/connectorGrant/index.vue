@@ -42,28 +42,28 @@
       </div>
 
       <div class="table-wrap">
-        <el-table v-loading="loading" :data="grantList" border class="app-table">
+        <el-table v-loading="loading" :data="grantList" border class="app-table" ref="tableRef" @header-dragend="onHeaderDragEnd">
           <el-table-column type="index" label="序号" width="70" align="center" />
-          <el-table-column label="用户账号" prop="userName" min-width="110" align="center" show-overflow-tooltip v-if="columns.userName.visible" />
-          <el-table-column label="部门" prop="deptName" min-width="130" align="center" show-overflow-tooltip v-if="columns.deptName.visible" />
-          <el-table-column label="手机号快照" prop="phoneSnapshot" width="130" align="center" show-overflow-tooltip v-if="columns.phoneSnapshot.visible" />
-          <el-table-column label="授权来源" prop="clientDesc" min-width="150" align="center" show-overflow-tooltip v-if="columns.clientDesc.visible" />
-          <el-table-column label="状态" prop="status" width="90" align="center" v-if="columns.status.visible">
+          <el-table-column label="用户账号" prop="userName" :min-width="colWidth('userName', 110)" align="center" show-overflow-tooltip v-if="columns.userName.visible" resizable />
+          <el-table-column label="部门" prop="deptName" :min-width="colWidth('deptName', 130)" align="center" show-overflow-tooltip v-if="columns.deptName.visible" resizable />
+          <el-table-column label="手机号快照" prop="phoneSnapshot" :min-width="colWidth('phoneSnapshot', 130)" align="center" show-overflow-tooltip v-if="columns.phoneSnapshot.visible" resizable />
+          <el-table-column label="授权来源" prop="clientDesc" :min-width="colWidth('clientDesc', 150)" align="center" show-overflow-tooltip v-if="columns.clientDesc.visible" resizable />
+          <el-table-column label="状态" prop="status" :width="colWidth('status', 90)" align="center" v-if="columns.status.visible" resizable>
             <template #default="scope">
               <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
             </template>
           </el-table-column>
-          <el-table-column label="最近使用" prop="lastUsedTime" width="160" align="center" v-if="columns.lastUsedTime.visible">
+          <el-table-column label="最近使用" prop="lastUsedTime" :min-width="colWidth('lastUsedTime', 160)" align="center" v-if="columns.lastUsedTime.visible" resizable>
             <template #default="scope">
               <span>{{ parseTime(scope.row.lastUsedTime) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="过期时间" prop="expireTime" width="160" align="center" v-if="columns.expireTime.visible">
+          <el-table-column label="过期时间" prop="expireTime" :min-width="colWidth('expireTime', 160)" align="center" v-if="columns.expireTime.visible" resizable>
             <template #default="scope">
               <span>{{ parseTime(scope.row.expireTime) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="创建时间" prop="createTime" width="160" align="center" v-if="columns.createTime.visible">
+          <el-table-column label="创建时间" prop="createTime" :min-width="colWidth('createTime', 160)" align="center" v-if="columns.createTime.visible" resizable>
             <template #default="scope">
               <span>{{ parseTime(scope.row.createTime) }}</span>
             </template>
@@ -92,6 +92,9 @@
 <script setup name="ConnectorGrant">
 import { listGrant, revokeGrant } from "@/api/system/connectorGrant"
 import { Filter } from '@element-plus/icons-vue'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('system_connectorGrant_index')
+
 
 const { proxy } = getCurrentInstance()
 const { sys_normal_disable } = useDict("sys_normal_disable")
@@ -134,6 +137,7 @@ function getList() {
     grantList.value = response.rows
     total.value = response.total
     loading.value = false
+    applySavedWidths()
   })
 }
 

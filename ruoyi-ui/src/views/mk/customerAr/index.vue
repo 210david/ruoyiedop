@@ -15,17 +15,17 @@
       </div>
 
       <!-- 应收余额表 -->
-      <el-table v-loading="loading" :data="balanceList" border stripe max-height="560" :default-sort="{ prop: 'balance', order: 'descending' }" @selection-change="handleSelectionChange" @sort-change="handleSortChange">
+      <el-table v-loading="loading" :data="balanceList" border stripe max-height="560" :default-sort="{ prop: 'balance', order: 'descending' }" @selection-change="handleSelectionChange" @sort-change="handleSortChange" ref="tableRef" @header-dragend="onHeaderDragEnd">
         <el-table-column type="selection" width="55" align="center" />
         <el-table-column type="index" :index="indexMethod" label="序号" width="60" align="center" />
-        <el-table-column prop="customerName" label="客户" min-width="220" sortable="custom" />
-        <el-table-column prop="totalReceivable" label="累计应收" width="130" align="right" sortable="custom">
+        <el-table-column prop="customerName" label="客户" :min-width="colWidth('customerName', 220)" sortable="custom" resizable />
+        <el-table-column prop="totalReceivable" label="累计应收" :min-width="colWidth('totalReceivable', 130)" align="right" sortable="custom" resizable>
           <template #default="scope">{{ fmt(scope.row.totalReceivable) }}</template>
         </el-table-column>
-        <el-table-column prop="totalReceived" label="累计已收" width="130" align="right" sortable="custom">
+        <el-table-column prop="totalReceived" label="累计已收" :min-width="colWidth('totalReceived', 130)" align="right" sortable="custom" resizable>
           <template #default="scope">{{ fmt(scope.row.totalReceived) }}</template>
         </el-table-column>
-        <el-table-column prop="balance" label="当前剩余应收" width="140" align="right" sortable="custom">
+        <el-table-column prop="balance" label="当前剩余应收" :min-width="colWidth('balance', 140)" align="right" sortable="custom" resizable>
           <template #default="scope">
             <b :style="{ color: Number(scope.row.balance) > 0.001 ? '#c0392b' : '#2e8b57' }">{{ fmt(scope.row.balance) }}</b>
           </template>
@@ -136,6 +136,9 @@
 <script setup name="MkCustomerAr">
 import { arBalance, arDetail, receiptList } from '@/api/mk/customerAr'
 import { download } from '@/utils/request'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('mk_customerAr_index')
+
 
 const { proxy } = getCurrentInstance()
 const loading = ref(false)
@@ -156,6 +159,7 @@ function loadBalance() {
     balanceList.value = res.rows || []
     total.value = res.total || 0
     loading.value = false
+    applySavedWidths()
   }).catch(() => loading.value = false)
 }
 

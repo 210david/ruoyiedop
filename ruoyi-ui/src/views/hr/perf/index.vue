@@ -196,7 +196,7 @@
 import { listPerf, perfRank, aggregatePerf, listManual, addManual, approveManual } from '@/api/hr/salesPerf'
 import { useColumnResize } from '@/composables/useColumnResize'
 import { QuestionFilled, ArrowDown } from '@element-plus/icons-vue'
-const { colWidthPerf, onPerfHeaderDragEnd, perfTableRef, applyPerfSavedWidths } = useColumnResize('hr_perf_perf')
+const {  colWidthPerf, onPerfHeaderDragEnd, perfTableRef, applyPerfSavedWidths, applySavedWidths } = useColumnResize('hr_perf_perf')
 const { colWidthManual, onManualHeaderDragEnd, manualTableRef, applyManualSavedWidths } = useColumnResize('hr_perf_manual')
 const { proxy } = getCurrentInstance()
 const { hr_manual_status: manualStatusOptions } = proxy.useDict('hr_manual_status')
@@ -269,7 +269,7 @@ function statusClass(val) { const map = { '0': 'amber', '1': 'green', '2': 'red'
 function getPerfList() {
   loading.value = true
   perfQuery.value.period = queryPeriod.value || undefined
-  listPerf(perfQuery.value).then(res => { perfList.value = res.rows; perfTotal.value = res.total; loading.value = false; applyPerfSavedWidths() })
+  listPerf(perfQuery.value).then(res => { perfList.value = res.rows; perfTotal.value = res.total; loading.value = false; applySavedWidths(); applyPerfSavedWidths() })
 }
 function getManualList() { listManual(manualQuery.value).then(res => { manualList.value = res.rows; manualTotal.value = res.total }) }
 function resetQuery() { queryPeriod.value = ''; perfQuery.value.employeeName = undefined; getPerfList() }

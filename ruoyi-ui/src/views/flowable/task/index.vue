@@ -135,29 +135,29 @@
           <el-table-column v-if="columns.startUserName.visible && activeTab !== 'cc'" label="创建人" prop="startUserName" key="startUserName" :width="colWidth('startUserName', 120)" show-overflow-tooltip>
             <template #default="scope">{{ scope.row.startNickName || scope.row.startUserName || '-' }}</template>
           </el-table-column>
-          <el-table-column v-if="activeTab === 'draft' || activeTab === 'all' || activeTab === 'cc' || activeTab === 'done'" label="所属流程" prop="processName" width="180" show-overflow-tooltip>
+          <el-table-column v-if="activeTab === 'draft' || activeTab === 'all' || activeTab === 'cc' || activeTab === 'done'" label="所属流程" prop="processName" :min-width="colWidth('processName', 180)" show-overflow-tooltip resizable>
             <template #default="scope">{{ scope.row.processName || scope.row.processDefinitionName || scope.row.processKey || '-' }}</template>
           </el-table-column>
-          <el-table-column v-if="activeTab === 'cc'" label="抄送人" prop="senderName" width="120" show-overflow-tooltip>
+          <el-table-column v-if="activeTab === 'cc'" label="抄送人" prop="senderName" :width="colWidth('senderName', 120)" show-overflow-tooltip resizable>
             <template #default="scope">{{ scope.row.senderName || '-' }}</template>
           </el-table-column>
-          <el-table-column v-if="activeTab === 'all'" label="状态" prop="statusText" width="90" align="center">
+          <el-table-column v-if="activeTab === 'all'" label="状态" prop="statusText" :width="colWidth('statusText', 90)" align="center" resizable>
             <template #default="scope">
               <span class="badge" :class="scope.row.bizType === 'draft' ? 'gray' : (scope.row.bizType === 'cc' ? 'amber' : 'blue')"><span class="dot"></span>{{ scope.row.statusText }}</span>
             </template>
           </el-table-column>
-          <el-table-column v-if="activeTab === 'cc'" label="状态" prop="readFlag" width="90" align="center">
+          <el-table-column v-if="activeTab === 'cc'" label="状态" prop="readFlag" :width="colWidth('readFlag', 90)" align="center" resizable>
             <template #default="scope">
               <span class="badge" :class="scope.row.readFlag === '1' ? 'gray' : 'amber'"><span class="dot"></span>{{ scope.row.readFlag === '1' ? '已读' : '待阅' }}</span>
             </template>
           </el-table-column>
           <el-table-column v-if="activeTab === 'done' && columns.endTime.visible" label="办理时间" prop="endTime" key="endTime" :width="colWidth('endTime', 170)" align="center" />
-          <el-table-column v-else-if="activeTab === 'draft'" label="保存时间" prop="updateTime" width="170" align="center" />
-          <el-table-column v-else-if="activeTab === 'cc'" label="抄送时间" prop="createTime" width="170" align="center" />
-          <el-table-column v-else-if="activeTab === 'all'" label="时间" prop="time" width="170" align="center" />
+          <el-table-column v-else-if="activeTab === 'draft'" label="保存时间" prop="updateTime" :min-width="colWidth('updateTime', 170)" align="center" resizable />
+          <el-table-column v-else-if="activeTab === 'cc'" label="抄送时间" prop="createTime" :min-width="colWidth('createTime', 170)" align="center" resizable />
+          <el-table-column v-else-if="activeTab === 'all'" label="时间" prop="time" :min-width="colWidth('time', 170)" align="center" resizable />
           <el-table-column v-else-if="columns.createTime.visible" label="创建时间" prop="createTime" key="createTime" :width="colWidth('createTime', 170)" align="center" />
           <!-- 退回页签专用：谁在哪个环节退回的（便于判断为什么被打回） -->
-          <el-table-column v-if="activeTab === 'returned'" label="退回来源" prop="returnFrom" min-width="200" show-overflow-tooltip>
+          <el-table-column v-if="activeTab === 'returned'" label="退回来源" prop="returnFrom" :min-width="colWidth('returnFrom', 200)" show-overflow-tooltip resizable>
             <template #default="scope">
               <span class="badge red"><span class="dot"></span>退回自：{{ scope.row.returnFrom || '-' }}</span>
               <span v-if="scope.row.returnByName" class="badge gray" style="margin-left:6px">{{ scope.row.returnByName }}</span>
@@ -174,7 +174,7 @@
               <span class="badge" :class="statusClass(scope.row.status)"><span class="dot"></span>{{ statusLabel(scope.row.status) }}</span>
             </template>
           </el-table-column>
-          <el-table-column v-if="activeTab === 'done'" label="当前环节" prop="currentTaskName" width="140" show-overflow-tooltip>
+          <el-table-column v-if="activeTab === 'done'" label="当前环节" prop="currentTaskName" :min-width="colWidth('currentTaskName', 140)" show-overflow-tooltip resizable>
             <template #default="scope">{{ scope.row.status === 'running' ? (scope.row.currentTaskName || '办理中') : '-' }}</template>
           </el-table-column>
           <el-table-column v-if="activeTab === 'draft'" label="操作" width="160" align="center" fixed="right" class-name="col-action">

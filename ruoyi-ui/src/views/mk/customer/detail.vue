@@ -120,13 +120,13 @@
             <div class="rd-card-body" v-show="!collapsedCards.d_contacts">
               <el-alert v-if="isSkipped('contacts')" type="warning" :closable="false" show-icon
                 title="当前账号无该模块查询权限，数据未加载（并非无数据）" class="mb10" />
-              <el-table :data="contacts" border size="small" v-if="contacts.length > 0">
-                <el-table-column label="姓名" prop="name" width="100" />
-                <el-table-column label="职位" prop="position" width="120" show-overflow-tooltip />
-                <el-table-column label="手机号" prop="phone" width="130" />
+              <el-table :data="contacts" border size="small" v-if="contacts.length > 0" ref="tableRef" @header-dragend="onHeaderDragEnd">
+                <el-table-column label="姓名" prop="name" :width="colWidth('name', 100)" resizable />
+                <el-table-column label="职位" prop="position" :width="colWidth('position', 120)" show-overflow-tooltip resizable />
+                <el-table-column label="手机号" prop="phone" :width="colWidth('phone', 130)" resizable />
                 <el-table-column label="邮箱" prop="email" show-overflow-tooltip />
-                <el-table-column label="关键联系人" prop="isKey" width="100" align="center"><template #default="scope"><el-tag :type="scope.row.isKey === '1' ? 'danger' : 'info'" size="small">{{ scope.row.isKey === '1' ? '是' : '否' }}</el-tag></template></el-table-column>
-                <el-table-column label="主要联系人" prop="isPrimary" width="100" align="center"><template #default="scope"><el-tag :type="scope.row.isPrimary === '1' ? 'success' : 'info'" size="small">{{ scope.row.isPrimary === '1' ? '是' : '否' }}</el-tag></template></el-table-column>
+                <el-table-column label="关键联系人" prop="isKey" :width="colWidth('isKey', 100)" align="center" resizable><template #default="scope"><el-tag :type="scope.row.isKey === '1' ? 'danger' : 'info'" size="small">{{ scope.row.isKey === '1' ? '是' : '否' }}</el-tag></template></el-table-column>
+                <el-table-column label="主要联系人" prop="isPrimary" :width="colWidth('isPrimary', 100)" align="center" resizable><template #default="scope"><el-tag :type="scope.row.isPrimary === '1' ? 'success' : 'info'" size="small">{{ scope.row.isPrimary === '1' ? '是' : '否' }}</el-tag></template></el-table-column>
               </el-table>
               <div class="rd-empty" v-else><svg class="rd-empty-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><p class="rd-empty-text">暂无联系人</p></div>
             </div>
@@ -145,7 +145,7 @@
               <el-alert v-if="isSkipped('opportunities')" type="warning" :closable="false" show-icon
                 title="当前账号无该模块查询权限，数据未加载（并非无数据）" class="mb10" />
               <el-table :data="opportunities" border size="small" v-if="opportunities.length > 0">
-                <el-table-column label="商机编号" prop="opportunityNo" width="150" />
+                <el-table-column label="商机编号" prop="opportunityNo" min-width="150" />
                 <el-table-column label="商机名称" prop="opportunityName" show-overflow-tooltip />
                 <el-table-column label="销售阶段" prop="stageName" width="100" align="center" />
                 <el-table-column label="预计金额" prop="expectedAmount" width="120" align="right"><template #default="scope">￥{{ formatAmount(scope.row.expectedAmount) }}</template></el-table-column>
@@ -169,7 +169,7 @@
               <el-alert v-if="isSkipped('contracts')" type="warning" :closable="false" show-icon
                 title="当前账号无该模块查询权限，数据未加载（并非无数据）" class="mb10" />
               <el-table :data="contracts" border size="small" v-if="contracts.length > 0">
-                <el-table-column label="合同编号" prop="contractNo" width="150" />
+                <el-table-column label="合同编号" prop="contractNo" min-width="150" />
                 <el-table-column label="合同名称" prop="contractName" show-overflow-tooltip />
                 <el-table-column label="合同金额" prop="contractAmount" width="120" align="right"><template #default="scope">￥{{ formatAmount(scope.row.contractAmount) }}</template></el-table-column>
                 <el-table-column label="签订日期" prop="signDate" width="120" />
@@ -192,10 +192,10 @@
               <el-alert v-if="isSkipped('orders')" type="warning" :closable="false" show-icon
                 title="当前账号无该模块查询权限，数据未加载（并非无数据）" class="mb10" />
               <el-table :data="orders" border size="small" v-if="orders.length > 0">
-                <el-table-column label="订单编号" prop="orderNo" width="150" />
+                <el-table-column label="订单编号" prop="orderNo" min-width="150" />
                 <el-table-column label="合同编号" prop="contractNo" show-overflow-tooltip />
                 <el-table-column label="订单金额" prop="orderAmount" width="120" align="right"><template #default="scope">￥{{ formatAmount(scope.row.orderAmount) }}</template></el-table-column>
-                <el-table-column label="下单日期" prop="createTime" width="160" />
+                <el-table-column label="下单日期" prop="createTime" min-width="160" />
                 <el-table-column label="订单状态" prop="orderStatus" width="100" align="center"><template #default="scope"><dict-tag :options="marketing_order_status" :value="scope.row.orderStatus" /></template></el-table-column>
               </el-table>
               <div class="rd-empty" v-else><svg class="rd-empty-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg><p class="rd-empty-text">暂无订单</p></div>
@@ -246,9 +246,9 @@
               <el-table :data="activities" border size="small" v-if="activities.length > 0">
                 <el-table-column label="活动名称" prop="activityName" show-overflow-tooltip />
                 <el-table-column label="联系人" prop="contactName" width="100" />
-                <el-table-column label="企业名称" prop="companyName" width="180" show-overflow-tooltip />
+                <el-table-column label="企业名称" prop="companyName" min-width="180" show-overflow-tooltip />
                 <el-table-column label="参与状态" prop="participateStatus" width="100" align="center"><template #default="scope"><dict-tag :options="marketing_participate_status" :value="scope.row.participateStatus" /></template></el-table-column>
-                <el-table-column label="签到时间" prop="signTime" width="160" />
+                <el-table-column label="签到时间" prop="signTime" min-width="160" />
               </el-table>
               <div class="rd-empty" v-else><svg class="rd-empty-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/></svg><p class="rd-empty-text">暂无活动参与记录</p></div>
             </div>
@@ -263,6 +263,9 @@
 import { useRoute, useRouter } from 'vue-router'
 import { getCustomer, getCustomerRelations } from '@/api/mk/customer'
 import { useDetailCard } from '@/composables/useDetailCard'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('mk_customer_detail_index')
+
 
 const route = useRoute()
 const router = useRouter()
@@ -317,6 +320,7 @@ function getCustomerData() {
   getCustomer(customerId).then(res => {
     customer.value = res.data
     loading.value = false
+    applySavedWidths()
   })
 }
 

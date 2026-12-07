@@ -51,34 +51,34 @@
 
       <!-- 表格 -->
       <div class="table-wrap">
-        <el-table v-loading="loading" :data="list" border class="app-table">
+        <el-table v-loading="loading" :data="list" border class="app-table" ref="tableRef" @header-dragend="onHeaderDragEnd">
           <el-table-column type="index" label="序号" width="70" align="center" />
-          <el-table-column label="流程名称" prop="modelName" min-width="160" show-overflow-tooltip>
+          <el-table-column label="流程名称" prop="modelName" :min-width="colWidth('modelName', 160)" show-overflow-tooltip resizable>
             <template #default="scope"
               ><span class="col-strong">{{ scope.row.modelName }}</span></template
             >
           </el-table-column>
-          <el-table-column label="流程Key" prop="modelKey" min-width="140" show-overflow-tooltip>
+          <el-table-column label="流程Key" prop="modelKey" :min-width="colWidth('modelKey', 140)" show-overflow-tooltip resizable>
             <template #default="scope"
               ><span class="col-mono">{{ scope.row.modelKey }}</span></template
             >
           </el-table-column>
-          <el-table-column label="流程分类" prop="category" width="110" align="center">
+          <el-table-column label="流程分类" prop="category" :width="colWidth('category', 110)" align="center" resizable>
             <template #default="scope">
               <span class="badge violet">{{ categoryLabel(scope.row.category) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="版本" prop="version" width="90" align="center">
+          <el-table-column label="版本" prop="version" :width="colWidth('version', 90)" align="center" resizable>
             <template #default="scope">
               <span>v{{ scope.row.version }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="状态" prop="suspended" width="100" align="center">
+          <el-table-column label="状态" prop="suspended" :width="colWidth('suspended', 100)" align="center" resizable>
             <template #default="scope">
               <span class="badge" :class="scope.row.suspended ? 'gray' : 'green'"> <span class="dot"></span>{{ scope.row.suspended ? '已挂起' : '已激活' }} </span>
             </template>
           </el-table-column>
-          <el-table-column label="部署时间" prop="deploymentTime" width="170" align="center" />
+          <el-table-column label="部署时间" prop="deploymentTime" :min-width="colWidth('deploymentTime', 170)" align="center" resizable />
           <el-table-column label="操作" width="200" align="center" fixed="right" class-name="col-action">
             <template #default="scope">
               <div class="action-btn-row">
@@ -125,6 +125,9 @@
 <script setup name="FlowDefinition">
 import { listDefinition, getDefinitionXml, changeDefinitionState } from '@/api/flowable/flow';
 import { Search, Filter, Document } from '@element-plus/icons-vue';
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('flowable_definition_index')
+
 
 const { proxy } = getCurrentInstance();
 const { flowable_category } = proxy.useDict('flowable_category');
@@ -186,10 +189,10 @@ function getList() {
     .then((res) => {
       list.value = res.rows || [];
       total.value = res.total;
-      loading.value = false;
+      loading.value = false; applySavedWidths();
     })
     .catch(() => {
-      loading.value = false;
+      loading.value = false; applySavedWidths();
     });
 }
 

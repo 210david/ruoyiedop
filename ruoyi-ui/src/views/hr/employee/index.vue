@@ -966,9 +966,9 @@ function getList() {
     hrEmployeeList.value = res.rows;
     total.value = res.total;
   }).catch(() => {
-    loading.value = false;
+    loading.value = false; applySavedWidths();
   }).finally(() => {
-    loading.value = false;
+    loading.value = false; applySavedWidths();
   });
 }
 

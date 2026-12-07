@@ -57,36 +57,36 @@
       </div>
 
       <div class="table-wrap">
-        <el-table v-loading="loading" :data="salList" border class="app-table">
+        <el-table v-loading="loading" :data="salList" border class="app-table" ref="tableRef" @header-dragend="onHeaderDragEnd">
           <el-table-column type="index" label="序号" width="70" align="center" />
-          <el-table-column label="单据日期" prop="billDate" width="115" align="center" show-overflow-tooltip />
-          <el-table-column label="单据编号" prop="billNo" min-width="150" align="center" show-overflow-tooltip />
-          <el-table-column label="客户" prop="customerName" min-width="200" align="center" show-overflow-tooltip />
-          <el-table-column label="业务员" prop="salesmanName" width="110" align="center" show-overflow-tooltip />
-          <el-table-column label="部门" prop="deptName" min-width="130" align="center" show-overflow-tooltip />
-          <el-table-column label="收款状态" prop="receiptStatus" width="110" align="center" show-overflow-tooltip />
-          <el-table-column label="未收款金额" prop="unpaidAmount" width="120" align="right">
+          <el-table-column label="单据日期" prop="billDate" :width="colWidth('billDate', 115)" align="center" show-overflow-tooltip resizable />
+          <el-table-column label="单据编号" prop="billNo" :min-width="colWidth('billNo', 150)" align="center" show-overflow-tooltip resizable />
+          <el-table-column label="客户" prop="customerName" :min-width="colWidth('customerName', 200)" align="center" show-overflow-tooltip resizable />
+          <el-table-column label="业务员" prop="salesmanName" :width="colWidth('salesmanName', 110)" align="center" show-overflow-tooltip resizable />
+          <el-table-column label="部门" prop="deptName" :min-width="colWidth('deptName', 130)" align="center" show-overflow-tooltip resizable />
+          <el-table-column label="收款状态" prop="receiptStatus" :width="colWidth('receiptStatus', 110)" align="center" show-overflow-tooltip resizable />
+          <el-table-column label="未收款金额" prop="unpaidAmount" :width="colWidth('unpaidAmount', 120)" align="right" resizable>
             <template #default="scope">{{ money(scope.row.unpaidAmount) }}</template>
           </el-table-column>
-          <el-table-column label="已收款金额" prop="paidAmount" width="120" align="right">
+          <el-table-column label="已收款金额" prop="paidAmount" :width="colWidth('paidAmount', 120)" align="right" resizable>
             <template #default="scope">{{ money(scope.row.paidAmount) }}</template>
           </el-table-column>
-          <el-table-column label="商品名称" prop="materialName" min-width="200" align="center" show-overflow-tooltip />
-          <el-table-column label="仓库" prop="warehouseName" min-width="120" align="center" show-overflow-tooltip />
-          <el-table-column label="单位" prop="unitName" width="80" align="center" />
-          <el-table-column label="数量" prop="qty" width="100" align="right">
+          <el-table-column label="商品名称" prop="materialName" :min-width="colWidth('materialName', 200)" align="center" show-overflow-tooltip resizable />
+          <el-table-column label="仓库" prop="warehouseName" :min-width="colWidth('warehouseName', 120)" align="center" show-overflow-tooltip resizable />
+          <el-table-column label="单位" prop="unitName" :width="colWidth('unitName', 80)" align="center" resizable />
+          <el-table-column label="数量" prop="qty" :width="colWidth('qty', 100)" align="right" resizable>
             <template #default="scope">{{ money(scope.row.qty, 4) }}</template>
           </el-table-column>
-          <el-table-column label="单价" prop="price" width="110" align="right">
+          <el-table-column label="单价" prop="price" :width="colWidth('price', 110)" align="right" resizable>
             <template #default="scope">{{ money(scope.row.price, 4) }}</template>
           </el-table-column>
-          <el-table-column label="税额" prop="taxAmount" width="110" align="right">
+          <el-table-column label="税额" prop="taxAmount" :width="colWidth('taxAmount', 110)" align="right" resizable>
             <template #default="scope">{{ money(scope.row.taxAmount) }}</template>
           </el-table-column>
-          <el-table-column label="价税合计" prop="totalAmount" width="120" align="right">
+          <el-table-column label="价税合计" prop="totalAmount" :width="colWidth('totalAmount', 120)" align="right" resizable>
             <template #default="scope">{{ money(scope.row.totalAmount) }}</template>
           </el-table-column>
-          <el-table-column label="退货数量" prop="returnQty" width="100" align="right">
+          <el-table-column label="退货数量" prop="returnQty" :width="colWidth('returnQty', 100)" align="right" resizable>
             <template #default="scope">{{ money(scope.row.returnQty, 4) }}</template>
           </el-table-column>
         </el-table>
@@ -106,6 +106,9 @@
 <script setup name="KdSalOutbound">
 import { listSalOutbound, syncSalOutbound } from '@/api/kingdee/salOutbound'
 import { Filter } from '@element-plus/icons-vue'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('kingdee_salOutbound_index')
+
 
 const { proxy } = getCurrentInstance()
 
@@ -136,8 +139,10 @@ function getList() {
     salList.value = response.rows
     total.value = response.total
     loading.value = false
+    applySavedWidths()
   }).catch(() => {
     loading.value = false
+    applySavedWidths()
   })
 }
 

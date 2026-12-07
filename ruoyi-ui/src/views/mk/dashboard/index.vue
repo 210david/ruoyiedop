@@ -161,8 +161,8 @@
               <span class="chart-panel__desc">企业/经销商/个人：销售额、订单数、客单价与占比</span>
             </div>
             <div ref="custTypeChart" class="chart-panel__body chart-panel__body--pie"></div>
-            <el-table :data="custTypeStats" border size="small" class="cust-type-table">
-              <el-table-column label="客户类型" prop="typeName" width="90" />
+            <el-table :data="custTypeStats" border size="small" class="cust-type-table" ref="tableRef" @header-dragend="onHeaderDragEnd">
+              <el-table-column label="客户类型" prop="typeName" :width="colWidth('typeName', 90)" resizable />
               <el-table-column label="客户数" prop="customerCount" align="center" />
               <el-table-column label="订单数" prop="orderCount" align="center" />
               <el-table-column label="销售额(¥)" align="right">
@@ -282,9 +282,9 @@
               <el-table :data="followUpReminders" border size="small">
                 <el-table-column label="姓名" prop="name" width="100" />
                 <el-table-column label="所属客户" prop="customerName" show-overflow-tooltip />
-                <el-table-column label="手机号" prop="phone" width="130" />
+                <el-table-column label="手机号" prop="phone" min-width="130" />
                 <el-table-column label="职位" prop="position" width="120" />
-                <el-table-column label="计划跟进时间" prop="nextContactTime" width="180">
+                <el-table-column label="计划跟进时间" prop="nextContactTime" min-width="180">
                   <template #default="scope"><span style="color: #f56c6c;">{{ scope.row.nextContactTime }}</span></template>
                 </el-table-column>
                 <el-table-column label="归属销售" prop="ownerUserName" width="100" />
@@ -301,6 +301,9 @@
 import * as echarts from 'echarts'
 import { User, Connection, TrendCharts, Document, ShoppingCart, Promotion } from '@element-plus/icons-vue'
 import { getOverview, getLeadFunnel, getOpportunityPipeline, getCustomerByIndustry, getCustomerByLevel, getSalesRanking, getRevenueTrend, getActivityResult, getFollowUpReminders, getWinLossAnalysis, getSalesForecast, getCustomerTypeAnalysis, getPersonalTop } from '@/api/mk/dashboard'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('mk_dashboard_index')
+
 
 const { proxy } = getCurrentInstance()
 const { marketing_lead_status, marketing_customer_level, marketing_industry, marketing_activity_type } = proxy.useDict('marketing_lead_status', 'marketing_customer_level', 'marketing_industry', 'marketing_activity_type')
@@ -754,6 +757,7 @@ function loadData() {
   ]).then(([ovRes, lfRes, opRes, indRes, lvlRes, srRes, revRes, actRes, wlRes, fcRes, ctRes, ptRes]) => {
     overview.value = ovRes.data || {}
     loading.value = false
+    applySavedWidths()
     lastUpdate.value = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
     nextTick(() => {
       renderLeadFunnel(lfRes.data || [])
@@ -773,6 +777,7 @@ function loadData() {
     })
   }).catch(() => {
     loading.value = false
+    applySavedWidths()
   })
   // 加载待跟进联系人
   getFollowUpReminders().then(res => { followUpReminders.value = res.data || [] }).catch(e => { proxy.$modal.msgWarning('跟进提醒加载失败：' + (e?.message || e)) })
