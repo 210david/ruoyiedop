@@ -315,7 +315,7 @@ const closeRate = computed(() => {
 const hazardTypeMap = { '1': '人的不安全行为', '2': '物的不安全状态', '3': '管理缺陷', '4': '环境因素' }
 const hazardLevelMap = { '1': '一般隐患', '2': '重大隐患' }
 const hazardSourceMap = { '1': '随手拍', '2': '计划排查', '3': '专项排查', '4': '举报', '5': '上级交办' }
-const remindTypeMap = { '1': '证照到期', '2': '特种作业证', '3': '设备检验', '4': '应急物资', '5': '隐患整改', '6': '预案修订', '7': '培训证书' }
+const remindTypeMap = { '1': '证照到期', '2': '特种作业证', '3': '设备检验', '4': '应急物资', '5': '隐患整改', '6': '预案修订', '7': '培训证书', '8': '库存预警', '9': '车辆保险到期' }
 
 function getRemindTypeLabel(type) {
   return remindTypeMap[type] || '其他'

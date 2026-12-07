@@ -138,3 +138,123 @@ SELECT 'SEC93_APPROVAL_SWITCH_INIT' AS check_item,
        CASE WHEN COUNT(*) = 15 THEN 'PASS' ELSE 'FAIL' END AS check_result
 FROM sys_approval_switch WHERE switch_key IN ('mk_order_audit','mk_sale_exchange','mk_order_return','mk_contract_approve','mk_contract_change','mk_lead_pool_claim','mk_rebate_offset','mk_content_audit','pms_request_audit','pms_inquiry_audit','pms_contract_audit','pms_contract_change_audit','pms_order_audit','pms_return_audit','pms_invoice_audit');
 SELECT 'UPGRADE_20261201_CFSP_DONE' AS check_item, 'PASS' AS check_result;
+-- 99-30 流程台账前台菜单修复：为所有台账补建缺失的二级菜单（幂等）
+--       与 sql/flow_ledger_menu_repair_20261207.sql 内容一致
+DROP PROCEDURE IF EXISTS sp_flow_ledger_menu_repair;
+DELIMITER $$
+CREATE PROCEDURE sp_flow_ledger_menu_repair()
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.TABLES
+                  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'flow_ledger')
+     OR NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS
+                  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'flow_ledger' AND COLUMN_NAME = 'menu_id')
+     OR NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064600) THEN
+    SELECT 'SKIP: flow_ledger 或「流程台账」目录菜单(9064600)不存在' AS repair_result;
+  ELSE
+    INSERT INTO sys_menu(parent_id, menu_name, order_num, path, component, `query`,
+                         is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time)
+    SELECT 9064600, l.ledger_name, IFNULL(l.order_num, 0), CONCAT('l', l.ledger_id),
+           'flowable/ledger/portal', CONCAT('{"ledgerId":', l.ledger_id, '}'),
+           '1', '0', 'C', '0', IFNULL(l.status, '0'),
+           'flowable:ledger:view', 'table', 'admin', NOW()
+      FROM flow_ledger l
+      LEFT JOIN sys_menu m ON m.parent_id = 9064600 AND m.path = CONCAT('l', l.ledger_id)
+     WHERE l.del_flag = '0' AND m.menu_id IS NULL;
+    UPDATE flow_ledger l
+      JOIN sys_menu m ON m.parent_id = 9064600 AND m.path = CONCAT('l', l.ledger_id)
+       SET l.menu_id = m.menu_id
+     WHERE l.del_flag = '0' AND IFNULL(l.menu_id, 0) <> m.menu_id;
+    UPDATE sys_menu m
+      JOIN flow_ledger l ON l.menu_id = m.menu_id AND l.del_flag = '0'
+       SET m.status = l.status, m.menu_name = l.ledger_name
+     WHERE m.parent_id = 9064600;
+    INSERT IGNORE INTO sys_role_menu(role_id, menu_id)
+    SELECT DISTINCT rm.role_id, m.menu_id
+      FROM sys_role_menu rm
+      JOIN sys_menu m ON m.parent_id = 9064600 AND m.menu_type = 'C'
+     WHERE rm.menu_id = 9064600;
+    SELECT 'REPAIR_DONE' AS repair_result,
+           (SELECT COUNT(*) FROM sys_menu WHERE parent_id = 9064600 AND menu_type = 'C') AS ledger_menu_count,
+           (SELECT COUNT(*) FROM flow_ledger WHERE del_flag = '0') AS ledger_count;
+  END IF;
+END$$
+DELIMITER ;
+
+CALL sp_flow_ledger_menu_repair();
+DROP PROCEDURE IF EXISTS sp_flow_ledger_menu_repair;
+
+-- 99-xx [98C]补齐段自检：字典父级编码字段
+SELECT 'SEC96_DICT_PARENT_CODE' AS check_item,
+       CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_dict_data' AND COLUMN_NAME = 'parent_code';
+
+-- 99-xx [98C]补齐段自检：流程实例回收站表
+SELECT 'SEC96_FLOW_RECYCLE_BIN' AS check_item,
+       CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM information_schema.TABLES
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'flow_recycle_bin';
+
+-- 99-xx [98C]补齐段自检：系统设置新菜单（9 条）
+SELECT 'SEC96_SYS_CONFIG_MENUS' AS check_item,
+       CASE WHEN COUNT(*) = 9 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM sys_menu WHERE menu_id IN (90649063,90649064,90649065,90649069,90649071,90649072,90649073,90649075,90649076);
+
+-- 99-xx [98C]补齐段自检：用户引导完成记录表
+SELECT 'SEC96_USER_GUIDE_DONE' AS check_item,
+       CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM information_schema.TABLES
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_user_guide_done';
+
+SELECT 'UPGRADE_20261201_LYJS_DONE' AS check_item, 'PASS' AS check_result;
+
+-- ============================================================
+-- 99-append 到期提醒周期配置与定时任务注册（2026-12-07，源：safety_remind_config_20261207.sql）
+-- ============================================================
+-- ============================================================
+-- 证照/车辆保险到期提醒周期配置 + 定时任务注册（幂等可重复执行）
+-- 日期：2026-12-07
+--
+-- 内容：
+--   1. sys_config 新增提醒周期配置（可在证照管理/车辆管理列表页「提醒配置」中修改）
+--      - safety.cert.remind.days           证照到期提前提醒天数（默认30）
+--      - oa.vehicle.insurance.remind.days  车辆保险到期提前提醒天数（默认30）
+--   2. sys_dict_data 新增提醒类型 9=车辆保险到期
+--   3. sys_job 注册到期提醒扫描定时任务（此前从未注册，提醒实际未运行过）：
+--      - safetyRemindTask.scanExpiryRemind           安全生产到期提醒扫描（证照/特种作业/设备/应急/隐患/风险/危化品）
+--      - oaVehicleRemindTask.scanVehicleInsuranceRemind 车辆保险到期提醒扫描
+--      每天早上8点执行；提醒统一写入 biz_safety_remind，同类型同对象未处理提醒去重更新。
+-- ============================================================
+
+-- 1. 提醒周期配置（sys_config）
+INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
+SELECT '证照到期提前提醒天数', 'safety.cert.remind.days', '30', 'N', 'admin', NOW(), '证照有效期前N天生成到期提醒，可在证照管理列表页提醒配置中修改'
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'safety.cert.remind.days');
+
+INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
+SELECT '车辆保险到期提前提醒天数', 'oa.vehicle.insurance.remind.days', '30', 'N', 'admin', NOW(), '车辆保险到期前N天生成到期提醒，可在车辆管理列表页提醒配置中修改'
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'oa.vehicle.insurance.remind.days');
+
+-- 2. 提醒类型字典：9=车辆保险到期
+INSERT INTO sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+SELECT 9, '车辆保险到期', '9', 'safety_remind_type', '', 'warning', 'N', '0', 'admin', NOW(), '车辆保险到期提醒'
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data WHERE dict_type = 'safety_remind_type' AND dict_value = '9');
+
+-- 3. 定时任务注册（每天早上8点）
+INSERT INTO sys_job (job_name, job_group, module_key, invoke_target, cron_expression, misfire_policy, concurrent, status, create_by, create_time, remark)
+SELECT '安全生产到期提醒扫描', 'DEFAULT', 'safety', 'safetyRemindTask.scanExpiryRemind', '0 0 8 * * ?', '3', '1', '0', 'admin', NOW(), '证照/特种作业证/设备检验/应急物资/隐患超期/风险复评/危化品库存到期提醒扫描，同对象未处理提醒去重更新'
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM sys_job WHERE invoke_target = 'safetyRemindTask.scanExpiryRemind');
+
+INSERT INTO sys_job (job_name, job_group, module_key, invoke_target, cron_expression, misfire_policy, concurrent, status, create_by, create_time, remark)
+SELECT '车辆保险到期提醒扫描', 'DEFAULT', 'oa', 'oaVehicleRemindTask.scanVehicleInsuranceRemind', '0 0 8 * * ?', '3', '1', '0', 'admin', NOW(), '车辆保险到期提醒扫描，提前天数可在车辆管理提醒配置中设置'
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM sys_job WHERE invoke_target = 'oaVehicleRemindTask.scanVehicleInsuranceRemind');
+
+-- 验收：应返回上面 4 条新增记录
+SELECT config_key, config_value FROM sys_config WHERE config_key IN ('safety.cert.remind.days', 'oa.vehicle.insurance.remind.days');
+SELECT job_name, invoke_target, cron_expression, status, module_key FROM sys_job WHERE invoke_target IN ('safetyRemindTask.scanExpiryRemind', 'oaVehicleRemindTask.scanVehicleInsuranceRemind');
+

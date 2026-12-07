@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.system.service.ISysConfigService;
 import com.ruoyi.safety.domain.SafetyCert;
 import com.ruoyi.safety.domain.SafetyEmergencyMaterial;
 import com.ruoyi.safety.domain.SafetyEmergencyPlan;
@@ -44,8 +45,11 @@ public class SafetyRemindTask
 {
     private static final Logger log = LoggerFactory.getLogger(SafetyRemindTask.class);
 
-    /** 提前提醒天数 */
+    /** 默认提前提醒天数（证照等未配置时使用） */
     private static final int REMIND_DAYS = 30;
+
+    /** 证照到期提前提醒天数配置键（可在证照管理列表页「提醒配置」中设置） */
+    private static final String CERT_REMIND_DAYS_KEY = "safety.cert.remind.days";
 
     @Autowired
     private ISafetyCertService safetyCertService;
@@ -64,6 +68,8 @@ public class SafetyRemindTask
     @Autowired
     private ISafetyRemindService safetyRemindService;
     @Autowired
+    private ISysConfigService sysConfigService;
+    @Autowired
     private ISafetyMaterialService safetyMaterialService;
 
     /**
@@ -73,22 +79,37 @@ public class SafetyRemindTask
     {
         log.info("===== 开始执行安全生产到期提醒扫描 =====");
         int total = 0;
-        total += scanCertExpiry();
-        total += scanWorkerCertExpiry();
-        total += scanEquipmentInspectExpiry();
-        total += scanEmergencyPlanExpiry();
-        total += scanEmergencyMaterialExpiry();
-        total += scanHazardOverdue();
-        total += scanRiskReEvaluateExpiry();
-        total += scanMaterialStockAlert();
+        // 各扫描独立执行，单项失败（如数据范围切面在定时任务线程中无登录用户）不影响其余扫描
+        total += scanQuietly("证照", () -> scanCertExpiry());
+        total += scanQuietly("特种作业证", () -> scanWorkerCertExpiry());
+        total += scanQuietly("设备检验", () -> scanEquipmentInspectExpiry());
+        total += scanQuietly("应急预案", () -> scanEmergencyPlanExpiry());
+        total += scanQuietly("应急物资", () -> scanEmergencyMaterialExpiry());
+        total += scanQuietly("隐患超期", () -> scanHazardOverdue());
+        total += scanQuietly("风险复评", () -> scanRiskReEvaluateExpiry());
+        total += scanQuietly("库存预警", () -> scanMaterialStockAlert());
         log.info("===== 到期提醒扫描完成，共生成{}条提醒 =====", total);
     }
 
+    private int scanQuietly(String name, java.util.function.Supplier<Integer> scan)
+    {
+        try
+        {
+            return scan.get();
+        }
+        catch (Exception e)
+        {
+            log.error("{}到期提醒扫描失败：{}", name, e.getMessage());
+            return 0;
+        }
+    }
+
     /**
-     * 证照到期提醒
+     * 证照到期提醒（提前天数可在证照管理列表页「提醒配置」中设置，默认30天）
      */
     private int scanCertExpiry()
     {
+        int remindDays = getRemindDays(CERT_REMIND_DAYS_KEY, REMIND_DAYS);
         SafetyCert query = new SafetyCert();
         query.setStatus("0");
         List<SafetyCert> list = safetyCertService.selectSafetyCertList(query);
@@ -98,7 +119,7 @@ public class SafetyRemindTask
         {
             if (cert.getExpireDate() == null) continue;
             int days = daysBetween(now, cert.getExpireDate());
-            if (days >= 0 && days <= REMIND_DAYS)
+            if (days >= 0 && days <= remindDays)
             {
                 createRemind("1", cert.getCertId(), cert.getCertName(),
                         "证照「" + cert.getCertName() + "」将于" + cert.getExpireDate() + "到期，剩余" + days + "天",
@@ -106,7 +127,7 @@ public class SafetyRemindTask
                 count++;
             }
         }
-        log.info("证照到期提醒：{}条", count);
+        log.info("证照到期提醒（提前{}天）：{}条", remindDays, count);
         return count;
     }
 
@@ -327,7 +348,7 @@ public class SafetyRemindTask
     }
 
     /**
-     * 创建提醒记录
+     * 创建提醒记录（去重：同类型同关联对象已存在未处理提醒时刷新内容，避免每天重复生成）
      */
     private void createRemind(String remindType, Long relatedId, String relatedName,
                               String content, Date expireDate, int days)
@@ -342,7 +363,38 @@ public class SafetyRemindTask
         remind.setRemindStatus("0");
         remind.setNotifyLevel(days < 0 ? "2" : (days <= 7 ? "1" : "0"));
         remind.setCreateBy("system");
-        safetyRemindService.insertSafetyRemind(remind);
+
+        SafetyRemind existing = safetyRemindService.selectUnhandledRemind(remindType, relatedId);
+        if (existing != null)
+        {
+            remind.setRemindId(existing.getRemindId());
+            safetyRemindService.refreshRemindContent(remind);
+        }
+        else
+        {
+            safetyRemindService.insertSafetyRemind(remind);
+        }
+    }
+
+    /**
+     * 读取提前提醒天数配置（sys_config），未配置或非法时返回默认值
+     */
+    public int getRemindDays(String configKey, int defaultDays)
+    {
+        try
+        {
+            String val = sysConfigService.selectConfigByKey(configKey);
+            if (StringUtils.isNotEmpty(val))
+            {
+                int days = Integer.parseInt(val.trim());
+                if (days > 0 && days <= 365) return days;
+            }
+        }
+        catch (Exception e)
+        {
+            log.warn("读取提醒周期配置失败：{}，使用默认{}天", configKey, defaultDays);
+        }
+        return defaultDays;
     }
 
     /**
