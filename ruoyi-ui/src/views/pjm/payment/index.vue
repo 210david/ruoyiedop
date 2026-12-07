@@ -20,6 +20,14 @@
             <el-input v-model="queryParams.paymentNo" placeholder="收款单号" clearable @keyup.enter="handleQuery" />
           </div>
         </div>
+        <div class="field"><div class="control">
+            <el-select v-model="queryParams.receiptType" placeholder="款项类型" clearable @change="handleQuery" style="width:100%">
+              <el-option label="工程进度款" value="1" />
+              <el-option label="质保金收回" value="2" />
+              <el-option label="其他" value="3" />
+            </el-select>
+          </div>
+        </div>
         <div class="field" v-show="showAdvanced"><div class="control">
             <el-input v-model="queryParams.periodNo" placeholder="期次" clearable @keyup.enter="handleQuery" />
           </div>
@@ -63,24 +71,44 @@
           <el-table-column label="合同总额(元)" width="150" align="right" class-name="col-num">
             <template #default="scope"><span class="col-amt">{{ money(scope.row.contractAmount) }}</span></template>
           </el-table-column>
-          <el-table-column label="已回款(元)" width="150" align="right" class-name="col-num">
-            <template #default="scope"><span class="col-amt">{{ money(scope.row.receivedAmount) }}</span></template>
+          <el-table-column label="实际结算(元)" width="150" align="right" class-name="col-num">
+            <template #default="scope"><span class="col-amt">{{ money(scope.row.settlementAmount) }}</span></template>
+          </el-table-column>
+          <el-table-column label="质保金额(元)" width="150" align="right" class-name="col-num">
+            <template #default="scope"><span class="col-amt">{{ money(scope.row.warrantyAmount) }}</span></template>
+          </el-table-column>
+          <el-table-column label="质保金比例" width="110" align="center">
+            <template #default="scope">{{ Number(scope.row.warrantyPercent || 0).toFixed(2) }}%</template>
+          </el-table-column>
+          <el-table-column label="已收工程款(元)" width="150" align="right" class-name="col-num">
+            <template #default="scope"><span class="col-amt">{{ money(progressReceived(scope.row)) }}</span></template>
+          </el-table-column>
+          <el-table-column label="已收质保金(元)" width="150" align="right" class-name="col-num">
+            <template #default="scope"><span class="col-amt">{{ money(warrantyReceived(scope.row)) }}</span></template>
+          </el-table-column>
+          <el-table-column label="质保金状态" width="120" align="center">
+            <template #default="scope">
+              <el-tag size="small" :type="warrantyStatusType(scope.row)" effect="light">{{ warrantyStatus(scope.row) }}</el-tag>
+            </template>
           </el-table-column>
           <el-table-column label="已开票(元)" width="150" align="right" class-name="col-num">
             <template #default="scope"><span class="col-amt">{{ money(scope.row.invoicedAmount) }}</span></template>
           </el-table-column>
-          <el-table-column label="回款比例" width="170">
+          <el-table-column label="待收工程款(元)" width="150" align="right" class-name="col-num">
+            <template #default="scope"><span class="col-amt">{{ money(pendingProgress(scope.row)) }}</span></template>
+          </el-table-column>
+          <el-table-column label="待收质保金(元)" width="150" align="right" class-name="col-num">
+            <template #default="scope"><span class="col-amt">{{ money(pendingWarranty(scope.row)) }}</span></template>
+          </el-table-column>
+          <el-table-column label="工程款回款比例" width="180">
             <template #default="scope">
               <div class="pbar-wrap">
                 <div class="pbar">
-                  <div class="pbar-fill" :class="{ 'is-done': payRatioNum(scope.row) >= 100 }" :style="{ width: payRatio(scope.row) }"></div>
+                  <div class="pbar-fill" :class="{ 'is-done': progressRatioNum(scope.row) >= 100 }" :style="{ width: payRatio(scope.row) }"></div>
                 </div>
                 <span class="pbar-txt">{{ payRatio(scope.row) }}</span>
               </div>
             </template>
-          </el-table-column>
-          <el-table-column label="待回款(元)" width="150" align="right" class-name="col-num">
-            <template #default="scope"><span class="col-amt">{{ money(pendingAmount(scope.row)) }}</span></template>
           </el-table-column>
           <el-table-column label="操作" width="120" align="center" fixed="right" class-name="col-action">
             <template #default="scope">
@@ -100,19 +128,37 @@
           <div class="stat-value">¥{{ money(currentSummary.contractAmount) }}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">已回款</div>
-          <div class="stat-value">¥{{ money(currentSummary.receivedAmount) }}</div>
+          <div class="stat-label">实际结算金额</div>
+          <div class="stat-value">¥{{ money(currentSummary.settlementAmount) }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">合同质保金额</div>
+          <div class="stat-value">¥{{ money(currentSummary.warrantyAmount) }}</div>
+          <div class="stat-sub">质保金比例 {{ Number(currentSummary.warrantyPercent || 0).toFixed(2) }}%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">已收工程款</div>
+          <div class="stat-value">¥{{ money(progressReceived(currentSummary)) }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">已收质保金</div>
+          <div class="stat-value">¥{{ money(warrantyReceived(currentSummary)) }}</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">已开票</div>
           <div class="stat-value">¥{{ money(currentSummary.invoicedAmount) }}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">待回款</div>
-          <div class="stat-value">¥{{ money(pendingAmount(currentSummary)) }}</div>
+          <div class="stat-label">待收工程款</div>
+          <div class="stat-value">¥{{ money(pendingProgress(currentSummary)) }}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">回款比例</div>
+          <div class="stat-label">待收质保金</div>
+          <div class="stat-value">¥{{ money(pendingWarranty(currentSummary)) }}</div>
+          <div class="stat-sub">{{ warrantyStatus(currentSummary) }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">工程款回款比例</div>
           <div class="stat-value">{{ payRatio(currentSummary) }}</div>
         </div>
       </div>
@@ -150,6 +196,11 @@
           </el-table-column>
           <el-table-column label="期次" prop="periodNo" key="periodNo" :width="colWidth('periodNo', 80)" resizable align="center" v-if="columns.periodNo.visible">
             <template #default="scope">{{ scope.row.periodNo ? '第' + scope.row.periodNo + '期' : '-' }}</template>
+          </el-table-column>
+          <el-table-column label="款项类型" prop="receiptType" key="receiptType" :width="colWidth('receiptType', 120)" resizable align="center" v-if="columns.receiptType.visible">
+            <template #default="scope">
+              <el-tag size="small" :type="receiptTypeTag(scope.row.receiptType)" effect="light">{{ receiptTypeLabel(scope.row.receiptType) }}</el-tag>
+            </template>
           </el-table-column>
           <el-table-column label="收款金额(元)" prop="amount" key="amount" :width="colWidth('amount', 140)" resizable align="right" class-name="col-num" v-if="columns.amount.visible">
             <template #default="scope"><span class="col-amt">{{ money(scope.row.amount) }}</span></template>
@@ -209,6 +260,15 @@
                   </el-form-item>
                 </el-col>
                 <el-col :span="12">
+                  <el-form-item label="款项类型" prop="receiptType">
+                    <el-select v-model="form.receiptType" style="width:100%">
+                      <el-option label="工程进度款" value="1" />
+                      <el-option label="质保金收回" value="2" />
+                      <el-option label="其他" value="3" />
+                    </el-select>
+                  </el-form-item>
+                </el-col>
+                <el-col :span="12">
                   <el-form-item label="收款金额" prop="amount">
                     <el-input-number v-model="form.amount" :min="0.01" :precision="2" controls-position="right" style="width:100%" />
                   </el-form-item>
@@ -218,7 +278,7 @@
                     <el-date-picker v-model="form.paymentDate" type="date" value-format="YYYY-MM-DD" style="width:100%" />
                   </el-form-item>
                 </el-col>
-                <el-col :span="12">
+                <el-col :span="24">
                   <el-form-item label="付款方">
                     <el-input v-model="form.payer" placeholder="付款单位名称（默认为业主单位）" />
                   </el-form-item>
@@ -304,6 +364,20 @@
         </section>
         <section class="rd-card">
           <div class="rd-card-header">
+            <div class="rd-card-title"><span class="rd-card-icon"><el-icon><Money /></el-icon></span>项目金额信息</div>
+          </div>
+          <div class="rd-card-body" style="display:block">
+            <div class="rd-grid">
+              <div class="rd-item"><span class="rd-label">实际结算金额</span><div class="rd-value rd-amount">{{ detailData.settlementAmount != null ? '¥' + money(detailData.settlementAmount) : '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">合同质保金额</span><div class="rd-value rd-amount">{{ detailData.warrantyAmount != null ? '¥' + money(detailData.warrantyAmount) : '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">质保金比例</span><div class="rd-value">{{ detailData.warrantyPercent != null ? Number(detailData.warrantyPercent).toFixed(2) + '%' : '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">质保到期日</span><div class="rd-value">{{ detailData.warrantyEndDate || '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">质保金状态</span><div class="rd-value">{{ warrantyStatus(currentSummary || {}) }}</div></div>
+            </div>
+          </div>
+        </section>
+        <section class="rd-card">
+          <div class="rd-card-header">
             <div class="rd-card-title"><span class="rd-card-icon"><el-icon><Document /></el-icon></span>其他信息</div>
           </div>
           <div class="rd-card-body" style="display:block">
@@ -370,13 +444,14 @@ const currentSummary = ref(null)
 const columns = ref({
   paymentNo: { label: '收款单号', visible: true },
   periodNo: { label: '期次', visible: true },
+  receiptType: { label: '款项类型', visible: true },
   amount: { label: '收款金额(元)', visible: true },
   paymentDate: { label: '收款日期', visible: true },
   payer: { label: '付款方', visible: true },
   remark: { label: '备注', visible: true }
 })
 
-const queryParams = reactive({ pageNum: 1, pageSize: 10, projectId: null, paymentNo: null, periodNo: null, payer: null, params: { beginPaymentDate: '', endPaymentDate: '' } })
+const queryParams = reactive({ pageNum: 1, pageSize: 10, projectId: null, paymentNo: null, receiptType: null, periodNo: null, payer: null, params: { beginPaymentDate: '', endPaymentDate: '' } })
 const paymentDateRange = ref([])
 const projectPickerRef = ref()
 const selectedProjectLabel = computed(() => {
@@ -398,6 +473,7 @@ const formProjectLabel = computed(() => {
 })
 const rules = {
   projectId: [{ required: true, message: '请选择项目', trigger: 'change' }],
+  receiptType: [{ required: true, message: '请选择款项类型', trigger: 'change' }],
   amount: [{ required: true, message: '请输入收款金额', trigger: 'blur' }],
   paymentDate: [{ required: true, message: '请选择收款日期', trigger: 'change' }]
 }
@@ -406,6 +482,7 @@ const activeFilterCount = computed(() => {
   let count = 0
   if (queryParams.projectId) count++
   if (queryParams.paymentNo) count++
+  if (queryParams.receiptType) count++
   if (queryParams.periodNo) count++
   if (queryParams.payer) count++
   if (paymentDateRange.value && paymentDateRange.value.length) count++
@@ -421,15 +498,53 @@ function money(v) {
   if (v == null) return '0.00'
   return Number(v).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
-function payRatioNum(row) {
-  const c = Number(row?.contractAmount || 0)
-  if (!c) return 0
-  return Math.min(Number(row?.receivedAmount || 0) / c * 100, 100)
+
+/** 已收工程进度款 / 已收质保金 */
+function progressReceived(row) { return Number(row?.progressReceivedAmount || 0) }
+function warrantyReceived(row) { return Number(row?.warrantyReceivedAmount || 0) }
+
+/** 工程款应收基数：优先实际结算金额，无结算时用合同总额，再扣除质保金 */
+function receivableProgress(row) {
+  const settlement = Number(row?.settlementAmount || 0)
+  const contract = Number(row?.contractAmount || 0)
+  const warranty = Number(row?.warrantyAmount || 0)
+  return Math.max((settlement > 0 ? settlement : contract) - warranty, 0)
 }
-function payRatio(row) { return payRatioNum(row).toFixed(1) + '%' }
-function pendingAmount(row) {
-  const c = Number(row?.contractAmount || 0)
-  return Math.max(c - Number(row?.receivedAmount || 0), 0)
+function pendingProgress(row) { return Math.max(receivableProgress(row) - progressReceived(row), 0) }
+function pendingWarranty(row) { return Math.max(Number(row?.warrantyAmount || 0) - warrantyReceived(row), 0) }
+
+/** 工程款回款比例（不含质保金） */
+function progressRatioNum(row) {
+  const base = receivableProgress(row)
+  if (!base) return 0
+  return Math.min(progressReceived(row) / base * 100, 100)
+}
+function payRatio(row) { return progressRatioNum(row).toFixed(1) + '%' }
+
+function receiptTypeLabel(v) {
+  return { '1': '工程进度款', '2': '质保金收回', '3': '其他' }[v] || '工程进度款'
+}
+function receiptTypeTag(v) {
+  return { '1': 'primary', '2': 'warning', '3': 'info' }[v] || 'primary'
+}
+
+/** 质保金状态：未到期 / 到期可收回 / 部分收回 / 已收回 */
+function warrantyStatus(row) {
+  const due = Number(row?.warrantyAmount || 0)
+  if (due <= 0) return '-'
+  const received = warrantyReceived(row)
+  if (received >= due) return '已收回'
+  const end = row?.warrantyEndDate
+  const today = new Date().toISOString().slice(0, 10)
+  if (end && end > today) return received > 0 ? '部分收回' : '未到期'
+  return received > 0 ? '部分收回' : '到期可收回'
+}
+function warrantyStatusType(row) {
+  const status = warrantyStatus(row)
+  if (status === '已收回') return 'success'
+  if (status === '到期可收回') return 'danger'
+  if (status === '部分收回') return 'warning'
+  return 'info'
 }
 
 function loadProjects() {
@@ -486,6 +601,7 @@ function handleQuery() {
 function resetQuery() {
   queryParams.projectId = null
   queryParams.paymentNo = null
+  queryParams.receiptType = null
   queryParams.periodNo = null
   queryParams.payer = null
   paymentDateRange.value = []
@@ -507,6 +623,7 @@ function reset() {
   const proj = projectOptions.value.find(p => p.projectId === queryParams.projectId)
   form.value = {
     paymentId: null, projectId: queryParams.projectId, periodNo: null,
+    receiptType: queryParams.receiptType || '1',
     amount: null, paymentDate: new Date().toISOString().slice(0, 10),
     payer: proj?.ownerUnit || proj?.customer || null, remark: null, voucherUrls: null
   }

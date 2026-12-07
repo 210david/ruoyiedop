@@ -134,6 +134,15 @@
           <el-table-column label="预算" prop="budgetAmount" key="budgetAmount" :width="colWidth('budgetAmount', 130)" resizable align="right" class-name="col-num" v-if="columns.budgetAmount.visible">
             <template #default="scope"><span class="col-amt">¥{{ Number(scope.row.budgetAmount || 0).toLocaleString() }}</span></template>
           </el-table-column>
+          <el-table-column label="实际结算" prop="settlementAmount" key="settlementAmount" :width="colWidth('settlementAmount', 130)" resizable align="right" class-name="col-num" v-if="columns.settlementAmount.visible">
+            <template #default="scope"><span class="col-amt">¥{{ Number(scope.row.settlementAmount || 0).toLocaleString() }}</span></template>
+          </el-table-column>
+          <el-table-column label="质保金额" prop="warrantyAmount" key="warrantyAmount" :width="colWidth('warrantyAmount', 130)" resizable align="right" class-name="col-num" v-if="columns.warrantyAmount.visible">
+            <template #default="scope"><span class="col-amt">¥{{ Number(scope.row.warrantyAmount || 0).toLocaleString() }}</span></template>
+          </el-table-column>
+          <el-table-column label="质保金比例" prop="warrantyPercent" key="warrantyPercent" :width="colWidth('warrantyPercent', 100)" resizable align="center" v-if="columns.warrantyPercent.visible">
+            <template #default="scope">{{ Number(scope.row.warrantyPercent || 0).toFixed(2) }}%</template>
+          </el-table-column>
           <el-table-column label="已采购" prop="actualPurchase" key="actualPurchase" :width="colWidth('actualPurchase', 130)" resizable align="right" class-name="col-num" v-if="columns.actualPurchase.visible">
             <template #default="scope"><span class="col-amt">¥{{ Number(scope.row.actualPurchase || 0).toLocaleString() }}</span></template>
           </el-table-column>
@@ -275,7 +284,6 @@
                           <el-input-number v-model="form.budgetAmount" :min="0" :precision="2" controls-position="right" style="width:100%" />
                         </el-form-item>
                       </el-col>
-                      <el-col :span="12"></el-col>
                       <el-col :span="12">
                         <el-form-item label="计划开始">
                           <el-date-picker v-model="form.startDate" type="date" style="width:100%" value-format="YYYY-MM-DD" />
@@ -284,6 +292,50 @@
                       <el-col :span="12">
                         <el-form-item label="计划结束">
                           <el-date-picker v-model="form.endDate" type="date" style="width:100%" value-format="YYYY-MM-DD" />
+                        </el-form-item>
+                      </el-col>
+                    </el-row>
+                    </div>
+                  </section>
+
+                  <section class="rd-card">
+                    <div class="rd-card-header" @click="toggleCard('c4')">
+                      <div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2" ry="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>合同与金额</div>
+                      <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.c4 }" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
+                    </div>
+                    <div class="rd-card-body" v-show="!collapsedCards.c4">
+                    <el-row :gutter="20">
+                      <el-col :span="12">
+                        <el-form-item label="合同总额">
+                          <el-input-number v-model="form.contractAmount" :min="0" :precision="2" controls-position="right" style="width:100%" />
+                          <div class="field-hint">单位：元，用于计算回款进度</div>
+                        </el-form-item>
+                      </el-col>
+                      <el-col :span="12">
+                        <el-form-item label="实际结算金额">
+                          <el-input-number v-model="form.settlementAmount" :min="0" :precision="2" controls-position="right" style="width:100%" />
+                          <div class="field-hint">单位：元，回款应收基数优先取本字段</div>
+                        </el-form-item>
+                      </el-col>
+                      <el-col :span="12">
+                        <el-form-item label="合同质保金额">
+                          <el-input-number v-model="form.warrantyAmount" :min="0" :precision="2" controls-position="right" style="width:100%" />
+                          <div class="field-hint">单位：元</div>
+                        </el-form-item>
+                      </el-col>
+                      <el-col :span="12">
+                        <el-form-item label="质保金百分比">
+                          <el-input-number v-model="form.warrantyPercent" :min="0" :max="100" :precision="2" disabled controls-position="right" style="width:100%" />
+                          <div class="field-hint">按「合同质保金额 ÷ 合同总额」自动计算</div>
+                        </el-form-item>
+                      </el-col>
+                      <el-col :span="12">
+                        <el-form-item label="质保到期日">
+                          <el-date-picker v-model="form.warrantyEndDate" type="date" style="width:100%" value-format="YYYY-MM-DD" placeholder="默认按计划竣工 + 24 个月生成" />
+                          <div class="field-hint">
+                            默认按计划竣工 + 24 个月生成，可手动修改
+                            <el-button link type="primary" size="small" :disabled="!form.completionDate" @click="fillWarrantyEndDate">重新生成</el-button>
+                          </div>
                         </el-form-item>
                       </el-col>
                     </el-row>
@@ -336,12 +388,6 @@
                       <el-col :span="12">
                         <el-form-item label="质量标准">
                           <el-input v-model="form.qualityStandard" maxlength="200" placeholder="如：符合《建筑工程施工质量验收统一标准》（GB50300-2013），一次验收合格" style="width:100%" />
-                        </el-form-item>
-                      </el-col>
-                      <el-col :span="12">
-                        <el-form-item label="合同总额">
-                          <el-input-number v-model="form.contractAmount" :min="0" :precision="2" controls-position="right" style="width:100%" />
-                          <div class="field-hint">单位：元，用于计算回款进度</div>
                         </el-form-item>
                       </el-col>
                       <el-col :span="12">
@@ -898,6 +944,20 @@
         </section>
         <section class="rd-card">
           <div class="rd-card-header">
+            <div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2" ry="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>合同与金额</div>
+          </div>
+          <div class="rd-card-body" style="display:block">
+            <div class="rd-grid">
+              <div class="rd-item"><span class="rd-label">合同总额</span><div class="rd-value rd-amount">{{ viewData.contractAmount != null ? '¥' + viewData.contractAmount : '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">实际结算金额</span><div class="rd-value rd-amount">{{ viewData.settlementAmount != null ? '¥' + viewData.settlementAmount : '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">合同质保金额</span><div class="rd-value rd-amount">{{ viewData.warrantyAmount != null ? '¥' + viewData.warrantyAmount : '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">质保金百分比</span><div class="rd-value">{{ viewData.warrantyPercent != null ? viewData.warrantyPercent + '%' : '-' }}</div></div>
+              <div class="rd-item"><span class="rd-label">质保到期日</span><div class="rd-value">{{ viewData.warrantyEndDate || '-' }}</div></div>
+            </div>
+          </div>
+        </section>
+        <section class="rd-card">
+          <div class="rd-card-header">
             <div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>工程信息</div>
           </div>
           <div class="rd-card-body" style="display:block">
@@ -910,7 +970,6 @@
               <div class="rd-item rd-item--full"><span class="rd-label">建设规模</span><div class="rd-value">{{ viewData.buildScale || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">合同工期</span><div class="rd-value">{{ viewData.contractDuration != null ? viewData.contractDuration + ' 日历天' : '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">质量标准</span><div class="rd-value">{{ viewData.qualityStandard || '-' }}</div></div>
-              <div class="rd-item"><span class="rd-label">合同总额</span><div class="rd-value rd-amount">{{ viewData.contractAmount != null ? '¥' + viewData.contractAmount : '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">开工日期</span><div class="rd-value">{{ viewData.commenceDate || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">计划竣工</span><div class="rd-value">{{ viewData.completionDate || '-' }}</div></div>
             </div>
@@ -1484,6 +1543,9 @@ const columns = ref({
   status: { label: '状态', visible: true },
   progress: { label: '进度', visible: true },
   budgetAmount: { label: '预算', visible: true },
+  settlementAmount: { label: '实际结算', visible: true },
+  warrantyAmount: { label: '质保金额', visible: true },
+  warrantyPercent: { label: '质保金比例', visible: true },
   actualPurchase: { label: '已采购', visible: true },
   paidAmount: { label: '已付款', visible: true },
   managerName: { label: '项目经理', visible: true },
@@ -1499,6 +1561,41 @@ const rules = {
   projectName: [{ required: true, message: '请输入项目名称', trigger: 'blur' }],
   projectType: [{ required: true, message: '请选择项目类型', trigger: 'change' }]
 }
+
+/** 质保金百分比自动计算：合同质保金额 ÷ 合同总额 × 100（合同总额为 0 时置 0） */
+watch(
+  () => [form.contractAmount, form.warrantyAmount],
+  () => {
+    const contract = Number(form.contractAmount || 0)
+    const warranty = Number(form.warrantyAmount || 0)
+    form.warrantyPercent = contract > 0 ? Number((warranty / contract * 100).toFixed(2)) : 0
+  }
+)
+
+/** 日期加 N 个月，返回 YYYY-MM-DD */
+function addMonths(dateStr, months) {
+  if (!dateStr) return null
+  const d = new Date(dateStr + 'T00:00:00')
+  if (isNaN(d.getTime())) return null
+  d.setMonth(d.getMonth() + months)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** 质保到期日默认 = 计划竣工 + 24 个月（用户可手动修改） */
+function fillWarrantyEndDate() {
+  if (form.completionDate) {
+    form.warrantyEndDate = addMonths(form.completionDate, 24)
+  }
+}
+
+watch(
+  () => form.completionDate,
+  (val) => {
+    if (val && !form.warrantyEndDate) {
+      form.warrantyEndDate = addMonths(val, 24)
+    }
+  }
+)
 
 const statusOptions = [
   { value: '0', label: '草稿' }, { value: '1', label: '待审批' },
@@ -1552,12 +1649,20 @@ function loadPaymentSummary() {
     paymentSummaryMap.value = map
   }).catch(() => {})
 }
-/** 计算回款比例；无合同额时返回 null */
+/** 工程款应收基数：优先实际结算金额，无结算时用合同总额，再扣除质保金 */
+function receivableProgressOf(s) {
+  const settlement = Number(s?.settlementAmount || 0)
+  const contract = Number(s?.contractAmount || 0)
+  const warranty = Number(s?.warrantyAmount || 0)
+  return Math.max((settlement > 0 ? settlement : contract) - warranty, 0)
+}
+/** 计算回款比例（仅工程进度款，不含质保金）；无应收基数时返回 null */
 function payRatioOf(row) {
   const s = paymentSummaryMap.value[row.projectId]
-  const contract = Number(s?.contractAmount ?? row.contractAmount ?? 0)
-  if (!contract) return null
-  return Math.min(Number(s?.receivedAmount || 0) / contract * 100, 100)
+  const base = receivableProgressOf(s || row)
+  if (!base) return null
+  const received = Number(s?.progressReceivedAmount || 0)
+  return Math.min(received / base * 100, 100)
 }
 
 /** 状态标签数字：统计全部项目 */
@@ -1593,7 +1698,7 @@ function handleSelectionChange(selection) {
 
 function handleAdd() {
   title.value = '新增项目'
-  Object.assign(form, { projectId: null, projectNo: null, projectName: null, projectType: '1', priority: '2', managerId: null, managerName: null, deptId: null, deptName: null, budgetAmount: 0, startDate: null, endDate: null, ownerUnit: null, buildUnit: null, supervisorUnit: null, designUnit: null, projectAddress: null, buildScale: null, contractDuration: null, commenceDate: null, completionDate: null, qualityStandard: null, contractAmount: null, description: null })
+  Object.assign(form, { projectId: null, projectNo: null, projectName: null, projectType: '1', priority: '2', managerId: null, managerName: null, deptId: null, deptName: null, budgetAmount: 0, settlementAmount: null, warrantyAmount: null, warrantyPercent: 0, warrantyEndDate: null, startDate: null, endDate: null, ownerUnit: null, buildUnit: null, supervisorUnit: null, designUnit: null, projectAddress: null, buildScale: null, contractDuration: null, commenceDate: null, completionDate: null, qualityStandard: null, contractAmount: null, description: null })
   // ★ 初始化附件分类列表 + 采购清单 + 项目团队
   form.attachmentList = []
   form.procurementList = []

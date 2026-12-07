@@ -31,6 +31,7 @@ import com.ruoyi.pms.domain.PmsPurchaseOrder;
 import com.ruoyi.pms.domain.PmsPurchaseRequest;
 import com.ruoyi.pms.mapper.PmsPurchaseOrderMapper;
 import com.ruoyi.pms.mapper.PmsPurchaseRequestMapper;
+import com.ruoyi.pjm.mapper.PjmDashboardMapper;
 import com.ruoyi.qms.domain.QmsNcr;
 import com.ruoyi.qms.mapper.QmsNcrMapper;
 import com.ruoyi.safety.domain.SafetyHazard;
@@ -96,6 +97,10 @@ public class HomeSnapshotService
     private IFlowProcessService flowProcessService;
     @Autowired
     private HomeKpiService homeKpiService;
+
+    /** 项目管理统计（质保金到期待办） */
+    @Autowired
+    private PjmDashboardMapper pjmDashboardMapper;
 
     /** 模块开关（sys_module）：首页预警/模块概览/待办/动态统一按开关显隐 */
     @Autowired
@@ -828,6 +833,7 @@ public class HomeSnapshotService
         boolean mmsOn = moduleOn("mms", offModules);
         boolean qmsOn = moduleOn("qms", offModules);
         boolean safetyOn = moduleOn("safety", offModules);
+        boolean pjmOn = moduleOn("pjm", offModules);
 
         // 流程中心待办（Flowable：指派给我 + 我作为候选人/候选组的任务），首页待办置顶项
         if (flowOn)
@@ -950,6 +956,21 @@ public class HomeSnapshotService
             }
         }
         todos.put("safetyHazards", openHazards);
+
+        // 项目质保金到期待收回（提前 30 天 / 已到期且未收完）
+        int warrantyDue = 0;
+        if (pjmOn)
+        {
+            try
+            {
+                warrantyDue = pjmDashboardMapper.selectWarrantyDueCount();
+            }
+            catch (Exception e)
+            {
+                warrantyDue = 0;
+            }
+        }
+        todos.put("warrantyDue", warrantyDue);
 
         return todos;
     }

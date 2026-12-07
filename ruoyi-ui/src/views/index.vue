@@ -1,38 +1,69 @@
 <template>
   <div class="app-container home-portal">
-    <!-- ========== 1. KPI 指标带（固定 5 张：物料 / 设备 / 销售订单 / 采购订单 / 工单） ========== -->
-    <div class="kpi-scope" v-if="kpiRoleName">
-      <span class="kpi-scope__dot"></span>
-      按「{{ kpiRoleName }}」岗位显示核心指标
-    </div>
-    <section class="kpi-ribbon" :style="{ '--kpi-cols': Math.max(kpiCards.length, 1) }">
-      <div
-        class="kpi-card"
-        v-for="(kpi, idx) in kpiCards"
-        :key="idx"
-        :class="{ 'is-clickable': !!kpi.path && !kpi.disabled, 'is-disabled': kpi.disabled }"
-        :style="{ '--kpi-accent': kpi.color, '--kpi-bg': kpi.bgColor, 'animation-delay': `${0.15 + idx * 0.08}s` }"
-        @click="onKpiClick(kpi)"
-      >
-        <div class="kpi-card__bars" aria-hidden="true">
-          <span v-for="b in 12" :key="b" :style="{ height: barHeight(b, idx) }"></span>
+    <!-- ========== 1. 项目管理统计分析（卡片 + 图表） ========== -->
+    <section class="pjm-overview" v-if="pjmStats">
+      <div class="pjm-overview__head">
+        <div class="pjm-overview__heading">
+          <span class="pjm-overview__dot"></span>
+          <h2 class="pjm-overview__title">项目管理统计分析</h2>
+          <span class="pjm-overview__tag">实时</span>
         </div>
-        <div class="kpi-card__top">
-          <div class="kpi-card__icon">
-            <svg-icon :icon-class="kpi.icon" :style="{ color: kpi.color }" />
+        <div class="pjm-overview__meta">
+          <span class="pjm-overview__range">覆盖 {{ pjmStats.projectTotal || 0 }} 个在册项目</span>
+          <button type="button" class="pjm-overview__link" @click="goPath(pjmDashboardPath)">
+            项目看板
+            <el-icon><ArrowRight /></el-icon>
+          </button>
+        </div>
+      </div>
+
+      <div class="pjm-kpi-ribbon">
+        <div
+          class="pjm-kpi"
+          v-for="(card, idx) in pjmCards"
+          :key="card.key"
+          :style="{ '--pjm-accent': card.color, '--pjm-bg': card.bgColor, 'animation-delay': `${0.1 + idx * 0.06}s` }"
+          @click="goPath(card.path)"
+        >
+          <div class="pjm-kpi__top">
+            <div class="pjm-kpi__icon">
+              <svg-icon :icon-class="card.icon" :style="{ color: card.color }" />
+            </div>
+            <div class="pjm-kpi__content">
+              <p class="pjm-kpi__label">{{ card.label }}</p>
+              <p class="pjm-kpi__value">
+                {{ card.value }}
+                <span class="pjm-kpi__unit" v-if="card.unit">{{ card.unit }}</span>
+              </p>
+            </div>
           </div>
-          <p class="kpi-card__label">{{ kpi.label }}</p>
+          <div class="pjm-kpi__foot">
+            <span class="pjm-kpi__sub">{{ card.sub }}</span>
+            <span class="pjm-kpi__hint">{{ card.subText }}</span>
+          </div>
         </div>
-        <p class="kpi-card__value">
-          {{ kpiDisplay[idx] }}
-          <span class="kpi-card__unit" v-if="kpi.unit">{{ kpi.unit }}</span>
-        </p>
-        <div class="kpi-card__bottom">
-          <span class="kpi-card__trend" :class="kpi.trendClass">
-            <svg-icon :icon-class="kpi.trendIcon" v-if="kpi.trendIcon" />
-            {{ kpi.sub }}
-          </span>
-          <span class="kpi-card__sub-text">{{ kpi.subText }}</span>
+      </div>
+
+      <div class="pjm-chart-row">
+        <div class="pjm-chart-panel">
+          <div class="pjm-chart-panel__head">
+            <div>
+              <p class="pjm-chart-panel__title">项目状态分布</p>
+              <p class="pjm-chart-panel__desc">全量在册项目按立项状态统计</p>
+            </div>
+            <span class="pjm-chart-panel__extra">共 {{ pjmStats.projectTotal || 0 }} 个</span>
+          </div>
+          <div ref="statusChartRef" class="pjm-chart-panel__body"></div>
+        </div>
+        <div class="pjm-chart-panel">
+          <div class="pjm-chart-panel__head">
+            <div>
+              <p class="pjm-chart-panel__title">近 6 个月立项趋势</p>
+              <p class="pjm-chart-panel__desc">新立项数量与合同金额（万元）</p>
+            </div>
+            <span class="pjm-chart-panel__extra">新增 {{ pjmStats.recentProjectCount || 0 }} 个</span>
+          </div>
+          <div ref="trendChartRef" class="pjm-chart-panel__body"></div>
         </div>
       </div>
     </section>
@@ -137,12 +168,14 @@
 
 <script setup name="Index">
 import { ArrowRight, Calendar, Right } from '@element-plus/icons-vue'
+import * as echarts from 'echarts'
 import { useRouter } from 'vue-router'
 import usePermissionStore from '@/store/modules/permission'
 import { getNormalPath } from '@/utils/ruoyi'
 import { isExternal } from '@/utils/validate'
 import { ElMessage } from 'element-plus'
 import { getDashboard, getOnboardTasks, saveOnboardSetting } from '@/api/home'
+import { getPjmOverview } from '@/api/pjm/dashboard'
 import { getDisabledModules } from '@/api/system/module'
 import OnboardCard from './components/OnboardCard.vue'
 import ShortcutBar from './components/ShortcutBar.vue'
@@ -159,9 +192,6 @@ const dashData = ref({})
  */
 const disabledModuleKeys = ref(null)
 
-/** 命中的岗位名称（后端按 sys_role_kpi 匹配，未配置时为空） */
-const kpiRoleName = computed(() => dashData.value?.kpiRoleName || '')
-
 /** 系统样式映射 — 各业务子系统主题色 */
 const systemStyles = {
   '/wms':    { color: '#4f46e5', icon: 'shopping' },   // 仓库管理 - 靛蓝
@@ -175,28 +205,16 @@ const systemStyles = {
 }
 const defaultStyle = { color: '#64748b', icon: 'system' }
 
-/** 各模块 KPI 卡片取数配置：主指标 / 副指标 / 点击跳转的菜单标题（用于精确匹配） / 兜底路径 */
-const kpiConfig = {
-  wms:    { metric: '物料总数',   subMetric: '已入库',   targetTitles: ['物料管理', '库存查询'],         fallback: '/wms/base/material' },
-  dms:    { metric: '设备总数',   subMetric: '在用率',   targetTitles: ['设备台账', '设备管理'],           fallback: '/dms/base/equipment' },
-  pms:    { metric: '待审批申请', subMetric: '待审批订单', targetTitles: ['采购申请'],                     fallback: '/pms/demand/request' },
-  mk:     { metric: '客户总数',   subMetric: '跟进中线索', targetTitles: ['客户管理', '客户列表'],           fallback: '/mk/customer/list' },
-  mms:    { metric: '执行中工单', subMetric: '已完工工单', targetTitles: ['工单管理', '生产工单'],           fallback: '/mms/workorder-group/workorder' },
-  qms:    { metric: '未闭环NCR',  subMetric: '待验证NCR', targetTitles: ['NCR台账'],                       fallback: '/qms/ncr/ncrlist' },
-  safety: { metric: '未闭环隐患', subMetric: '超期未整改', targetTitles: ['隐患管理', '隐患排查'],          fallback: '/safety/dualcontrol/hazard' },
-  hr:     { metric: '在职员工',   subMetric: '试用期员工', targetTitles: ['员工档案', '员工管理'],           fallback: '/hr/org/employee' },
-}
-
-/** 路由路径 → 模块编码映射（与后端 modules.code 对应） */
-const pathToCode = {
-  '/wms': 'wms',
-  '/dms': 'dms',
-  '/pms': 'pms',
-  '/mk': 'mk',
-  '/mms': 'mms',
-  '/qms': 'qms',
-  '/safety': 'safety',
-  '/hr': 'hr',
+/** 各模块业务概览跳转配置：菜单标题（用于精确匹配） / 兜底路径 */
+const moduleMenuConfig = {
+  wms:    { targetTitles: ['物料管理', '库存查询'],         fallback: '/wms/base/material' },
+  dms:    { targetTitles: ['设备台账', '设备管理'],           fallback: '/dms/base/equipment' },
+  pms:    { targetTitles: ['采购申请'],                     fallback: '/pms/demand/request' },
+  mk:     { targetTitles: ['客户管理', '客户列表'],           fallback: '/mk/customer/list' },
+  mms:    { targetTitles: ['工单管理', '生产工单'],           fallback: '/mms/workorder-group/workorder' },
+  qms:    { targetTitles: ['NCR台账'],                       fallback: '/qms/ncr/ncrlist' },
+  safety: { targetTitles: ['隐患管理', '隐患排查'],          fallback: '/safety/dualcontrol/hazard' },
+  hr:     { targetTitles: ['员工档案', '员工管理'],           fallback: '/hr/org/employee' },
 }
 
 /** 每个系统要排除的不常用功能菜单 */
@@ -304,123 +322,8 @@ function findMenuPath(titles, fallback) {
   return fallback
 }
 
-/** KPI 指标卡片 — 顶部固定 5 张（一屏一行），超出截断 */
-const KPI_LIMIT = 5
-
-/**
- * 菜单路径首段 → 模块标识。
- * 绝大多数模块两者一致（/wms/xxx → wms），个别例外单独登记：
- * 消息中心菜单路径是 /message，但 sys_module.module_key 为 msg。
- */
-const MODULE_PATH_ALIAS = { message: 'msg' }
-
-function moduleCodeOfPath(path) {
-  const seg = String(path || '').split('?')[0].split('/').filter(Boolean)[0]
-  if (!seg) return ''
-  return MODULE_PATH_ALIAS[seg] || seg
-}
-
-/** 菜单路径所属模块是否被后台「模块开关」关闭 */
-function pathModuleOff(path) {
-  const set = disabledModuleKeys.value
-  if (!set || set.size === 0 || !path) return false
-  const seg = moduleCodeOfPath(path)
-  return !!seg && set.has(seg)
-}
-
 /** 已停用模块标识列表（传给常用功能栏，过滤掉指向已关模块的固定项） */
 const offModuleList = computed(() => (disabledModuleKeys.value ? Array.from(disabledModuleKeys.value) : []))
-
-/**
- * 给卡片补 disabled 标记。
- * 顶部 5 张卡不随模块开关消失（少一张会留白很难看），但模块关闭后目标页面不可达，
- * 因此保留卡片、仅取消跳转，点击时提示去模块开关开启。
- */
-function withModuleState(cards) {
-  return cards.map(c => ({ ...c, disabled: pathModuleOff(c.path) }))
-}
-
-const kpiCards = computed(() => {
-  const modules = dashData.value?.modules || []
-  const alerts = dashData.value?.alerts || {}
-
-  const cards = []
-
-  // 后端下发的核心指标卡（当前统一为 sys_role_kpi 的 __default__ 五张固定卡；
-  // 岗位差异化配置已下线，后续改由「门户卡片自定义维护」在后台统一配置）
-  // 接口返回空数组时走下方原「按模块」逻辑兜底，保证界面不空白
-  const roleKpis = dashData.value?.coreKpis || []
-  if (roleKpis.length > 0) {
-    roleKpis.forEach(k => {
-      const titles = String(k.targetTitles || '').split(',').map(s => s.trim()).filter(Boolean)
-      const color = k.color || '#4f46e5'
-      cards.push({
-        label: k.label,
-        value: k.value,
-        unit: k.unit || '',
-        icon: k.icon || 'chart',
-        color,
-        bgColor: hexToRgba(color, 0.1),
-        sub: k.sub || '',
-        subText: k.subText || '',
-        trendClass: 'trend--neutral',
-        trendIcon: '',
-        path: findMenuPath(titles, k.targetPath || ''),
-      })
-    })
-    return withModuleState(cards).slice(0, KPI_LIMIT)
-  }
-
-  modules.forEach(mod => {
-    if (mod.status !== 'active') return
-    const conf = kpiConfig[mod.code]
-    if (!conf || !Array.isArray(mod.metrics) || mod.metrics.length === 0) return
-    const mainMetric = mod.metrics.find(m => m.label === conf.metric) || mod.metrics[0]
-    const subMetric = mod.metrics.find(m => m.label === conf.subMetric)
-    const sysStyle = Object.entries(systemStyles).find(([p]) => pathToCode[p] === mod.code)
-    // 点击卡片跳转到与该 KPI 指标最相关的业务页面（通过菜单标题精确匹配）
-    const kpiPath = conf.targetTitles ? findMenuPath(conf.targetTitles, conf.fallback || '') : ''
-    cards.push({
-      label: mainMetric.label,
-      value: mainMetric.value,
-      unit: mainMetric.unit || '',
-      icon: sysStyle ? sysStyle[1].icon : 'chart',
-      color: mod.color,
-      bgColor: hexToRgba(mod.color, 0.1),
-      sub: subMetric ? `${subMetric.value}${subMetric.unit || ''}` : `${mod.name}`,
-      subText: subMetric ? subMetric.label : '业务模块',
-      trendClass: 'trend--neutral',
-      trendIcon: '',
-      path: kpiPath,
-    })
-  })
-
-  // 预警总数卡（始终显示，跳转库存预警页）
-  cards.push({
-    label: '预警总数',
-    value: alerts.total || 0,
-    unit: '项',
-    icon: 'bug',
-    color: '#e9423a',
-    bgColor: 'rgba(233, 66, 58, 0.1)',
-    sub: `${(alerts.wms && alerts.wms.total) || 0} 库存 · ${(alerts.dms && alerts.dms.total) || 0} 设备`,
-    subText: `${(alerts.qms && alerts.qms.total) || 0} 质量 · ${(alerts.safety && alerts.safety.total) || 0} 安全`,
-    trendClass: 'trend--down',
-    trendIcon: '',
-    path: findMenuPath(['库存预警'], '/wms/inv/alert'),
-  })
-
-  return withModuleState(cards).slice(0, KPI_LIMIT)
-})
-
-/** KPI 卡片点击：模块已关闭时只提示不跳转（避免跳到 404 页面） */
-function onKpiClick(kpi) {
-  if (kpi.disabled) {
-    ElMessage.info(`「${kpi.label}」所属模块已关闭，可在「系统管理 → 模块开关」中重新开启`)
-    return
-  }
-  goPath(kpi.path)
-}
 
 /** 十六进制色值转 rgba */
 function hexToRgba(hex, alpha) {
@@ -431,38 +334,248 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
-/** KPI 数字滚动动画 */
-const kpiDisplay = ref([])
+/* ========== 项目管理统计分析（顶部卡片 + 图表） ========== */
+const pjmStats = ref(null)
+const statusChartRef = ref(null)
+const trendChartRef = ref(null)
+let statusChart = null
+let trendChart = null
 
-function tweenKpi(index, target, decimals) {
-  const startVal = parseFloat(kpiDisplay.value[index]) || 0
-  if (startVal === target) {
-    kpiDisplay.value[index] = target.toFixed(decimals)
-    return
-  }
-  const dur = 1100
-  const t0 = performance.now()
-  function frame(t) {
-    const p = Math.min((t - t0) / dur, 1)
-    const eased = 1 - Math.pow(1 - p, 3) // easeOutCubic
-    const v = startVal + (target - startVal) * eased
-    kpiDisplay.value[index] = v.toFixed(decimals)
-    if (p < 1) requestAnimationFrame(frame)
-  }
-  requestAnimationFrame(frame)
+/** 金额（元）→ 万元，保留 1 位小数 */
+function formatWan(value) {
+  const wan = Number(value || 0) / 10000
+  return wan.toLocaleString('zh-CN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 }
 
-watch(kpiCards, (cards) => {
-  // 卡片数量变化时重置显示数组
-  if (kpiDisplay.value.length !== cards.length) {
-    kpiDisplay.value = cards.map(() => '0')
-  }
-  cards.forEach((c, i) => {
-    const target = parseFloat(c.value) || 0
-    const decimals = String(c.value).includes('.') ? 1 : 0
-    tweenKpi(i, target, decimals)
+/** 项目看板路由（按实际菜单标题解析，兼容 /project/dashboard 等不同一级路径） */
+const pjmDashboardPath = computed(() => findMenuPath(['项目看板'], '/project/dashboard'))
+
+/** 顶部项目统计卡片 */
+const pjmCards = computed(() => {
+  const s = pjmStats.value || {}
+  const projectPath = findMenuPath(['项目立项'], '/project/project')
+  return [
+    {
+      key: 'running',
+      label: '在管项目',
+      value: s.runningProjects || 0,
+      unit: '个',
+      icon: 'plan',
+      color: '#0d9488',
+      bgColor: 'rgba(13, 148, 136, 0.1)',
+      sub: `执行中 ${s.executingProjects || 0} · 暂停 ${s.pausedProjects || 0}`,
+      subText: '已立项未终结',
+      path: projectPath
+    },
+    {
+      key: 'pending',
+      label: '待审批项目',
+      value: s.pendingProjects || 0,
+      unit: '个',
+      icon: 'clipboard',
+      color: '#2563eb',
+      bgColor: 'rgba(37, 99, 235, 0.1)',
+      sub: `草稿 ${s.draftProjects || 0} 个`,
+      subText: '待提交 / 待审核',
+      path: projectPath
+    },
+    {
+      key: 'overdue',
+      label: '逾期项目',
+      value: s.overdueProjects || 0,
+      unit: '个',
+      icon: 'warning',
+      color: '#e9423a',
+      bgColor: 'rgba(233, 66, 58, 0.1)',
+      sub: `任务延期 ${s.taskDelayed || 0} 项`,
+      subText: '计划结束日已过',
+      path: projectPath
+    },
+    {
+      key: 'risk',
+      label: '未闭环风险',
+      value: s.riskOpen || 0,
+      unit: '项',
+      icon: 'bug',
+      color: '#e8900f',
+      bgColor: 'rgba(232, 144, 15, 0.1)',
+      sub: `高风险 ${s.riskHighOpen || 0} 项`,
+      subText: `共 ${s.riskTotal || 0} 条登记`,
+      path: pjmDashboardPath.value
+    },
+    {
+      key: 'contract',
+      label: '合同总额',
+      value: formatWan(s.contractAmount),
+      unit: '万元',
+      icon: 'money',
+      color: '#0ea5e9',
+      bgColor: 'rgba(14, 165, 233, 0.1)',
+      sub: `已回款 ${formatWan(s.receivedAmount)} 万元`,
+      subText: '全部在册项目',
+      path: projectPath
+    }
+  ]
+})
+
+/** 项目状态分布环形图 */
+function renderStatusChart() {
+  if (!statusChartRef.value) return
+  const dist = (pjmStats.value?.statusDistribution || []).filter(d => Number(d.count) > 0)
+  if (!statusChart) statusChart = echarts.init(statusChartRef.value)
+  const total = dist.reduce((sum, d) => sum + Number(d.count || 0), 0)
+  statusChart.setOption({
+    color: dist.map(d => d.color),
+    tooltip: { trigger: 'item', formatter: '{b}<br/>{c} 个（{d}%）' },
+    legend: {
+      type: 'scroll',
+      bottom: 0,
+      left: 'center',
+      itemWidth: 10,
+      itemHeight: 10,
+      itemGap: 10,
+      textStyle: { color: '#5c6477', fontSize: 11 }
+    },
+    series: [
+      {
+        type: 'pie',
+        radius: ['48%', '68%'],
+        center: ['50%', '43%'],
+        avoidLabelOverlap: true,
+        itemStyle: { borderColor: '#fff', borderWidth: 2, borderRadius: 4 },
+        label: { show: false },
+        emphasis: {
+          scale: true,
+          scaleSize: 4,
+          label: { show: true, fontSize: 12, fontWeight: 700, formatter: '{b}\n{c} 个' }
+        },
+        data: dist.map(d => ({ name: d.name, value: Number(d.count || 0) }))
+      }
+    ],
+    graphic: [
+      {
+        type: 'text', left: 'center', top: '35%', silent: true,
+        style: { text: String(total), fontSize: 22, fontWeight: 800, fill: '#0d111f', textAlign: 'center' }
+      },
+      {
+        type: 'text', left: 'center', top: '45%', silent: true,
+        style: { text: '项目总数', fontSize: 11, fill: '#8a92a6', textAlign: 'center' }
+      }
+    ]
+  }, true)
+}
+
+/** 近 6 个月立项趋势（柱状 + 折线双轴） */
+function renderTrendChart() {
+  if (!trendChartRef.value) return
+  const trend = pjmStats.value?.monthlyTrend || []
+  if (!trendChart) trendChart = echarts.init(trendChartRef.value)
+  const months = trend.map(t => `${Number(String(t.month).slice(5))}月`)
+  const counts = trend.map(t => Number(t.count || 0))
+  const amounts = trend.map(t => Number((Number(t.amount || 0) / 10000).toFixed(1)))
+  trendChart.setOption({
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      formatter(params) {
+        const list = Array.isArray(params) ? params : [params]
+        const title = list[0]?.axisValueLabel || list[0]?.name || ''
+        return title + '<br/>' + list.map(p =>
+          `${p.marker}${p.seriesName}：${p.value}${p.seriesName.includes('金额') ? ' 万元' : ' 个'}`
+        ).join('<br/>')
+      }
+    },
+    legend: {
+      data: ['立项数量', '合同金额'],
+      bottom: 0,
+      itemWidth: 10,
+      itemHeight: 10,
+      textStyle: { color: '#5c6477', fontSize: 11 }
+    },
+    grid: { left: 8, right: 8, top: 22, bottom: 34, containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: months,
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: '#e4e7f1' } },
+      axisLabel: { color: '#8a92a6', fontSize: 11 }
+    },
+    yAxis: [
+      {
+        type: 'value',
+        name: '个',
+        nameTextStyle: { color: '#8a92a6', fontSize: 11 },
+        axisLabel: { color: '#8a92a6', fontSize: 11 },
+        splitLine: { lineStyle: { color: '#eef0f6', type: 'dashed' } }
+      },
+      {
+        type: 'value',
+        name: '万元',
+        nameTextStyle: { color: '#8a92a6', fontSize: 11 },
+        axisLabel: { color: '#8a92a6', fontSize: 11 },
+        splitLine: { show: false }
+      }
+    ],
+    series: [
+      {
+        name: '立项数量',
+        type: 'bar',
+        barWidth: 18,
+        data: counts,
+        itemStyle: {
+          borderRadius: [6, 6, 0, 0],
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: '#4f46e5' },
+            { offset: 1, color: '#a5b4fc' }
+          ])
+        }
+      },
+      {
+        name: '合同金额',
+        type: 'line',
+        yAxisIndex: 1,
+        smooth: true,
+        symbol: 'circle',
+        symbolSize: 6,
+        data: amounts,
+        lineStyle: { width: 2.5, color: '#0ea5e9' },
+        itemStyle: { color: '#0ea5e9' },
+        areaStyle: {
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: 'rgba(14, 165, 233, 0.22)' },
+            { offset: 1, color: 'rgba(14, 165, 233, 0)' }
+          ])
+        }
+      }
+    ]
+  }, true)
+}
+
+function renderPjmCharts() {
+  if (!pjmStats.value) return
+  nextTick(() => {
+    renderStatusChart()
+    renderTrendChart()
   })
-}, { immediate: true })
+}
+
+function resizePjmCharts() {
+  statusChart && statusChart.resize()
+  trendChart && trendChart.resize()
+}
+
+/** 加载项目管理统计（接口异常时隐藏顶部区域，不影响工作台其它区块） */
+function loadPjmOverview() {
+  getPjmOverview().then(res => {
+    const stats = res.data || {}
+    stats.recentProjectCount = (stats.monthlyTrend || [])
+      .reduce((sum, t) => sum + Number(t.count || 0), 0)
+    pjmStats.value = stats
+    renderPjmCharts()
+  }).catch(() => {
+    pjmStats.value = null
+  })
+}
 
 /** 模块是否启用：后台「模块开关」关闭后，其待办与动态一律不展示（接口异常时按启用处理） */
 function isModuleOn(code) {
@@ -481,6 +594,7 @@ const todoItems = computed(() => {
   const definitions = [
     // 流程中心待办置顶：有则排第一，无则不占位（流转到我这里的审批最需要先处理）
     { module: '/flow',  count: todos.flowTodo,           text: c => `流程待办 ${c} 条待我审批`,         priority: 'high',   titles: ['待办流程'], fallback: '/flow/todo' },
+    { module: '/pjm',   count: todos.warrantyDue,        text: c => `质保金到期 ${c} 个项目待收回`,      priority: 'high',   titles: ['项目回款', '项目付款'], fallback: '/project/payment' },
     { module: '/safety', count: todos.safetyHazards,    text: c => `安全隐患 ${c} 项待整改闭环`,       priority: 'high',   titles: ['隐患管理', '隐患排查', '隐患排查治理'], fallback: '/safety/dualcontrol/hazard' },
     { module: '/qms',    count: todos.qmsNcrs,           text: c => `质量NCR ${c} 项未闭环`,            priority: 'high',   titles: ['NCR台账'], fallback: '/qms/ncr/ncrlist' },
     { module: '/dms',    count: todos.workOrders,         text: c => `待处理设备工单 ${c} 张`,           priority: 'high',   titles: ['工单列表'], fallback: '/dms/workorder/list' },
@@ -528,6 +642,9 @@ const activityItems = computed(() => {
   if (todos.workOrders > 0 && isModuleOn('dms')) {
     items.push({ text: `设备管理：${todos.workOrders} 张工单待处理`, time: '实时', icon: 'clipboard', color: '#2c8af5', bgColor: 'rgba(44, 138, 245, 0.1)', path: findMenuPath(['工单列表'], '/dms/workorder/list') })
   }
+  if (todos.warrantyDue > 0 && isModuleOn('pjm')) {
+    items.push({ text: `项目管理：${todos.warrantyDue} 个项目质保金即将到期`, time: '实时', icon: 'money', color: '#0ea5e9', bgColor: 'rgba(14, 165, 233, 0.1)', path: findMenuPath(['项目回款', '项目付款'], '/project/payment') })
+  }
 
   // 各模块业务概览动态（仅展示有数据的模块，全 0 模块不推送动态）
   modules.forEach(mod => {
@@ -540,7 +657,7 @@ const activityItems = computed(() => {
       .map(m => `${m.label} ${m.value}${m.unit || ''}`)
       .join('，')
     // 跳转到与该模块指标最相关的业务页面
-    const conf = kpiConfig[mod.code]
+    const conf = moduleMenuConfig[mod.code]
     const modPath = conf ? findMenuPath(conf.targetTitles, conf.fallback || '') : ''
     items.push({
       text: `${mod.name}：${summary}`,
@@ -554,18 +671,6 @@ const activityItems = computed(() => {
 
   return items.slice(0, 8)
 })
-
-/** KPI 卡片装饰条高度（伪迷你柱状图） */
-const barSeeds = [
-  [38, 55, 42, 66, 50, 78, 60, 88, 70, 95, 82, 100],
-  [60, 45, 70, 52, 80, 58, 90, 66, 76, 88, 72, 96],
-  [50, 68, 42, 76, 55, 84, 62, 92, 58, 80, 90, 70],
-  [70, 52, 82, 60, 74, 48, 88, 64, 78, 56, 92, 68],
-]
-function barHeight(barIndex, cardIndex) {
-  const seeds = barSeeds[cardIndex % barSeeds.length]
-  return `${seeds[(barIndex - 1) % seeds.length]}%`
-}
 
 /** 跳转到指定路径 */
 function goPath(path) {
@@ -642,6 +747,20 @@ onMounted(() => {
   loadDashboard()
   loadOnboard()
   loadDisabledModules()
+  loadPjmOverview()
+  window.addEventListener('resize', resizePjmCharts)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', resizePjmCharts)
+  if (statusChart) {
+    statusChart.dispose()
+    statusChart = null
+  }
+  if (trendChart) {
+    trendChart.dispose()
+    trendChart = null
+  }
 })
 
 // 从菜单页返回时（keep-alive 缓存），刷新任务完成状态：刚走完的步骤应立刻打勾
@@ -677,70 +796,99 @@ onActivated(() => {
   from { opacity: 0; transform: translateY(18px); }
   to { opacity: 1; transform: translateY(0); }
 }
-@keyframes barGrow {
-  from { transform: scaleY(0); }
-  to { transform: scaleY(1); }
+
+/* ========== 1. 项目管理统计分析 ========== */
+.pjm-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* ========== 1. KPI 指标带 ========== */
-.kpi-scope {
+.pjm-overview__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pjm-overview__heading {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
+  gap: 8px;
+}
+
+.pjm-overview__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+  box-shadow: 0 0 0 4px rgb(79 70 229 / 0.1);
+}
+
+.pjm-overview__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--hp-foreground);
+}
+
+.pjm-overview__tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #12a65c;
+  background: #e6f7ee;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.pjm-overview__meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.pjm-overview__range {
   font-size: 12px;
   color: var(--hp-muted-fg);
-
-  &__dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--hp-primary);
-    flex-shrink: 0;
-  }
 }
 
-/* 固定 5 列：一屏一行铺满，卡片数超出的截断（见 kpiCards 里的 KPI_LIMIT） */
-.kpi-ribbon {
-  display: grid;
-  /* 列数随卡片数变化：岗位只配了 3-4 张卡时铺满一行，不留空位（默认为 5 张固定卡） */
-  grid-template-columns: repeat(var(--kpi-cols, 5), minmax(0, 1fr));
-  gap: 5px;
-}
-
-.kpi-card {
-  position: relative;
-  overflow: hidden;
-  background: var(--hp-card);
-  border: 1px solid var(--hp-border);
-  border-radius: 16px;
-  padding: 18px;
-  box-shadow: var(--hp-shadow-1);
-  animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s, border-color 0.3s;
-
-  &.is-clickable {
-    cursor: pointer;
-  }
+.pjm-overview__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--hp-primary);
 
   &:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--hp-shadow-2);
-    border-color: color-mix(in srgb, var(--kpi-accent) 38%, var(--hp-border));
+    text-decoration: underline;
   }
+}
 
-  /* 所属模块已关闭：卡片保留占位，但不做可点击反馈 */
-  &.is-disabled {
-    cursor: default;
+.pjm-kpi-ribbon {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
 
-    &:hover {
-      transform: none;
-      box-shadow: var(--hp-shadow-1);
-      border-color: var(--hp-border);
-    }
-  }
+.pjm-kpi {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 16px;
+  background: var(--hp-card);
+  border: 1px solid var(--hp-border);
+  border-radius: 15px;
+  cursor: pointer;
+  box-shadow: var(--hp-shadow-1);
+  animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s, border-color 0.28s;
 
-  /* 顶部渐变描边 */
   &::before {
     content: '';
     position: absolute;
@@ -748,113 +896,137 @@ onActivated(() => {
     left: 0;
     right: 0;
     height: 3px;
-    background: linear-gradient(90deg, var(--kpi-accent), transparent 75%);
-    opacity: 0.85;
+    background: linear-gradient(90deg, var(--pjm-accent), transparent 78%);
+  }
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--hp-shadow-2);
+    border-color: color-mix(in srgb, var(--pjm-accent) 38%, var(--hp-border));
   }
 }
 
-/* 迷你柱状图装饰 */
-.kpi-card__bars {
-  position: absolute;
-  right: 12px;
-  bottom: 38px;
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 46px;
-  opacity: 0.45;
-  pointer-events: none;
-
-  span {
-    width: 5px;
-    border-radius: 3px 3px 0 0;
-    background: linear-gradient(to top, color-mix(in srgb, var(--kpi-accent) 18%, transparent), color-mix(in srgb, var(--kpi-accent) 62%, transparent));
-    transform-origin: bottom;
-    animation: barGrow 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  @for $i from 1 through 12 {
-    span:nth-child(#{$i}) { animation-delay: #{0.3 + $i * 0.04}s; }
-  }
-}
-
-@keyframes barGrow {
-  from { transform: scaleY(0); }
-  to { transform: scaleY(1); }
-}
-
-.kpi-card__top {
+.pjm-kpi__top {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: 11px;
 }
 
-.kpi-card__icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
+.pjm-kpi__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: 17px;
   flex-shrink: 0;
-  background: var(--kpi-bg);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kpi-accent) 14%, transparent);
+  background: var(--pjm-bg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pjm-accent) 14%, transparent);
 }
 
-.kpi-card__label {
-  margin: 0;
-  font-size: 13px;
+.pjm-kpi__content {
+  min-width: 0;
+}
+
+.pjm-kpi__label {
+  margin: 0 0 4px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--hp-muted-fg);
-  letter-spacing: 0.02em;
 }
 
-.kpi-card__value {
-  margin: 0 0 12px;
-  font-size: 28px;
+.pjm-kpi__value {
+  margin: 0;
+  font-size: 24px;
   font-weight: 800;
   line-height: 1;
   color: var(--hp-foreground);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
 
-  .kpi-card__unit {
-    font-size: 12px;
+  .pjm-kpi__unit {
+    margin-left: 2px;
+    font-size: 11.5px;
     font-weight: 600;
     color: var(--hp-muted-fg);
-    margin-left: 3px;
   }
 }
 
-.kpi-card__bottom {
+.pjm-kpi__foot {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  position: relative;
-  z-index: 1;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--hp-border);
 }
 
-.kpi-card__trend {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 999px;
+.pjm-kpi__sub {
+  min-width: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #2b3245;
   white-space: nowrap;
-
-  &.trend--up { color: #12a65c; background: #e6f7ee; }
-  &.trend--down { color: #e9423a; background: #fdecec; }
-  &.trend--neutral { color: #2c8af5; background: #e7f1fe; }
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.kpi-card__sub-text {
-  font-size: 12px;
-  color: var(--hp-muted-fg);
+.pjm-kpi__hint {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: #8a92a6;
+  white-space: nowrap;
+}
+
+.pjm-chart-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.pjm-chart-panel {
+  padding: 14px 18px 8px;
+  background: var(--hp-card);
+  border: 1px solid var(--hp-border);
+  border-radius: 16px;
+  box-shadow: var(--hp-shadow-1);
+}
+
+.pjm-chart-panel__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.pjm-chart-panel__title {
+  margin: 0 0 2px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--hp-foreground);
+}
+
+.pjm-chart-panel__desc {
+  margin: 0;
+  font-size: 11.5px;
+  color: #8a92a6;
+}
+
+.pjm-chart-panel__extra {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--hp-primary);
+  background: rgb(79 70 229 / 0.08);
+  white-space: nowrap;
+}
+
+.pjm-chart-panel__body {
+  width: 100%;
+  height: 210px;
 }
 
 /* ========== 4. 待办 + 动态 ========== */
@@ -1105,19 +1277,20 @@ onActivated(() => {
 
 /* ========== 响应式 ========== */
 @media (max-width: 1366px) {
-  .kpi-ribbon { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pjm-kpi-ribbon { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 1200px) {
+  .pjm-chart-row { grid-template-columns: 1fr; }
   .bottom-section { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 900px) {
-  .kpi-ribbon { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pjm-kpi-ribbon { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 640px) {
-  .kpi-ribbon { grid-template-columns: 1fr; }
+  .pjm-kpi-ribbon { grid-template-columns: 1fr; }
 }
 </style>
 

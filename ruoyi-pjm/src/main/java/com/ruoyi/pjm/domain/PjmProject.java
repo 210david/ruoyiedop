@@ -133,6 +133,23 @@ public class PjmProject extends BaseEntity
     @Excel(name = "合同总额")
     private java.math.BigDecimal contractAmount;
 
+    /** 实际结算金额(元) */
+    @Excel(name = "实际结算金额")
+    private BigDecimal settlementAmount;
+
+    /** 合同质保金额(元) */
+    @Excel(name = "合同质保金额")
+    private BigDecimal warrantyAmount;
+
+    /** 质保金百分比(%) */
+    @Excel(name = "质保金百分比")
+    private BigDecimal warrantyPercent;
+
+    /** 质保到期日（默认竣工验收 + 24 个月，可修改） */
+    @JsonFormat(pattern = "yyyy-MM-dd")
+    @Excel(name = "质保到期日", width = 14, dateFormat = "yyyy-MM-dd")
+    private Date warrantyEndDate;
+
     /** 客户/甲方 */
     @Excel(name = "客户")
     private String customer;
@@ -247,6 +264,14 @@ public class PjmProject extends BaseEntity
     public void setQualityStandard(String qualityStandard) { this.qualityStandard = qualityStandard; }
     public java.math.BigDecimal getContractAmount() { return contractAmount; }
     public void setContractAmount(java.math.BigDecimal contractAmount) { this.contractAmount = contractAmount; }
+    public BigDecimal getSettlementAmount() { return settlementAmount; }
+    public void setSettlementAmount(BigDecimal settlementAmount) { this.settlementAmount = settlementAmount; }
+    public BigDecimal getWarrantyAmount() { return warrantyAmount; }
+    public void setWarrantyAmount(BigDecimal warrantyAmount) { this.warrantyAmount = warrantyAmount; }
+    public BigDecimal getWarrantyPercent() { return warrantyPercent; }
+    public void setWarrantyPercent(BigDecimal warrantyPercent) { this.warrantyPercent = warrantyPercent; }
+    public Date getWarrantyEndDate() { return warrantyEndDate; }
+    public void setWarrantyEndDate(Date warrantyEndDate) { this.warrantyEndDate = warrantyEndDate; }
     public String getCustomer() { return customer; }
     public void setCustomer(String customer) { this.customer = customer; }
     public String getDescription() { return description; }

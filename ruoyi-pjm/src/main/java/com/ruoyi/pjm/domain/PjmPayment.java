@@ -18,6 +18,9 @@ public class PjmPayment extends BaseEntity
     private Integer periodNo;
     private BigDecimal amount;
 
+    /** 款项类型：1工程进度款 2质保金收回 3其他 */
+    private String receiptType;
+
     @JsonFormat(pattern = "yyyy-MM-dd")
     private Date paymentDate;
 
@@ -35,6 +38,28 @@ public class PjmPayment extends BaseEntity
     private BigDecimal contractAmount;
     private BigDecimal receivedAmount;
 
+    /** 汇总字段：实际结算金额（来自 pjm_project） */
+    private BigDecimal settlementAmount;
+
+    /** 汇总字段：合同质保金额（来自 pjm_project） */
+    private BigDecimal warrantyAmount;
+
+    /** 汇总字段：质保金百分比（来自 pjm_project） */
+    private BigDecimal warrantyPercent;
+
+    /** 汇总字段：质保到期日（来自 pjm_project） */
+    @JsonFormat(pattern = "yyyy-MM-dd")
+    private Date warrantyEndDate;
+
+    /** 汇总字段：已收工程进度款（receipt_type=1） */
+    private BigDecimal progressReceivedAmount;
+
+    /** 汇总字段：已收质保金（receipt_type=2） */
+    private BigDecimal warrantyReceivedAmount;
+
+    /** 汇总字段：其他收款（receipt_type=3） */
+    private BigDecimal otherReceivedAmount;
+
     /** 汇总字段：已开票金额（仅已开票状态，不含已作废） */
     private BigDecimal invoicedAmount;
 
@@ -46,6 +71,8 @@ public class PjmPayment extends BaseEntity
     public void setProjectId(Long projectId) { this.projectId = projectId; }
     public Integer getPeriodNo() { return periodNo; }
     public void setPeriodNo(Integer periodNo) { this.periodNo = periodNo; }
+    public String getReceiptType() { return receiptType; }
+    public void setReceiptType(String receiptType) { this.receiptType = receiptType; }
     public BigDecimal getAmount() { return amount; }
     public void setAmount(BigDecimal amount) { this.amount = amount; }
     public Date getPaymentDate() { return paymentDate; }
@@ -62,6 +89,20 @@ public class PjmPayment extends BaseEntity
     public void setProjectNo(String projectNo) { this.projectNo = projectNo; }
     public BigDecimal getContractAmount() { return contractAmount; }
     public void setContractAmount(BigDecimal contractAmount) { this.contractAmount = contractAmount; }
+    public BigDecimal getSettlementAmount() { return settlementAmount; }
+    public void setSettlementAmount(BigDecimal settlementAmount) { this.settlementAmount = settlementAmount; }
+    public BigDecimal getWarrantyAmount() { return warrantyAmount; }
+    public void setWarrantyAmount(BigDecimal warrantyAmount) { this.warrantyAmount = warrantyAmount; }
+    public BigDecimal getWarrantyPercent() { return warrantyPercent; }
+    public void setWarrantyPercent(BigDecimal warrantyPercent) { this.warrantyPercent = warrantyPercent; }
+    public Date getWarrantyEndDate() { return warrantyEndDate; }
+    public void setWarrantyEndDate(Date warrantyEndDate) { this.warrantyEndDate = warrantyEndDate; }
+    public BigDecimal getProgressReceivedAmount() { return progressReceivedAmount; }
+    public void setProgressReceivedAmount(BigDecimal progressReceivedAmount) { this.progressReceivedAmount = progressReceivedAmount; }
+    public BigDecimal getWarrantyReceivedAmount() { return warrantyReceivedAmount; }
+    public void setWarrantyReceivedAmount(BigDecimal warrantyReceivedAmount) { this.warrantyReceivedAmount = warrantyReceivedAmount; }
+    public BigDecimal getOtherReceivedAmount() { return otherReceivedAmount; }
+    public void setOtherReceivedAmount(BigDecimal otherReceivedAmount) { this.otherReceivedAmount = otherReceivedAmount; }
     public BigDecimal getReceivedAmount() { return receivedAmount; }
     public void setReceivedAmount(BigDecimal receivedAmount) { this.receivedAmount = receivedAmount; }
     public BigDecimal getInvoicedAmount() { return invoicedAmount; }

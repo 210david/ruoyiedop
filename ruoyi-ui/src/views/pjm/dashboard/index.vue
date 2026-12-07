@@ -48,6 +48,16 @@
           <div class="stat-value">¥{{ Number(project?.budgetAmount || 0).toLocaleString() }}</div>
           <div class="stat-sub">计划采购 ¥{{ Number(project?.plannedPurchase || 0).toLocaleString() }}</div>
         </div>
+        <div class="stat-card">
+          <div class="stat-label">实际结算金额</div>
+          <div class="stat-value">¥{{ Number(project?.settlementAmount || 0).toLocaleString() }}</div>
+          <div class="stat-sub">合同总额 ¥{{ Number(project?.contractAmount || 0).toLocaleString() }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">合同质保金额</div>
+          <div class="stat-value">¥{{ Number(project?.warrantyAmount || 0).toLocaleString() }}</div>
+          <div class="stat-sub">质保金比例 {{ Number(project?.warrantyPercent || 0).toFixed(2) }}%</div>
+        </div>
         <div class="stat-card is-danger">
           <div class="stat-label">开放风险/问题</div>
           <div class="stat-value">{{ openRiskCount }}</div>

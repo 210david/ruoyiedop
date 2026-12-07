@@ -8,6 +8,7 @@
         <result property="paymentNo"   column="payment_no"/>
         <result property="projectId"   column="project_id"/>
         <result property="periodNo"    column="period_no"/>
+        <result property="receiptType" column="receipt_type"/>
         <result property="amount"      column="amount"/>
         <result property="paymentDate" column="payment_date"/>
         <result property="payer"       column="payer"/>
@@ -21,15 +22,23 @@
         <result property="projectName" column="project_name"/>
         <result property="projectNo"   column="project_no"/>
         <result property="contractAmount" column="contract_amount"/>
+        <result property="settlementAmount" column="settlement_amount"/>
+        <result property="warrantyAmount" column="warranty_amount"/>
+        <result property="warrantyPercent" column="warranty_percent"/>
+        <result property="warrantyEndDate" column="warranty_end_date"/>
+        <result property="progressReceivedAmount" column="progress_received_amount"/>
+        <result property="warrantyReceivedAmount" column="warranty_received_amount"/>
+        <result property="otherReceivedAmount" column="other_received_amount"/>
         <result property="receivedAmount" column="received_amount"/>
         <result property="invoicedAmount" column="invoiced_amount"/>
     </resultMap>
 
     <sql id="selectPaymentVo">
-        select pm.payment_id, pm.payment_no, pm.project_id, pm.period_no, pm.amount,
+        select pm.payment_id, pm.payment_no, pm.project_id, pm.period_no, pm.receipt_type, pm.amount,
                pm.payment_date, pm.payer, pm.del_flag, pm.voucher_urls,
                pm.create_by, pm.create_time, pm.update_by, pm.update_time, pm.remark,
-               p.project_name, p.project_no
+               p.project_name, p.project_no,
+               p.settlement_amount, p.warranty_amount, p.warranty_percent, p.warranty_end_date
         from pjm_payment pm
         left join pjm_project p on p.project_id = pm.project_id
     </sql>
@@ -41,6 +50,7 @@
             <if test="projectId != null">AND pm.project_id = #{projectId}</if>
             <if test="paymentNo != null and paymentNo != ''">AND pm.payment_no like concat('%', #{paymentNo}, '%')</if>
             <if test="periodNo != null">AND pm.period_no = #{periodNo}</if>
+            <if test="receiptType != null and receiptType != ''">AND pm.receipt_type = #{receiptType}</if>
             <if test="payer != null and payer != ''">AND pm.payer like concat('%', #{payer}, '%')</if>
             <if test="params.beginPaymentDate != null and params.beginPaymentDate != ''">AND pm.payment_date &gt;= #{params.beginPaymentDate}</if>
             <if test="params.endPaymentDate != null and params.endPaymentDate != ''">AND pm.payment_date &lt;= #{params.endPaymentDate}</if>
@@ -58,7 +68,11 @@
             resultMap="PjmPaymentResult">
         select p.project_id, p.project_no, p.project_name,
                p.contract_amount,
+               p.settlement_amount, p.warranty_amount, p.warranty_percent, p.warranty_end_date,
                coalesce(sum(pm.amount), 0) as received_amount,
+               coalesce(sum(case when pm.receipt_type = '1' then pm.amount else 0 end), 0) as progress_received_amount,
+               coalesce(sum(case when pm.receipt_type = '2' then pm.amount else 0 end), 0) as warranty_received_amount,
+               coalesce(sum(case when pm.receipt_type = '3' or pm.receipt_type is null then pm.amount else 0 end), 0) as other_received_amount,
                coalesce((select sum(pi.invoice_amount) from pjm_invoice pi
                          where pi.project_id = p.project_id and pi.del_flag = '0'
                            and pi.invoice_status = '1'), 0) as invoiced_amount
@@ -69,7 +83,8 @@
             <if test="projectName != null and projectName != ''">AND p.project_name like concat('%', #{projectName}, '%')</if>
             AND p.del_flag = '0'
         </where>
-        group by p.project_id, p.project_no, p.project_name, p.contract_amount
+        group by p.project_id, p.project_no, p.project_name, p.contract_amount,
+                 p.settlement_amount, p.warranty_amount, p.warranty_percent, p.warranty_end_date
         order by p.project_id
     </select>
 
@@ -80,6 +95,7 @@
             <if test="paymentNo != null">payment_no,</if>
             <if test="projectId != null">project_id,</if>
             <if test="periodNo != null">period_no,</if>
+            <if test="receiptType != null">receipt_type,</if>
             <if test="amount != null">amount,</if>
             <if test="paymentDate != null">payment_date,</if>
             <if test="payer != null">payer,</if>
@@ -93,6 +109,7 @@
             <if test="paymentNo != null">#{paymentNo},</if>
             <if test="projectId != null">#{projectId},</if>
             <if test="periodNo != null">#{periodNo},</if>
+            <if test="receiptType != null">#{receiptType},</if>
             <if test="amount != null">#{amount},</if>
             <if test="paymentDate != null">#{paymentDate},</if>
             <if test="payer != null">#{payer},</if>
@@ -109,6 +126,7 @@
         <set>
             <if test="projectId != null">project_id = #{projectId},</if>
             <if test="periodNo != null">period_no = #{periodNo},</if>
+            <if test="receiptType != null">receipt_type = #{receiptType},</if>
             <if test="amount != null">amount = #{amount},</if>
             <if test="paymentDate != null">payment_date = #{paymentDate},</if>
             <if test="payer != null">payer = #{payer},</if>
