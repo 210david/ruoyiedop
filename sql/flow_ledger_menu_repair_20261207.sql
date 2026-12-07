@@ -12,6 +12,17 @@
 
 SET NAMES utf8mb4;
 
+-- 0. flow_ledger 瀛樺湪浣嗙己 menu_id 鍒楁椂鍏堣ˉ鍒楋紙鍘嗗彶搴撴湭鎵ц flow_ledger_menu_20261118.sql 浼氬鑷村彴璐︽煡璇㈡姤 Unknown column 'menu_id'锛?SET @ddl := (SELECT IF(
+    EXISTS(SELECT 1 FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'flow_ledger')
+    AND NOT EXISTS(SELECT 1 FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'flow_ledger' AND COLUMN_NAME = 'menu_id'),
+    'ALTER TABLE flow_ledger ADD COLUMN menu_id bigint(20) DEFAULT NULL COMMENT ''鍓嶅彴鑿滃崟ID'' AFTER order_num',
+    'DO 0'));
+PREPARE stmt_add_menu_id FROM @ddl;
+EXECUTE stmt_add_menu_id;
+DEALLOCATE PREPARE stmt_add_menu_id;
+
 DROP PROCEDURE IF EXISTS sp_flow_ledger_menu_repair;
 DELIMITER $$
 CREATE PROCEDURE sp_flow_ledger_menu_repair()
