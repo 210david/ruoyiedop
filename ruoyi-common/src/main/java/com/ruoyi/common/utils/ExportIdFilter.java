@@ -74,10 +74,11 @@ public class ExportIdFilter
 
     /**
      * 查找主键 getter：优先精确匹配 exportIdField 对应的 getXxx()；
-     * 未指定字段名时取第一个返回 Long 且以 Id 结尾的属性（排除 parentId 等层级字段）
+     * 未指定字段名时取第一个返回 Long 且以 Id 结尾的属性（排除 parentId、userId 等通用/层级字段）
      */
     private static Method findIdGetter(Class<?> clazz, String idField)
     {
+        boolean specified = idField != null && !idField.isEmpty();
         Method fallback = null;
         for (Method m : clazz.getMethods())
         {
@@ -87,7 +88,7 @@ public class ExportIdFilter
                 continue;
             }
             String prop = Character.toLowerCase(name.charAt(3)) + name.substring(4);
-            if (!prop.endsWith("Id") || prop.equals("parentId") || prop.equals("userId"))
+            if (!prop.endsWith("Id") || prop.equals("parentId"))
             {
                 continue;
             }
@@ -96,14 +97,14 @@ public class ExportIdFilter
             {
                 continue;
             }
-            if (idField != null && !idField.isEmpty())
+            if (specified)
             {
                 if (prop.equals(idField))
                 {
                     return m;
                 }
             }
-            else if (fallback == null)
+            else if (fallback == null && !prop.equals("userId"))
             {
                 fallback = m;
             }
