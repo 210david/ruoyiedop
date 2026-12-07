@@ -938,8 +938,11 @@
                   <el-table :data="(viewData.attachmentList || []).filter(a => String(a.attachmentType) === t.value)" border size="small" class="app-table" :empty-text="'暂无' + t.label">
                     <el-table-column type="index" label="#" width="48" align="center" />
                     <el-table-column label="文件名" prop="fileName" min-width="320" show-overflow-tooltip />
-                    <el-table-column label="大小" width="110" align="right">
-                      <template #default="{row}">{{ row.fileSize != null ? (row.fileSize / 1024).toFixed(0) + ' KB' : '-' }}</template>
+                    <el-table-column label="上传人" prop="createBy" width="110" align="center">
+                      <template #default="{row}">{{ row.createBy || '-' }}</template>
+                    </el-table-column>
+                    <el-table-column label="上传时间" prop="createTime" width="160" align="center">
+                      <template #default="{row}">{{ row.createTime || '-' }}</template>
                     </el-table-column>
                     <el-table-column label="操作" width="140" align="center">
                       <template #default="{row}">

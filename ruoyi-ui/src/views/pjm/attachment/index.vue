@@ -73,12 +73,6 @@
               <span class="badge" :class="typeBadge(scope.row.attachmentType)">{{ typeLabel(scope.row.attachmentType) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="大小" prop="fileSize" key="fileSize" width="110" resizable align="right">
-            <template #default="scope">{{ formatSize(scope.row.fileSize) }}</template>
-          </el-table-column>
-          <el-table-column label="扩展名" prop="fileExt" key="fileExt" width="90" resizable align="center">
-            <template #default="scope">{{ scope.row.fileExt ? '.' + scope.row.fileExt.toUpperCase() : '-' }}</template>
-          </el-table-column>
           <el-table-column label="上传人" prop="createBy" key="createBy" width="110" resizable align="center">
             <template #default="scope">{{ scope.row.createBy || '-' }}</template>
           </el-table-column>
@@ -235,7 +229,7 @@ function onProjectPickerConfirm(p) {
   queryParams.projectId = p.projectId
   handleQuery()
 }
-const columns = reactive({ fileName: { visible: true }, attachmentType: { visible: true }, fileSize: { visible: true }, fileExt: { visible: true } })
+const columns = reactive({ fileName: { visible: true }, attachmentType: { visible: true } })
 const { colWidth, onHeaderDragEnd, tableRef } = useColumnResize('pjm_attachment_index')
 
 const activeFilterCount = computed(() => {
@@ -249,13 +243,6 @@ const activeFilterCount = computed(() => {
 // ========== 字典辅助 ==========
 const typeLabel = (v) => attachmentTypeOptions.value.find(x => x.value === String(v))?.label || '-'
 const typeBadge = (v) => ({ '1': 'blue', '2': 'green', '3': 'cyan', '4': 'amber', '5': 'violet', '6': 'indigo', '7': 'teal', '8': 'orange', '9': 'pink', '10': 'gray' }[String(v)] || 'gray')
-const formatSize = (bytes) => {
-  if (!bytes) return '-'
-  if (bytes < 1024) return bytes + ' B'
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'
-  if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(2) + ' MB'
-  return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB'
-}
 function buildSecureUrl(url) {
   if (!url) return ''
   return baseUrl + '/common/file/access?resource=' + encodeURIComponent(url) + '&token=' + getToken()
