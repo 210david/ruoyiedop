@@ -1,4 +1,4 @@
-@echo off
+﻿@echo off
 rem ============================================================
 rem EDOP JSLY - DB incremental upgrade, 2026-12-01
 rem
@@ -35,8 +35,8 @@ cd /d "%~dp0"
 set "SQLFILE=upgrade_20261201_all.sql"
 set "BAKFILE=backup\backup_before_20261201.sql"
 set "LOGFILE=upgrade_20261201_run.log"
-set "SQLVER=SCRIPT_VERSION 20261201_LYJS_R10"
-set "EXPECTED_CHECKS=22"
+set "SQLVER=SCRIPT_VERSION 20261201_LYJS_R11"
+set "EXPECTED_CHECKS=26"
 
 if not exist "%SQLFILE%" (
     echo [ERROR] SQL file "%SQLFILE%" not found.

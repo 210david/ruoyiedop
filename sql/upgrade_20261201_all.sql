@@ -14,6 +14,7 @@
 --         [97] 系统参数补齐（库存政策-允许负库存 wms.stock.allowNegative）
 --         [97.1] 审批开关基础数据（营销 8 项 + 采购 7 项）
 --         [98] 菜单显示修正（恢复误隐藏父菜单、清理重复/空壳菜单与路径冲突）
+--         [98C] 20261203~20261207 补齐段（系统设置分组/系统授权/数据回收站/流程实例回收站/字典父级编码）
 --         [99] 升级后自检（PASS/FAIL）
 -- 说明  ：[91]-[94] 仅补配置数据；[95] 补缺失表结构（建表/加列均幂等，不改已有列）
 --         [96] 会覆盖生产库全部菜单与角色授权，执行前已自动备份（可回滚）
@@ -23,7 +24,7 @@
 SET NAMES utf8mb4;
 
 -- 版本标识（升级脚本会校验此项，防止服务器上用了旧版 SQL）
-SELECT 'SCRIPT_VERSION 20261201_LYJS_R10' AS script_version;
+SELECT 'SCRIPT_VERSION 20261201_LYJS_R11' AS script_version;
 
 -- =====================================================================
 -- [91] 编号规则补齐
@@ -77,8 +78,8 @@ CREATE TABLE IF NOT EXISTS sys_db_version (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='数据库版本登记';
 
 INSERT INTO sys_db_version (script_name, script_version, checksum, applied_by)
-SELECT 'upgrade_20261201_all.sql', '20261201_LYJS_R10', NULL, USER() FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM sys_db_version WHERE script_version = '20261201_LYJS_R10');
+SELECT 'upgrade_20261201_all.sql', '20261201_LYJS_R11', NULL, USER() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM sys_db_version WHERE script_version = '20261201_LYJS_R11');
 
 -- =====================================================================
 -- [94] 菜单补齐（2026-11-30 至 2026-12-01 新增，代码已上线但库中缺失）
@@ -8569,6 +8570,144 @@ INSERT INTO sys_approval_switch (switch_key, switch_name, switch_group, audit_en
 SELECT 'pms_invoice_audit', '发票结算审批', '采购管理', '1', '采购发票提交审核后系统自动审核通过，可继续登记付款', 170, sysdate()
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_approval_switch WHERE switch_key = 'pms_invoice_audit');
 -- =====================================================================
+-- [98C] 20261203~20261207 补齐段（系统设置分组/系统授权/数据回收站/流程实例回收站/字典父级编码）
+--       合并自 add_setup_guide_home_license_recyclebin_20261202.sql
+--       与 upgrade_20261203_flow_recycle_bin.sql，全部幂等
+-- =====================================================================
+
+-- 98C-01 用户引导完成记录表
+CREATE TABLE IF NOT EXISTS sys_user_guide_done (
+  user_id bigint NOT NULL COMMENT '用户ID',
+  done_time datetime DEFAULT NULL COMMENT '完成时间',
+  PRIMARY KEY (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户引导完成记录';
+
+-- 98C-02 流程实例回收站（流程监控删除实例前自动快照归档）
+CREATE TABLE IF NOT EXISTS `flow_recycle_bin` (
+  `recycle_id` bigint NOT NULL AUTO_INCREMENT COMMENT '归档记录ID',
+  `instance_id` varchar(64) NOT NULL COMMENT '流程实例ID',
+  `process_key` varchar(128) DEFAULT '' COMMENT '流程KEY',
+  `process_name` varchar(200) DEFAULT '' COMMENT '流程名称',
+  `title` varchar(500) DEFAULT '' COMMENT '流程标题',
+  `business_key` varchar(64) DEFAULT '' COMMENT '业务单据ID',
+  `start_user` varchar(64) DEFAULT '' COMMENT '发起人ID',
+  `start_user_name` varchar(64) DEFAULT '' COMMENT '发起人姓名',
+  `start_time` datetime DEFAULT NULL COMMENT '发起时间',
+  `end_time` datetime DEFAULT NULL COMMENT '结束时间',
+  `snapshot` longtext COMMENT '流程数据快照JSON（ACT_HI_*历史+变量大对象+审批意见+抄送+扩展）',
+  `deleted_by` varchar(64) DEFAULT '' COMMENT '删除人',
+  `deleted_time` datetime DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`recycle_id`),
+  UNIQUE KEY `uk_instance_id` (`instance_id`),
+  KEY `idx_deleted_time` (`deleted_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='流程实例回收站（删除快照归档）';
+
+-- 98C-03 sys_dict_data 补充 parent_code 字段（两级级联字典，代码已引用）
+SET @ddl := (SELECT IF(COUNT(*) = 0, 'ALTER TABLE `sys_dict_data` ADD COLUMN `parent_code` bigint NULL COMMENT ''父级字典编码（顶级为NULL，支持两级级联字典）'' AFTER `dict_type`', 'DO 0') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_dict_data' AND COLUMN_NAME = 'parent_code');
+PREPARE edop_stmt FROM @ddl;
+EXECUTE edop_stmt;
+DEALLOCATE PREPARE edop_stmt;
+
+-- 98C-04 系统引导/首页配置参数
+INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
+SELECT t.* FROM (
+  SELECT '系统启用引导开关' AS a, 'sys.setup.guide.enabled' AS b, 'true' AS c, 'Y' AS d, 'admin' AS e, NOW() AS f, '自动引导总开关：true=启用 false=关闭（对管理员和普通用户同时生效）' AS g
+  UNION ALL SELECT '系统启用引导完成标记', 'sys.setup.guide.done', 'false', 'Y', 'admin', NOW(), '管理员系统引导完成标记：true=已完成'
+  UNION ALL SELECT '首页配置-系统名称', 'sys.home.systemName', '', 'Y', 'admin', NOW(), '侧边栏标题及浏览器标签页名称，留空使用默认标题'
+  UNION ALL SELECT '首页配置-系统Logo', 'sys.home.logo', '', 'Y', 'admin', NOW(), '侧边栏Logo图片URL，留空使用默认Logo'
+) t
+WHERE NOT EXISTS (SELECT 1 FROM sys_config c WHERE c.config_key = t.b);
+
+-- 98C-05 分组目录（沿用 YDDF 菜单ID）
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 90649063, '组织用户管理', 1, 1, 'org-user', NULL, NULL, NULL, 1, 0, 'M', 0, 0, '', 'peoples', 'admin', NOW(), '组织与用户权限管理目录'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 90649063);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 90649064, '系统设置', 1, 2, 'sys-config', NULL, NULL, NULL, 1, 0, 'M', 0, 0, '', 'system', 'admin', NOW(), '系统基础配置目录'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 90649064);
+
+-- 98C-06 菜单归组（重复执行结果一致）
+UPDATE sys_menu SET parent_id = 90649063, order_num = 1 WHERE menu_id = 103;
+UPDATE sys_menu SET parent_id = 90649063, order_num = 2 WHERE menu_id = 100;
+UPDATE sys_menu SET parent_id = 90649063, order_num = 3 WHERE menu_id = 104;
+UPDATE sys_menu SET parent_id = 90649063, order_num = 4 WHERE menu_id = 101;
+UPDATE sys_menu SET parent_id = 90649064, order_num = 1 WHERE menu_id = 105;
+UPDATE sys_menu SET parent_id = 90649064, order_num = 2 WHERE menu_id = 102;
+UPDATE sys_menu SET parent_id = 90649064, order_num = 3 WHERE menu_id = 106;
+UPDATE sys_menu SET parent_id = 90649064, order_num = 4 WHERE menu_id = 905883;
+UPDATE sys_menu SET parent_id = 90649064, order_num = 5 WHERE menu_id = 119;
+UPDATE sys_menu SET parent_id = 90649064, order_num = 6 WHERE menu_id = 118;
+UPDATE sys_menu SET parent_id = 90649064, order_num = 7 WHERE menu_id = 120;
+UPDATE sys_menu SET order_num = 8 WHERE menu_id = 107;
+UPDATE sys_menu SET order_num = 9 WHERE menu_id = 108;
+UPDATE sys_menu SET order_num = 15 WHERE menu_id = 2;
+UPDATE sys_menu SET order_num = 16 WHERE menu_id = 110;
+UPDATE sys_menu SET order_num = 17 WHERE menu_id = 906200;
+
+-- 98C-07 四个新功能菜单（系统启用引导/首页配置/系统授权/数据回收站）
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 90649065, '系统启用引导', 90649064, 8, 'setupGuide', 'system/setupGuide/index', '', '', 1, 0, 'C', 0, 0, 'system:setupGuide:query', 'checkbox', 'admin', NOW(), '系统启用向导：管理员配置/普通用户使用引导，含开关与重置'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 90649065);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 90649066, '引导完成标记', 90649065, 1, '', '', '', '', 1, 0, 'F', 0, 0, 'system:setupGuide:complete', '#', 'admin', NOW(), ''
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 90649066);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 90649067, '引导设置', 90649065, 2, '', '', '', '', 1, 0, 'F', 0, 0, 'system:setupGuide:setting', '#', 'admin', NOW(), ''
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 90649067);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 90649068, '引导重置', 90649065, 3, '', '', '', '', 1, 0, 'F', 0, 0, 'system:setupGuide:reset', '#', 'admin', NOW(), ''
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 90649068);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 90649069, '首页配置', 90649064, 8, 'homeConfig', 'system/homeConfig/index', NULL, NULL, 1, 0, 'C', 0, 0, 'system:config:query', 'color', 'admin', NOW(), '系统名称与Logo配置'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 90649069);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 90649071, '系统授权', 90649064, 9, 'license', 'system/license/index', '', '', 1, 0, 'C', 0, 0, 'system:license:query', 'validCode', 'admin', NOW(), '系统授权信息与License导入（仅展示不硬控）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 90649071);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 90649072, '授权导入', 90649071, 1, '', '', '', '', 1, 0, 'F', 0, 0, 'system:license:import', '#', 'admin', NOW(), ''
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 90649072);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 90649073, '数据回收站', 90649064, 10, 'recycleBin', 'system/recycleBin/index', NULL, NULL, 1, 0, 'C', 0, 0, 'system:recycleBin:list', 'recycle', 'admin', NOW(), '汇总软删除业务数据，支持恢复与彻底删除'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 90649073);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 90649074, '回收站数据详情', 90649073, 1, '', NULL, NULL, '', 1, 0, 'F', 0, 0, 'system:recycleBin:query', '#', 'admin', NOW(), '查看回收站记录详情'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 90649074);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 90649075, '回收站数据恢复', 90649073, 2, '', NULL, NULL, '', 1, 0, 'F', 0, 0, 'system:recycleBin:restore', '#', 'admin', NOW(), '恢复软删除数据'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 90649075);
+
+INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
+SELECT 90649076, '回收站数据彻底删除', 90649073, 3, '', NULL, NULL, '', 1, 0, 'F', 0, 0, 'system:recycleBin:purge', '#', 'admin', NOW(), '物理删除回收站数据（不可恢复）'
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 90649076);
+
+-- 98C-08 角色授权：拥有系统管理范围内任一菜单的角色，授予新目录与新功能菜单
+INSERT INTO sys_role_menu (role_id, menu_id)
+SELECT DISTINCT r.role_id, m.mid
+FROM sys_role r
+JOIN (
+  SELECT 90649063 AS mid UNION ALL SELECT 90649064 UNION ALL SELECT 90649065 UNION ALL SELECT 90649066
+  UNION ALL SELECT 90649067 UNION ALL SELECT 90649068 UNION ALL SELECT 90649069
+  UNION ALL SELECT 90649071 UNION ALL SELECT 90649072
+  UNION ALL SELECT 90649073 UNION ALL SELECT 90649074 UNION ALL SELECT 90649075 UNION ALL SELECT 90649076
+) m
+WHERE EXISTS (
+  SELECT 1 FROM sys_role_menu rm JOIN sys_menu sm ON sm.menu_id = rm.menu_id
+  WHERE rm.role_id = r.role_id
+    AND (sm.menu_id = 1 OR sm.parent_id IN (1, 90649063, 90649064, 905829, 108, 2))
+)
+AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id = r.role_id AND x.menu_id = m.mid);
+
+-- =====================================================================
 -- [99] 升级后自检（只读，PASS/FAIL）
 -- =====================================================================
 
@@ -8592,7 +8731,7 @@ FROM mk_number_rule WHERE rule_code IN ('hr_labor_agreement','hr_organization','
 -- 99-06 版本登记记录
 SELECT 'SEC93_DB_VERSION_ROW' AS check_item,
        CASE WHEN COUNT(*) >= 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
-FROM sys_db_version WHERE script_version = '20261201_LYJS_R10';
+FROM sys_db_version WHERE script_version = '20261201_LYJS_R11';
 -- 99-07 菜单补齐（24 条，9064628 重复副本由 [98] 删除）
 SELECT 'SEC94_MENU_ROWS' AS check_item, CASE WHEN COUNT(*) = 24 THEN 'PASS' ELSE 'FAIL' END AS check_result FROM sys_menu WHERE menu_id IN (907100,907101,907102,907103,907104,907105,907110,907111,907112,907113,907114,907120,907121,907122,907132,907140,907151,907161,907210,907211,907301,9064627,9064629,9064630);
 
@@ -8656,7 +8795,7 @@ WHERE TABLE_SCHEMA = DATABASE()
 
 -- 99-12 菜单全量同步：菜单总数（1704 条 - [98] 删除 3 条空壳/重复 = 1701）
 SELECT 'SEC96_MENU_TOTAL' AS check_item,
-       CASE WHEN COUNT(*) = 1701 THEN 'PASS' ELSE 'FAIL' END AS check_result
+       CASE WHEN COUNT(*) = 1714 THEN 'PASS' ELSE 'FAIL' END AS check_result
 FROM sys_menu;
 
 -- 99-13 菜单全量同步：管理员拥有全部菜单且无孤儿授权
@@ -8710,4 +8849,72 @@ WHERE switch_key IN ('mk_order_audit','mk_order_return','mk_sale_exchange','mk_c
 SELECT 'SEC93_APPROVAL_SWITCH_INIT' AS check_item,
        CASE WHEN COUNT(*) = 15 THEN 'PASS' ELSE 'FAIL' END AS check_result
 FROM sys_approval_switch WHERE switch_key IN ('mk_order_audit','mk_sale_exchange','mk_order_return','mk_contract_approve','mk_contract_change','mk_lead_pool_claim','mk_rebate_offset','mk_content_audit','pms_request_audit','pms_inquiry_audit','pms_contract_audit','pms_contract_change_audit','pms_order_audit','pms_return_audit','pms_invoice_audit');
+-- 99-30 流程台账前台菜单修复：为所有台账补建缺失的二级菜单（幂等）
+--       与 sql/flow_ledger_menu_repair_20261207.sql 内容一致
+DROP PROCEDURE IF EXISTS sp_flow_ledger_menu_repair;
+DELIMITER $$
+CREATE PROCEDURE sp_flow_ledger_menu_repair()
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.TABLES
+                  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'flow_ledger')
+     OR NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS
+                  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'flow_ledger' AND COLUMN_NAME = 'menu_id')
+     OR NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 9064600) THEN
+    SELECT 'SKIP: flow_ledger 或「流程台账」目录菜单(9064600)不存在' AS repair_result;
+  ELSE
+    INSERT INTO sys_menu(parent_id, menu_name, order_num, path, component, `query`,
+                         is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time)
+    SELECT 9064600, l.ledger_name, IFNULL(l.order_num, 0), CONCAT('l', l.ledger_id),
+           'flowable/ledger/portal', CONCAT('{"ledgerId":', l.ledger_id, '}'),
+           '1', '0', 'C', '0', IFNULL(l.status, '0'),
+           'flowable:ledger:view', 'table', 'admin', NOW()
+      FROM flow_ledger l
+      LEFT JOIN sys_menu m ON m.parent_id = 9064600 AND m.path = CONCAT('l', l.ledger_id)
+     WHERE l.del_flag = '0' AND m.menu_id IS NULL;
+    UPDATE flow_ledger l
+      JOIN sys_menu m ON m.parent_id = 9064600 AND m.path = CONCAT('l', l.ledger_id)
+       SET l.menu_id = m.menu_id
+     WHERE l.del_flag = '0' AND IFNULL(l.menu_id, 0) <> m.menu_id;
+    UPDATE sys_menu m
+      JOIN flow_ledger l ON l.menu_id = m.menu_id AND l.del_flag = '0'
+       SET m.status = l.status, m.menu_name = l.ledger_name
+     WHERE m.parent_id = 9064600;
+    INSERT IGNORE INTO sys_role_menu(role_id, menu_id)
+    SELECT DISTINCT rm.role_id, m.menu_id
+      FROM sys_role_menu rm
+      JOIN sys_menu m ON m.parent_id = 9064600 AND m.menu_type = 'C'
+     WHERE rm.menu_id = 9064600;
+    SELECT 'REPAIR_DONE' AS repair_result,
+           (SELECT COUNT(*) FROM sys_menu WHERE parent_id = 9064600 AND menu_type = 'C') AS ledger_menu_count,
+           (SELECT COUNT(*) FROM flow_ledger WHERE del_flag = '0') AS ledger_count;
+  END IF;
+END$$
+DELIMITER ;
+
+CALL sp_flow_ledger_menu_repair();
+DROP PROCEDURE IF EXISTS sp_flow_ledger_menu_repair;
+
+-- 99-xx [98C]补齐段自检：字典父级编码字段
+SELECT 'SEC96_DICT_PARENT_CODE' AS check_item,
+       CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_dict_data' AND COLUMN_NAME = 'parent_code';
+
+-- 99-xx [98C]补齐段自检：流程实例回收站表
+SELECT 'SEC96_FLOW_RECYCLE_BIN' AS check_item,
+       CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM information_schema.TABLES
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'flow_recycle_bin';
+
+-- 99-xx [98C]补齐段自检：系统设置新菜单（9 条）
+SELECT 'SEC96_SYS_CONFIG_MENUS' AS check_item,
+       CASE WHEN COUNT(*) = 9 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM sys_menu WHERE menu_id IN (90649063,90649064,90649065,90649069,90649071,90649072,90649073,90649075,90649076);
+
+-- 99-xx [98C]补齐段自检：用户引导完成记录表
+SELECT 'SEC96_USER_GUIDE_DONE' AS check_item,
+       CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM information_schema.TABLES
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_user_guide_done';
+
 SELECT 'UPGRADE_20261201_LYJS_DONE' AS check_item, 'PASS' AS check_result;
