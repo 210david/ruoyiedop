@@ -38,8 +38,8 @@ cd /d "%~dp0"
 set "SQLFILE=upgrade_20261207_all.sql"
 set "BAKFILE=backup\backup_before_20261207.sql"
 set "LOGFILE=upgrade_20261207_run.log"
-set "SQLVER=SCRIPT_VERSION 20261207_LYJS_R3"
-set "EXPECTED_CHECKS=36"
+set "SQLVER=SCRIPT_VERSION 20261207_LYJS_R4"
+set "EXPECTED_CHECKS=37"
 
 if not exist "%SQLFILE%" (
     echo [ERROR] SQL file "%SQLFILE%" not found.
