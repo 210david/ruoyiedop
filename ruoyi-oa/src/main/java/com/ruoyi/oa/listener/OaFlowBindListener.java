@@ -130,14 +130,25 @@ public class OaFlowBindListener implements ApplicationListener<FlowFormSubmitEve
                         + "WHERE seal_name = ? AND del_flag = '0'"
                 : "UPDATE biz_oa_seal SET flow_instance_id = ? "
                         + "WHERE seal_name = ? AND del_flag = '0'";
-        int n = jdbcTemplate.update(sql, instanceId, sealName);
+        // 表单印章字段支持多选，值以「、」拼接（历史数据兼容逗号分隔），逐枚关联印章台账
+        String[] names = sealName.split("[、,，]");
+        int n = 0;
+        for (String name : names)
+        {
+            String one = name.trim();
+            if (StringUtils.isEmpty(one))
+            {
+                continue;
+            }
+            n += jdbcTemplate.update(sql, instanceId, one);
+        }
         if (n == 0)
         {
             log.warn("用印关联：未找到印章 [{}] 对应印章台账记录，实例 {}", sealName, instanceId);
         }
         else
         {
-            log.info("用印关联：印章 [{}] 已关联流程实例 {}，{}", sealName, instanceId,
+            log.info("用印关联：印章 [{}] 共 {} 枚已关联流程实例 {}，{}", sealName, n, instanceId,
                     occupy ? "综合管理部办理完成，置为外带使用中" : "仅关联流程，不改变状态");
         }
     }

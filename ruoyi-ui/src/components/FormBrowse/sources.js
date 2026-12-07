@@ -151,9 +151,12 @@ export const BROWSE_SOURCES = {
   },
   oaSeal: {
     label: '印章',
+    multiple: true,
+    alwaysMultiple: true,
     component: defineAsyncComponent(() => import('@/components/SealPicker/index.vue')),
-    buildProps: () => ({ title: '选择印章' }),
-    openArgs: (ids, f, names) => (ids.length ? [num(ids[0]), names[0] || ''] : []),
+    buildProps: () => ({ title: '选择印章', multiple: true }),
+    // 多选回显：用 ID + 名称拼出已选行数组（SealPicker 多选 open 的第二个参数）
+    openArgs: (ids, f, names) => [null, ids.map((id, i) => ({ sealId: num(id), sealName: names[i] || '' }))],
     pick: (s) => ({ id: s.sealId, name: s.sealName }),
   },
 };

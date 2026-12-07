@@ -127,7 +127,7 @@ public class OaResourceCalendarService
                 + "DATE_FORMAT(COALESCE(f.return_time, f.apply_date), '%Y-%m-%d %H:%i:%s') AS endTime, "
                 + "f.procStatus AS procStatus "
                 + "FROM biz_oa_seal s "
-                + "LEFT JOIN flow_data_17 f ON f.seal_name = s.seal_name "
+                + "LEFT JOIN flow_data_17 f ON CONCAT('、', f.seal_name, '、') LIKE CONCAT('%、', s.seal_name, '、%') "
                 + "AND f.apply_date IS NOT NULL "
                 + "AND f.apply_date <= ? AND COALESCE(f.return_time, f.apply_date) >= ? "
                 + "WHERE s.del_flag = '0' ORDER BY s.seal_name, f.apply_date";
