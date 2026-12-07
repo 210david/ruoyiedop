@@ -12,6 +12,18 @@
 
 SET NAMES utf8mb4;
 
+-- 0. flow_ledger 存在但缺 menu_id 列时先补列（历史库未执行 flow_ledger_menu_20261118.sql 会导致台账查询报 Unknown column 'menu_id'）
+SET @ddl := (SELECT IF(
+    EXISTS(SELECT 1 FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'flow_ledger')
+    AND NOT EXISTS(SELECT 1 FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'flow_ledger' AND COLUMN_NAME = 'menu_id'),
+    'ALTER TABLE flow_ledger ADD COLUMN menu_id bigint(20) DEFAULT NULL COMMENT ''前台菜单ID'' AFTER order_num',
+    'DO 0'));
+PREPARE stmt_add_menu_id FROM @ddl;
+EXECUTE stmt_add_menu_id;
+DEALLOCATE PREPARE stmt_add_menu_id;
+
 DROP PROCEDURE IF EXISTS sp_flow_ledger_menu_repair;
 DELIMITER $$
 CREATE PROCEDURE sp_flow_ledger_menu_repair()

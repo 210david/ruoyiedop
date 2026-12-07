@@ -8851,6 +8851,18 @@ SELECT 'SEC93_APPROVAL_SWITCH_INIT' AS check_item,
 FROM sys_approval_switch WHERE switch_key IN ('mk_order_audit','mk_sale_exchange','mk_order_return','mk_contract_approve','mk_contract_change','mk_lead_pool_claim','mk_rebate_offset','mk_content_audit','pms_request_audit','pms_inquiry_audit','pms_contract_audit','pms_contract_change_audit','pms_order_audit','pms_return_audit','pms_invoice_audit');
 -- 99-30 流程台账前台菜单修复：为所有台账补建缺失的二级菜单（幂等）
 --       与 sql/flow_ledger_menu_repair_20261207.sql 内容一致
+-- 先补 menu_id 列（历史库缺列会导致台账查询报 Unknown column 'menu_id'）
+SET @ddl := (SELECT IF(
+    EXISTS(SELECT 1 FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'flow_ledger')
+    AND NOT EXISTS(SELECT 1 FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'flow_ledger' AND COLUMN_NAME = 'menu_id'),
+    'ALTER TABLE flow_ledger ADD COLUMN menu_id bigint(20) DEFAULT NULL COMMENT ''前台菜单ID'' AFTER order_num',
+    'DO 0'));
+PREPARE stmt_add_menu_id FROM @ddl;
+EXECUTE stmt_add_menu_id;
+DEALLOCATE PREPARE stmt_add_menu_id;
+
 DROP PROCEDURE IF EXISTS sp_flow_ledger_menu_repair;
 DELIMITER $$
 CREATE PROCEDURE sp_flow_ledger_menu_repair()
