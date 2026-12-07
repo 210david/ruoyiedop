@@ -175,8 +175,10 @@ DROP PROCEDURE IF EXISTS `sp_flow_ledger_ext_backfill`;
 --    前台：流程中心（905824） → 流程台账
 --    后台：流程管理（905829） → 台账配置
 -- ------------------------------------------------------------
-DELETE FROM sys_role_menu WHERE menu_id BETWEEN 9064600 AND 9064699;
-DELETE FROM sys_menu WHERE menu_id BETWEEN 9064600 AND 9064699;
+-- 只清理固定种子菜单（9064600~9064615），保留动态生成的台账子菜单（path = l<ledger_id>）
+-- 历史版本曾按 9064600~9064699 整段删除，导致已生成台账的前台菜单丢失
+DELETE FROM sys_role_menu WHERE menu_id BETWEEN 9064600 AND 9064615;
+DELETE FROM sys_menu WHERE menu_id BETWEEN 9064600 AND 9064615;
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 VALUES
