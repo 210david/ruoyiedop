@@ -139,27 +139,20 @@
         <div class="stat-card">
           <div class="stat-label">已收工程款</div>
           <div class="stat-value">¥{{ money(progressReceived(currentSummary)) }}</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">已收质保金</div>
-          <div class="stat-value">¥{{ money(warrantyReceived(currentSummary)) }}</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">已开票</div>
-          <div class="stat-value">¥{{ money(currentSummary.invoicedAmount) }}</div>
+          <div class="stat-sub">工程款回款比例 {{ payRatio(currentSummary) }}</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">待收工程款</div>
           <div class="stat-value">¥{{ money(pendingProgress(currentSummary)) }}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">待收质保金</div>
-          <div class="stat-value">¥{{ money(pendingWarranty(currentSummary)) }}</div>
-          <div class="stat-sub">{{ warrantyStatus(currentSummary) }}</div>
+          <div class="stat-label">已收质保金</div>
+          <div class="stat-value">¥{{ money(warrantyReceived(currentSummary)) }}</div>
+          <div class="stat-sub">待收质保金 ¥{{ money(pendingWarranty(currentSummary)) }} · {{ warrantyStatus(currentSummary) }}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">工程款回款比例</div>
-          <div class="stat-value">{{ payRatio(currentSummary) }}</div>
+          <div class="stat-label">已开票</div>
+          <div class="stat-value">¥{{ money(currentSummary.invoicedAmount) }}</div>
         </div>
       </div>
       <el-empty v-else description="该项目暂无回款数据" class="tree-empty" />
