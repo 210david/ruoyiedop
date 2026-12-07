@@ -43,3 +43,14 @@ CREATE TABLE bi_metric_alert (
 -- ----------------------------
 INSERT INTO sys_job (job_name, job_group, module_key, invoke_target, cron_expression, misfire_policy, concurrent, status, create_by, create_time, remark)
 VALUES ('BI指标阈值预警', 'DEFAULT', 'bi', 'biMetricSnapshotTask.alertMetrics', '0 10 1 * * ?', '3', '1', '0', 'admin', NOW(), '每日快照后匹配阈值并按抑制规则推送站内预警（PRD F7）');
+
+-- ----------------------------
+-- 3. 注册 Quartz 指标快照/对账任务（每日 01:00 快照、01:30 对账；幂等可重复执行）
+-- ----------------------------
+INSERT INTO sys_job (job_name, job_group, module_key, invoke_target, cron_expression, misfire_policy, concurrent, status, create_by, create_time, remark)
+SELECT 'BI指标日快照', 'DEFAULT', 'bi', 'biMetricSnapshotTask.snapshotMetrics', '0 0 1 * * ?', '3', '1', '0', 'admin', NOW(), '每日01:00生成T-1指标快照'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_job WHERE invoke_target = 'biMetricSnapshotTask.snapshotMetrics');
+
+INSERT INTO sys_job (job_name, job_group, module_key, invoke_target, cron_expression, misfire_policy, concurrent, status, create_by, create_time, remark)
+SELECT 'BI指标对账', 'DEFAULT', 'bi', 'biMetricSnapshotTask.checkMetrics', '0 30 1 * * ?', '3', '1', '0', 'admin', NOW(), '每日01:30对账T-1快照与实时值'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_job WHERE invoke_target = 'biMetricSnapshotTask.checkMetrics');
