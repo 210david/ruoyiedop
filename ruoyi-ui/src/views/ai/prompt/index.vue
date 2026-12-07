@@ -11,22 +11,22 @@
       <el-alert type="info" :closable="false" style="margin-bottom: 12px"
         title="各AI功能的提示词模板。未配置（默认）时使用系统内置默认模板；点修改可自定义并即时生效，恢复默认将删除自定义配置。" />
 
-      <el-table v-loading="loading" :data="filteredList">
-        <el-table-column label="功能" min-width="200">
+      <el-table v-loading="loading" :data="filteredList" ref="tableRef" @header-dragend="onHeaderDragEnd">
+        <el-table-column label="功能" :min-width="colWidth('功能', 200)" resizable>
           <template #default="scope">
             <el-tag size="small" style="margin-right: 6px">{{ moduleName(scope.row.module) }}</el-tag>
             <span>{{ scope.row.featureName }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="配置键" prop="configKey" min-width="220" show-overflow-tooltip />
-        <el-table-column label="状态" width="100" align="center">
+        <el-table-column label="配置键" prop="configKey" :min-width="colWidth('configKey', 220)" show-overflow-tooltip resizable />
+        <el-table-column label="状态" :width="colWidth('状态', 100)" align="center" resizable>
           <template #default="scope">
             <el-tag v-if="scope.row.noPrompt" type="info" size="small">算法功能</el-tag>
             <el-tag v-else-if="scope.row.customized" type="success" size="small">已自定义</el-tag>
             <el-tag v-else type="warning" size="small">默认</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="模板内容" min-width="260">
+        <el-table-column label="模板内容" :min-width="colWidth('模板内容', 260)" resizable>
           <template #default="scope">
             <span class="tpl-preview">{{ scope.row.noPrompt ? '（本地算法实现，无LLM提示词）' : preview(scope.row.template) }}</span>
           </template>
@@ -68,6 +68,9 @@
 
 <script setup name="AiPrompt">
 import { listPrompt, updatePrompt, resetPrompt, getPromptDefaults } from '@/api/ai/manage'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('ai_prompt_index')
+
 
 const { proxy } = getCurrentInstance()
 
@@ -138,6 +141,7 @@ function getList() {
   ]).then(([res]) => {
     promptList.value = res.data || []
     loading.value = false
+    applySavedWidths()
   }).catch(() => { loading.value = false })
 }
 

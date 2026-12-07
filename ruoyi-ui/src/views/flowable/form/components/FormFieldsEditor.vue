@@ -25,12 +25,12 @@
     </div>
 
     <!-- 字段表格（前端分页：字段多时翻页显示，避免长列表不友好） -->
-    <el-table ref="fieldTableRef" :data="pagedFields" border size="small" row-key="rowKey" @selection-change="onFieldSelChange" class="field-table" max-height="380">
+    <el-table ref="fieldTableRef" :data="pagedFields" border size="small" row-key="rowKey" @selection-change="onFieldSelChange" class="field-table" max-height="380" @header-dragend="onHeaderDragEnd">
       <el-table-column width="36" align="center"><template #default><span class="drag-handle" title="拖动排序">☰</span></template></el-table-column>
       <el-table-column type="selection" width="45" align="center" reserve-selection :selectable="row => !row.sysField" />
-      <el-table-column label="字段显示名" min-width="130" align="center"><template #default="scope"><el-input v-model="scope.row.label" placeholder="如：合同名称" size="small" /></template></el-table-column>
-      <el-table-column label="数据库字段名称" min-width="130" align="center"><template #default="scope"><el-input v-model="scope.row.field" placeholder="小写英文，如 htmc" size="small" /></template></el-table-column>
-      <el-table-column label="表现形式" width="130" align="center">
+      <el-table-column label="字段显示名" :min-width="colWidth('字段显示名', 130)" align="center" resizable><template #default="scope"><el-input v-model="scope.row.label" placeholder="如：合同名称" size="small" /></template></el-table-column>
+      <el-table-column label="数据库字段名称" :min-width="colWidth('数据库字段名称', 130)" align="center" resizable><template #default="scope"><el-input v-model="scope.row.field" placeholder="小写英文，如 htmc" size="small" /></template></el-table-column>
+      <el-table-column label="表现形式" :min-width="colWidth('表现形式', 130)" align="center" resizable>
         <template #default="scope">
           <el-select v-model="scope.row.form" size="small" @change="onFormChange(scope.row)">
             <el-option-group label="选择框">
@@ -40,7 +40,7 @@
           </el-select>
         </template>
       </el-table-column>
-      <el-table-column label="类型" width="110" align="center">
+      <el-table-column label="类型" :width="colWidth('类型', 110)" align="center" resizable>
         <template #default="scope">
           <span v-if="isDtypeLocked(scope.row.form)" style="color:#909399">{{ DTYPE_OPTIONS[scope.row.dtype] || scope.row.dtype }}（自动）</span>
           <el-select v-else v-model="scope.row.dtype" size="small">
@@ -48,10 +48,10 @@
           </el-select>
         </template>
       </el-table-column>
-      <el-table-column label="文本长度" width="100" align="center">
+      <el-table-column label="文本长度" :width="colWidth('文本长度', 100)" align="center" resizable>
         <template #default="scope"><el-input-number v-if="scope.row.dtype === 'text' && !isLengthLocked(scope.row)" v-model="scope.row.length" :min="1" :max="8000" :controls="false" size="small" style="width:100%" /><span v-else style="color:#cbd5e1">自动</span></template>
       </el-table-column>
-      <el-table-column label="格式/配置" min-width="150" align="center">
+      <el-table-column label="格式/配置" :min-width="colWidth('格式/配置', 150)" align="center" resizable>
         <template #default="scope">
           <el-input-number v-if="scope.row.form === 'textarea'" v-model="scope.row.rows" :min="1" :max="20" :controls="false" size="small" style="width:80px" />
           <div v-else-if="scope.row.form === 'browse'" style="display:flex;gap:4px;align-items:center">
@@ -70,21 +70,21 @@
           <span v-else style="color:#cbd5e1">—</span>
         </template>
       </el-table-column>
-      <el-table-column label="默认值" width="140" align="center">
+      <el-table-column label="默认值" :min-width="colWidth('默认值', 140)" align="center" resizable>
         <template #default="scope">
           <el-tooltip :content="defaultSummary(scope.row) || '点击设置打开表单时的默认取值'" placement="top">
             <el-button link type="primary" size="small" class="dft-cell" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" @click="openDefaultConfig(scope.row)">{{ defaultSummary(scope.row) || '设置' }}</el-button>
           </el-tooltip>
         </template>
       </el-table-column>
-      <el-table-column label="小数位数" width="95" align="center">
+      <el-table-column label="小数位数" :width="colWidth('小数位数', 95)" align="center" resizable>
         <template #default="scope"><el-input-number v-if="scope.row.dtype === 'float'" v-model="scope.row.scale" :min="1" :max="6" :controls="false" size="small" style="width:100%" /><span v-else style="color:#cbd5e1">—</span></template>
       </el-table-column>
-      <el-table-column label="必填" width="76" align="center">
+      <el-table-column label="必填" :width="colWidth('必填', 76)" align="center" resizable>
         <template #default="scope"><el-switch v-model="scope.row.required" size="small" :disabled="scope.row.sysField" /></template>
       </el-table-column>
-      <el-table-column label="填写提示" min-width="120" align="center"><template #default="scope"><el-input v-model="scope.row.placeholder" placeholder="如：请输入合同名称" size="small" /></template></el-table-column>
-      <el-table-column label="显示顺序" width="100" align="center"><template #default="scope"><el-input-number v-model="scope.row.order" :min="1" :max="999" :controls="false" size="small" style="width:100%" /></template></el-table-column>
+      <el-table-column label="填写提示" :min-width="colWidth('填写提示', 120)" align="center" resizable><template #default="scope"><el-input v-model="scope.row.placeholder" placeholder="如：请输入合同名称" size="small" /></template></el-table-column>
+      <el-table-column label="显示顺序" :width="colWidth('显示顺序', 100)" align="center" resizable><template #default="scope"><el-input-number v-model="scope.row.order" :min="1" :max="999" :controls="false" size="small" style="width:100%" /></template></el-table-column>
     </el-table>
     <el-pagination
       v-model:current-page="fieldPage"
@@ -309,6 +309,9 @@ import Sortable from 'sortablejs'
 import { BROWSE_TYPES, browseSupportsMultiple, browseForceMultiple } from '@/components/FormBrowse/sources.js'
 import { defaultModeLabel, defaultModesOf, sourceFieldOptions, defaultSummary, isEmptyValue } from '@/views/flowable/common/field-defaults'
 import FormBrowse from '@/components/FormBrowse/index.vue'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('flowable_form_components_FormFieldsEditor_index')
+
 
 const props = defineProps({
   /** 关联表单ID（切换后自动重新加载字段） */

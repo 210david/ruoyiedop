@@ -77,40 +77,40 @@
             <el-button icon="Refresh" @click="resetQuery">重置</el-button>
           </div>
 
-          <el-table v-loading="loading" :data="goodsList" border stripe class="goods-table">
+          <el-table v-loading="loading" :data="goodsList" border stripe class="goods-table" ref="tableRef" @header-dragend="onHeaderDragEnd">
             <el-table-column type="index" label="序号" width="60" align="center" />
-            <el-table-column prop="materialCode" label="商品编码" width="140">
+            <el-table-column prop="materialCode" label="商品编码" :min-width="colWidth('materialCode', 140)" resizable>
               <template #default="scope"><span class="mono">{{ scope.row.materialCode }}</span></template>
             </el-table-column>
-            <el-table-column prop="materialName" label="商品名称" min-width="200" show-overflow-tooltip />
-            <el-table-column prop="specModel" label="规格" min-width="110" show-overflow-tooltip />
-            <el-table-column prop="unit" label="单位" width="70" align="center">
+            <el-table-column prop="materialName" label="商品名称" :min-width="colWidth('materialName', 200)" show-overflow-tooltip resizable />
+            <el-table-column prop="specModel" label="规格" :min-width="colWidth('specModel', 110)" show-overflow-tooltip resizable />
+            <el-table-column prop="unit" label="单位" :width="colWidth('unit', 70)" align="center" resizable>
               <template #default="scope">{{ unitLabel(scope.row.unit) }}</template>
             </el-table-column>
-            <el-table-column prop="auxUnit" label="辅助单位" width="130" align="center" show-overflow-tooltip>
+            <el-table-column prop="auxUnit" label="辅助单位" :min-width="colWidth('auxUnit', 130)" align="center" show-overflow-tooltip resizable>
               <template #default="scope">{{ scope.row.auxUnit ? (scope.row.auxUnit + (scope.row.auxRate ? `（×${scope.row.auxRate}）` : '')) : '-' }}</template>
             </el-table-column>
-            <el-table-column prop="barcode" label="基本条码" width="140" align="center" show-overflow-tooltip>
+            <el-table-column prop="barcode" label="基本条码" :min-width="colWidth('barcode', 140)" align="center" show-overflow-tooltip resizable>
               <template #default="scope"><span class="mono">{{ scope.row.barcode || '-' }}</span></template>
             </el-table-column>
-            <el-table-column prop="goodsCategoryName" label="商品分类" width="120" align="center" show-overflow-tooltip>
+            <el-table-column prop="goodsCategoryName" label="商品分类" :width="colWidth('goodsCategoryName', 120)" align="center" show-overflow-tooltip resizable>
               <template #default="scope">{{ scope.row.goodsCategoryName || '-' }}</template>
             </el-table-column>
-            <el-table-column prop="costPrice" label="最新进价" width="100" align="right">
+            <el-table-column prop="costPrice" label="最新进价" :width="colWidth('costPrice', 100)" align="right" resizable>
               <template #default="scope">{{ fmtPrice(scope.row.costPrice) }}</template>
             </el-table-column>
-            <el-table-column prop="salePrice" label="默认售价" width="100" align="right">
+            <el-table-column prop="salePrice" label="默认售价" :width="colWidth('salePrice', 100)" align="right" resizable>
               <template #default="scope">{{ fmtPrice(scope.row.salePrice) }}</template>
             </el-table-column>
-            <el-table-column prop="status" label="状态" width="80" align="center">
+            <el-table-column prop="status" label="状态" :width="colWidth('status', 80)" align="center" resizable>
               <template #default="scope">
                 <el-tag :type="scope.row.status === '0' ? 'success' : 'info'" size="small">{{ scope.row.status === '0' ? '正常' : '停用' }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="isBatchManage" label="批次管理" width="90" align="center">
+            <el-table-column prop="isBatchManage" label="批次管理" :width="colWidth('isBatchManage', 90)" align="center" resizable>
               <template #default="scope">{{ scope.row.isBatchManage === '1' ? '是' : '否' }}</template>
             </el-table-column>
-            <el-table-column prop="createTime" label="创建时间" width="170" align="center" />
+            <el-table-column prop="createTime" label="创建时间" :min-width="colWidth('createTime', 170)" align="center" resizable />
           </el-table>
 
           <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
@@ -124,6 +124,9 @@
 import { listMaterial } from '@/api/wms/material'
 import { goodsCategoryTree } from '@/api/wms/goodsCategory'
 import { Search, Refresh, Download, Folder, FolderOpened } from '@element-plus/icons-vue'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('wms_goodsView_index')
+
 
 const { proxy } = getCurrentInstance()
 const { wms_unit } = proxy.useDict('wms_unit')
@@ -194,6 +197,7 @@ function getList() {
     goodsList.value = res.rows
     total.value = res.total
     loading.value = false
+    applySavedWidths()
   }).catch(() => { loading.value = false })
 }
 

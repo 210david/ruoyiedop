@@ -236,16 +236,16 @@
               <span class="chart-panel__desc">最近创建的5条工单</span>
             </div>
             <div class="chart-panel__body" style="padding: 0; height: auto;">
-<el-table :data="latestOrders" border stripe size="small">
+<el-table :data="latestOrders" border stripe size="small" ref="tableRef" @header-dragend="onHeaderDragEnd">
 <el-table-column type="index" label="序号" width="85" align="center" />
-<el-table-column label="工单编号" align="center" prop="workOrderNo" width="140" />
-                <el-table-column label="产品名称" align="center" prop="productName" min-width="120" show-overflow-tooltip />
-                <el-table-column label="计划数量" align="center" prop="planQty" width="100" />
-                <el-table-column label="完工数量" align="center" prop="finishedQty" width="100" />
-                <el-table-column label="状态" align="center" prop="status" width="100">
+<el-table-column label="工单编号" align="center" prop="workOrderNo" :min-width="colWidth('workOrderNo', 140)" resizable />
+                <el-table-column label="产品名称" align="center" prop="productName" :min-width="colWidth('productName', 120)" show-overflow-tooltip resizable />
+                <el-table-column label="计划数量" align="center" prop="planQty" :width="colWidth('planQty', 100)" resizable />
+                <el-table-column label="完工数量" align="center" prop="finishedQty" :width="colWidth('finishedQty', 100)" resizable />
+                <el-table-column label="状态" align="center" prop="status" :width="colWidth('status', 100)" resizable>
                   <template #default="scope"><dict-tag :options="mms_workorder_status" :value="scope.row.status" /></template>
                 </el-table-column>
-                <el-table-column label="创建时间" align="center" prop="createTime" width="160">
+                <el-table-column label="创建时间" align="center" prop="createTime" :min-width="colWidth('createTime', 160)" resizable>
                   <template #default="scope"><span>{{ parseTime(scope.row.createTime) }}</span></template>
                 </el-table-column>
               </el-table>
@@ -263,6 +263,9 @@ import { Document, Calendar, Warning, Tickets, TrendCharts, WarningFilled } from
 import { getOverview, getWorkOrderStatusDist, getWorkOrderTrend, getProductTop10, getAbnormalTypeDist, getAbnormalSeverityDist, getReportTrend, getWorkOrderSourceDist, getResourceLoad, getWorkOrderTypeDist } from '@/api/mms/dashboard'
 import { listWorkOrder } from '@/api/mms/workorder'
 import { wipDashboard } from '@/api/food/wip'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('mms_dashboard_index')
+
 
 const { proxy } = getCurrentInstance()
 const { mms_workorder_status } = proxy.useDict('mms_workorder_status')
@@ -560,6 +563,7 @@ function loadData() {
   ]).then(([ovRes, woStatusRes, woTrendRes, prodTopRes, abTypeRes, abSevRes, rptTrendRes, woSrcRes, resLoadRes, woTypeRes]) => {
     overview.value = ovRes.data || {}
     loading.value = false
+    applySavedWidths()
     lastUpdate.value = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
     nextTick(() => {
       renderWoStatus(woStatusRes.data || [])
@@ -574,6 +578,7 @@ function loadData() {
     })
   }).catch(() => {
     loading.value = false
+    applySavedWidths()
   })
   // 加载最新工单
   listWorkOrder({ pageNum: 1, pageSize: 5 }).then(response => {

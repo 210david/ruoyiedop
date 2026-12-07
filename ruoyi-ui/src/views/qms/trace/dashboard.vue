@@ -38,12 +38,12 @@
         </button>
       </div>
       <div class="table-wrap">
-        <el-table :data="breakList" border size="small">
-          <el-table-column label="投入批次" prop="parentBatchNo" min-width="130" />
-          <el-table-column label="工单号" prop="workOrderNo" min-width="110" />
-          <el-table-column label="物料" min-width="150"><template #default="s">{{ s.row.materialCode }} / {{ s.row.materialName }}</template></el-table-column>
-          <el-table-column label="断点原因" prop="breakReason" min-width="200" />
-          <el-table-column label="创建时间" prop="createTime" min-width="145" />
+        <el-table :data="breakList" border size="small" ref="tableRef" @header-dragend="onHeaderDragEnd">
+          <el-table-column label="投入批次" prop="parentBatchNo" :min-width="colWidth('parentBatchNo', 130)" resizable />
+          <el-table-column label="工单号" prop="workOrderNo" :min-width="colWidth('workOrderNo', 110)" resizable />
+          <el-table-column label="物料" :min-width="colWidth('物料', 150)" resizable><template #default="s">{{ s.row.materialCode }} / {{ s.row.materialName }}</template></el-table-column>
+          <el-table-column label="断点原因" prop="breakReason" :min-width="colWidth('breakReason', 200)" resizable />
+          <el-table-column label="创建时间" prop="createTime" :min-width="colWidth('createTime', 145)" resizable />
         </el-table>
         <el-empty v-if="!breakList.length" description="无断点数据" />
       </div>
@@ -135,6 +135,9 @@
 <script setup name="QmsTraceDashboard">
 import { ref, getCurrentInstance } from 'vue'
 import { traceCompleteness, traceBreakList } from '@/api/qms/trace'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('qms_trace_dashboard_index')
+
 
 const { proxy } = getCurrentInstance()
 const data = ref({})

@@ -63,19 +63,19 @@
         <el-button icon="Refresh" circle size="small" @click="getMyGrants" />
       </div>
 
-      <el-table v-loading="myLoading" :data="myGrants" class="list-table" size="default">
-        <el-table-column label="授权来源" prop="clientDesc" min-width="220" show-overflow-tooltip />
-        <el-table-column label="状态" prop="status" width="90" align="center">
+      <el-table v-loading="myLoading" :data="myGrants" class="list-table" size="default" ref="tableRef" @header-dragend="onHeaderDragEnd">
+        <el-table-column label="授权来源" prop="clientDesc" :min-width="colWidth('clientDesc', 220)" show-overflow-tooltip resizable />
+        <el-table-column label="状态" prop="status" :width="colWidth('status', 90)" align="center" resizable>
           <template #default="scope">
             <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
           </template>
         </el-table-column>
-        <el-table-column label="最近使用" prop="lastUsedTime" width="170" align="center">
+        <el-table-column label="最近使用" prop="lastUsedTime" :min-width="colWidth('lastUsedTime', 170)" align="center" resizable>
           <template #default="scope">
             <span>{{ parseTime(scope.row.lastUsedTime) || '—' }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="过期时间" prop="expireTime" width="170" align="center">
+        <el-table-column label="过期时间" prop="expireTime" :min-width="colWidth('expireTime', 170)" align="center" resizable>
           <template #default="scope">
             <span>{{ parseTime(scope.row.expireTime) }}</span>
           </template>
@@ -93,6 +93,9 @@
 
 <script setup name="ConnectorAuth">
 import { createMyGrant, getConnectorConfig, listMyGrant, revokeMyGrant } from "@/api/system/connectorGrant"
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('system_connectorAuth_index')
+
 
 const { proxy } = getCurrentInstance()
 const { sys_normal_disable } = useDict("sys_normal_disable")

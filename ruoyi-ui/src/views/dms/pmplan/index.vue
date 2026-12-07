@@ -98,12 +98,12 @@
           <el-table-column label="触发类型" prop="triggerType" key="triggerType" :width="colWidth('triggerType', 130)" resizable align="center" v-if="columns.triggerType.visible">
             <template #default="scope"><span class="badge violet">{{ triggerTypeLabel(scope.row.triggerType) }}</span></template>
           </el-table-column>
-          <el-table-column label="周期" width="100" align="center" v-if="columns.cycle.visible">
+          <el-table-column label="周期" :width="colWidth('周期', 100)" align="center" v-if="columns.cycle.visible" resizable>
             <template #default="scope">{{ scope.row.cycleValue }} {{ scope.row.cycleUnit }}</template>
           </el-table-column>
           <el-table-column label="预估工时" prop="estimatedHours" key="estimatedHours" :width="colWidth('estimatedHours', 90)" resizable align="center" v-if="columns.estimatedHours.visible" />
           <el-table-column label="提前天数" prop="advanceDays" key="advanceDays" :width="colWidth('advanceDays', 90)" resizable align="center" v-if="columns.advanceDays.visible" />
-          <el-table-column label="自动派工" width="90" align="center" v-if="columns.autoAssign.visible">
+          <el-table-column label="自动派工" :width="colWidth('自动派工', 90)" align="center" v-if="columns.autoAssign.visible" resizable>
             <template #default="scope">
               <span class="badge" :class="scope.row.autoAssign === '1' ? 'green' : 'gray'"><span class="dot"></span>{{ scope.row.autoAssign === '1' ? '是' : '否' }}</span>
             </template>

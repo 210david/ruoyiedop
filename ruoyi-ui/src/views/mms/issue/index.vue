@@ -65,7 +65,8 @@
                 <el-table-column label="单件用量" prop="usageQty" width="80" align="center" />
                 <el-table-column label="损耗率(%)" width="80" align="center"><template #default="scope"><span v-if="scope.row.lossRate != null">{{ scope.row.lossRate }}%</span><span v-else class="text-muted">—</span></template></el-table-column>
                 <el-table-column label="建议数量" prop="suggestedQty" width="90" align="center" />
-                <el-table-column width="110" align="center"><template #header><span style="color:#f56c6c">*</span> 领料数量</template><template #default="scope"><el-input-number v-model="scope.row.issueQty" :min="0" :precision="2" :controls="false" size="small" style="width: 100%" placeholder="数量" /></template></el-table-column>
+                <el-table-column width="110" align="center"><template #header><span style="color:#f56c6c">*</span> 领料数量</template><template #default="scope">
+<el-input-number v-model="scope.row.issueQty" :min="0" :precision="2" :controls="false" size="small" style="width: 100%" placeholder="数量" /></template></el-table-column>
                 <el-table-column label="批次号" width="200"><template #header><span style="color:#f56c6c">*</span> 批次号</template><template #default="scope"><el-input :model-value="scope.row.batchNo" size="small" readonly placeholder="点击选择批次" @click="openBatchStockPicker(scope.$index)"><template v-if="scope.row.batchNo" #append><el-button size="small" icon="CircleClose" @click.stop="clearBatchNo(scope.$index)" /></template><template v-else #append><el-button size="small" icon="Search" @click="openBatchStockPicker(scope.$index)" /></template></el-input></template></el-table-column>
                 <el-table-column label="操作" width="60" align="center" fixed="right"><template #default="scope"><el-button link type="danger" icon="Delete" @click="removeDetail(scope.$index)" /></template></el-table-column>
               </el-table>

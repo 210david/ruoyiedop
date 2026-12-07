@@ -58,22 +58,22 @@
         <el-table ref="tableRef" v-loading="loading" :data="dataList" border @selection-change="handleSelectionChange" @header-dragend="onHeaderDragEnd" class="app-table">
 <el-table-column type="selection" width="55" align="center" />
 <el-table-column type="index" label="序号" key="序号" :width="colWidth('序号', 85)" resizable align="center" />
-<el-table-column label="工作日期" prop="workDate" align="center" width="120">
+<el-table-column label="工作日期" prop="workDate" align="center" :width="colWidth('workDate', 120)" resizable>
             <template #default="scope"><span>{{ parseTime(scope.row.workDate, '{y}-{m}-{d}') }}</span></template>
           </el-table-column>
-          <el-table-column label="日期类型" prop="dayType" align="center" width="100">
+          <el-table-column label="日期类型" prop="dayType" align="center" :width="colWidth('dayType', 100)" resizable>
             <template #default="scope">
               <span class="badge" :class="badgeClass(scope.row.dayType)"><span class="dot"></span>{{ dayTypeLabel(scope.row.dayType) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="可用工时" prop="availHours" align="center" width="100" />
-          <el-table-column label="状态" prop="status" align="center" width="80">
+          <el-table-column label="可用工时" prop="availHours" align="center" :width="colWidth('availHours', 100)" resizable />
+          <el-table-column label="状态" prop="status" align="center" :width="colWidth('status', 80)" resizable>
             <template #default="scope">
               <span class="badge" :class="scope.row.status === '0' ? 'green' : 'gray'"><span class="dot"></span>{{ scope.row.status === '0' ? '启用' : '停用' }}</span>
             </template>
           </el-table-column>
           <el-table-column label="备注" prop="remark" show-overflow-tooltip />
-          <el-table-column label="创建时间" prop="createTime" align="center" width="160">
+          <el-table-column label="创建时间" prop="createTime" align="center" :min-width="colWidth('createTime', 160)" resizable>
             <template #default="scope"><span>{{ parseTime(scope.row.createTime) }}</span></template>
           </el-table-column>
           <el-table-column label="操作" width="140" align="center" fixed="right" class-name="col-action">
@@ -202,7 +202,7 @@ function getList() {
   listCalendar(proxy.addDateRange(queryParams.value, dateRange.value)).then(response => {
     dataList.value = response.rows;
     total.value = response.total;
-    loading.value = false;
+    loading.value = false; applySavedWidths();
   });
 }
 function handleQuery() { queryParams.value.pageNum = 1; getList(); }

@@ -396,7 +396,7 @@ import { QuestionFilled, CircleClose } from '@element-plus/icons-vue'
 const { proxy } = getCurrentInstance()
 const router = useRouter()
 const { collapsedCards, toggleCard } = useDetailCard(['e0', 'e1', 'e2', 'v0', 'v1', 'v2'])
-const { colWidth, onHeaderDragEnd, tableRef } = useColumnResize('oa_driver_index')
+const {  colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('oa_driver_index')
 const { oa_driver_status: driverStatusOptions } = proxy.useDict('oa_driver_status')
 
 const importRef = ref()
@@ -467,6 +467,7 @@ function getList() {
     driverList.value = response.rows
     total.value = response.total
     loading.value = false
+    applySavedWidths()
     loadStatusCounts()
   })
 }

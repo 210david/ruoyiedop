@@ -53,17 +53,17 @@
       </div>
 
       <!-- 明细表 -->
-      <el-table :data="form.items" border show-summary :summary-method="getSummary" style="margin-top:12px">
+      <el-table :data="form.items" border show-summary :summary-method="getSummary" style="margin-top:12px" ref="tableRef" @header-dragend="onHeaderDragEnd">
         <el-table-column type="index" label="序号" width="60" align="center" />
-        <el-table-column prop="materialCode" label="商品编码" width="140">
+        <el-table-column prop="materialCode" label="商品编码" :min-width="colWidth('materialCode', 140)" resizable>
           <template #default="scope"><span class="mono">{{ scope.row.materialCode }}</span></template>
         </el-table-column>
-        <el-table-column prop="materialName" label="商品名称" min-width="200" show-overflow-tooltip />
-        <el-table-column prop="specModel" label="规格" min-width="110" show-overflow-tooltip />
-        <el-table-column prop="unit" label="单位" width="70" align="center">
+        <el-table-column prop="materialName" label="商品名称" :min-width="colWidth('materialName', 200)" show-overflow-tooltip resizable />
+        <el-table-column prop="specModel" label="规格" :min-width="colWidth('specModel', 110)" show-overflow-tooltip resizable />
+        <el-table-column prop="unit" label="单位" :width="colWidth('unit', 70)" align="center" resizable>
           <template #default="scope">{{ unitLabel(scope.row.unit) }}</template>
         </el-table-column>
-        <el-table-column width="160" align="center">
+        <el-table-column min-width="160" align="center">
           <template #header><span>数量<i class="req-mark">*</i></span></template>
           <template #default="scope">
             <el-input-number v-model="scope.row.quantity" :min="0" :precision="2" controls-position="right" size="small" style="width:110px" @change="onBaseQtyChange(scope.row)" />
@@ -74,13 +74,13 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column width="160" align="center">
+        <el-table-column min-width="160" align="center">
           <template #header><span>单价<i class="req-mark">*</i></span></template>
           <template #default="scope">
             <el-input-number v-model="scope.row.unitPrice" :min="0" :precision="2" :controls="false" size="small" style="width:120px" @change="recalc(scope.row)" />
           </template>
         </el-table-column>
-        <el-table-column prop="subtotal" label="金额" width="120" align="right">
+        <el-table-column prop="subtotal" label="金额" :width="colWidth('subtotal', 120)" align="right" resizable>
           <template #default="scope">{{ fmt(scope.row.subtotal) }}</template>
         </el-table-column>
         <el-table-column label="操作" width="80" align="center">
@@ -139,6 +139,9 @@
 import { createBilling, getDefaultPrice, listProductMaterials, listWarehouses } from '@/api/mk/saleBilling'
 import { listCustomer } from '@/api/mk/customer'
 import { listShipment } from '@/api/mk/shipment'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('mk_saleBilling_index')
+
 
 const { proxy } = getCurrentInstance()
 const { wms_unit } = proxy.useDict('wms_unit')
