@@ -15,17 +15,17 @@
       </div>
 
       <!-- 应付余额表 -->
-      <el-table v-loading="loading" :data="balanceList" border stripe max-height="560" :default-sort="{ prop: 'balance', order: 'descending' }" @selection-change="handleSelectionChange" @sort-change="handleSortChange">
+      <el-table v-loading="loading" :data="balanceList" border stripe max-height="560" :default-sort="{ prop: 'balance', order: 'descending' }" @selection-change="handleSelectionChange" @sort-change="handleSortChange" ref="tableRef" @header-dragend="onHeaderDragEnd">
         <el-table-column type="selection" width="55" align="center" />
         <el-table-column type="index" :index="indexMethod" label="序号" width="60" align="center" />
-        <el-table-column prop="supplierName" label="供应商" min-width="220" sortable="custom" />
-        <el-table-column prop="totalPayable" label="累计应付" width="130" align="right" sortable="custom">
+        <el-table-column prop="supplierName" label="供应商" :min-width="colWidth('supplierName', 220)" sortable="custom" resizable />
+        <el-table-column prop="totalPayable" label="累计应付" :min-width="colWidth('totalPayable', 130)" align="right" sortable="custom" resizable>
           <template #default="scope">{{ fmt(scope.row.totalPayable) }}</template>
         </el-table-column>
-        <el-table-column prop="totalPaid" label="累计已付" width="130" align="right" sortable="custom">
+        <el-table-column prop="totalPaid" label="累计已付" :min-width="colWidth('totalPaid', 130)" align="right" sortable="custom" resizable>
           <template #default="scope">{{ fmt(scope.row.totalPaid) }}</template>
         </el-table-column>
-        <el-table-column prop="balance" label="当前应付余额" width="140" align="right" sortable="custom">
+        <el-table-column prop="balance" label="当前应付余额" :min-width="colWidth('balance', 140)" align="right" sortable="custom" resizable>
           <template #default="scope">
             <b :style="{ color: Number(scope.row.balance) > 0.001 ? '#c0392b' : '#2e8b57' }">{{ fmt(scope.row.balance) }}</b>
           </template>
@@ -135,6 +135,9 @@
 <script setup name="MkSupplierAp">
 import { apBalance, apDetail, paymentList } from '@/api/mk/supplierAp'
 import { download } from '@/utils/request'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('mk_supplierAp_index')
+
 
 const { proxy } = getCurrentInstance()
 const loading = ref(false)
@@ -155,6 +158,7 @@ function loadBalance() {
     balanceList.value = res.rows || []
     total.value = res.total || 0
     loading.value = false
+    applySavedWidths()
   }).catch(() => loading.value = false)
 }
 

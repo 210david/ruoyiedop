@@ -137,8 +137,8 @@
           </div>
           <div class="rd-card-body" style="display: block">
             <div class="table-wrap">
-              <el-table :data="resourceList" v-loading="attachLoading" border size="small" class="app-table">
-                <el-table-column label="资源名称" min-width="240">
+              <el-table :data="resourceList" v-loading="attachLoading" border size="small" class="app-table" ref="tableRef" @header-dragend="onHeaderDragEnd">
+                <el-table-column label="资源名称" :min-width="colWidth('资源名称', 240)" resizable>
                   <template #default="{ row }">
                     <el-link type="primary" @click.prevent="handlePreview(row)" :underline="false">
                       {{ row.fileName }}
@@ -146,10 +146,10 @@
                     <span class="hd-attach-size">{{ fileSizeText(row.fileSize) }}</span>
                   </template>
                 </el-table-column>
-                <el-table-column label="上传人" width="120">
+                <el-table-column label="上传人" :width="colWidth('上传人', 120)" resizable>
                   <template #default="{ row }">{{ row.uploaderName || '-' }}</template>
                 </el-table-column>
-                <el-table-column label="上传时间" width="170" align="center">
+                <el-table-column label="上传时间" :min-width="colWidth('上传时间', 170)" align="center" resizable>
                   <template #default="{ row }">{{ row.createTime || '-' }}</template>
                 </el-table-column>
                 <el-table-column label="操作" width="130" align="center">
@@ -373,6 +373,9 @@ import { Document, UploadFilled, Setting } from '@element-plus/icons-vue';
 import { getToken } from '@/utils/auth';
 import { SYS_READONLY_FIELDS } from '@/utils/flow-system-fields.js';
 import { htmlToText } from '@/utils';
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('flowable_handle_index')
+
 
 const { proxy } = getCurrentInstance();
 const route = useRoute();
@@ -744,7 +747,7 @@ function resolvePerm(f, perms, editableAll) {
 /** 加载节点字段权限 + 绑定表单 + 当前流程变量值 + 节点操作菜单 */
 async function loadTaskForm() {
   if (!task.value.taskId) {
-    loading.value = false;
+    loading.value = false; applySavedWidths();
     return;
   }
   try {
@@ -816,7 +819,7 @@ async function loadTaskForm() {
     signOpinionRequired.value = false;
     signOpinionDefault.value = '';
   } finally {
-    loading.value = false;
+    loading.value = false; applySavedWidths();
   }
 }
 

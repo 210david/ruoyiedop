@@ -78,7 +78,7 @@
       </div>
 
       <div class="table-wrap">
-        <el-table v-loading="settleLoading" :data="settleList" border class="app-table" @header-dragend="onHeaderDragEnd">
+        <el-table v-loading="settleLoading" :data="settleList" border class="app-table" @header-dragend="onHeaderDragEnd" ref="tableRef">
           <el-table-column type="index" label="序号" key="序号" :width="colWidth('序号', 60)" resizable align="center" />
           <el-table-column label="结算单号" prop="settleNo" key="settleNo" :width="colWidth('settleNo', 160)" resizable v-if="settleColumns.settleNo.visible">
             <template #default="scope"><span class="mono">{{ scope.row.settleNo }}</span></template>

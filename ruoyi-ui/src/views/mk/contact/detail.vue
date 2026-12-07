@@ -76,13 +76,13 @@
       <!-- 参与过的活动 -->
       <el-tab-pane name="activities">
         <template #label>参与活动<el-badge :value="activityParticipants.length" :hidden="activityParticipants.length === 0" class="ml5" /></template>
-        <el-table :data="activityParticipants" border size="small">
+        <el-table :data="activityParticipants" border size="small" ref="tableRef" @header-dragend="onHeaderDragEnd">
           <el-table-column label="活动名称" prop="activityName" show-overflow-tooltip />
-          <el-table-column label="企业名称" prop="companyName" width="180" show-overflow-tooltip />
-          <el-table-column label="参与状态" prop="participateStatus" width="100" align="center">
+          <el-table-column label="企业名称" prop="companyName" :min-width="colWidth('companyName', 180)" show-overflow-tooltip resizable />
+          <el-table-column label="参与状态" prop="participateStatus" :width="colWidth('participateStatus', 100)" align="center" resizable>
             <template #default="scope"><dict-tag :options="marketing_participate_status" :value="scope.row.participateStatus" /></template>
           </el-table-column>
-          <el-table-column label="签到时间" prop="signTime" width="160" />
+          <el-table-column label="签到时间" prop="signTime" :min-width="colWidth('signTime', 160)" resizable />
         </el-table>
         <el-empty v-if="activityParticipants.length === 0" description="暂无活动参与记录" />
       </el-tab-pane>
@@ -139,6 +139,9 @@ import { listParticipant } from '@/api/mk/participant'
 const route = useRoute()
 const router = useRouter()
 import { useDetailCard } from '@/composables/useDetailCard'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('mk_contact_detail_index')
+
 const { collapsedCards, toggleCard } = useDetailCard([])
 const { proxy } = getCurrentInstance()
 const { marketing_contact_role, marketing_interaction_type, marketing_participate_status } = proxy.useDict('marketing_contact_role', 'marketing_interaction_type', 'marketing_participate_status')
@@ -164,6 +167,7 @@ function getContactData() {
   getContact(contactId).then(res => {
     contact.value = res.data
     loading.value = false
+    applySavedWidths()
   })
 }
 

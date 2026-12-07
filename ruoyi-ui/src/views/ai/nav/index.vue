@@ -30,16 +30,16 @@
         </div>
       </div>
 
-      <el-table v-loading="loading" :data="list" border class="app-table">
+      <el-table v-loading="loading" :data="list" border class="app-table" ref="tableRef" @header-dragend="onHeaderDragEnd">
         <el-table-column type="index" label="序号" width="70" align="center" />
-        <el-table-column label="意图标识" prop="intentKey" min-width="150" show-overflow-tooltip />
-        <el-table-column label="展示名称" prop="title" min-width="130" show-overflow-tooltip />
-        <el-table-column label="模块" prop="moduleCode" width="90" align="center">
+        <el-table-column label="意图标识" prop="intentKey" :min-width="colWidth('intentKey', 150)" show-overflow-tooltip resizable />
+        <el-table-column label="展示名称" prop="title" :min-width="colWidth('title', 130)" show-overflow-tooltip resizable />
+        <el-table-column label="模块" prop="moduleCode" :width="colWidth('moduleCode', 90)" align="center" resizable>
           <template #default="{ row }">
             <span class="badge violet">{{ moduleNames[row.moduleCode] || row.moduleCode }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="目标菜单" prop="menuId" min-width="110" align="center">
+        <el-table-column label="目标菜单" prop="menuId" :min-width="colWidth('menuId', 110)" align="center" resizable>
           <template #default="{ row }">
             <span class="mono">#{{ row.menuId }}</span>
             <el-tooltip v-if="resolvedPath(row.menuId)" :content="resolvedPath(row.menuId)" placement="top">
@@ -47,13 +47,13 @@
             </el-tooltip>
           </template>
         </el-table-column>
-        <el-table-column label="别名（命中关键词）" prop="aliases" min-width="220" show-overflow-tooltip>
+        <el-table-column label="别名（命中关键词）" prop="aliases" :min-width="colWidth('aliases', 220)" show-overflow-tooltip resizable>
           <template #default="{ row }">
             <span class="alias-text">{{ row.aliases || '—' }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="优先级" prop="sortNo" width="80" align="center" />
-        <el-table-column label="状态" prop="status" width="90" align="center">
+        <el-table-column label="优先级" prop="sortNo" :width="colWidth('sortNo', 80)" align="center" resizable />
+        <el-table-column label="状态" prop="status" :width="colWidth('status', 90)" align="center" resizable>
           <template #default="{ row }">
             <span class="badge" :class="row.status === '0' ? 'green' : 'gray'">
               <span class="dot"></span>{{ row.status === '0' ? '启用' : '停用' }}
@@ -147,6 +147,9 @@
 import { ref, reactive, computed, getCurrentInstance } from 'vue'
 import { listNavIntent, addNavIntent, updateNavIntent, delNavIntent, navMenuOptions, myNavMenus } from '@/api/ai/nav'
 import { listKnowledge } from '@/api/ai/knowledge'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('ai_nav_index')
+
 
 const { proxy } = getCurrentInstance()
 
@@ -192,6 +195,7 @@ function getList() {
   listNavIntent(keyword.value || undefined).then(res => {
     list.value = res.data || []
     loading.value = false
+    applySavedWidths()
   }).catch(() => { loading.value = false })
 }
 

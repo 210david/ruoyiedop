@@ -123,12 +123,12 @@
         <el-row :gutter="10" class="mb8">
           <el-col :span="1.5"><el-button type="primary" plain icon="Plus" size="small" @click="handleAddParticipant" v-hasPermi="['marketing:participant:add']">新增参与人</el-button></el-col>
         </el-row>
-        <el-table :data="participants" border size="small">
+        <el-table :data="participants" border size="small" ref="tableRef" @header-dragend="onHeaderDragEnd">
           <el-table-column label="企业名称" prop="companyName" show-overflow-tooltip />
-          <el-table-column label="联系人" prop="contactName" width="100" align="center" />
-          <el-table-column label="手机号" prop="contactPhone" width="130" align="center" />
-          <el-table-column label="职位" prop="position" width="100" align="center" />
-          <el-table-column label="状态" prop="participateStatus" width="90" align="center">
+          <el-table-column label="联系人" prop="contactName" :width="colWidth('contactName', 100)" align="center" resizable />
+          <el-table-column label="手机号" prop="contactPhone" :min-width="colWidth('contactPhone', 130)" align="center" resizable />
+          <el-table-column label="职位" prop="position" :width="colWidth('position', 100)" align="center" resizable />
+          <el-table-column label="状态" prop="participateStatus" :width="colWidth('participateStatus', 90)" align="center" resizable>
             <template #default="scope"><dict-tag :options="marketing_participate_status" :value="scope.row.participateStatus" /></template>
           </el-table-column>
           <el-table-column label="操作" width="140" align="center" fixed="right" class-name="col-action">
@@ -317,6 +317,9 @@ import { getActivity, getActivityStatusLogs, reviewActivity, saveReview, getRegi
 import { getParticipantsByActivity, addParticipant, signInParticipant, convertToLead } from '@/api/mk/participant'
 import { listContact } from '@/api/mk/contact'
 import { useDetailCard, formatAmount } from '@/composables/useDetailCard'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('mk_activity_detail_index')
+
 const { collapsedCards, toggleCard } = useDetailCard(['info', 'schedule', 'owner', 'desc', 'attach', 'result', 'promote', 'logs'])
 
 const filePreviewRef = ref(null)
@@ -372,6 +375,7 @@ function getActivityData() {
   getActivity(activityId).then(res => {
     activity.value = res.data
     loading.value = false
+    applySavedWidths()
   })
 }
 

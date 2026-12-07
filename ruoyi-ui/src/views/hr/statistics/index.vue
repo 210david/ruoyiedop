@@ -40,11 +40,11 @@
               <el-button type="warning" plain icon="Download" size="small" @click="handleExport('headcountOrg')">导出Excel</el-button>
             </div>
           </template>
-          <el-table v-loading="loading.headcount" :data="headcountList" border stripe>
-            <el-table-column label="部门" prop="name" min-width="160" show-overflow-tooltip />
-            <el-table-column label="在册人数" prop="count" align="center" width="110" />
-            <el-table-column label="男性人数" prop="maleCount" align="center" width="110" />
-            <el-table-column label="女性人数" prop="femaleCount" align="center" width="110" />
+          <el-table v-loading="loading.headcount" :data="headcountList" border stripe ref="tableRef" @header-dragend="onHeaderDragEnd">
+            <el-table-column label="部门" prop="name" :min-width="colWidth('name', 160)" show-overflow-tooltip resizable />
+            <el-table-column label="在册人数" prop="count" align="center" :width="colWidth('count', 110)" resizable />
+            <el-table-column label="男性人数" prop="maleCount" align="center" :width="colWidth('maleCount', 110)" resizable />
+            <el-table-column label="女性人数" prop="femaleCount" align="center" :width="colWidth('femaleCount', 110)" resizable />
           </el-table>
         </el-card>
       </el-tab-pane>
@@ -133,12 +133,12 @@
           <el-table v-loading="loading.cost" :data="costOrgList" border stripe show-summary>
             <el-table-column label="部门" prop="name" min-width="150" show-overflow-tooltip />
             <el-table-column label="人数" prop="count" align="center" width="90" />
-            <el-table-column label="应发工资" prop="grossAmount" align="right" width="130" />
+            <el-table-column label="应发工资" prop="grossAmount" align="right" min-width="130" />
             <el-table-column label="个人社保" prop="socialAmount" align="right" width="120" />
             <el-table-column label="个人公积金" prop="fundAmount" align="right" width="120" />
             <el-table-column label="个人所得税" prop="taxAmount" align="right" width="120" />
-            <el-table-column label="实发工资" prop="netAmount" align="right" width="130" />
-            <el-table-column label="人工成本合计" prop="costAmount" align="right" width="140" />
+            <el-table-column label="实发工资" prop="netAmount" align="right" min-width="130" />
+            <el-table-column label="人工成本合计" prop="costAmount" align="right" min-width="140" />
           </el-table>
         </el-card>
       </el-tab-pane>
@@ -164,7 +164,7 @@
             </el-table-column>
             <el-table-column label="发放银行" prop="bankName" min-width="130" show-overflow-tooltip />
             <el-table-column label="发放人数" prop="totalCount" align="center" width="100" />
-            <el-table-column label="批次金额" prop="totalAmount" align="right" width="140" />
+            <el-table-column label="批次金额" prop="totalAmount" align="right" min-width="140" />
           </el-table>
         </el-card>
       </el-tab-pane>
@@ -176,6 +176,9 @@
 import { ref, reactive, nextTick, onMounted, onBeforeUnmount, computed } from 'vue'
 import * as echarts from 'echarts'
 import { getOverview, getHeadcountByOrg, getFlowTrend, getAttendanceByOrg, getAttendanceTrend, getCostByMonth, getCostByOrg, getPayrollLedger } from '@/api/hr/statistics'
+import { useColumnResize } from '@/composables/useColumnResize'
+const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('hr_statistics_index')
+
 
 const { proxy } = getCurrentInstance()
 
