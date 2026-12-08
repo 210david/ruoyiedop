@@ -12,6 +12,7 @@ import com.ruoyi.common.annotation.DataScope;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.common.utils.ImportErrorUtils;
 import com.ruoyi.common.utils.DictUtils;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.mk.domain.MkContact;
@@ -340,9 +341,7 @@ public class MkCustomerServiceImpl implements IMkCustomerService
             catch (Exception e)
             {
                 failureNum++;
-                String errMsg = e.getMessage();
-                if (errMsg != null && errMsg.length() > 200) { errMsg = errMsg.substring(0, 200) + "..."; }
-                failureList.add(buildFailureItem(row, errMsg != null ? errMsg : "未知错误"));
+                failureList.add(buildFailureItem(row, ImportErrorUtils.friendly(e)));
             }
         }
 
@@ -425,6 +424,7 @@ public class MkCustomerServiceImpl implements IMkCustomerService
     private Map<String, Object> buildFailureItem(MkCustomer row, String errorReason)
     {
         Map<String, Object> item = new LinkedHashMap<>();
+        item.put("errorReason", errorReason);
         item.put("customerName", row.getCustomerName() != null ? row.getCustomerName() : "");
         item.put("creditCode", row.getCreditCode() != null ? row.getCreditCode() : "");
         item.put("customerLevel", dictText(row.getCustomerLevel(), "marketing_customer_level"));
@@ -434,7 +434,6 @@ public class MkCustomerServiceImpl implements IMkCustomerService
         item.put("totalAmount", row.getTotalAmount() != null ? row.getTotalAmount().toString() : "");
         item.put("userName", row.getUserName() != null ? row.getUserName() : "");
         item.put("deptName", row.getDeptName() != null ? row.getDeptName() : "");
-        item.put("errorReason", errorReason);
         return item;
     }
 

@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.common.utils.ImportErrorUtils;
 import com.ruoyi.hr.domain.HrAttendanceImportDTO;
 import com.ruoyi.hr.domain.HrAttendanceRecord;
 import com.ruoyi.hr.domain.HrEmployee;
@@ -108,11 +109,11 @@ public class HrAttendanceRecordServiceImpl implements IHrAttendanceRecordService
             {
                 // 工号或打卡时间为空的行也记录为失败
                 Map<String, Object> failItem = new LinkedHashMap<>();
+                failItem.put("errorReason", "工号或打卡时间为空");
                 failItem.put("employeeNo", row.getEmployeeNo() != null ? row.getEmployeeNo() : "");
                 failItem.put("employeeName", row.getEmployeeName() != null ? row.getEmployeeName() : "");
                 failItem.put("clockTime", row.getClockTime() != null ? dateTimeFormat.format(row.getClockTime()) : "");
                 failItem.put("machineNo", row.getMachineNo() != null ? row.getMachineNo() : "");
-                failItem.put("errorReason", "工号或打卡时间为空");
                 failureList.add(failItem);
                 failureNum++;
                 continue;
@@ -223,11 +224,11 @@ public class HrAttendanceRecordServiceImpl implements IHrAttendanceRecordService
                     {
                         failureNum++;
                         Map<String, Object> item = new LinkedHashMap<>();
+                        item.put("errorReason", "已存在考勤记录，请勾选「更新已存在数据」覆盖");
                         item.put("employeeNo", employeeNo);
                         item.put("employeeName", employee.getEmployeeName());
                         item.put("clockTime", dateTimeFormat.format(earliestClock));
                         item.put("machineNo", first.getMachineNo() != null ? first.getMachineNo() : "");
-                        item.put("errorReason", "已存在考勤记录，请勾选「更新已存在数据」覆盖");
                         failureList.add(item);
                     }
                     continue;
@@ -285,18 +286,12 @@ public class HrAttendanceRecordServiceImpl implements IHrAttendanceRecordService
             catch (Exception e)
             {
                 failureNum++;
-                // 提取简短错误信息
-                String errMsg = e.getMessage();
-                if (errMsg != null && errMsg.length() > 150)
-                {
-                    errMsg = errMsg.substring(0, 150) + "...";
-                }
                 Map<String, Object> item = new LinkedHashMap<>();
+                item.put("errorReason", ImportErrorUtils.friendly(e));
                 item.put("employeeNo", employeeNo != null ? employeeNo : "");
                 item.put("employeeName", employeeName != null ? employeeName : "");
                 item.put("clockTime", !rows.isEmpty() && rows.get(0).getClockTime() != null ? dateTimeFormat.format(rows.get(0).getClockTime()) : datePart);
                 item.put("machineNo", first.getMachineNo() != null ? first.getMachineNo() : "");
-                item.put("errorReason", errMsg != null ? errMsg : "未知错误");
                 failureList.add(item);
             }
         }

@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.utils.ImportErrorUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.poi.ExcelUtil;
 import com.ruoyi.wms.domain.WmsSupplier;
@@ -143,9 +144,7 @@ public class WmsSupplierServiceImpl implements IWmsSupplierService
             catch (Exception e)
             {
                 failureNum++;
-                String errMsg = e.getMessage();
-                if (errMsg != null && errMsg.length() > 200) { errMsg = errMsg.substring(0, 200) + "..."; }
-                failureList.add(buildFailureItem(row, errMsg != null ? errMsg : "未知错误"));
+                failureList.add(buildFailureItem(row, ImportErrorUtils.friendly(e)));
             }
         }
 
@@ -214,6 +213,7 @@ public class WmsSupplierServiceImpl implements IWmsSupplierService
     private Map<String, Object> buildFailureItem(WmsSupplier row, String errorReason)
     {
         Map<String, Object> item = new LinkedHashMap<>();
+        item.put("errorReason", errorReason);
         item.put("supplierName", row.getSupplierName() != null ? row.getSupplierName() : "");
         item.put("supplierShortName", row.getSupplierShortName() != null ? row.getSupplierShortName() : "");
         item.put("supplierType", dictText(row.getSupplierType(), "0=厂商,1=经销商,2=代理商,3=服务商"));
@@ -240,7 +240,6 @@ public class WmsSupplierServiceImpl implements IWmsSupplierService
         item.put("cooperationDate", row.getCooperationDate() != null ? row.getCooperationDate().toString() : "");
         item.put("qualificationStatus", dictText(row.getQualificationStatus(), "0=未审核,1=已审核,2=审核不通过"));
         item.put("status", dictText(row.getStatus(), "0=正常,1=停用"));
-        item.put("errorReason", errorReason);
         return item;
     }
 
