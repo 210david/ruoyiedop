@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.common.utils.ImportErrorUtils;
 import com.ruoyi.common.utils.poi.ExcelUtil;
 import com.ruoyi.pms.domain.PmsSupplierCatalog;
 import com.ruoyi.pms.mapper.PmsSupplierCatalogMapper;
@@ -171,9 +172,7 @@ public class PmsSupplierCatalogServiceImpl implements IPmsSupplierCatalogService
             catch (Exception e)
             {
                 failureNum++;
-                String errMsg = e.getMessage();
-                if (errMsg != null && errMsg.length() > 200) { errMsg = errMsg.substring(0, 200) + "..."; }
-                failureList.add(buildFailureItem(row, errMsg != null ? errMsg : "未知错误"));
+                failureList.add(buildFailureItem(row, ImportErrorUtils.friendly(e)));
             }
         }
         // 构建返回结果（结构化明细）
@@ -258,6 +257,7 @@ public class PmsSupplierCatalogServiceImpl implements IPmsSupplierCatalogService
     private Map<String, Object> buildFailureItem(PmsSupplierCatalog row, String errorReason)
     {
         Map<String, Object> item = new LinkedHashMap<>();
+        item.put("errorReason", errorReason);
         item.put("supplierName", row.getSupplierName() != null ? row.getSupplierName() : "");
         item.put("materialCode", row.getMaterialCode() != null ? row.getMaterialCode() : "");
         item.put("unitPrice", row.getUnitPrice() != null ? row.getUnitPrice().toString() : "");
@@ -267,7 +267,6 @@ public class PmsSupplierCatalogServiceImpl implements IPmsSupplierCatalogService
         item.put("priceEffectiveDate", row.getPriceEffectiveDate() != null ? row.getPriceEffectiveDate().toString() : "");
         item.put("priceExpireDate", row.getPriceExpireDate() != null ? row.getPriceExpireDate().toString() : "");
         item.put("status", dictText(row.getStatus(), "1=正常供货,2=暂停供货,3=停止供货"));
-        item.put("errorReason", errorReason);
         return item;
     }
 

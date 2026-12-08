@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
+import com.ruoyi.common.utils.ImportErrorUtils;
 import com.ruoyi.common.utils.DictUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.oa.domain.OaVehicle;
@@ -93,7 +94,7 @@ public class OaVehicleInsuranceServiceImpl implements IOaVehicleInsuranceService
             catch (Exception e)
             {
                 failureNum++;
-                failureList.add(buildFailureItem(insurance, e.getMessage() != null ? e.getMessage() : "数据格式错误"));
+                failureList.add(buildFailureItem(insurance, ImportErrorUtils.friendly(e)));
             }
         }
         return buildResult(successNum, failureNum, successList, failureList);
@@ -118,6 +119,7 @@ public class OaVehicleInsuranceServiceImpl implements IOaVehicleInsuranceService
     private Map<String, Object> buildFailureItem(OaVehicleInsurance insurance, String errorReason)
     {
         Map<String, Object> item = new LinkedHashMap<>();
+        item.put("errorReason", errorReason);
         item.put("policyNo", insurance.getPolicyNo() != null ? insurance.getPolicyNo() : "");
         item.put("plateNo", insurance.getPlateNo() != null ? insurance.getPlateNo() : "");
         item.put("insurer", insurance.getInsurer() != null ? insurance.getInsurer() : "");
@@ -127,7 +129,6 @@ public class OaVehicleInsuranceServiceImpl implements IOaVehicleInsuranceService
         item.put("contactName", insurance.getContactName() != null ? insurance.getContactName() : "");
         item.put("contactPhone", insurance.getContactPhone() != null ? insurance.getContactPhone() : "");
         item.put("status", dictText("oa_insurance_status", insurance.getStatus()));
-        item.put("errorReason", errorReason);
         return item;
     }
 

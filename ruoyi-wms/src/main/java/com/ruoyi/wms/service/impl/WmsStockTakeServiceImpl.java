@@ -293,12 +293,12 @@ public class WmsStockTakeServiceImpl implements IWmsStockTakeService
             {
                 failCount++;
                 Map<String, Object> item = new LinkedHashMap<>();
+                item.put("errorReason", "物料编码或实盘数量为空");
                 item.put("materialCode", materialCode != null ? materialCode : "");
                 item.put("locationCode", importItem.getLocationCode() != null ? importItem.getLocationCode() : "");
                 item.put("batchNo", importItem.getBatchNo() != null ? importItem.getBatchNo() : "");
                 item.put("actualQty", importItem.getActualQty() != null ? importItem.getActualQty().toString() : "");
                 item.put("diffReason", importItem.getDiffReason() != null ? importItem.getDiffReason() : "");
-                item.put("errorReason", "物料编码或实盘数量为空");
                 failureList.add(item);
                 continue;
             }
@@ -307,12 +307,12 @@ public class WmsStockTakeServiceImpl implements IWmsStockTakeService
             {
                 failCount++;
                 Map<String, Object> item = new LinkedHashMap<>();
+                item.put("errorReason", "实盘数量不能为负数");
                 item.put("materialCode", materialCode);
                 item.put("locationCode", importItem.getLocationCode() != null ? importItem.getLocationCode() : "");
                 item.put("batchNo", importItem.getBatchNo() != null ? importItem.getBatchNo() : "");
                 item.put("actualQty", importItem.getActualQty().toString());
                 item.put("diffReason", importItem.getDiffReason() != null ? importItem.getDiffReason() : "");
-                item.put("errorReason", "实盘数量不能为负数");
                 failureList.add(item);
                 continue;
             }
@@ -322,12 +322,12 @@ public class WmsStockTakeServiceImpl implements IWmsStockTakeService
             {
                 failCount++;
                 Map<String, Object> item = new LinkedHashMap<>();
+                item.put("errorReason", "未匹配到盘点明细");
                 item.put("materialCode", materialCode);
                 item.put("locationCode", importItem.getLocationCode() != null ? importItem.getLocationCode() : "");
                 item.put("batchNo", importItem.getBatchNo() != null ? importItem.getBatchNo() : "");
                 item.put("actualQty", importItem.getActualQty().toString());
                 item.put("diffReason", importItem.getDiffReason() != null ? importItem.getDiffReason() : "");
-                item.put("errorReason", "未匹配到盘点明细");
                 failureList.add(item);
                 continue;
             }
@@ -339,12 +339,12 @@ public class WmsStockTakeServiceImpl implements IWmsStockTakeService
             {
                 failCount++;
                 Map<String, Object> item = new LinkedHashMap<>();
+                item.put("errorReason", "存在差异（差异数量：" + detail.getDiffQty() + "），未填写差异原因");
                 item.put("materialCode", materialCode);
                 item.put("locationCode", importItem.getLocationCode() != null ? importItem.getLocationCode() : "");
                 item.put("batchNo", importItem.getBatchNo() != null ? importItem.getBatchNo() : "");
                 item.put("actualQty", importItem.getActualQty().toString());
                 item.put("diffReason", importItem.getDiffReason() != null ? importItem.getDiffReason() : "");
-                item.put("errorReason", "存在差异（差异数量：" + detail.getDiffQty() + "），未填写差异原因");
                 failureList.add(item);
                 continue;
             }

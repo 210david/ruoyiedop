@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
+import com.ruoyi.common.utils.ImportErrorUtils;
 import com.ruoyi.common.utils.DictUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.oa.domain.OaSeal;
@@ -82,7 +83,7 @@ public class OaSealServiceImpl implements IOaSealService
             catch (Exception e)
             {
                 failureNum++;
-                failureList.add(buildFailureItem(seal, e.getMessage() != null ? e.getMessage() : "数据格式错误"));
+                failureList.add(buildFailureItem(seal, ImportErrorUtils.friendly(e)));
             }
         }
         return buildResult(successNum, failureNum, successList, failureList);
@@ -107,6 +108,7 @@ public class OaSealServiceImpl implements IOaSealService
     private Map<String, Object> buildFailureItem(OaSeal seal, String errorReason)
     {
         Map<String, Object> item = new LinkedHashMap<>();
+        item.put("errorReason", errorReason);
         item.put("sealName", seal.getSealName() != null ? seal.getSealName() : "");
         item.put("sealCode", seal.getSealCode() != null ? seal.getSealCode() : "");
         item.put("sealType", dictText("oa_seal_type", seal.getSealType()));
@@ -116,7 +118,6 @@ public class OaSealServiceImpl implements IOaSealService
         item.put("keepPlace", seal.getKeepPlace() != null ? seal.getKeepPlace() : "");
         item.put("enableDate", seal.getEnableDate() != null ? DateUtils.parseDateToStr(DateUtils.YYYY_MM_DD, seal.getEnableDate()) : "");
         item.put("status", dictText("oa_seal_status", seal.getStatus()));
-        item.put("errorReason", errorReason);
         return item;
     }
 
