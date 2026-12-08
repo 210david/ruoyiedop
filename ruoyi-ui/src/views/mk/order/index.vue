@@ -173,10 +173,14 @@
     <el-dialog v-model="printOpen" title="销货清单" width="820px" append-to-body class="rd-dialog">
       <div id="order-bill-print" style="font-family:'Microsoft YaHei',sans-serif;padding:16px;color:#111;">
         <div style="text-align:center;font-size:22px;font-weight:700;letter-spacing:6px;margin-bottom:14px;">销 货 清 单</div>
-        <div style="font-size:14px;line-height:2;margin-bottom:8px;">
-          <span style="margin-right:24px;">单据编号：{{ printOrder.orderNo }}</span>
-          <span style="margin-right:24px;">录单日期：{{ printOrder.date }}</span>
-          <span>客户名称：{{ printOrder.customerName }}</span>
+        <div style="font-size:14px;line-height:2.2;display:flex;align-items:baseline;">
+          <span style="flex:1;">单据编号：{{ printOrder.orderNo }}</span>
+          <span style="flex:1;">录单日期：{{ printOrder.date }}</span>
+        </div>
+        <div style="font-size:14px;line-height:2.2;display:flex;align-items:baseline;margin-bottom:8px;">
+          <span style="width:40%;">客户名称：{{ printOrder.customerName }}</span>
+          <span style="width:30%;">联系人：{{ printOrder.contactName || '' }}</span>
+          <span style="width:30%;">联系电话：{{ printOrder.contactPhone || '' }}</span>
         </div>
         <table style="width:100%;border-collapse:collapse;font-size:14px;">
           <thead>
@@ -188,6 +192,7 @@
               <th style="border:1px solid #444;padding:6px 10px;background:#f0f0f0;">数量</th>
               <th style="border:1px solid #444;padding:6px 10px;background:#f0f0f0;">单价</th>
               <th style="border:1px solid #444;padding:6px 10px;background:#f0f0f0;">金额</th>
+              <th :style="'border:1px solid #444;padding:6px 10px;background:#f0f0f0;width:' + remarkColWidth">备注</th>
             </tr>
           </thead>
           <tbody>
@@ -199,13 +204,19 @@
               <td style="border:1px solid #444;padding:6px 10px;text-align:center;">{{ it.quantity }}</td>
               <td style="border:1px solid #444;padding:6px 10px;text-align:right;">{{ formatAmount(it.unitPrice) }}</td>
               <td style="border:1px solid #444;padding:6px 10px;text-align:right;">{{ formatAmount(it.subtotal) }}</td>
+              <td style="border:1px solid #444;padding:6px 10px;word-break:break-all;line-height:1.6;">{{ it.remark }}</td>
             </tr>
           </tbody>
           <tfoot>
-            <tr><td colspan="7" style="border:1px solid #444;padding:6px 10px;font-weight:700;">小计：￥{{ formatAmount(printOrder.totalAmount) }}　　总计大写：{{ toChineseNumber(printOrder.totalAmount) }}</td></tr>
+            <tr><td colspan="8" style="border:1px solid #444;padding:6px 10px;font-weight:700;">小计：￥{{ formatAmount(printOrder.totalAmount) }}　　总计大写：{{ toChineseNumber(printOrder.totalAmount) }}</td></tr>
           </tfoot>
         </table>
-        <div style="font-size:13px;margin-top:14px;">制单人：{{ printOrder.operName }}　　业务员：{{ printOrder.businessName || '—' }}　　收货人签字：{{ printOrder.receiverName ? printOrder.receiverName + '　' : '' }}＿＿＿＿＿＿　　打印日期：{{ printOrder.date }}</div>
+        <div style="font-size:13px;margin-top:14px;display:flex;justify-content:space-between;">
+          <span>制单人：{{ printOrder.operName }}</span>
+          <span>业务员：{{ printOrder.businessName || '—' }}</span>
+          <span>收货人签字：{{ printOrder.receiverName ? printOrder.receiverName + '　' : '' }}＿＿＿＿＿＿</span>
+          <span>打印日期：{{ printOrder.date }}</span>
+        </div>
       </div>
       <template #footer>
         <el-button @click="printOpen = false">关 闭</el-button>
@@ -214,7 +225,7 @@
     </el-dialog>
 
     <!-- 已审核订单：开单出库（支持部分出库、明细级仓库） -->
-    <el-dialog v-model="outboundOpen" width="1080px" append-to-body class="rd-dialog ob-dialog">
+    <el-dialog v-model="outboundOpen" width="1296px" append-to-body class="rd-dialog ob-dialog">
       <template #header>
         <div class="rd-detail-header">
           <div class="rd-detail-header-icon">
@@ -274,35 +285,55 @@
             本次出库明细
             <el-tag size="small" effect="plain" type="info">{{ outboundForm.items.length }} 行商品</el-tag>
           </div>
-          <span class="ob-header-stat">可出库总计：<b>{{ outboundLeftTotal }}</b></span>
+          <span class="ob-header-stat">可用库存合计：<b>{{ outboundStockTotal }}</b></span>
         </div>
         <div class="rd-card-body ob-table-body">
-          <el-table :data="outboundForm.items" border size="small" max-height="300" v-loading="outboundLoading" class="ob-table">
+          <el-table :data="outboundForm.items" border size="small" max-height="360" v-loading="outboundLoading" class="ob-table">
             <el-table-column label="商品名称" prop="productName" min-width="150" show-overflow-tooltip />
             <el-table-column label="规格型号" prop="productSpec" width="110" show-overflow-tooltip />
             <el-table-column label="订单数量" prop="quantity" width="85" align="right" />
             <el-table-column label="已出库" prop="shippedQty" width="85" align="right" />
-            <el-table-column label="可出库" prop="left" width="85" align="right" />
-            <el-table-column width="170">
-              <template #header><span>发货仓库<i class="req-mark">*</i></span></template>
+            <el-table-column width="110" align="right">
+              <template #header><span>可用库存</span></template>
               <template #default="scope">
-                <el-select v-model="scope.row.warehouseId" filterable placeholder="请选择仓库" size="small" style="width:100%">
-                  <el-option v-for="w in warehouseOptions" :key="w.warehouseId" :label="w.warehouseName" :value="w.warehouseId" />
+                <el-tooltip placement="top" :content="'订单剩余未出库 ' + scope.row.orderLeft + '；所选仓库可用库存 ' + (scope.row.stockAvail ?? '未知')">
+                  <span :style="{ color: scope.row.stockAvail != null && scope.row.stockAvail < scope.row.orderLeft ? '#e6a23c' : '#67c23a', fontWeight: 600 }">
+                    {{ scope.row.stockAvail ?? '—' }}
+                  </span>
+                </el-tooltip>
+              </template>
+            </el-table-column>
+            <el-table-column width="200">
+              <template #header><span>发货仓库<i class="req-mark">*</i>（可多选）</span></template>
+              <template #default="scope">
+                <el-select v-model="scope.row.warehouseIds" multiple collapse-tags filterable placeholder="请选择仓库" size="small" style="width:100%" @change="onOutboundWhChange(scope.row)">
+                  <el-option v-for="w in warehouseOptions" :key="w.warehouseId" :label="w.warehouseName" :value="w.warehouseId">
+                    <span style="float:left">{{ w.warehouseName }}</span>
+                    <span style="float:right;color:#8492a6;font-size:12px">{{ (outboundStockMap[scope.row.materialId] || {})[w.warehouseId] ?? 0 }}</span>
+                  </el-option>
                 </el-select>
               </template>
             </el-table-column>
-            <el-table-column label="备注" min-width="130" show-overflow-tooltip>
-              <template #default="scope"><span>{{ scope.row.remark || '—' }}</span></template>
+            <el-table-column width="160">
+              <template #header><span>备注</span></template>
+              <template #default="scope">
+                <el-input v-model="scope.row.remark" size="small" maxlength="500" placeholder="明细备注（可编辑）" />
+              </template>
             </el-table-column>
             <el-table-column label="本次出库" width="150" align="right">
               <template #default="scope">
-                <el-input-number v-model="scope.row.thisQty" :min="0" :max="scope.row.left" :precision="2" :step="1" size="small" controls-position="right" style="width:130px" />
+                <el-input-number v-model="scope.row.thisQty" :min="0.01" :max="scope.row.orderLeft" :precision="2" :step="1" size="small" controls-position="right" :class="{ 'ob-qty-shortage': isShortage(scope.row) }" style="width:130px" />
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="70" align="center">
+              <template #default="scope">
+                <el-button link type="danger" icon="Delete" size="small" @click="removeOutboundLine(scope.$index)">删除</el-button>
               </template>
             </el-table-column>
           </el-table>
           <div class="ob-rule-tip">
             <el-icon class="ob-rule-tip-icon"><InfoFilled /></el-icon>
-            <span>发货仓库按明细逐行选择，默认<b>一楼成品库</b>，不同商品可发不同仓库，系统按各仓库分别扣库存并生成出库单；备注自动带出订单明细备注。本次出库等于「可出库」时订单转为<b>已出库发货</b>，小于时转为<b>部分出库发货</b>，剩余可再次出库。</span>
+            <span>本次出库数量默认等于<b>订单剩余未出库数量</b>，可修改但不得超过它；不出的行请点击「删除」移除（出库数量不能为 0）。可用库存 = 所选仓库结存数量 - 锁定数量，<b>出库量超过可用库存时该行标红，提交时拦截提示</b>，请补货、加选仓库或调减数量。发货仓库默认<b>一楼成品库</b>，<b>支持多选</b>：单仓够发时只选一个仓库即可，提交后<b>按选择顺序优先从第一个仓库出完，不够再依次从后续仓库补</b>，各仓库分别生成出库单与发货单；备注可编辑并回写订单明细。本次出库合计等于订单剩余时订单转为<b>已出库发货</b>，小于时转为<b>部分出库发货</b>，剩余可再次出库。</span>
           </div>
         </div>
       </section>
@@ -1169,7 +1200,7 @@
     <contract-picker ref="contractPickerRef" title="选择营销合同" biz-type="mk" :statuses="['2','3','5']" hint="仅显示已生效 / 已过期 / 变更审批中的营销合同（不含草稿 / 审批中 / 已终止）" @confirm="onContractPickerConfirm" />
 
     <!-- 商品选择弹窗 -->
-    <material-picker ref="materialPickerRef" term="商品" title="选择商品" @confirm="onMaterialPickerConfirm" />
+    <material-picker ref="materialPickerRef" term="商品" title="选择商品" type-first="1" @confirm="onMaterialPickerConfirm" />
 
     <!-- 状态流转帮助对话框 -->
     <el-dialog v-model="showStatusHelp" title="订单管理业务操作说明" width="864px" append-to-body>
@@ -1250,7 +1281,7 @@
 
 <script setup name="MkOrder">
 import { CircleClose, ArrowRight, ArrowDown, QuestionFilled, InfoFilled, CircleCheck } from '@element-plus/icons-vue'
-import { listOrder, getOrder, getOrderReturnableItems, addOrder, addOrderSubmit, updateOrder, delOrder, submitOrder, voidOrder, redReverseOrder, auditOrder, outboundOrder } from '@/api/mk/order'
+import { listOrder, getOrder, getOrderReturnableItems, addOrder, addOrderSubmit, updateOrder, delOrder, submitOrder, voidOrder, redReverseOrder, auditOrder, outboundOrder, getOutboundStock } from '@/api/mk/order'
 import { listReturn } from '@/api/mk/returnOrder'
 import { listExchange } from '@/api/mk/tradeBilling'
 import { listWarehouses } from '@/api/mk/saleBilling'
@@ -1259,7 +1290,7 @@ import { aiSalesWeeklyReport } from '@/api/ai/manage'
 import AiAssistButton from '@/components/AiAssist/AiAssistButton.vue'
 import AiResultPanel from '@/components/AiAssist/AiResultPanel.vue'
 import { listContract } from '@/api/mk/contract'
-import { getCustomer } from '@/api/mk/customer'
+import { getCustomer, getCustomerRelations } from '@/api/mk/customer'
 import { listShipment } from '@/api/mk/shipment'
 import { listMaterial } from '@/api/wms/material'
 import UserPicker from '@/components/UserPicker/index.vue'
@@ -1301,9 +1332,11 @@ const outboundOpen = ref(false)
 const outboundSubmitting = ref(false)
 const outboundLoading = ref(false)
 const outboundForm = ref({ orderId: null, orderNo: '', customerName: '', orderAmount: 0, warehouseId: null, items: [] })
-/** 弹窗统计：本次出库合计 / 可出库总计 / 有效出库行数 */
+/** 可用库存映射：materialId -> { warehouseId -> 可用数量(qty - lock_qty) } */
+const outboundStockMap = ref({})
+/** 弹窗统计：本次出库合计 / 可用库存合计（本次加载行） / 有效出库行数 */
 const outboundTotalQty = computed(() => outboundForm.value.items.reduce((s, it) => s + (Number(it.thisQty) || 0), 0))
-const outboundLeftTotal = computed(() => outboundForm.value.items.reduce((s, it) => s + (Number(it.left) || 0), 0))
+const outboundStockTotal = computed(() => outboundForm.value.items.reduce((s, it) => s + (it.stockAvail == null ? 0 : Number(it.stockAvail)), 0))
 const outboundValidLines = computed(() => outboundForm.value.items.filter(it => Number(it.thisQty) > 0).length)
 const viewForm = ref({})
 const voidForm = ref({})
@@ -1344,6 +1377,17 @@ function statusTabClass(value) { const map = { '0': 'tab-draft', '1': 'tab-audit
 function toggleCard(name) { collapsedCards[name] = !collapsedCards[name] }
 function formatAmount(val) { if (val == null || val === '') return '-'; return Number(val).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }
 
+/** 备注列宽自适应：无备注保持窄列，备注越长列越宽，超长自动换行 */
+const remarkMaxLen = computed(() => (printOrder.value.items || []).reduce((m, i) => Math.max(m, (i.remark || '').length), 0))
+const remarkColWidth = computed(() => {
+  const n = remarkMaxLen.value
+  if (!n) return '10%'
+  if (n <= 8) return '14%'
+  if (n <= 16) return '22%'
+  if (n <= 30) return '28%'
+  return '32%'
+})
+
 /** 打开订单销货清单打印预览 */
 function handlePrintOrder(row) {
   getOrder(row.orderId).then(res => {
@@ -1357,6 +1401,9 @@ function handlePrintOrder(row) {
       operName: d.createBy || '',
       // 业务员取客户的销售负责人
       businessName: '',
+      // 联系人/联系电话：取客户档案的主要联系人
+      contactName: '',
+      contactPhone: '',
       // 收货人签字取发货单的收货人
       receiverName: ''
     }
@@ -1364,6 +1411,17 @@ function handlePrintOrder(row) {
     if (d.customerId) {
       jobs.push(getCustomer(d.customerId).then(cr => {
         data.businessName = (cr.data && cr.data.userName) || ''
+        // 联系人/联系电话：取客户档案的主要联系人，无联系人档案时回退客户手机号
+        return getCustomerRelations(d.customerId).then(rel => {
+          const contacts = (rel.data && rel.data.contacts) || []
+          const c = contacts.find(x => x.isPrimary === '1') || contacts.find(x => x.isKey === '1') || contacts[0]
+          if (c) {
+            data.contactName = c.name || ''
+            data.contactPhone = c.phone || ''
+          } else if (cr.data && cr.data.contactPhone) {
+            data.contactPhone = cr.data.contactPhone
+          }
+        }).catch(() => {})
       }).catch(() => {}))
     }
     jobs.push(listShipment({ pageNum: 1, pageSize: 1, orderId: row.orderId }).then(sr => {
@@ -1662,37 +1720,104 @@ function handleOutbound(row) {
   const ensureWarehouses = warehouseOptions.value.length
     ? Promise.resolve()
     : listWarehouses({ pageNum: 1, pageSize: 99, status: '0' }).then(res => { warehouseOptions.value = res.rows || res.data || [] })
-  Promise.all([ensureWarehouses, getOrder(row.orderId)]).then(([, res]) => {
+  // 库存查询失败不阻塞弹框：stockAvail 置 null 时「可用库存」列显示 —，提交时仅校验订单剩余量
+  Promise.all([ensureWarehouses, getOrder(row.orderId), getOutboundStock(row.orderId).catch(() => null)]).then(([, res, stockRes]) => {
+    // 可用库存映射：物料 -> { 仓库 -> 可用数量(qty - lock_qty) }
+    const raw = (stockRes && stockRes.data) || {}
+    const stockMap = {}
+    for (const [mid, whMap] of Object.entries(raw)) {
+      stockMap[Number(mid)] = {}
+      for (const [wid, avail] of Object.entries(whMap || {})) {
+        stockMap[Number(mid)][Number(wid)] = Number(avail) || 0
+      }
+    }
+    outboundStockMap.value = stockMap
     const list = (res.data && res.data.itemList) || []
-    outboundForm.value.items = list.map(it => {
+    // 只加载还有剩余未出库量的明细行：已出完的行不再进入二次出库列表
+    const pendingList = list.filter(it => Number(it.quantity || 0) - Number(it.shippedQty || 0) > 0)
+    outboundForm.value.items = pendingList.map(it => {
       const quantity = Number(it.quantity || 0)
       const shipped = Number(it.shippedQty || 0)
       const left = Math.max(0, Number((quantity - shipped).toFixed(2)))
+      const whId = it.warehouseId ? Number(it.warehouseId) : null
       return {
-        itemId: it.itemId, productName: it.productName, productSpec: it.productSpec,
-        quantity: quantity, shippedQty: shipped, left: left, thisQty: left,
+        itemId: it.itemId, materialId: Number(it.materialId), productName: it.productName, productSpec: it.productSpec,
+        quantity: quantity, shippedQty: shipped, left: left, orderLeft: left, stockAvail: null,
+        // 默认出库数量 = 订单剩余未出库数量（库存不足时提交前统一标红拦截，不静默改量）
+        thisQty: left,
         // 备注自动带出订单明细备注；仓库默认带出上次出库仓库
-        remark: it.remark, warehouseId: it.warehouseId ? Number(it.warehouseId) : null
+        remark: it.remark, warehouseId: whId
       }
     })
     outboundForm.value.items.forEach(applyDefaultOutboundWarehouse)
+    outboundForm.value.items.forEach(refreshStockAvail)
     outboundLoading.value = false
   }).catch(() => { outboundLoading.value = false })
 }
-/** 出库默认仓库（按行）：行上已有仓库保持不变；否则优先一楼成品库，其次其他成品库 */
+/** 按行刷新可用库存快照：依据当前所选（首仓）仓库取库存映射 */
+function refreshStockAvail(item) {
+  const whId = item.warehouseId
+  const mid = item.materialId
+  if (whId && outboundStockMap.value[mid]) {
+    item.stockAvail = outboundStockMap.value[mid][whId] ?? 0
+  } else {
+    item.stockAvail = null
+  }
+}
+/** 出库默认仓库（按行）：行上有上次出库仓库档案则保持；否则优先选该商品可用库存最多的仓库，无库存记录时回退一楼成品库 */
 function applyDefaultOutboundWarehouse(item) {
-  if (item.warehouseId) return
-  const name = w => (w.warehouseName || '')
-  const fg = warehouseOptions.value.find(w => name(w).includes('一楼成品库'))
-    || warehouseOptions.value.find(w => name(w).includes('成品库') || name(w).includes('成品仓库') || w.warehouseCode === 'CPK001')
-  item.warehouseId = fg ? fg.warehouseId : null
+  if (item.warehouseIds && item.warehouseIds.length) { item.warehouseId = item.warehouseIds[0]; return }
+  const stockByWh = (outboundStockMap.value[item.materialId] || {})
+  const fg = warehouseOptions.value.find(w => (w.warehouseName || '').includes('一楼成品库'))
+    || warehouseOptions.value.find(w => (w.warehouseName || '').includes('成品库') || (w.warehouseName || '').includes('成品仓库') || w.warehouseCode === 'CPK001')
+  // 有库存的仓库中选可用量最大者（默认仓库如有库存仍优先，保持业务习惯）
+  const withStock = warehouseOptions.value
+    .filter(w => Number(stockByWh[w.warehouseId] || 0) > 0)
+    .sort((a, b) => (Number(stockByWh[b.warehouseId] || 0)) - (Number(stockByWh[a.warehouseId] || 0)))
+  let whId = null
+  if (fg && Number(stockByWh[fg.warehouseId] || 0) > 0) { whId = fg.warehouseId }
+  else if (withStock.length) { whId = withStock[0].warehouseId }
+  else if (item.warehouseId) { whId = item.warehouseId }
+  else if (fg) { whId = fg.warehouseId }
+  item.warehouseIds = whId ? [whId] : []
+  item.warehouseId = whId
+}
+/** 发货仓库多选变更：首仓为优先出库仓，刷新可用库存快照（不静默改量，库存不足由标红与提交拦截提示） */
+function onOutboundWhChange(item) {
+  item.warehouseIds = (item.warehouseIds || []).filter(id => id != null)
+  if (item.warehouseIds.length > 5) {
+    item.warehouseIds = item.warehouseIds.slice(0, 5)
+    proxy.$modal.msgWarning('每行最多选择 5 个发货仓库')
+  }
+  item.warehouseId = item.warehouseIds[0] || null
+  refreshStockAvail(item)
+}
+/** 库存不足判断：本次出库量超过所选仓库可用库存合计（未知库存不拦截） */
+function isShortage(item) {
+  return item.stockAvail != null && Number(item.thisQty) > item.stockAvail
+}
+/** 移除本次出库行：不出的行直接删除（出库数量不允许为 0，避免误导） */
+function removeOutboundLine(index) {
+  outboundForm.value.items.splice(index, 1)
 }
 function submitOutbound() {
-  const items = outboundForm.value.items.filter(it => Number(it.thisQty) > 0)
+  const all = outboundForm.value.items
+  const items = all.filter(it => Number(it.thisQty) > 0)
   if (!items.length) { proxy.$modal.msgWarning('请填写本次出库数量'); return }
-  const noWhIndex = items.findIndex(it => !it.warehouseId)
+  const zeroIdx = all.findIndex(it => Number(it.thisQty) <= 0)
+  if (zeroIdx > -1) { proxy.$modal.msgWarning('不出的行请点击「删除」移除，出库数量不能为 0'); return }
+  const noWhIndex = items.findIndex(it => !it.warehouseIds || !it.warehouseIds.length)
   if (noWhIndex > -1) { proxy.$modal.msgWarning('第 ' + (noWhIndex + 1) + ' 行出库明细请选择发货仓库'); return }
-  const payload = items.map(it => ({ itemId: it.itemId, quantity: Number(it.thisQty), warehouseId: it.warehouseId }))
+  const overIndex = items.findIndex(it => Number(it.thisQty) > (it.orderLeft ?? it.thisQty))
+  if (overIndex > -1) { proxy.$modal.msgWarning('商品【' + items[overIndex].productName + '】本次出库数量不能超过订单剩余未出库数量'); return }
+  // 库存不足拦截：本次出库量超过所选仓库可用库存合计（不含允许负库存的仓库）时明确提示，不静默放行
+  const shortage = items.filter(isShortage)
+  if (shortage.length) {
+    const lines = shortage.map(it => '【' + it.productName + '】需 ' + Number(it.thisQty) + '，可用仅 ' + it.stockAvail).join('；')
+    proxy.$modal.msgWarning('以下商品可用库存不足，请补货、加选其他仓库或调减本次出库数量：' + lines)
+    return
+  }
+  const payload = items.map(it => ({ itemId: it.itemId, quantity: Number(it.thisQty), warehouseIds: it.warehouseIds, warehouseId: it.warehouseId, remark: it.remark || null }))
   const id = outboundForm.value.orderId
   outboundSubmitting.value = true
   outboundOrder(id, payload).then(res => {
@@ -2125,6 +2250,10 @@ function onAiText(d, title) {
 
 /* 底部：统计 + 按钮 */
 .ob-footer { display: flex; align-items: center; justify-content: space-between; }
+
+/* 库存不足标红：本次出库量超过所选仓库可用库存 */
+:deep(.ob-qty-shortage .el-input__wrapper) { box-shadow: 0 0 0 1px #f56c6c inset; background: #fef0f0; }
+:deep(.ob-qty-shortage .el-input__inner) { color: #f56c6c; font-weight: 600; }
 .ob-footer-stat { font-size: 13px; color: #6b7280; }
 .ob-footer-num { font-size: 16px; font-weight: 700; color: #059669; font-variant-numeric: tabular-nums; }
 .ob-footer-actions { display: flex; gap: 8px; }

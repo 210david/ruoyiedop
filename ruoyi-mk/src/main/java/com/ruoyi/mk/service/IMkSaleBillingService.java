@@ -1,5 +1,6 @@
 package com.ruoyi.mk.service;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import com.ruoyi.mk.domain.billing.SaleBillingRequest;
@@ -33,6 +34,11 @@ public interface IMkSaleBillingService
      * @return outboundNo, shipmentNo, orderStatus, totalAmount 等结果信息
      */
     public Map<String, Object> outboundOrder(Long orderId, Long warehouseId, List<Map<String, Object>> items);
+
+    /**
+     * 开单出库弹窗可用库存：按订单明细商品，返回物料 -> 仓库 -> 可用库存（qty - lock_qty）的嵌套映射
+     */
+    public Map<Long, Map<Long, BigDecimal>> getOutboundStock(Long orderId);
 
     /**
      * 销售开单冲红（红字反冲）：对已出库订单整单反向对冲——
