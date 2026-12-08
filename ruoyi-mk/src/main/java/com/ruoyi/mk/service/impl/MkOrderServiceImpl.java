@@ -136,6 +136,8 @@ public class MkOrderServiceImpl implements IMkOrderService
     public int insertOrder(MkOrder order)
     {
         order.setDelFlag("0");
+        // 明细价格校验：允许0元赠品行，但所有明细不能全部为0
+        checkItemPrices(order.getItemList());
         if (StringUtils.isEmpty(order.getCreateBy()))
         {
             order.setCreateBy(SecurityUtils.getUsername());
@@ -201,6 +203,34 @@ public class MkOrderServiceImpl implements IMkOrderService
         }
         // 开单保存仅生成待审核订单，收款计划在审核通过后生成
         return rows;
+    }
+
+    /**
+     * 订单明细价格校验：允许 0 元赠品行（不回写价格政策），
+     * 但所有明细单价不能全部为 0，且不允许负数单价
+     */
+    private void checkItemPrices(List<MkOrderItem> items)
+    {
+        if (items == null || items.isEmpty())
+        {
+            return;
+        }
+        boolean hasPositive = false;
+        for (MkOrderItem item : items)
+        {
+            if (item.getUnitPrice() != null && item.getUnitPrice().compareTo(BigDecimal.ZERO) < 0)
+            {
+                throw new ServiceException("明细单价不能为负数：" + (item.getProductName() != null ? item.getProductName() : ""));
+            }
+            if (item.getUnitPrice() != null && item.getUnitPrice().compareTo(BigDecimal.ZERO) > 0)
+            {
+                hasPositive = true;
+            }
+        }
+        if (!hasPositive)
+        {
+            throw new ServiceException("订单明细单价不能全部为0：赠品等0元商品仅限部分明细，至少一行单价需大于0");
+        }
     }
 
     /**
@@ -278,6 +308,8 @@ public class MkOrderServiceImpl implements IMkOrderService
     @Transactional(rollbackFor = Exception.class)
     public int updateOrder(MkOrder order)
     {
+        // 明细价格校验：允许0元赠品行，但所有明细不能全部为0
+        checkItemPrices(order.getItemList());
         // 驳回状态修改后重置为待审核，清空审核信息（审核日志保留）
         MkOrder existing = mkOrderMapper.selectOrderById(order.getOrderId());
         if (existing != null && "5".equals(existing.getOrderStatus()))
