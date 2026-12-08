@@ -15,6 +15,16 @@ public interface ISafetyRemindService {
     public int countByStatus(String remindStatus);
 
     /**
+     * 查询同类型同关联对象下未处理的提醒（定时扫描去重用）
+     */
+    public SafetyRemind selectUnhandledRemind(String remindType, Long relatedId);
+
+    /**
+     * 刷新未处理提醒的内容/剩余天数/到期日/通知级别
+     */
+    public int refreshRemindContent(SafetyRemind safetyRemind);
+
+    /**
      * 到期提醒按类型统计
      */
     public List<Map<String, Object>> getRemindCountByType();

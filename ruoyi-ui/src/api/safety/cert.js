@@ -15,3 +15,9 @@ export function updateCert(data) {
 export function delCert(certId) {
   return request({ url: '/safety/cert/' + certId, method: 'delete' })
 }
+export function getRemindConfig() {
+  return request({ url: '/safety/cert/remindConfig', method: 'get' })
+}
+export function saveRemindConfig(data) {
+  return request({ url: '/safety/cert/remindConfig', method: 'put', data: data })
+}

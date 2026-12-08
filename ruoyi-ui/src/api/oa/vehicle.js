@@ -51,3 +51,13 @@ export function delOaVehicle(vehicleId) {
     method: 'delete'
   })
 }
+
+// 获取车辆保险到期提醒周期配置
+export function getVehicleRemindConfig() {
+  return request({ url: '/oa/vehicle/remindConfig', method: 'get' })
+}
+
+// 保存车辆保险到期提醒周期配置
+export function saveVehicleRemindConfig(data) {
+  return request({ url: '/oa/vehicle/remindConfig', method: 'put', data: data })
+}
