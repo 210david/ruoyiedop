@@ -55,15 +55,15 @@ public class LicenseManager
         "E9d0~L1c#ense$K4y", "@2026!EDOP&Pack", "*V1^Secure(Seed)"
     };
 
-    /** 内置验签公钥（X.509 SPKI，Base64）——与厂商签发私钥 license_private_key.pem 配对 */
+    /** 内置验签公钥（X.509 SPKI，Base64） */
     private static final String LICENSE_PUBLIC_KEY =
-        "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu4KohzQTItvR36CUhl+0"
-      + "cn/qYCn4SXvuYblhqReNajltrj1/loBZYhKYfW/OqS4wPUtN4l57TCvCoA6vGi4q"
-      + "iHaU2bt+3yXiu9ROEbuc8SCIuCxQENHVVlHR6lpSaSELDPWSxB9MoEArflIsudqr"
-      + "lA4tJWSLsa7gyceOg4cBEXZPue86SP9cfjU08tRMi6M/rhrEsTCtOa014eJhmYBn"
-      + "3flDAHAM1sYjZflF/JlmFmRBnqeDZCQUHG7II9nmNRYlC8pALFdQudVGPluoQKLo"
-      + "3bjM97e8owxCIt2Qviz+OqhoJkbwHaNvcm+fwMkJ5EGNlg2tflDd/6MqnecShoEA"
-      + "3wIDAQAB";
+        "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAydTsFzwr7mKrkdcrIXIi"
+      + "tdN3xa9kYbpffG7Voco8xTfdBgxFYxNMTeRLf8wtFWVhRpseez8peCass3S6v5L/"
+      + "j03aOxMDACc42GDyWFQJAMbcciD5tniAPzCzVcFJZcI9OVVnhmahL7BIjK7gKctc"
+      + "dkCnGFI5IPuTPnpUJ/Va4YUa/OGIgQ2u1ru+N+qd6TNfppNjm7n93cs9X14Np1VK"
+      + "zYz5Iu8IuXzTacBO/NXRelVRuvv4mvtXgGfytcP5AfM3TFi5PS02Tx8czjdHL7o0"
+      + "HoXMqHle1w6TC2sPCnjsi7CnX8av9ay2RLgLnFyc1oaGuJ6NFW2J46nF/Fqslsfv"
+      + "0QIDAQAB";
 
     @Autowired
     private RuoYiConfig ruoyiConfig;
