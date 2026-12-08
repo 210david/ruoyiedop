@@ -186,6 +186,7 @@
         <result property="shippedQty"    column="shipped_qty"/>
         <result property="unitPrice"     column="unit_price"/>
         <result property="subtotal"      column="subtotal"/>
+        <result property="warehouseId"   column="warehouse_id"/>
         <result property="createTime"    column="create_time"/>
         <result property="remark"        column="remark"/>
     </resultMap>
@@ -242,7 +243,7 @@
     <select id="selectOrderItems" parameterType="Long" resultMap="MkOrderItemResult">
         SELECT oi.item_id, oi.order_id, oi.line_no, oi.material_id, oi.material_code,
                oi.product_name, oi.product_spec, oi.unit, oi.quantity, oi.shipped_qty,
-               oi.unit_price, oi.subtotal, oi.create_time, oi.remark
+               oi.unit_price, oi.subtotal, oi.warehouse_id, oi.create_time, oi.remark
         FROM mk_order_item oi
         WHERE oi.order_id = #{orderId}
         ORDER BY oi.line_no
@@ -262,8 +263,8 @@
     </insert>
 
     <insert id="insertOrderItem" parameterType="MkOrderItem">
-        INSERT INTO mk_order_item (order_id, line_no, material_id, material_code, product_name, product_spec, unit, quantity, shipped_qty, unit_price, subtotal, create_time, remark)
-        VALUES (#{orderId}, #{lineNo}, #{materialId}, #{materialCode}, #{productName}, #{productSpec}, #{unit}, #{quantity}, #{shippedQty}, #{unitPrice}, #{subtotal}, sysdate(), #{remark})
+        INSERT INTO mk_order_item (order_id, line_no, material_id, material_code, product_name, product_spec, unit, quantity, shipped_qty, unit_price, subtotal, warehouse_id, create_time, remark)
+        VALUES (#{orderId}, #{lineNo}, #{materialId}, #{materialCode}, #{productName}, #{productSpec}, #{unit}, #{quantity}, #{shippedQty}, #{unitPrice}, #{subtotal}, #{warehouseId}, sysdate(), #{remark})
     </insert>
 
     <update id="updateOrder" parameterType="MkOrder">
@@ -316,10 +317,13 @@
         WHERE order_id = #{orderId}
     </update>
 
-    <!-- 更新明细已发货数量 -->
+    <!-- 更新明细已发货数量（warehouseId 非空时同步回写本次出库仓库） -->
     <update id="updateItemShippedQty" parameterType="MkOrderItem">
         UPDATE mk_order_item
-        SET shipped_qty = #{shippedQty}
+        <set>
+            shipped_qty = #{shippedQty},
+            <if test="warehouseId != null">warehouse_id = #{warehouseId},</if>
+        </set>
         WHERE item_id = #{itemId}
     </update>
 
