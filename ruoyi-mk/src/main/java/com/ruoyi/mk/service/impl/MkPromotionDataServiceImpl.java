@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
+import com.ruoyi.common.utils.ImportErrorUtils;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.mk.domain.MkPromotionData;
@@ -145,7 +146,7 @@ public class MkPromotionDataServiceImpl implements IMkPromotionDataService
             }
             catch (Exception e)
             {
-                errorReason = "处理异常：" + e.getMessage();
+                errorReason = ImportErrorUtils.friendly(e);
             }
 
             if (errorReason != null)
@@ -196,6 +197,7 @@ public class MkPromotionDataServiceImpl implements IMkPromotionDataService
     private Map<String, Object> buildFailureItem(MkPromotionData row, String errorReason)
     {
         Map<String, Object> item = new java.util.LinkedHashMap<>();
+        item.put("errorReason", errorReason);
         item.put("packageId", row.getPackageId() != null ? row.getPackageId().toString() : "");
         item.put("importPackageTitle", StringUtils.isNotEmpty(row.getImportPackageTitle()) ? row.getImportPackageTitle() : "");
         item.put("dataDate", row.getDataDate() != null ? new java.text.SimpleDateFormat("yyyy-MM-dd").format(row.getDataDate()) : "");
@@ -204,7 +206,6 @@ public class MkPromotionDataServiceImpl implements IMkPromotionDataService
         item.put("likeCount", row.getLikeCount() != null ? row.getLikeCount().toString() : "");
         item.put("commentCount", row.getCommentCount() != null ? row.getCommentCount().toString() : "");
         item.put("leadCount", row.getLeadCount() != null ? row.getLeadCount().toString() : "");
-        item.put("errorReason", errorReason);
         return item;
     }
 

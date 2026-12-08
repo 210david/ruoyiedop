@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.common.utils.ImportErrorUtils;
 import com.ruoyi.common.utils.poi.ExcelUtil;
 import com.ruoyi.safety.domain.SafetyTrainingAttendee;
 import com.ruoyi.safety.domain.SafetyTrainingCert;
@@ -143,9 +144,7 @@ public class SafetyTrainingAttendeeServiceImpl implements ISafetyTrainingAttende
             catch (Exception e)
             {
                 failureNum++;
-                String errMsg = e.getMessage();
-                if (errMsg != null && errMsg.length() > 200) { errMsg = errMsg.substring(0, 200) + "..."; }
-                failureList.add(buildFailureItem(attendee, errMsg != null ? errMsg : "未知错误"));
+                failureList.add(buildFailureItem(attendee, ImportErrorUtils.friendly(e)));
             }
         }
         // 构建返回结果（结构化明细）
@@ -222,6 +221,7 @@ public class SafetyTrainingAttendeeServiceImpl implements ISafetyTrainingAttende
     private Map<String, Object> buildFailureItem(SafetyTrainingAttendee row, String errorReason)
     {
         Map<String, Object> item = new LinkedHashMap<>();
+        item.put("errorReason", errorReason);
         item.put("userName", row.getUserName() != null ? row.getUserName() : "");
         item.put("deptName", row.getDeptName() != null ? row.getDeptName() : "");
         item.put("signInStatus", dictText(row.getSignInStatus(), "0=未签到,1=已签到,2=请假"));
@@ -230,7 +230,6 @@ public class SafetyTrainingAttendeeServiceImpl implements ISafetyTrainingAttende
         item.put("examScore", row.getExamScore() != null ? row.getExamScore().toString() : "");
         item.put("isPass", dictText(row.getIsPass(), "0=不合格,1=合格"));
         item.put("examTime", row.getExamTime() != null ? row.getExamTime().toString() : "");
-        item.put("errorReason", errorReason);
         return item;
     }
 
