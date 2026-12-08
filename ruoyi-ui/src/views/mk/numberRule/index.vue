@@ -299,6 +299,7 @@
               <el-col :span="12">
                 <el-form-item label="当前序列号">
                   <el-input-number v-model="form.currentSeq" :min="0" controls-position="right" style="width: 100%" :disabled="true" />
+                  <span style="color: #909399; font-size: 12px;">由系统自动维护：保存时若「序列号起始值」高于当前序列号，会自动拨号使下一个编号从新起始值开始；低于时不回拨，防止编号重复</span>
                 </el-form-item>
               </el-col>
             </el-row>
@@ -494,8 +495,29 @@ function buildLocalPreview() {
     str += dateStr
   }
   const seqLen = form.value.seqLength || 4
+  // 预览显示系统实际会发出的下一个序号（与后端取号/保存拨号语义一致）：
+  // 起始值高于当前进度时，保存后会自动拨号到 起始值-1，下一个号即起始值；
+  // 否则从当前序列号继续递增。新规则（无当前序列号）从起始值开始。
   const startVal = form.value.seqStart || 1
-  str += String(startVal).padStart(seqLen, '0')
+  const curSeq = Number(form.value.currentSeq) || 0
+  const stepVal = form.value.step || 1
+  let nextSeq
+  if (resetType === '4') {
+    // 按动态前缀重置：预览第一个启用且已发号的前缀映射的下一个序号
+    let mapped = null
+    if (form.value.prefixFieldEnabled === '1' && form.value.prefixList) {
+      const firstUsed = form.value.prefixList.find(p => p.enabled === '1' && (Number(p.currentSeq) || 0) > 0)
+      if (firstUsed) mapped = (Number(firstUsed.currentSeq) || 0) + stepVal
+    }
+    nextSeq = mapped != null ? mapped : startVal
+  } else if (startVal > curSeq) {
+    nextSeq = startVal
+  } else if (curSeq === 0) {
+    nextSeq = startVal
+  } else {
+    nextSeq = curSeq + stepVal
+  }
+  str += String(nextSeq).padStart(seqLen, '0')
   previewText.value = str
 }
 
@@ -577,11 +599,26 @@ function submitForm() {
           return
         }
       }
-      if (form.value.ruleId != undefined) {
-        updateNumberRule(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); open.value = false; getList() })
-      } else {
-        addNumberRule(form.value).then(() => { proxy.$modal.msgSuccess('新增成功'); open.value = false; getList() })
+      const doSave = () => {
+        if (form.value.ruleId != undefined) {
+          updateNumberRule(form.value).then(() => { proxy.$modal.msgSuccess('修改成功'); open.value = false; getList() })
+        } else {
+          addNumberRule(form.value).then(() => { proxy.$modal.msgSuccess('新增成功'); open.value = false; getList() })
+        }
       }
+      if (form.value.ruleId != undefined && form.value.resetType !== '4') {
+        // 起始值不高于当前序列号时不会生效（不回拨防重号），提前提醒
+        const start = form.value.seqStart || 1
+        const cur = Number(form.value.currentSeq) || 0
+        if (start <= cur) {
+          proxy.$modal.confirm(
+            '序列号起始值 ' + start + ' 不大于当前序列号 ' + cur + '，本次保存不会回拨序号（避免与已发出的编号重复），' +
+            '新起始值仅在下次重置时生效。是否继续保存？'
+          ).then(() => doSave()).catch(() => {})
+          return
+        }
+      }
+      doSave()
     }
   })
 }

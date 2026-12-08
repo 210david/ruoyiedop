@@ -33,9 +33,13 @@ public class MkNumberRuleServiceImpl implements IMkNumberRuleService
     public List<MkNumberRule> selectRuleList(MkNumberRule rule)
     {
         List<MkNumberRule> list = mkNumberRuleMapper.selectRuleList(rule);
-        // 为每条规则生成预览编号
+        // 为每条规则生成预览编号；按动态前缀重置的规则需先加载映射子表，否则预览序号不准
         for (MkNumberRule r : list)
         {
+            if ("4".equals(r.getResetType()))
+            {
+                r.setPrefixList(mkNumberRulePrefixMapper.selectPrefixListByRuleId(r.getRuleId()));
+            }
             r.setPreview(previewNumber(r));
         }
         return list;
@@ -139,18 +143,20 @@ public class MkNumberRuleServiceImpl implements IMkNumberRuleService
     @Transactional(rollbackFor = Exception.class)
     public int updateRule(MkNumberRule rule)
     {
-        if (StringUtils.isNotEmpty(rule.getRuleCode()))
+        MkNumberRule existing = mkNumberRuleMapper.selectRuleById(rule.getRuleId());
+        if (existing == null)
         {
-            MkNumberRule existing = mkNumberRuleMapper.selectRuleById(rule.getRuleId());
-            if (existing != null && !existing.getRuleCode().equals(rule.getRuleCode()))
+            throw new ServiceException("编号规则不存在或已被删除");
+        }
+        if (StringUtils.isNotEmpty(rule.getRuleCode()) && !existing.getRuleCode().equals(rule.getRuleCode()))
+        {
+            if (!checkRuleCodeUnique(rule))
             {
-                if (!checkRuleCodeUnique(rule))
-                {
-                    throw new ServiceException("规则编码'" + rule.getRuleCode() + "'已存在");
-                }
+                throw new ServiceException("规则编码'" + rule.getRuleCode() + "'已存在");
             }
         }
         validateDynamicPrefixConfig(rule);
+        syncSeqStart(rule, existing);
         int rows = mkNumberRuleMapper.updateRule(rule);
         // 更新动态前缀映射子表（先删后增）
         if (rows > 0 && rule.getPrefixList() != null)
@@ -171,6 +177,46 @@ public class MkNumberRuleServiceImpl implements IMkNumberRuleService
             }
         }
         return rows;
+    }
+
+    /**
+     * 序列号起始值生效同步（根治"改了起始值却不生效"）：
+     * 序列号实际记账的是"当前序列号"，起始值只在重置/首次使用时生效。
+     * 因此当保存规则时新起始值高于当前进度，自动把当前序列号拨到 起始值-1，
+     * 使下一个编号正好从新的起始值开始；
+     * 起始值不高于当前进度时不回拨（避免与已发出的编号冲突），当前序列号保持不变。
+     * 按动态前缀重置（resetType=4）的规则由各前缀映射独立计号，对每条映射同样应用该同步。
+     */
+    private void syncSeqStart(MkNumberRule rule, MkNumberRule existing)
+    {
+        Long start = rule.getSeqStart();
+        if (start == null)
+        {
+            return;
+        }
+        if ("4".equals(rule.getResetType()))
+        {
+            if (rule.getPrefixList() != null)
+            {
+                for (MkNumberRulePrefix p : rule.getPrefixList())
+                {
+                    long cur = p.getCurrentSeq() != null ? p.getCurrentSeq() : 0L;
+                    if (start > cur)
+                    {
+                        p.setCurrentSeq(start - 1);
+                    }
+                }
+            }
+            return;
+        }
+        long cur = existing.getCurrentSeq() != null ? existing.getCurrentSeq() : 0L;
+        if (start > cur)
+        {
+            // 拨号到 起始值-1：下一个编号正好是起始值
+            rule.setCurrentSeq(start - 1);
+            mkNumberRuleMapper.updateRuleSeqOnly(rule);
+        }
+        // 不回拨：起始值 <= 当前进度时保持库中序列号不变，避免重复发号
     }
 
     @Override
@@ -355,6 +401,8 @@ public class MkNumberRuleServiceImpl implements IMkNumberRuleService
 
     /**
      * 生成预览编号（不消耗序列号）
+     * 预览显示系统实际会发出的下一个编号：与 generateNumber 的序号计算保持一致，
+     * 避免按起始值预览与实际发号不一致造成误导
      */
     @Override
     public String previewNumber(MkNumberRule rule)
@@ -364,7 +412,7 @@ public class MkNumberRuleServiceImpl implements IMkNumberRuleService
             return "";
         }
         String dateStr = buildDateStr(rule.getDateFormat(), rule.getResetType());
-        long previewSeq = rule.getSeqStart() != null ? rule.getSeqStart() : 1L;
+        long previewSeq = computeNextSeqPreview(rule);
         // 固定前缀始终使用 rule.getPrefix()
         String fixedPrefix = rule.getPrefix();
         // 预览时显示第一个启用的动态前缀作为示例
@@ -381,6 +429,39 @@ public class MkNumberRuleServiceImpl implements IMkNumberRuleService
             }
         }
         return buildNumber(rule, fixedPrefix, dynamicPrefix, dateStr, previewSeq);
+    }
+
+    /**
+     * 计算预览用"下一个序号"：与 generateNumber 的取号逻辑一致（不落库）
+     */
+    private long computeNextSeqPreview(MkNumberRule rule)
+    {
+        long start = rule.getSeqStart() != null ? rule.getSeqStart() : 1L;
+        long step = rule.getStep() != null ? rule.getStep() : 1L;
+        // 按动态前缀重置：预览第一个启用且已发号的前缀映射的下一个序号；未发号则从起始值开始
+        if ("4".equals(rule.getResetType()) && rule.getPrefixList() != null)
+        {
+            for (MkNumberRulePrefix p : rule.getPrefixList())
+            {
+                if ("1".equals(p.getEnabled()) && p.getCurrentSeq() != null && p.getCurrentSeq() > 0)
+                {
+                    return p.getCurrentSeq() + step;
+                }
+            }
+            return start;
+        }
+        // 日期重置判断：与 generateNumber 一致
+        boolean needReset = false;
+        if (StringUtils.isNotEmpty(rule.getDateFormat()))
+        {
+            String today = buildDateStr(rule.getDateFormat(), rule.getResetType());
+            needReset = !today.equals(rule.getCurrentDateStr());
+        }
+        if (needReset || rule.getCurrentSeq() == null || rule.getCurrentSeq() == 0)
+        {
+            return start;
+        }
+        return rule.getCurrentSeq() + step;
     }
 
     /**
