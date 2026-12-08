@@ -112,7 +112,7 @@ echo.
 
 rem ---- input connection params (password typed, never stored) ----
 set "DB_USER=root"
-set /p DB_USER=MySQL username [default root]:
+set /p DB_USER=MySQL username, LOWERCASE [default root]:
 if "%DB_USER%"=="" set "DB_USER=root"
 
 set "DB_PASS="
