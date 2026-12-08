@@ -135,6 +135,17 @@ public class MkOrderController extends BaseController
     }
 
     /**
+     * 开单出库弹窗可用库存：按订单明细商品返回 物料 -> 仓库 -> 可用库存（qty - lock_qty）映射
+     * 供「可出库」列展示（仓库库存口径）与多仓分配前端预校验
+     */
+    @PreAuthorize("@ss.hasPermi('marketing:order:edit')")
+    @GetMapping("/outboundStock/{orderId}")
+    public AjaxResult outboundStock(@PathVariable("orderId") Long orderId)
+    {
+        return AjaxResult.success(saleBillingService.getOutboundStock(orderId));
+    }
+
+    /**
      * 销售开单冲红（红字反冲）：镜像负数出库单 + 库存回补 + 发货单取消，订单回到已审核可重新开单
      */
     @Log(title = "订单管理", businessType = BusinessType.UPDATE)

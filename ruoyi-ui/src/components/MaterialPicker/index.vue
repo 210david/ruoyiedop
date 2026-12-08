@@ -15,11 +15,11 @@
     <div class="material-picker">
       <!-- 搜索栏 -->
       <div class="material-picker-search">
-        <el-input v-model="queryParams.materialCode" placeholder="物料编码" clearable size="small" style="width: 180px" @keyup.enter="handleQuery">
+        <el-input v-model="queryParams.materialCode" :placeholder="term + '编码'" clearable size="small" style="width: 180px" @keyup.enter="handleQuery">
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
-        <el-input v-model="queryParams.materialName" placeholder="物料名称" clearable size="small" style="width: 180px; margin-left: 8px" @keyup.enter="handleQuery" />
-        <el-select v-model="queryParams.materialType" placeholder="物料类型" clearable size="small" style="width: 130px; margin-left: 8px" @change="handleQuery">
+        <el-input v-model="queryParams.materialName" :placeholder="term + '名称'" clearable size="small" style="width: 180px; margin-left: 8px" @keyup.enter="handleQuery" />
+        <el-select v-model="queryParams.materialType" :placeholder="term + '类型'" clearable size="small" style="width: 130px; margin-left: 8px" @change="handleQuery">
           <el-option v-for="item in availableMaterialTypes" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
         <el-button type="primary" plain icon="Search" size="small" style="margin-left: 8px" @click="handleQuery">查询</el-button>
@@ -43,9 +43,9 @@
               <el-radio :model-value="selectedId" :value="row.materialId" @click.stop="onRowClick(row)"><span /></el-radio>
             </template>
           </el-table-column>
-          <el-table-column label="物料编码" prop="materialCode" width="140" show-overflow-tooltip />
-          <el-table-column label="物料名称" prop="materialName" min-width="160" show-overflow-tooltip />
-          <el-table-column label="物料类型" prop="materialType" width="90" align="center">
+          <el-table-column :label="term + '编码'" prop="materialCode" width="140" show-overflow-tooltip />
+          <el-table-column :label="term + '名称'" prop="materialName" min-width="160" show-overflow-tooltip />
+          <el-table-column :label="term + '类型'" prop="materialType" width="90" align="center">
             <template #default="scope"><span class="badge" :class="materialTypeBadgeClass(scope.row.materialType)">{{ materialTypeLabel(scope.row.materialType) }}</span></template>
           </el-table-column>
           <el-table-column label="规格型号" prop="specModel" width="130" show-overflow-tooltip />
@@ -75,7 +75,7 @@
 </template>
 
 <script setup>
-import { listMaterial } from '@/api/wms/material'
+import { listMaterial, getMaterial } from '@/api/wms/material'
 
 const { proxy } = getCurrentInstance()
 const { wms_unit, wms_material_type } = proxy.useDict('wms_unit', 'wms_material_type')
@@ -85,10 +85,25 @@ const props = defineProps({
     type: String,
     default: '选择物料'
   },
+  /** 业务称谓：营销模块传「商品」，默认「物料」（仅影响弹窗内的文案，不改变取值） */
+  term: {
+    type: String,
+    default: '物料'
+  },
   /** 物料类型列表（用于过滤，如 ['1','2'] 表示半成品+成品） */
   materialTypes: {
     type: Array,
     default: () => []
+  },
+  /** 物料类型标签列表（按字典标签过滤，兼容 4 类/6 类两套物料类型口径，优先于 materialTypes） */
+  materialTypeLabels: {
+    type: Array,
+    default: () => []
+  },
+  /** 置顶物料类型（如销售开单传 '1' 成品：该类型排最前，其余按原排序） */
+  typeFirst: {
+    type: String,
+    default: ''
   }
 })
 
@@ -101,6 +116,8 @@ const total = ref(0)
 const selectedId = ref(null)
 const selectedRow = ref(null)
 const tableRef = ref()
+/** 打开弹窗时待回显的物料ID（弹窗 open 事件后再定位） */
+const pendingId = ref(null)
 
 const queryParams = reactive({
   pageNum: 1,
@@ -109,41 +126,71 @@ const queryParams = reactive({
   materialName: undefined,
   materialType: undefined,
   materialTypes: [],
-  status: '0'
+  status: '0',
+  params: {}
 })
 
-/** 可选的物料类型（受 props.materialTypes 限制） */
+/** 按标签解析出的类型值（兼容 4 类/6 类两种字典口径） */
+const resolvedTypeValues = computed(() => {
+  if (props.materialTypeLabels.length > 0) {
+    return (wms_material_type.value || [])
+      .filter(d => props.materialTypeLabels.includes(d.label))
+      .map(d => d.value)
+  }
+  return props.materialTypes
+})
+
+/** 可选的物料类型（受 props.materialTypes / materialTypeLabels 限制） */
 const availableMaterialTypes = computed(() => {
-  if (props.materialTypes.length > 0) {
-    return wms_material_type.value.filter(d => props.materialTypes.includes(d.value))
+  const vals = resolvedTypeValues.value
+  if (vals.length > 0) {
+    return wms_material_type.value.filter(d => vals.includes(d.value))
   }
   return wms_material_type.value
 })
 
-/** 弹窗打开时初始化 */
+/** 弹窗打开时初始化（并回显当前已选物料） */
 function onOpen() {
   queryParams.materialCode = undefined
   queryParams.materialName = undefined
   queryParams.materialType = undefined
-  queryParams.materialTypes = props.materialTypes.length > 0 ? [...props.materialTypes] : []
+  queryParams.materialTypes = resolvedTypeValues.value.length > 0 ? [...resolvedTypeValues.value] : []
   queryParams.pageNum = 1
-  selectedId.value = null
+  selectedId.value = pendingId.value
   selectedRow.value = null
-  getList()
+  if (pendingId.value) {
+    // 按ID加载已选物料：定位到该物料所在页，保证弹窗内可见且"确定"按钮可用
+    getMaterial(pendingId.value).then(res => {
+      const material = res.data
+      if (material) {
+        selectedRow.value = material
+        queryParams.materialCode = material.materialCode
+      }
+      getList()
+    }).catch(() => getList())
+  } else {
+    getList()
+  }
 }
 
 /** 加载物料列表 */
 function getList() {
   loading.value = true
+  // 置顶类型（如成品）由后端排序：params.typeFirst 透传
+  queryParams.params = props.typeFirst ? { typeFirst: props.typeFirst } : {}
   listMaterial(queryParams).then(res => {
     list.value = res.rows
     total.value = res.total
     loading.value = false
     // 回显选中行
     if (selectedId.value) {
+      const current = list.value.find(r => r.materialId === selectedId.value)
+      if (current) {
+        selectedRow.value = current
+      }
       nextTick(() => {
-        if (tableRef.value) {
-          tableRef.value.setCurrentRow(list.value.find(r => r.materialId === selectedId.value))
+        if (tableRef.value && current) {
+          tableRef.value.setCurrentRow(current)
         }
       })
     }
@@ -185,6 +232,8 @@ function handleConfirm() {
     materialCode: selectedRow.value.materialCode,
     materialName: selectedRow.value.materialName,
     materialType: selectedRow.value.materialType,
+    costPrice: selectedRow.value.costPrice,
+    salePrice: selectedRow.value.salePrice,
     specModel: selectedRow.value.specModel,
     unit: selectedRow.value.unit,
     isBatchManage: selectedRow.value.isBatchManage || '0',
@@ -193,12 +242,12 @@ function handleConfirm() {
   visible.value = false
 }
 
-/** 打开弹窗 */
+/** 打开弹窗
+ * @param {number|string} [currentMaterialId] 当前已选物料ID，传入后打开时自动回显
+ */
 function open(currentMaterialId) {
+  pendingId.value = currentMaterialId || null
   visible.value = true
-  if (currentMaterialId) {
-    selectedId.value = currentMaterialId
-  }
 }
 
 /** 单位标签 */

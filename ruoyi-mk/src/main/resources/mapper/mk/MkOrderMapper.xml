@@ -317,12 +317,13 @@
         WHERE order_id = #{orderId}
     </update>
 
-    <!-- 更新明细已发货数量（warehouseId 非空时同步回写本次出库仓库） -->
+    <!-- 更新明细已发货数量（warehouseId 非空时同步回写本次出库仓库；remark 非空时同步回写明细备注） -->
     <update id="updateItemShippedQty" parameterType="MkOrderItem">
         UPDATE mk_order_item
         <set>
             shipped_qty = #{shippedQty},
             <if test="warehouseId != null">warehouse_id = #{warehouseId},</if>
+            <if test="remark != null">remark = #{remark},</if>
         </set>
         WHERE item_id = #{itemId}
     </update>

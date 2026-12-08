@@ -3,9 +3,11 @@ package com.ruoyi.mk.service.impl;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -104,6 +106,7 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
             oi.setSubtotal(subtotal);
             oi.setShippedQty(item.getQuantity());
             oi.setDeliverQty(item.getQuantity());
+            oi.setRemark(item.getRemark());
             orderItems.add(oi);
             totalAmount = totalAmount.add(subtotal);
             totalQty = totalQty.add(item.getQuantity());
@@ -206,9 +209,36 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
-    public Map<String, Object> outboundOrder(Long orderId, Long warehouseId, List<Map<String, Object>> reqItems)
+    @Transactional(readOnly = true)
+    public Map<Long, Map<Long, BigDecimal>> getOutboundStock(Long orderId)
     {
+        List<MkOrderItem> items = mkOrderMapper.selectOrderItems(orderId);
+        Map<Long, Map<Long, BigDecimal>> stockMap = new HashMap<>();
+        if (items == null || items.isEmpty()) { return stockMap; }
+        List<Long> materialIds = items.stream()
+                .map(MkOrderItem::getMaterialId)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+        if (materialIds.isEmpty()) { return stockMap; }
+        for (Map<String, Object> row : billingMapper.selectAvailableStock(materialIds))
+        {
+            Long materialId = Long.valueOf(String.valueOf(row.get("materialId")));
+            Long warehouseId = Long.valueOf(String.valueOf(row.get("warehouseId")));
+            BigDecimal available = row.get("available") == null ? BigDecimal.ZERO : new BigDecimal(String.valueOf(row.get("available")));
+            stockMap.computeIfAbsent(materialId, k -> new HashMap<>()).put(warehouseId, available);
+        }
+        // 无库存记录的物料补空映射，前端取值时得到 0 而非报错
+        for (Long materialId : materialIds)
+        {
+            stockMap.computeIfAbsent(materialId, k -> new HashMap<>());
+        }
+        return stockMap;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Map<String, Object> outboundOrder(Long orderId, Long warehouseId, List<Map<String, Object>> reqItems)    {
         String operName = SecurityUtils.getUsername();
         MkOrder order = mkOrderMapper.selectOrderById(orderId);
         if (order == null)
@@ -222,9 +252,14 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
         // warehouseId 可为空：新前端按明细逐行携带仓库（默认一楼成品库），旧接口仍走主仓库
 
         // 本次出库数量 itemId -> quantity；为空表示按剩余数量全量出库（兼容旧调用）
-        // 同时收集明细级发货仓库 itemId -> warehouseId（开单出库弹窗逐行选择，默认一楼成品库）
+        // 同时收集明细级发货仓库（开单出库弹窗逐行选择，默认一楼成品库）：
+        //   reqWhSeqMap：itemId -> 有序仓库列表（多选，按选择顺序优先扣第一个仓库，不够再依次补）
+        //   reqWhMap：itemId -> 单仓库（兼容旧前端）
+        // 以及明细级备注 itemId -> remark（弹窗内可编辑，保存后回写订单明细备注）
         Map<Long, BigDecimal> reqMap = new HashMap<>();
         Map<Long, Long> reqWhMap = new HashMap<>();
+        Map<Long, List<Long>> reqWhSeqMap = new HashMap<>();
+        Map<Long, String> reqRemarkMap = new HashMap<>();
         if (reqItems != null)
         {
             for (Map<String, Object> it : reqItems)
@@ -233,10 +268,25 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
                 Long itemId = Long.valueOf(String.valueOf(it.get("itemId")));
                 BigDecimal qty = new BigDecimal(String.valueOf(it.get("quantity")));
                 if (qty.compareTo(BigDecimal.ZERO) > 0) { reqMap.put(itemId, qty); }
+                Object itWhs = it.get("warehouseIds");
+                if (itWhs instanceof List)
+                {
+                    List<Long> whSeq = new ArrayList<>();
+                    for (Object o : (List<?>) itWhs)
+                    {
+                        if (o != null && !String.valueOf(o).isEmpty()) { whSeq.add(Long.valueOf(String.valueOf(o))); }
+                    }
+                    if (!whSeq.isEmpty()) { reqWhSeqMap.put(itemId, whSeq); }
+                }
                 Object itWh = it.get("warehouseId");
                 if (itWh != null && !String.valueOf(itWh).isEmpty())
                 {
                     reqWhMap.put(itemId, Long.valueOf(String.valueOf(itWh)));
+                }
+                Object itRemark = it.get("remark");
+                if (itRemark != null)
+                {
+                    reqRemarkMap.put(itemId, String.valueOf(itRemark));
                 }
             }
         }
@@ -250,6 +300,8 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
         BigDecimal totalQty = BigDecimal.ZERO;
         BigDecimal totalAmount = BigDecimal.ZERO;
         List<MkOrderItem> pending = new ArrayList<>();
+        // 多仓分配片段：itemId -> [(warehouseId, qty)]，按用户选择的仓库顺序，优先第一个仓库出完
+        Map<Long, List<Object[]>> allocMap = new LinkedHashMap<>();
         for (MkOrderItem src : allItems)
         {
             BigDecimal ordered = src.getQuantity() == null ? BigDecimal.ZERO : src.getQuantity();
@@ -260,35 +312,81 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
             if (thisQty == null || thisQty.compareTo(BigDecimal.ZERO) <= 0) { continue; }
             if (thisQty.compareTo(left) > 0)
             {
-                throw new ServiceException("出库数量不能超过可出库数量：" + (src.getProductName() != null ? src.getProductName() : String.valueOf(src.getItemId())));
+                throw new ServiceException("出库数量不能超过订单剩余未出库数量：" + (src.getProductName() != null ? src.getProductName() : String.valueOf(src.getItemId())));
             }
-            // 明细级仓库：优先行上选择的仓库，缺省回退主仓库（旧调用）；两者皆空则拦截
-            Long lineWh = reqWhMap.containsKey(src.getItemId()) ? reqWhMap.get(src.getItemId()) : warehouseId;
-            if (lineWh == null)
+            // 发货仓库序列：多选优先（按选择顺序），缺省回退单仓库（旧前端），再回退主仓库（旧调用）
+            List<Long> whSeq = reqWhSeqMap.containsKey(src.getItemId())
+                    ? reqWhSeqMap.get(src.getItemId())
+                    : (reqWhMap.containsKey(src.getItemId())
+                        ? new ArrayList<>(java.util.Collections.singletonList(reqWhMap.get(src.getItemId())))
+                        : (warehouseId == null ? new ArrayList<>() : new ArrayList<>(java.util.Collections.singletonList(warehouseId))));
+            if (whSeq.isEmpty())
             {
                 throw new ServiceException("请为出库明细选择发货仓库：" + (src.getProductName() != null ? src.getProductName() : String.valueOf(src.getItemId())));
             }
-            MkOrderItem oi = new MkOrderItem();
-            oi.setItemId(src.getItemId());
-            oi.setMaterialId(src.getMaterialId());
-            oi.setMaterialCode(src.getMaterialCode());
-            oi.setProductName(src.getProductName());
-            oi.setProductSpec(src.getProductSpec());
-            oi.setUnit(src.getUnit());
-            oi.setQuantity(thisQty);
-            oi.setUnitPrice(src.getUnitPrice());
-            oi.setSubtotal(src.getUnitPrice() == null ? BigDecimal.ZERO : src.getUnitPrice().multiply(thisQty));
-            oi.setShippedQty(shipped.add(thisQty));
-            oi.setWarehouseId(lineWh);
-            pending.add(oi);
-            totalQty = totalQty.add(thisQty);
-            totalAmount = totalAmount.add(oi.getSubtotal());
+            // 查询各候选仓库的可用库存（qty - lock_qty），多仓时按顺序优先第一个仓库出完，不够再依次补
+            Map<Long, BigDecimal> whAvail = new HashMap<>();
+            for (Long wid : whSeq)
+            {
+                BigDecimal av = billingMapper.selectAvailableQty(src.getMaterialId(), wid);
+                whAvail.put(wid, av == null ? BigDecimal.ZERO : av);
+            }
+            // 多仓分配：数量从前往后切分，优先第一个仓库出完，不够再依次补；
+            // 受可用库存约束的仓库按库存封顶；单仓模式不预扣限制，沿用扣减时按负库存策略校验的原逻辑
+            List<Object[]> allocs = new ArrayList<>();
+            BigDecimal remainQty = thisQty;
+            boolean multiWh = whSeq.size() > 1;
+            for (int i = 0; i < whSeq.size() && remainQty.compareTo(BigDecimal.ZERO) > 0; i++)
+            {
+                Long wid = whSeq.get(i);
+                boolean negativeAllowed = stockPolicy.isAllowNegative(wid);
+                BigDecimal take = remainQty;
+                if (multiWh && !negativeAllowed)
+                {
+                    BigDecimal cap = whAvail.get(wid);
+                    if (cap.compareTo(BigDecimal.ZERO) <= 0) { continue; }
+                    if (take.compareTo(cap) > 0) { take = cap; }
+                }
+                allocs.add(new Object[]{wid, take});
+                remainQty = remainQty.subtract(take);
+            }
+            if (remainQty.compareTo(BigDecimal.ZERO) > 0)
+            {
+                BigDecimal totalAvail = BigDecimal.ZERO;
+                for (Long wid : whSeq) { totalAvail = totalAvail.add(whAvail.get(wid)); }
+                throw new ServiceException("商品【" + (src.getProductName() != null ? src.getProductName() : String.valueOf(src.getItemId()))
+                        + "】所选仓库可用库存合计不足（可用 " + totalAvail.toPlainString() + "，需 " + thisQty.toPlainString()
+                        + "），且均不允许负库存；请补货或选择其他仓库");
+            }
+            allocMap.put(src.getItemId(), allocs);
+            for (Object[] a : allocs)
+            {
+                Long wid = (Long) a[0];
+                BigDecimal take = (BigDecimal) a[1];
+                MkOrderItem oi = new MkOrderItem();
+                oi.setItemId(src.getItemId());
+                oi.setMaterialId(src.getMaterialId());
+                oi.setMaterialCode(src.getMaterialCode());
+                oi.setProductName(src.getProductName());
+                oi.setProductSpec(src.getProductSpec());
+                oi.setUnit(src.getUnit());
+                oi.setQuantity(take);
+                oi.setUnitPrice(src.getUnitPrice());
+                oi.setSubtotal(src.getUnitPrice() == null ? BigDecimal.ZERO : src.getUnitPrice().multiply(take));
+                oi.setShippedQty(shipped.add(thisQty));
+                oi.setWarehouseId(wid);
+                // 备注：出库弹窗编辑过则用编辑值，否则沿用订单明细备注
+                oi.setRemark(reqRemarkMap.containsKey(src.getItemId()) ? reqRemarkMap.get(src.getItemId()) : src.getRemark());
+                pending.add(oi);
+                totalQty = totalQty.add(take);
+                totalAmount = totalAmount.add(oi.getSubtotal());
+            }
         }
         if (pending.isEmpty())
         {
             throw new ServiceException(partialMode ? "请填写有效的本次出库数量" : "该订单明细已全部发货，请勿重复出库");
         }
-        if (partialMode && pending.size() < reqMap.size())
+        if (partialMode && allocMap.size() < reqMap.size())
         {
             throw new ServiceException("存在无效的出库明细，请核对本次出库数量");
         }
@@ -321,12 +419,6 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
             for (MkOrderItem oi : groupItems)
             {
                 deductStockByFefo(outboundId, outboundNo, oi, groupWhId, operName);
-                MkOrderItem upd = new MkOrderItem();
-                upd.setItemId(oi.getItemId());
-                upd.setShippedQty(oi.getShippedQty());
-                // 回写明细本次出库仓库，作为该行发货仓库档案（下次出库默认带出）
-                upd.setWarehouseId(oi.getWarehouseId());
-                mkOrderMapper.updateItemShippedQty(upd);
             }
             outboundNos.add(outboundNo);
 
@@ -334,6 +426,28 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
             String shipmentNo = createAutoShipment(order, groupWhId, outboundId, outboundNo,
                     groupQty, groupAmount, groupItems, operName);
             shipmentNos.add(shipmentNo);
+        }
+
+        // 明细回写：按行去重（多仓分配时同一明细会拆成多个片段，只回写一次最终档案仓库与备注）
+        Set<Long> writtenItemIds = new HashSet<>();
+        for (MkOrderItem oi : pending)
+        {
+            if (!writtenItemIds.add(oi.getItemId())) { continue; }
+            // 档案仓库：优先用户选择的第一个仓库（多仓时为首仓），否则保持原值
+            List<Long> whSeq = reqWhSeqMap.containsKey(oi.getItemId())
+                    ? reqWhSeqMap.get(oi.getItemId())
+                    : (reqWhMap.containsKey(oi.getItemId())
+                        ? new ArrayList<>(java.util.Collections.singletonList(reqWhMap.get(oi.getItemId())))
+                        : null);
+            Long archiveWh = (whSeq != null && !whSeq.isEmpty()) ? whSeq.get(0) : oi.getWarehouseId();
+            MkOrderItem upd = new MkOrderItem();
+            upd.setItemId(oi.getItemId());
+            // 已出库数量：取该明细所有片段中最大的 shippedQty（各片段值相同，均为含本次出库后的总量）
+            upd.setShippedQty(oi.getShippedQty());
+            // 回写明细发货仓库档案（下次出库默认带出）与备注（出库弹窗可编辑）
+            upd.setWarehouseId(archiveWh);
+            upd.setRemark(oi.getRemark());
+            mkOrderMapper.updateItemShippedQty(upd);
         }
 
         // 按全部明细的剩余数量决定状态：有剩余=部分出库发货(3)，无剩余=已出库发货(4)
@@ -410,7 +524,8 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
             d.put("unitPrice", oi.getUnitPrice());
             d.put("amount", oi.getSubtotal());
             d.put("operName", operName);
-            d.put("remark", "销售开单出库自动带出");
+            // 发货单明细备注：取订单明细备注（出库弹窗可编辑后的值），无备注时保留自动带出提示
+            d.put("remark", oi.getRemark() != null && !oi.getRemark().isEmpty() ? oi.getRemark() : "销售开单出库自动带出");
             billingMapper.insertAutoShipmentDetail(d);
         }
         return shipmentNo;
