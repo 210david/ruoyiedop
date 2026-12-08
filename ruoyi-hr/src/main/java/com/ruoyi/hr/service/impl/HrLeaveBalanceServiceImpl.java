@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.common.utils.ImportErrorUtils;
 import com.ruoyi.common.utils.poi.ExcelUtil;
 import com.ruoyi.hr.domain.HrEmployee;
 import com.ruoyi.hr.domain.HrLeaveBalance;
@@ -310,9 +311,7 @@ public class HrLeaveBalanceServiceImpl implements IHrLeaveBalanceService
             catch (Exception e)
             {
                 failureNum++;
-                String errMsg = e.getMessage();
-                if (errMsg != null && errMsg.length() > 200) { errMsg = errMsg.substring(0, 200) + "..."; }
-                failureList.add(buildFailureItem(bal, errMsg != null ? errMsg : "未知错误"));
+                failureList.add(buildFailureItem(bal, ImportErrorUtils.friendly(e)));
             }
         }
 
@@ -375,6 +374,7 @@ public class HrLeaveBalanceServiceImpl implements IHrLeaveBalanceService
     private Map<String, Object> buildFailureItem(HrLeaveBalance row, String errorReason)
     {
         Map<String, Object> item = new LinkedHashMap<>();
+        item.put("errorReason", errorReason);
         item.put("employeeNo", row.getEmployeeNo() != null ? row.getEmployeeNo() : "");
         item.put("employeeName", row.getEmployeeName() != null ? row.getEmployeeName() : "");
         item.put("deptName", row.getDeptName() != null ? row.getDeptName() : "");
@@ -384,7 +384,6 @@ public class HrLeaveBalanceServiceImpl implements IHrLeaveBalanceService
         item.put("usedDays", row.getUsedDays() != null ? row.getUsedDays().toString() : "");
         item.put("remainingDays", row.getRemainingDays() != null ? row.getRemainingDays().toString() : "");
         item.put("frozenDays", row.getFrozenDays() != null ? row.getFrozenDays().toString() : "");
-        item.put("errorReason", errorReason);
         return item;
     }
 

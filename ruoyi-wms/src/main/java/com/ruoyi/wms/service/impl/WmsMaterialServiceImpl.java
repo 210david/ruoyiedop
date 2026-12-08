@@ -14,6 +14,7 @@ import com.ruoyi.common.core.domain.entity.SysDictData;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.DictUtils;
+import com.ruoyi.common.utils.ImportErrorUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.wms.domain.WmsMaterial;
 import com.ruoyi.wms.domain.WmsGoodsCategory;
@@ -191,6 +192,13 @@ public class WmsMaterialServiceImpl implements IWmsMaterialService
                 {
                     // 新增：自动生成编码，设置默认值
                     row.setMaterialCode(generateMaterialCode(row.getMaterialType()));
+                    // 编码查重：编码规则序号位数不足或回绕时可能生成已存在的编码，提前拦截，
+                    // 避免数据库唯一键冲突后把 SQL 异常透给用户
+                    if (!checkMaterialCodeUnique(row))
+                    {
+                        throw new ServiceException("系统生成的物料编码「" + row.getMaterialCode() + "」已存在，"
+                            + "常见原因是编码规则可用序号不足，请检查后台编码规则设置后重新导入");
+                    }
                     row.setDelFlag("0");
                     if (StringUtils.isEmpty(row.getStatus()))
                     {
@@ -213,9 +221,7 @@ public class WmsMaterialServiceImpl implements IWmsMaterialService
             catch (Exception e)
             {
                 failureNum++;
-                String errMsg = e.getMessage();
-                if (errMsg != null && errMsg.length() > 200) { errMsg = errMsg.substring(0, 200) + "..."; }
-                failureList.add(buildFailureItem(row, errMsg != null ? errMsg : "未知错误"));
+                failureList.add(buildFailureItem(row, ImportErrorUtils.friendly(e)));
             }
         }
 
@@ -265,11 +271,12 @@ public class WmsMaterialServiceImpl implements IWmsMaterialService
     }
 
     /**
-     * 构建失败明细项
+     * 构建失败明细项（失败原因放在第一列，便于用户无需横向滚动即可看到）
      */
     private Map<String, Object> buildFailureItem(WmsMaterial row, String errorReason)
     {
         Map<String, Object> item = new LinkedHashMap<>();
+        item.put("errorReason", errorReason);
         item.put("materialName", row.getMaterialName() != null ? row.getMaterialName() : "");
         item.put("specModel", row.getSpecModel() != null ? row.getSpecModel() : "");
         item.put("unit", dictText(row.getUnit(), UNIT_REVERSE));
@@ -282,7 +289,6 @@ public class WmsMaterialServiceImpl implements IWmsMaterialService
         item.put("safetyStockMin", row.getSafetyStockMin() != null ? row.getSafetyStockMin() : "");
         item.put("safetyStockMax", row.getSafetyStockMax() != null ? row.getSafetyStockMax() : "");
         item.put("status", dictText(row.getStatus(), STATUS_REVERSE));
-        item.put("errorReason", errorReason);
         return item;
     }
 
