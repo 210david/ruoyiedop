@@ -40,9 +40,10 @@ export function delOrder(orderId) {
   return request({ url: '/mk/order/' + orderId, method: 'delete' })
 }
 
-// 已审核订单开单出库（列表操作）：items=[{itemId, quantity}]，为空则按剩余数量全量出库
-export function outboundOrder(orderId, warehouseId, items) {
-  return request({ url: '/mk/order/outbound/' + orderId, method: 'post', data: { warehouseId, items } })
+// 已审核订单开单出库（列表操作）：items=[{itemId, quantity, warehouseId}]，仓库按明细选择（默认一楼成品库）
+// 兼容旧调用：outboundOrder(orderId, null, items) 时全部明细走 items 外的统一仓库由后端兜底
+export function outboundOrder(orderId, items) {
+  return request({ url: '/mk/order/outbound/' + orderId, method: 'post', data: { items } })
 }
 
 // 订单发货（支持多次发货）
