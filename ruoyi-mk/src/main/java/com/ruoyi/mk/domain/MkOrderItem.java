@@ -59,6 +59,9 @@ public class MkOrderItem extends BaseEntity
     @Excel(name = "小计")
     private BigDecimal subtotal;
 
+    /** 发货仓库ID（开单出库时按明细选择，默认一楼成品库；开单阶段为空） */
+    private Long warehouseId;
+
     /** 本次发货数量（非持久化，仅用于前端传入） */
     private BigDecimal deliverQty;
 
@@ -86,6 +89,8 @@ public class MkOrderItem extends BaseEntity
     public void setUnitPrice(BigDecimal unitPrice) { this.unitPrice = unitPrice; }
     public BigDecimal getSubtotal() { return subtotal; }
     public void setSubtotal(BigDecimal subtotal) { this.subtotal = subtotal; }
+    public Long getWarehouseId() { return warehouseId; }
+    public void setWarehouseId(Long warehouseId) { this.warehouseId = warehouseId; }
     public BigDecimal getDeliverQty() { return deliverQty; }
     public void setDeliverQty(BigDecimal deliverQty) { this.deliverQty = deliverQty; }
 }

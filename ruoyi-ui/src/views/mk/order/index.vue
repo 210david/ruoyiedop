@@ -295,7 +295,7 @@
             本次出库明细
             <el-tag size="small" effect="plain" type="info">{{ outboundForm.items.length }} 行商品</el-tag>
           </div>
-          <span class="ob-header-stat">可出库总计：<b>{{ outboundLeftTotal }}</b></span>
+          <span class="ob-header-stat">可用库存合计：<b>{{ outboundStockTotal }}</b></span>
         </div>
         <div class="rd-card-body ob-table-body">
           <el-table :data="outboundForm.items" border size="small" max-height="360" v-loading="outboundLoading" class="ob-table">
@@ -343,7 +343,7 @@
           </el-table>
           <div class="ob-rule-tip">
             <el-icon class="ob-rule-tip-icon"><InfoFilled /></el-icon>
-            <span>发货仓库按明细逐行选择，默认<b>一楼成品库</b>，<b>支持多选</b>：单仓够发时只选一个仓库即可，库存不足时可加选其他仓库，提交后<b>按选择顺序优先从第一个仓库出完，不够再依次从后续仓库补</b>，各仓库分别生成出库单与发货单；备注可编辑并回写订单明细。可用库存 = 所选仓库结存数量 - 锁定数量。本次出库合计等于订单剩余时订单转为<b>已出库发货</b>，小于时转为<b>部分出库发货</b>，剩余可再次出库。</span>
+            <span>本次出库数量默认等于<b>订单剩余未出库数量</b>，可修改但不得超过它；不出的行请点击「删除」移除（出库数量不能为 0）。可用库存 = 所选仓库结存数量 - 锁定数量，<b>出库量超过可用库存时该行标红，提交时拦截提示</b>，请补货、加选仓库或调减数量。发货仓库默认<b>一楼成品库</b>，<b>支持多选</b>：单仓够发时只选一个仓库即可，提交后<b>按选择顺序优先从第一个仓库出完，不够再依次从后续仓库补</b>，各仓库分别生成出库单与发货单；备注可编辑并回写订单明细。本次出库合计等于订单剩余时订单转为<b>已出库发货</b>，小于时转为<b>部分出库发货</b>，剩余可再次出库。</span>
           </div>
         </div>
       </section>
@@ -1344,9 +1344,9 @@ const outboundLoading = ref(false)
 const outboundForm = ref({ orderId: null, orderNo: '', customerName: '', orderAmount: 0, warehouseId: null, items: [] })
 /** 可用库存映射：materialId -> { warehouseId -> 可用数量(qty - lock_qty) } */
 const outboundStockMap = ref({})
-/** 弹窗统计：本次出库合计 / 可出库总计 / 有效出库行数 */
+/** 弹窗统计：本次出库合计 / 可用库存合计（本次加载行） / 有效出库行数 */
 const outboundTotalQty = computed(() => outboundForm.value.items.reduce((s, it) => s + (Number(it.thisQty) || 0), 0))
-const outboundLeftTotal = computed(() => outboundForm.value.items.reduce((s, it) => s + Math.min(Number(it.orderLeft) || 0, it.stockAvail == null ? (Number(it.orderLeft) || 0) : Number(it.stockAvail)), 0))
+const outboundStockTotal = computed(() => outboundForm.value.items.reduce((s, it) => s + (it.stockAvail == null ? 0 : Number(it.stockAvail)), 0))
 const outboundValidLines = computed(() => outboundForm.value.items.filter(it => Number(it.thisQty) > 0).length)
 const viewForm = ref({})
 const voidForm = ref({})
@@ -1743,7 +1743,9 @@ function handleOutbound(row) {
     }
     outboundStockMap.value = stockMap
     const list = (res.data && res.data.itemList) || []
-    outboundForm.value.items = list.map(it => {
+    // 只加载还有剩余未出库量的明细行：已出完的行不再进入二次出库列表
+    const pendingList = list.filter(it => Number(it.quantity || 0) - Number(it.shippedQty || 0) > 0)
+    outboundForm.value.items = pendingList.map(it => {
       const quantity = Number(it.quantity || 0)
       const shipped = Number(it.shippedQty || 0)
       const left = Math.max(0, Number((quantity - shipped).toFixed(2)))
@@ -1772,18 +1774,23 @@ function refreshStockAvail(item) {
     item.stockAvail = null
   }
 }
-/** 出库默认仓库（按行）：行上已有仓库保持不变；否则优先一楼成品库，其次其他成品库 */
+/** 出库默认仓库（按行）：行上有上次出库仓库档案则保持；否则优先选该商品可用库存最多的仓库，无库存记录时回退一楼成品库 */
 function applyDefaultOutboundWarehouse(item) {
-  if (!item.warehouseIds || !item.warehouseIds.length) {
-    const name = w => (w.warehouseName || '')
-    const fg = warehouseOptions.value.find(w => name(w).includes('一楼成品库'))
-      || warehouseOptions.value.find(w => name(w).includes('成品库') || name(w).includes('成品仓库') || w.warehouseCode === 'CPK001')
-    const whId = item.warehouseId || (fg ? fg.warehouseId : null)
-    item.warehouseIds = whId ? [whId] : []
-    item.warehouseId = whId
-  } else {
-    item.warehouseId = item.warehouseIds[0]
-  }
+  if (item.warehouseIds && item.warehouseIds.length) { item.warehouseId = item.warehouseIds[0]; return }
+  const stockByWh = (outboundStockMap.value[item.materialId] || {})
+  const fg = warehouseOptions.value.find(w => (w.warehouseName || '').includes('一楼成品库'))
+    || warehouseOptions.value.find(w => (w.warehouseName || '').includes('成品库') || (w.warehouseName || '').includes('成品仓库') || w.warehouseCode === 'CPK001')
+  // 有库存的仓库中选可用量最大者（默认仓库如有库存仍优先，保持业务习惯）
+  const withStock = warehouseOptions.value
+    .filter(w => Number(stockByWh[w.warehouseId] || 0) > 0)
+    .sort((a, b) => (Number(stockByWh[b.warehouseId] || 0)) - (Number(stockByWh[a.warehouseId] || 0)))
+  let whId = null
+  if (fg && Number(stockByWh[fg.warehouseId] || 0) > 0) { whId = fg.warehouseId }
+  else if (withStock.length) { whId = withStock[0].warehouseId }
+  else if (item.warehouseId) { whId = item.warehouseId }
+  else if (fg) { whId = fg.warehouseId }
+  item.warehouseIds = whId ? [whId] : []
+  item.warehouseId = whId
 }
 /** 发货仓库多选变更：首仓为优先出库仓，刷新可用库存快照（不静默改量，库存不足由标红与提交拦截提示） */
 function onOutboundWhChange(item) {

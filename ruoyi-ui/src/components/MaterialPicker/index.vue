@@ -99,6 +99,11 @@ const props = defineProps({
   materialTypeLabels: {
     type: Array,
     default: () => []
+  },
+  /** 置顶物料类型（如销售开单传 '1' 成品：该类型排最前，其余按原排序） */
+  typeFirst: {
+    type: String,
+    default: ''
   }
 })
 
@@ -121,7 +126,8 @@ const queryParams = reactive({
   materialName: undefined,
   materialType: undefined,
   materialTypes: [],
-  status: '0'
+  status: '0',
+  params: {}
 })
 
 /** 按标签解析出的类型值（兼容 4 类/6 类两种字典口径） */
@@ -170,6 +176,8 @@ function onOpen() {
 /** 加载物料列表 */
 function getList() {
   loading.value = true
+  // 置顶类型（如成品）由后端排序：params.typeFirst 透传
+  queryParams.params = props.typeFirst ? { typeFirst: props.typeFirst } : {}
   listMaterial(queryParams).then(res => {
     list.value = res.rows
     total.value = res.total
