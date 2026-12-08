@@ -112,6 +112,14 @@
         WHERE rule_id = #{ruleId}
     </update>
 
+    <!-- 仅拨动当前序列号，不触碰日期串（供起始值生效同步使用） -->
+    <update id="updateRuleSeqOnly" parameterType="MkNumberRule">
+        UPDATE mk_number_rule
+        SET current_seq = #{currentSeq},
+            update_time = sysdate()
+        WHERE rule_id = #{ruleId}
+    </update>
+
     <delete id="deleteRuleByIds" parameterType="Long">
         DELETE FROM mk_number_rule WHERE rule_id IN
         <foreach item="ruleId" collection="array" open="(" separator="," close=")">#{ruleId}</foreach>

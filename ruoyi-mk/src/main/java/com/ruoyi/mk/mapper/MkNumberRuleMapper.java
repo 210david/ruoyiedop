@@ -30,6 +30,11 @@ public interface MkNumberRuleMapper
      */
     public int updateCurrentSeq(MkNumberRule rule);
 
+    /**
+     * 仅拨动当前序列号，不触碰日期串（供起始值生效同步使用）
+     */
+    public int updateRuleSeqOnly(MkNumberRule rule);
+
     public int deleteRuleByIds(Long[] ruleIds);
 
     /**
