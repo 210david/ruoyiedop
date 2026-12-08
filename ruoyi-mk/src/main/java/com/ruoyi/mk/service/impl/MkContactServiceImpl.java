@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
+import com.ruoyi.common.utils.ImportErrorUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.DictUtils;
 import com.ruoyi.common.utils.poi.ExcelUtil;
@@ -221,9 +222,7 @@ public class MkContactServiceImpl implements IMkContactService
             catch (Exception e)
             {
                 failureNum++;
-                String errMsg = e.getMessage();
-                if (errMsg != null && errMsg.length() > 200) { errMsg = errMsg.substring(0, 200) + "..."; }
-                failureList.add(buildFailureItem(contact, errMsg != null ? errMsg : "未知错误"));
+                failureList.add(buildFailureItem(contact, ImportErrorUtils.friendly(e)));
             }
         }
         // 构建返回结果（结构化明细）
@@ -313,6 +312,7 @@ public class MkContactServiceImpl implements IMkContactService
     private Map<String, Object> buildFailureItem(MkContact row, String errorReason)
     {
         Map<String, Object> item = new LinkedHashMap<>();
+        item.put("errorReason", errorReason);
         item.put("customerName", row.getCustomerName() != null ? row.getCustomerName() : "");
         item.put("name", row.getName() != null ? row.getName() : "");
         item.put("gender", dictText(row.getGender(), "sys_user_sex"));
@@ -321,7 +321,6 @@ public class MkContactServiceImpl implements IMkContactService
         item.put("phone", row.getPhone() != null ? row.getPhone() : "");
         item.put("email", row.getEmail() != null ? row.getEmail() : "");
         item.put("isKey", dictText(row.getIsKey(), "0=否,1=是"));
-        item.put("errorReason", errorReason);
         return item;
     }
 

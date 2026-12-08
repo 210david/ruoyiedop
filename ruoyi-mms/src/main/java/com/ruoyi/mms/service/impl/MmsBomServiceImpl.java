@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
+import com.ruoyi.common.utils.ImportErrorUtils;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.poi.ExcelUtil;
@@ -463,10 +464,10 @@ public class MmsBomServiceImpl implements IMmsBomService
                     {
                         failureNum++;
                         Map<String, Object> item = new LinkedHashMap<>();
+                        item.put("errorReason", "BOM已存在，未勾选更新选项");
                         item.put("bomName", firstRow.getBomName() != null ? firstRow.getBomName() : "");
                         item.put("productCode", productCode);
                         item.put("version", version);
-                        item.put("errorReason", "BOM已存在，未勾选更新选项");
                         failureList.add(item);
                         continue;
                     }
@@ -551,15 +552,13 @@ public class MmsBomServiceImpl implements IMmsBomService
             catch (Exception e)
             {
                 failureNum++;
-                String errMsg = e.getMessage();
-                if (errMsg != null && errMsg.length() > 200) { errMsg = errMsg.substring(0, 200) + "..."; }
                 MmsBomImport firstRow = rows.get(0);
                 Map<String, Object> item = new LinkedHashMap<>();
+                item.put("errorReason", ImportErrorUtils.friendly(e));
                 item.put("bomName", firstRow.getBomName() != null ? firstRow.getBomName() : "");
                 item.put("productCode", productCode);
                 item.put("productName", firstRow.getProductName() != null ? firstRow.getProductName() : "");
                 item.put("version", version);
-                item.put("errorReason", errMsg != null ? errMsg : "未知错误");
                 failureList.add(item);
             }
         }

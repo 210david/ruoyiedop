@@ -12,6 +12,7 @@ import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
+import com.ruoyi.common.utils.ImportErrorUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.system.service.ISysUserService;
 import com.ruoyi.hr.domain.HrEmployee;
@@ -267,9 +268,7 @@ public class HrEmployeeServiceImpl implements IHrEmployeeService
             catch (Exception e)
             {
                 failureNum++;
-                String errMsg = e.getMessage();
-                if (errMsg != null && errMsg.length() > 200) { errMsg = errMsg.substring(0, 200) + "..."; }
-                failureList.add(buildFailureItem(row, errMsg != null ? errMsg : "未知错误"));
+                failureList.add(buildFailureItem(row, ImportErrorUtils.friendly(e)));
             }
         }
 
@@ -345,6 +344,7 @@ public class HrEmployeeServiceImpl implements IHrEmployeeService
     private Map<String, Object> buildFailureItem(HrEmployee row, String errorReason)
     {
         Map<String, Object> item = new LinkedHashMap<>();
+        item.put("errorReason", errorReason);
         item.put("employeeNo", row.getEmployeeNo() != null ? row.getEmployeeNo() : "");
         item.put("employeeName", row.getEmployeeName() != null ? row.getEmployeeName() : "");
         item.put("gender", row.getGender() != null ? row.getGender() : "");
@@ -379,7 +379,6 @@ public class HrEmployeeServiceImpl implements IHrEmployeeService
         item.put("socialSecurityStatus", row.getSocialSecurityStatus() != null ? row.getSocialSecurityStatus() : "");
         item.put("houseFundNo", row.getHouseFundNo() != null ? row.getHouseFundNo() : "");
         item.put("leaveReason", row.getLeaveReason() != null ? row.getLeaveReason() : "");
-        item.put("errorReason", errorReason);
         return item;
     }
     /**

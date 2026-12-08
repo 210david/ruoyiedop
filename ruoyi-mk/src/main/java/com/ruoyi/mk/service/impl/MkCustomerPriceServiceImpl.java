@@ -3,6 +3,7 @@ package com.ruoyi.mk.service.impl;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.common.utils.ImportErrorUtils;
 import com.ruoyi.mk.domain.MkCustomerPrice;
 import com.ruoyi.mk.domain.MkPriceLog;
 import com.ruoyi.mk.domain.MkPricePolicy;
@@ -313,16 +315,18 @@ public class MkCustomerPriceServiceImpl implements IMkCustomerPriceService
                 priceLogMapper.insertPriceLog(log);
 
                 successNum++;
-                item.put("msg", "导入成功");
+                item.put("result", "导入成功");
                 successList.add(item);
             }
             catch (Exception e)
             {
                 failureNum++;
-                String msg = e.getMessage();
-                if (msg != null && msg.length() > 200) { msg = msg.substring(0, 200) + "..."; }
-                item.put("msg", msg != null ? msg : "未知错误");
-                failureList.add(item);
+                Map<String, Object> failItem = new LinkedHashMap<>();
+                failItem.put("errorReason", ImportErrorUtils.friendly(e));
+                failItem.put("customerName", row.getCustomerName());
+                failItem.put("materialCode", row.getMaterialCode());
+                failItem.put("defaultPrice", row.getDefaultPrice());
+                failureList.add(failItem);
             }
         }
         com.ruoyi.common.core.domain.AjaxResult ajax = com.ruoyi.common.core.domain.AjaxResult.success();
