@@ -23,6 +23,9 @@ public interface MkSaleBillingMapper
     /** 查该仓库该商品按 FEFO 顺序的批次库存（qty - lock_qty > 0），用于扣减分摊 */
     List<Map<String, Object>> selectAvailableBatches(@Param("materialId") Long materialId, @Param("warehouseId") Long warehouseId);
 
+    /** 批量查询可用库存（qty - lock_qty）按物料+仓库汇总：开单出库弹窗可用库存列与多仓分配校验 */
+    List<Map<String, Object>> selectAvailableStock(@Param("materialIds") List<Long> materialIds);
+
     /** 库存扣减（按批次） */
     int deductBatchStock(@Param("inventoryId") Long inventoryId, @Param("qty") BigDecimal qty, @Param("operName") String operName);
 
