@@ -22,6 +22,15 @@
         LIMIT 100
     </select>
 
+    <!-- 批量查询可用库存（qty - lock_qty）按物料+仓库汇总：开单出库弹窗可用库存与多仓分配校验 -->
+    <select id="selectAvailableStock" resultType="java.util.HashMap">
+        SELECT material_id AS materialId, warehouse_id AS warehouseId, SUM(qty - lock_qty) AS available
+        FROM wms_inventory
+        WHERE del_flag = '0' AND material_id IN
+        <foreach collection="materialIds" item="mid" open="(" separator="," close=")">#{mid}</foreach>
+        GROUP BY material_id, warehouse_id
+    </select>
+
     <update id="deductBatchStock">
         UPDATE wms_inventory
         SET qty = qty - #{qty}, update_by = #{operName}, update_time = sysdate()

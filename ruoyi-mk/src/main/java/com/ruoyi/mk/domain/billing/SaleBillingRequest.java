@@ -46,6 +46,8 @@ public class SaleBillingRequest
         private BigDecimal quantity;
         /** 单价（前端带出的默认价，可改） */
         private BigDecimal unitPrice;
+        /** 明细备注（打印到销货清单备注列） */
+        private String remark;
 
         public Long getMaterialId() { return materialId; }
         public void setMaterialId(Long materialId) { this.materialId = materialId; }
@@ -53,5 +55,7 @@ public class SaleBillingRequest
         public void setQuantity(BigDecimal quantity) { this.quantity = quantity; }
         public BigDecimal getUnitPrice() { return unitPrice; }
         public void setUnitPrice(BigDecimal unitPrice) { this.unitPrice = unitPrice; }
+        public String getRemark() { return remark; }
+        public void setRemark(String remark) { this.remark = remark; }
     }
 }
