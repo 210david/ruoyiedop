@@ -3,6 +3,7 @@ package com.ruoyi.mk.service.impl;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -218,13 +219,12 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
         {
             throw new ServiceException("只有已审核或部分出库发货的订单才能开单出库");
         }
-        if (warehouseId == null)
-        {
-            throw new ServiceException("发货仓库不能为空");
-        }
+        // warehouseId 可为空：新前端按明细逐行携带仓库（默认一楼成品库），旧接口仍走主仓库
 
         // 本次出库数量 itemId -> quantity；为空表示按剩余数量全量出库（兼容旧调用）
+        // 同时收集明细级发货仓库 itemId -> warehouseId（开单出库弹窗逐行选择，默认一楼成品库）
         Map<Long, BigDecimal> reqMap = new HashMap<>();
+        Map<Long, Long> reqWhMap = new HashMap<>();
         if (reqItems != null)
         {
             for (Map<String, Object> it : reqItems)
@@ -233,6 +233,11 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
                 Long itemId = Long.valueOf(String.valueOf(it.get("itemId")));
                 BigDecimal qty = new BigDecimal(String.valueOf(it.get("quantity")));
                 if (qty.compareTo(BigDecimal.ZERO) > 0) { reqMap.put(itemId, qty); }
+                Object itWh = it.get("warehouseId");
+                if (itWh != null && !String.valueOf(itWh).isEmpty())
+                {
+                    reqWhMap.put(itemId, Long.valueOf(String.valueOf(itWh)));
+                }
             }
         }
         boolean partialMode = !reqMap.isEmpty();
@@ -257,6 +262,12 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
             {
                 throw new ServiceException("出库数量不能超过可出库数量：" + (src.getProductName() != null ? src.getProductName() : String.valueOf(src.getItemId())));
             }
+            // 明细级仓库：优先行上选择的仓库，缺省回退主仓库（旧调用）；两者皆空则拦截
+            Long lineWh = reqWhMap.containsKey(src.getItemId()) ? reqWhMap.get(src.getItemId()) : warehouseId;
+            if (lineWh == null)
+            {
+                throw new ServiceException("请为出库明细选择发货仓库：" + (src.getProductName() != null ? src.getProductName() : String.valueOf(src.getItemId())));
+            }
             MkOrderItem oi = new MkOrderItem();
             oi.setItemId(src.getItemId());
             oi.setMaterialId(src.getMaterialId());
@@ -268,6 +279,7 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
             oi.setUnitPrice(src.getUnitPrice());
             oi.setSubtotal(src.getUnitPrice() == null ? BigDecimal.ZERO : src.getUnitPrice().multiply(thisQty));
             oi.setShippedQty(shipped.add(thisQty));
+            oi.setWarehouseId(lineWh);
             pending.add(oi);
             totalQty = totalQty.add(thisQty);
             totalAmount = totalAmount.add(oi.getSubtotal());
@@ -281,17 +293,47 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
             throw new ServiceException("存在无效的出库明细，请核对本次出库数量");
         }
 
-        String outboundNo = numberRuleService.generateNumber("wms_outbound");
-        billingMapper.insertOutboundDone(outboundNo, warehouseId, totalQty,
-                "销售开单出库，关联订单：" + order.getOrderNo(), operName);
-        Long outboundId = billingMapper.selectOutboundIdByNo(outboundNo);
+        // 按仓库分组出库：同一订单可能存在商品在不同仓库，每个仓库生成独立的出库单与发货单
+        Map<Long, List<MkOrderItem>> whGroups = new LinkedHashMap<>();
         for (MkOrderItem oi : pending)
         {
-            deductStockByFefo(outboundId, outboundNo, oi, warehouseId, operName);
-            MkOrderItem upd = new MkOrderItem();
-            upd.setItemId(oi.getItemId());
-            upd.setShippedQty(oi.getShippedQty());
-            mkOrderMapper.updateItemShippedQty(upd);
+            whGroups.computeIfAbsent(oi.getWarehouseId(), k -> new ArrayList<>()).add(oi);
+        }
+
+        List<String> outboundNos = new ArrayList<>();
+        List<String> shipmentNos = new ArrayList<>();
+        for (Map.Entry<Long, List<MkOrderItem>> entry : whGroups.entrySet())
+        {
+            Long groupWhId = entry.getKey();
+            List<MkOrderItem> groupItems = entry.getValue();
+            BigDecimal groupQty = BigDecimal.ZERO;
+            BigDecimal groupAmount = BigDecimal.ZERO;
+            for (MkOrderItem oi : groupItems)
+            {
+                groupQty = groupQty.add(oi.getQuantity());
+                groupAmount = groupAmount.add(oi.getSubtotal());
+            }
+
+            String outboundNo = numberRuleService.generateNumber("wms_outbound");
+            billingMapper.insertOutboundDone(outboundNo, groupWhId, groupQty,
+                    "销售开单出库，关联订单：" + order.getOrderNo(), operName);
+            Long outboundId = billingMapper.selectOutboundIdByNo(outboundNo);
+            for (MkOrderItem oi : groupItems)
+            {
+                deductStockByFefo(outboundId, outboundNo, oi, groupWhId, operName);
+                MkOrderItem upd = new MkOrderItem();
+                upd.setItemId(oi.getItemId());
+                upd.setShippedQty(oi.getShippedQty());
+                // 回写明细本次出库仓库，作为该行发货仓库档案（下次出库默认带出）
+                upd.setWarehouseId(oi.getWarehouseId());
+                mkOrderMapper.updateItemShippedQty(upd);
+            }
+            outboundNos.add(outboundNo);
+
+            // 每个仓库组自动在发货管理建档，带入对应出库单号
+            String shipmentNo = createAutoShipment(order, groupWhId, outboundId, outboundNo,
+                    groupQty, groupAmount, groupItems, operName);
+            shipmentNos.add(shipmentNo);
         }
 
         // 按全部明细的剩余数量决定状态：有剩余=部分出库发货(3)，无剩余=已出库发货(4)
@@ -317,18 +359,19 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
         }
         mkOrderMapper.updateOrder(orderUpdate);
 
-        // 自动在发货管理建档，带入出库单号
-        String shipmentNo = createAutoShipment(order, warehouseId, outboundId, outboundNo,
-                totalQty, totalAmount, pending, operName);
-
         Map<String, Object> result = new HashMap<>();
-        result.put("outboundNo", outboundNo);
-        result.put("shipmentNo", shipmentNo);
+        result.put("outboundNos", outboundNos);
+        result.put("shipmentNos", shipmentNos);
+        // 兼容旧字段：单仓库时即唯一单号；多仓库时取第一个
+        result.put("outboundNo", outboundNos.isEmpty() ? "" : String.join("、", outboundNos));
+        result.put("shipmentNo", shipmentNos.isEmpty() ? "" : String.join("、", shipmentNos));
         result.put("orderNo", order.getOrderNo());
         result.put("orderStatus", newStatus);
         result.put("totalQty", totalQty);
         result.put("totalAmount", totalAmount);
-        result.put("message", "开单出库成功，已按所选仓库扣减库存");
+        result.put("message", whGroups.size() > 1
+                ? "开单出库成功，已按明细仓库分 " + whGroups.size() + " 个仓库扣减库存"
+                : "开单出库成功，已按所选仓库扣减库存");
         return result;
     }
 
