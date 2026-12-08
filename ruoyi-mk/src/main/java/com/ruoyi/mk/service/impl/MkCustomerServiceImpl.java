@@ -118,8 +118,8 @@ public class MkCustomerServiceImpl implements IMkCustomerService
         validateCustomerCommon(customer, null);
         if (MkCustomer.TYPE_PERSONAL.equals(customer.getCustomerType()))
         {
-            // 个人客户名称兜底为手机号
-            if (StringUtils.isEmpty(customer.getCustomerName()))
+            // 个人客户名称兜底为手机号（手机号也为空时保持原值，由前端名称必填兜底）
+            if (StringUtils.isEmpty(customer.getCustomerName()) && StringUtils.isNotEmpty(customer.getContactPhone()))
             {
                 customer.setCustomerName(customer.getContactPhone());
             }
@@ -612,7 +612,7 @@ public class MkCustomerServiceImpl implements IMkCustomerService
 
     /**
      * 多类型客户通用校验：
-     * 1. 类型合法性；2. 个人客户手机号必填/格式/唯一；
+     * 1. 类型合法性；2. 个人客户手机号选填时格式/唯一校验；
      * 3. 经销商上级校验与防环；4. 非个人清空手机号、非经销商清空上级。
      */
     private void validateCustomerCommon(MkCustomer customer, Long excludeId)
@@ -624,12 +624,12 @@ public class MkCustomerServiceImpl implements IMkCustomerService
         }
         if (MkCustomer.TYPE_PERSONAL.equals(type))
         {
-            if (StringUtils.isEmpty(customer.getContactPhone()))
+            // 个人客户手机号选填：填写时校验格式与唯一性
+            if (StringUtils.isNotEmpty(customer.getContactPhone()))
             {
-                throw new ServiceException("个人客户必须填写手机号");
+                checkPhoneFormat(customer.getContactPhone());
+                checkPhoneUnique(customer.getContactPhone(), excludeId);
             }
-            checkPhoneFormat(customer.getContactPhone());
-            checkPhoneUnique(customer.getContactPhone(), excludeId);
             // 个人客户无上级经销商
             customer.setParentCustomerId(null);
         }
