@@ -323,7 +323,6 @@ const data = reactive({
     supplierType: [{ required: true, message: '供应商类型不能为空', trigger: 'change' }],
     supplierLevel: [{ required: true, message: '供应商等级不能为空', trigger: 'change' }],
     unifiedCreditCode: [
-      { required: true, message: '统一社会信用代码不能为空', trigger: 'blur' },
       { pattern: /^[0-9A-HJ-NPQRTUWXY]{18}$/, message: '统一社会信用代码应为18位数字或大写字母', trigger: 'blur' }
     ],
     contactPerson: [{ required: true, message: '联系人不能为空', trigger: 'blur' }],

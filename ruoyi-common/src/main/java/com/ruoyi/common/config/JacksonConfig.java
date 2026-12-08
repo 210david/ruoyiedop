@@ -4,12 +4,15 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.TimeZone;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.JsonParser;
 import tools.jackson.core.JsonToken;
 import tools.jackson.databind.DatabindException;
 import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.SerializationContext;
 import tools.jackson.databind.ValueDeserializer;
+import tools.jackson.databind.ValueSerializer;
 import tools.jackson.databind.module.SimpleModule;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -44,13 +47,44 @@ public class JacksonConfig
     /**
      * 注册自定义Date反序列化模块
      * Spring Boot会自动将所有Module bean注册到ObjectMapper中
+     *
+     * 同时注册 java.sql.Timestamp / java.sql.Date / java.sql.Time 的序列化器：
+     * 这三类是 MyBatis resultType=Map 统计查询的常见返回类型，
+     * Jackson 3 对它们不走 spring.jackson.date-format，会输出
+     * "2026-12-08T10:00:00.000Z" 之类的ISO/UTC格式，前端无法直接展示。
+     * 统一序列化为用户可读格式（东八区）。
      */
     @Bean
     public SimpleModule multiFormatDateModule()
     {
         SimpleModule module = new SimpleModule();
         module.addDeserializer(Date.class, new MultiFormatDateDeserializer());
+        module.addSerializer(java.sql.Timestamp.class, new FormattedDateSerializer("yyyy-MM-dd HH:mm:ss"));
+        module.addSerializer(java.sql.Date.class, new FormattedDateSerializer("yyyy-MM-dd"));
+        module.addSerializer(java.sql.Time.class, new FormattedDateSerializer("HH:mm:ss"));
         return module;
+    }
+
+    /**
+     * 固定格式日期序列化器（东八区）
+     * SimpleDateFormat 非线程安全，每次序列化新建实例
+     */
+    public static class FormattedDateSerializer extends ValueSerializer<Date>
+    {
+        private final String pattern;
+
+        public FormattedDateSerializer(String pattern)
+        {
+            this.pattern = pattern;
+        }
+
+        @Override
+        public void serialize(Date value, tools.jackson.core.JsonGenerator g, SerializationContext ctxt) throws JacksonException
+        {
+            SimpleDateFormat sdf = new SimpleDateFormat(pattern);
+            sdf.setTimeZone(TimeZone.getTimeZone("GMT+8"));
+            g.writeString(sdf.format(value));
+        }
     }
 
     /**

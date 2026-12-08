@@ -329,8 +329,8 @@
                 <el-tree-select v-model="form.categoryId" :data="custCategoryTree" :props="{ label: 'categoryName', children: 'children' }" node-key="categoryId" check-strictly placeholder="请选择所属区域市场分类" clearable style="width: 100%" />
               </el-form-item></el-col>
               <el-col :span="12"><el-form-item :label="isPersonal ? '姓名' : '企业名称'" prop="customerName"><el-input v-model="form.customerName" :placeholder="isPersonal ? '不填则默认为手机号' : '请输入企业名称'" /></el-form-item></el-col>
-              <el-col :span="12" v-if="!isPersonal"><el-form-item label="信用代码" prop="creditCode"><el-input v-model="form.creditCode" placeholder="请输入统一社会信用代码" /></el-form-item></el-col>
-              <el-col :span="12" v-if="isPersonal"><el-form-item label="手机号" prop="contactPhone"><el-input v-model="form.contactPhone" placeholder="11位手机号，唯一建档" maxlength="11" /></el-form-item></el-col>
+              <el-col :span="12" v-if="!isPersonal"><el-form-item label="信用代码" prop="creditCode"><el-input v-model="form.creditCode" placeholder="选填，统一社会信用代码" /></el-form-item></el-col>
+              <el-col :span="12" v-if="isPersonal"><el-form-item label="手机号" prop="contactPhone"><el-input v-model="form.contactPhone" placeholder="选填，填写后作为唯一建档标识" maxlength="11" /></el-form-item></el-col>
               <el-col :span="12" v-if="isDealer"><el-form-item label="上级经销商" prop="parentCustomerId">
                 <el-select v-model="form.parentCustomerId" placeholder="不选则为一级经销商" clearable filterable style="width: 100%">
                   <el-option v-for="d in dealerOptions" :key="d.customerId" :label="d.customerName" :value="d.customerId" />
@@ -919,6 +919,7 @@ import { listTag } from '@/api/mk/tag'
 import { listUser } from '@/api/system/user'
 import { customerCategoryTree } from '@/api/wms/goodsCategory'
 import UserPicker from '@/components/UserPicker/index.vue'
+import useUserStore from '@/store/modules/user'
 import DeptPicker from '@/components/DeptPicker/index.vue'
 import ExcelImportDialog from '@/components/ExcelImportDialog'
 import { useColumnResize } from '@/composables/useColumnResize'
@@ -926,6 +927,7 @@ import { useDetailCard } from '@/composables/useDetailCard'
 const { collapsedCards, toggleCard } = useDetailCard(["c_basic", "c_company", "c_address", "c_business", "c_owner", "c_other", "v_basic", "v_company", "v_business", "v_owner", "v_other", "v_contacts", "v_opportunities", "v_contracts", "v_orders", "v_interactions", "v_activities"])
 
 const { proxy } = getCurrentInstance()
+const userStore = useUserStore()
 const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('mk_customer_index')
 const { marketing_customer_level, marketing_customer_source, marketing_industry, marketing_company_size, marketing_customer_status, marketing_opportunity_status, marketing_contract_status, marketing_order_status, marketing_interaction_type, marketing_participate_status, mk_credit_status, mk_customer_type } = proxy.useDict('marketing_customer_level', 'marketing_customer_source', 'marketing_industry', 'marketing_company_size', 'marketing_customer_status', 'marketing_opportunity_status', 'marketing_contract_status', 'marketing_order_status', 'marketing_interaction_type', 'marketing_participate_status', 'mk_credit_status', 'mk_customer_type')
 
@@ -1084,18 +1086,16 @@ const data = reactive({
 })
 const { queryParams, form, rules } = toRefs(data)
 
-/** 动态表单校验：个人客户必填手机号、免信用代码；企业/经销商必填信用代码 */
+/** 动态表单校验：个人客户手机号选填；企业/经销商信用代码选填 */
 const formRules = computed(() => {
   const base = { ...rules.value }
   if (isPersonal.value) {
     base.creditCode = [{ max: 32, message: '信用代码不能超过 32 个字符', trigger: 'blur' }]
     base.contactPhone = [
-      { required: true, message: '个人客户必须填写手机号', trigger: 'blur' },
       { pattern: /^1[3-9]\d{9}$/, message: '手机号格式不正确（11位，1开头）', trigger: 'blur' }
     ]
   } else {
     base.creditCode = [
-      { required: true, message: '统一社会信用代码不能为空', trigger: 'blur' },
       { pattern: /^[0-9A-Z]{18}$/, message: '统一社会信用代码为18位数字和大写字母', trigger: 'blur' }
     ]
   }
@@ -1243,7 +1243,7 @@ function reset() {
   form.value = { customerNo: undefined, customerName: undefined, customerType: '1', contactPhone: undefined, parentCustomerId: undefined, creditCode: undefined, customerLevel: '3', customerSource: undefined, industry: undefined, companySize: undefined, address: undefined, website: undefined, customerStatus: '0', firstContactDate: todayStr, cooperationDate: undefined, totalAmount: 0, creditLimit: 0, creditDays: 0, creditStatus: '0', userId: undefined, userName: undefined, deptId: undefined, deptName: undefined, tagIds: [], remark: undefined }
   proxy.resetForm('customerRef')
 }
-function handleAdd() { reset(); loadDealerOptions(); open.value = true; title.value = '新增客户' }
+function handleAdd() { reset(); form.value.userId = userStore.id || undefined; form.value.userName = userStore.nickName || undefined; loadDealerOptions(); open.value = true; title.value = '新增客户' }
 function handleUpdate(row) { reset(); loadDealerOptions(); getCustomer(row.customerId || ids.value[0]).then(res => { form.value = res.data; open.value = true; title.value = '修改客户' }) }
 function handleView(row) {
   getCustomer(row.customerId).then(res => {
