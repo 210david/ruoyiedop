@@ -42,6 +42,7 @@ import org.flowable.engine.HistoryService;
 import org.flowable.engine.RuntimeService;
 import org.flowable.engine.repository.ProcessDefinition;
 import org.flowable.bpmn.model.BpmnModel;
+import org.flowable.bpmn.model.EndEvent;
 import org.flowable.bpmn.model.ExtensionAttribute;
 import org.flowable.bpmn.model.FlowElement;
 import org.flowable.bpmn.model.StartEvent;
@@ -546,7 +547,7 @@ public class FlowTaskController extends BaseController
         {
             return AjaxResult.error("流程实例不存在");
         }
-        // 解析模板节点：运行中取第一个活动任务节点；已结束取最后办理完成的节点
+        // 解析模板节点：运行中取第一个活动任务节点；已结束优先归档（结束）节点配置，其次最后办理完成的节点
         String taskDefinitionKey = null;
         String nodeName = null;
         String definitionId = hpi.getProcessDefinitionId();
@@ -564,7 +565,29 @@ public class FlowTaskController extends BaseController
                 definitionId = active.getProcessDefinitionId();
             }
         }
-        if (taskDefinitionKey == null)
+        ProcessDefinition pd = repositoryService.createProcessDefinitionQuery()
+                .processDefinitionId(definitionId).singleResult();
+        String modelKey = pd == null ? null : pd.getKey();
+        com.ruoyi.flowable.domain.FlowNodePrint print = null;
+        // 已结束：优先取归档（结束）节点配置的打印模板（设计器支持在结束节点配置归档件版式）
+        if (runningCount == 0 && StringUtils.isNotEmpty(hpi.getEndActivityId()))
+        {
+            EndEvent end = findEndEvent(repositoryService.getBpmnModel(definitionId), hpi.getEndActivityId());
+            if (end != null && StringUtils.isNotEmpty(end.getId()))
+            {
+                com.ruoyi.flowable.domain.FlowNodePrint endPrint =
+                        flowNodePrintService.selectByModelKeyAndNodeId(modelKey, end.getId());
+                if (endPrint != null && StringUtils.isNotEmpty(endPrint.getLayoutJson()))
+                {
+                    print = endPrint;
+                    if (StringUtils.isEmpty(nodeName))
+                    {
+                        nodeName = end.getName();
+                    }
+                }
+            }
+        }
+        if (print == null && taskDefinitionKey == null)
         {
             org.flowable.task.api.history.HistoricTaskInstance last = historyService
                     .createHistoricTaskInstanceQuery().processInstanceId(instanceId).finished()
@@ -576,25 +599,25 @@ public class FlowTaskController extends BaseController
                 nodeName = last.getName();
             }
         }
-        ProcessDefinition pd = repositoryService.createProcessDefinitionQuery()
-                .processDefinitionId(definitionId).singleResult();
-        String modelKey = pd == null ? null : pd.getKey();
         // 发起人（申请）节点的模板挂在开始事件上，与任务级打印同一解析口径
-        String templateNodeId = taskDefinitionKey;
-        if (com.ruoyi.flowable.config.FlowReturnConstants.INITIATOR_NODE_ID.equals(taskDefinitionKey))
+        if (print == null)
         {
-            StartEvent start = findStartEvent(repositoryService.getBpmnModel(definitionId));
-            if (start != null && StringUtils.isNotEmpty(start.getId()))
+            String templateNodeId = taskDefinitionKey;
+            if (com.ruoyi.flowable.config.FlowReturnConstants.INITIATOR_NODE_ID.equals(taskDefinitionKey))
             {
-                templateNodeId = start.getId();
-                if (StringUtils.isEmpty(nodeName))
+                StartEvent start = findStartEvent(repositoryService.getBpmnModel(definitionId));
+                if (start != null && StringUtils.isNotEmpty(start.getId()))
                 {
-                    nodeName = start.getName();
+                    templateNodeId = start.getId();
+                    if (StringUtils.isEmpty(nodeName))
+                    {
+                        nodeName = start.getName();
+                    }
                 }
             }
+            print = templateNodeId == null ? null
+                    : flowNodePrintService.selectByModelKeyAndNodeId(modelKey, templateNodeId);
         }
-        com.ruoyi.flowable.domain.FlowNodePrint print = templateNodeId == null ? null
-                : flowNodePrintService.selectByModelKeyAndNodeId(modelKey, templateNodeId);
 
         com.alibaba.fastjson2.JSONObject data = new com.alibaba.fastjson2.JSONObject();
         boolean configured = print != null && StringUtils.isNotEmpty(print.getLayoutJson());
@@ -676,6 +699,23 @@ public class FlowTaskController extends BaseController
         java.util.List<StartEvent> starts = bpmnModel.getMainProcess()
                 .findFlowElementsOfType(StartEvent.class, true);
         return starts.isEmpty() ? null : starts.get(0);
+    }
+
+    /** 按 BPMN 元素ID查找结束（归档）事件 */
+    private EndEvent findEndEvent(BpmnModel bpmnModel, String endActivityId)
+    {
+        if (bpmnModel == null || bpmnModel.getMainProcess() == null || StringUtils.isEmpty(endActivityId))
+        {
+            return null;
+        }
+        for (org.flowable.bpmn.model.FlowElement el : bpmnModel.getMainProcess().getFlowElements())
+        {
+            if (el instanceof EndEvent && endActivityId.equals(el.getId()))
+            {
+                return (EndEvent) el;
+            }
+        }
+        return null;
     }
 
     private String resolveTemplateNodeId(Task task, String taskDefinitionKey)
