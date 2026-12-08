@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
+import com.ruoyi.common.utils.ImportErrorUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.DictUtils;
 import com.ruoyi.mk.domain.MkContact;
@@ -470,9 +471,7 @@ return rows;
             catch (Exception e)
             {
                 failureNum++;
-                String errMsg = e.getMessage();
-                if (errMsg != null && errMsg.length() > 200) { errMsg = errMsg.substring(0, 200) + "..."; }
-                failureList.add(buildFailureItem(row, errMsg != null ? errMsg : "未知错误"));
+                failureList.add(buildFailureItem(row, ImportErrorUtils.friendly(e)));
             }
         }
         // 构建返回结果（结构化明细）
@@ -557,6 +556,7 @@ return rows;
     private Map<String, Object> buildFailureItem(MkLead row, String errorReason)
     {
         Map<String, Object> item = new LinkedHashMap<>();
+        item.put("errorReason", errorReason);
         item.put("companyName", row.getCompanyName() != null ? row.getCompanyName() : "");
         item.put("contactName", row.getContactName() != null ? row.getContactName() : "");
         item.put("contactPhone", row.getContactPhone() != null ? row.getContactPhone() : "");
@@ -571,7 +571,6 @@ return rows;
         item.put("leadGrade", dictText(row.getLeadGrade(), "marketing_lead_grade"));
         item.put("leadStatus", dictText(row.getLeadStatus(), "marketing_lead_status"));
         item.put("userName", row.getUserName() != null ? row.getUserName() : "");
-        item.put("errorReason", errorReason);
         return item;
     }
 

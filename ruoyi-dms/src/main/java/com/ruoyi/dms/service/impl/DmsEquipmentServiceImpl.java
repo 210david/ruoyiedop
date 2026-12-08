@@ -12,6 +12,7 @@ import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.DictUtils;
+import com.ruoyi.common.utils.ImportErrorUtils;
 import com.ruoyi.dms.domain.DmsEquipment;
 import com.ruoyi.dms.mapper.DmsEquipmentMapper;
 import com.ruoyi.dms.service.IDmsEquipmentService;
@@ -150,12 +151,7 @@ public class DmsEquipmentServiceImpl implements IDmsEquipmentService
             catch (Exception e)
             {
                 failureNum++;
-                String errMsg = e.getMessage();
-                if (errMsg != null && errMsg.length() > 200)
-                {
-                    errMsg = errMsg.substring(0, 200) + "...";
-                }
-                Map<String, Object> item = buildFailureItem(row, errMsg != null ? errMsg : "未知错误", updateKey, null);
+                Map<String, Object> item = buildFailureItem(row, ImportErrorUtils.friendly(e), updateKey, null);
                 failureList.add(item);
             }
         }
@@ -254,6 +250,7 @@ public class DmsEquipmentServiceImpl implements IDmsEquipmentService
     private Map<String, Object> buildFailureItem(DmsEquipment row, String errorReason, String updateKey, String matchValue)
     {
         Map<String, Object> item = new LinkedHashMap<>();
+        item.put("errorReason", errorReason);
         item.put("assetCode", row.getAssetCode() != null ? row.getAssetCode() : "");
         item.put("equipmentName", row.getEquipmentName() != null ? row.getEquipmentName() : "");
         item.put("categoryName", row.getCategoryName() != null ? row.getCategoryName() : "");
@@ -272,7 +269,6 @@ public class DmsEquipmentServiceImpl implements IDmsEquipmentService
         item.put("warrantyDate", row.getWarrantyDate() != null ? row.getWarrantyDate().toString() : "");
         item.put("responsibleName", row.getResponsibleName() != null ? row.getResponsibleName() : "");
         item.put("status", dictText(row.getStatus(), "sys_normal_disable"));
-        item.put("errorReason", errorReason);
         return item;
     }
 

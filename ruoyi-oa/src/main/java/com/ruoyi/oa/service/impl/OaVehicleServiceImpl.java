@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DictUtils;
+import com.ruoyi.common.utils.ImportErrorUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.oa.domain.OaVehicle;
 import com.ruoyi.oa.mapper.OaVehicleMapper;
@@ -88,7 +89,7 @@ public class OaVehicleServiceImpl implements IOaVehicleService
             catch (Exception e)
             {
                 failureNum++;
-                failureList.add(buildFailureItem(vehicle, e.getMessage() != null ? e.getMessage() : "数据格式错误"));
+                failureList.add(buildFailureItem(vehicle, ImportErrorUtils.friendly(e)));
             }
         }
         return buildResult(successNum, failureNum, successList, failureList);
@@ -114,6 +115,7 @@ public class OaVehicleServiceImpl implements IOaVehicleService
     private Map<String, Object> buildFailureItem(OaVehicle vehicle, String errorReason)
     {
         Map<String, Object> item = new LinkedHashMap<>();
+        item.put("errorReason", errorReason);
         item.put("vehicleCode", vehicle.getVehicleCode() != null ? vehicle.getVehicleCode() : "");
         item.put("plateNo", vehicle.getPlateNo() != null ? vehicle.getPlateNo() : "");
         item.put("vehicleType", dictText("oa_vehicle_type", vehicle.getVehicleType()));
@@ -124,7 +126,6 @@ public class OaVehicleServiceImpl implements IOaVehicleService
         item.put("driverName", vehicle.getDriverName() != null ? vehicle.getDriverName() : "");
         item.put("driverPhone", vehicle.getDriverPhone() != null ? vehicle.getDriverPhone() : "");
         item.put("status", dictText("oa_vehicle_status", vehicle.getStatus()));
-        item.put("errorReason", errorReason);
         return item;
     }
 
