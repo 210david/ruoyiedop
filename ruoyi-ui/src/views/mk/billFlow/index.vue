@@ -164,7 +164,7 @@
 <script setup name="MkBillFlow">
 import { flowList, customerFlow } from '@/api/mk/billFlow'
 import { download } from '@/utils/request'
-
+import { parseTime } from '@/utils/ruoyi'
 const router = useRouter()
 const route = useRoute()
 
@@ -203,7 +203,7 @@ function custRowClass({ row }) {
 
 function fmt(v) { return v != null ? Number(v).toFixed(2) : '0.00' }
 /** 序号跨页连续 */
-function indexMethod(i) { return (queryParams.pageNum - 1) * queryParams.pageSize + i + 1 }function fmtDate(v) { return v ? String(v).replace('T', ' ').slice(0, 19) : '-' }
+function indexMethod(i) { return (queryParams.pageNum - 1) * queryParams.pageSize + i + 1 }function fmtDate(v) { return parseTime(v) || '-' }
 function typeTag(row) {
   const map = { 'sale': 'success', 'sale_return': 'warning', 'sale_exchange': 'primary', 'reverse': 'danger' }
   return map[row.bizGroup] || 'info'

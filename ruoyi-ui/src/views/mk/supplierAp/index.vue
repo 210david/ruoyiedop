@@ -71,7 +71,7 @@
               <template #default="s"><b :style="{ color: Number(s.row.unpaidAmount) > 0.001 ? '#c0392b' : '#2e8b57' }">{{ fmt(s.row.unpaidAmount) }}</b></template>
             </el-table-column>
             <el-table-column prop="agingDays" label="账龄(天)" width="90" align="center"><template #default="s">{{ s.row.agingDays }}天</template></el-table-column>
-            <el-table-column prop="createTime" label="发生时间" width="160" align="center" />
+            <el-table-column prop="createTime" label="发生时间" width="160" align="center"><template #default="s">{{ parseTime(s.row.createTime) || '-' }}</template></el-table-column>
           </el-table>
           <div class="rd-empty" v-if="detailRows.length === 0">
             <svg class="rd-empty-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
@@ -115,7 +115,7 @@
             <el-table-column label="确认状态" width="100" align="center">
               <template #default="s"><el-tag :type="confirmTagType(s.row.confirmStatus)" size="small">{{ confirmLabel(s.row.confirmStatus) }}</el-tag></template>
             </el-table-column>
-            <el-table-column prop="payDate" label="付款日期" width="110" align="center" />
+            <el-table-column prop="payDate" label="付款日期" width="110" align="center"><template #default="s">{{ parseTime(s.row.payDate, '{y}-{m}-{d}') || '-' }}</template></el-table-column>
             <el-table-column prop="createBy" label="操作人" width="100" align="center" />
             <el-table-column prop="remark" label="备注" min-width="120" show-overflow-tooltip />
           </el-table>
@@ -135,7 +135,7 @@
 <script setup name="MkSupplierAp">
 import { apBalance, apDetail, paymentList } from '@/api/mk/supplierAp'
 import { download } from '@/utils/request'
-
+import { parseTime } from '@/utils/ruoyi'
 const { proxy } = getCurrentInstance()
 const loading = ref(false)
 const balanceList = ref([])
