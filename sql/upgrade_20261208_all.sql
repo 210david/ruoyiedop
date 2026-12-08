@@ -209,6 +209,145 @@ WHERE a.warehouse_code = 'WH06A01' AND a.node_type = '2' AND a.del_flag = '0'
 -- ---- 清理临时表 ----
 DROP TABLE IF EXISTS tmp_bi_del_ids;
 
+-- =====================================================================
+-- [92.12] 生产库功能缺失补齐（2026-12-08 分析发现）
+-- 生产相对开发库缺失：4张日志表 + 加班申请表 + 用印流程台账菜单
+-- + 食品批次临期预警任务；并清理菜单去重残留临时表。
+-- 全部幂等，可重复执行。
+-- =====================================================================
+
+-- ---- 5 张缺失表（IF NOT EXISTS）----
+CREATE TABLE IF NOT EXISTS `sys_oper_log` (
+  `oper_id` bigint NOT NULL AUTO_INCREMENT COMMENT '日志主键',
+  `title` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '模块标题',
+  `business_type` int DEFAULT '0' COMMENT '业务类型（0其它 1新增 2修改 3删除）',
+  `method` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '方法名称',
+  `request_method` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '请求方式',
+  `operator_type` int DEFAULT '0' COMMENT '操作类别（0其它 1后台用户 2手机端用户）',
+  `oper_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '操作人员',
+  `dept_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '部门名称',
+  `oper_url` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '请求URL',
+  `oper_ip` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '主机地址',
+  `oper_location` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '操作地点',
+  `oper_param` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '请求参数',
+  `json_result` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '返回参数',
+  `status` int DEFAULT '0' COMMENT '操作状态（0正常 1异常）',
+  `error_msg` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '错误消息',
+  `oper_time` datetime DEFAULT NULL COMMENT '操作时间',
+  `cost_time` bigint DEFAULT '0' COMMENT '消耗时间',
+  PRIMARY KEY (`oper_id`),
+  KEY `idx_sys_oper_log_bt` (`business_type`),
+  KEY `idx_sys_oper_log_s` (`status`),
+  KEY `idx_sys_oper_log_ot` (`oper_time`),
+  KEY `idx_sys_oper_log_oname` (`oper_name`)
+) ENGINE=InnoDB AUTO_INCREMENT=34 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='操作日志记录'
+;
+
+CREATE TABLE IF NOT EXISTS `sys_logininfor` (
+  `info_id` bigint NOT NULL AUTO_INCREMENT COMMENT '访问ID',
+  `user_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '用户账号',
+  `ipaddr` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '登录IP地址',
+  `login_location` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '登录地点',
+  `browser` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '浏览器类型',
+  `os` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '操作系统',
+  `login_device` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '登录设备类型（PC/手机/平板）',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '0' COMMENT '登录状态（0成功 1失败）',
+  `msg` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '提示消息',
+  `login_time` datetime DEFAULT NULL COMMENT '访问时间',
+  PRIMARY KEY (`info_id`),
+  KEY `idx_sys_logininfor_s` (`status`),
+  KEY `idx_sys_logininfor_lt` (`login_time`),
+  KEY `idx_sys_logininfor_uname` (`user_name`)
+) ENGINE=InnoDB AUTO_INCREMENT=111 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='系统访问记录'
+;
+
+CREATE TABLE IF NOT EXISTS `sys_job_log` (
+  `job_log_id` bigint NOT NULL AUTO_INCREMENT COMMENT '任务日志ID',
+  `job_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '任务名称',
+  `job_group` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '任务组名',
+  `invoke_target` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '调用目标字符串',
+  `job_message` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '日志信息',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '0' COMMENT '执行状态（0正常 1失败）',
+  `exception_info` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '异常信息',
+  `start_time` datetime DEFAULT NULL COMMENT '执行开始时间',
+  `end_time` datetime DEFAULT NULL COMMENT '执行结束时间',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  PRIMARY KEY (`job_log_id`),
+  KEY `idx_sys_job_log_ctime` (`create_time`)
+) ENGINE=InnoDB AUTO_INCREMENT=3179 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='定时任务调度日志表'
+;
+
+CREATE TABLE IF NOT EXISTS `sys_alarm_log` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
+  `alarm_type` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT 'Alarm type',
+  `alarm_level` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT 'Alarm level (INFO/WARN/ERROR)',
+  `alarm_title` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT 'Alarm title',
+  `alarm_detail` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci COMMENT 'Alarm detail',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '0' COMMENT 'Status (0=unprocessed 1=processed)',
+  `create_time` datetime DEFAULT NULL COMMENT 'Create time',
+  `handle_time` datetime DEFAULT NULL COMMENT 'Handle time',
+  `handle_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT 'Handler',
+  PRIMARY KEY (`id`),
+  KEY `idx_alarm_type` (`alarm_type`),
+  KEY `idx_alarm_level` (`alarm_level`),
+  KEY `idx_status` (`status`),
+  KEY `idx_create_time` (`create_time`)
+) ENGINE=InnoDB AUTO_INCREMENT=2716 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='System alarm log'
+;
+
+CREATE TABLE IF NOT EXISTS `flow_data_overtime_apply` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `title` varchar(200) DEFAULT NULL COMMENT 'title',
+  `processNo` varchar(64) DEFAULT NULL COMMENT 'process no',
+  `urgency` varchar(20) DEFAULT NULL,
+  `signOpinion` varchar(4000) DEFAULT NULL,
+  `printCount` int DEFAULT NULL,
+  `procStatus` varchar(20) DEFAULT NULL,
+  `applicant` varchar(1000) DEFAULT NULL,
+  `apply_dept` varchar(1000) DEFAULT NULL,
+  `post_name` varchar(1000) DEFAULT NULL,
+  `apply_date` date DEFAULT NULL,
+  `overtime_date` date DEFAULT NULL,
+  `overtime_type` varchar(20) DEFAULT NULL,
+  `start_time` datetime DEFAULT NULL,
+  `end_time` datetime DEFAULT NULL,
+  `overtime_hours` decimal(18,2) DEFAULT NULL,
+  `reason` varchar(500) DEFAULT NULL,
+  `attachment` varchar(2000) DEFAULT NULL,
+  `process_instance_id` varchar(64) DEFAULT NULL,
+  `create_by` varchar(64) DEFAULT NULL,
+  `create_time` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_title` (`title`(191)),
+  KEY `idx_urgency` (`urgency`),
+  KEY `idx_process_no` (`processNo`),
+  KEY `idx_process_instance` (`process_instance_id`),
+  KEY `idx_create_time` (`create_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='overtime apply flow data'
+;
+
+-- ---- 用印流程台账菜单（C，flowable:ledger:view）----
+INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`) VALUES
+('90649121', '用印流程台账', '9064600', '0', 'l1', 'flowable/ledger/portal', '{"ledgerId":1}', '', '1', '0', 'C', '0', '0', 'flowable:ledger:view', 'table', 'admin', '2026-12-07 23:34:22', '', NULL, '')
+ON DUPLICATE KEY UPDATE `menu_name`=VALUES(`menu_name`), `status`=VALUES(`status`), `visible`=VALUES(`visible`);
+
+-- ---- 台账菜单角色授权：拥有任意 C 级菜单的角色补授（只增）----
+INSERT INTO sys_role_menu (role_id, menu_id)
+SELECT DISTINCT rm.role_id, m.menu_id
+FROM sys_role_menu rm
+JOIN sys_menu granted ON granted.menu_id = rm.menu_id AND granted.menu_type = 'C'
+JOIN sys_menu m ON m.perms = 'flowable:ledger:view'
+WHERE NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id = rm.role_id AND x.menu_id = m.menu_id);
+
+-- ---- 食品批次临期预警任务 ----
+INSERT INTO sys_job (job_name, job_group, invoke_target, cron_expression, misfire_policy, concurrent, status, create_by, create_time)
+SELECT '食品批次临期预警与过期自动冻结', 'DEFAULT', 'foodBatchAlertTask.pushAlerts()', '0 0 8 * * ?', '3', '1', '0', 'admin', NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM sys_job WHERE invoke_target='foodBatchAlertTask.pushAlerts()');
+
+-- ---- 清理菜单去重残留临时表 ----
+DROP TABLE IF EXISTS tmp_bi_del_ids;
+
+-- =====================================================================
 -- [98] 版本登记（sys_db_version）
 -- =====================================================================
 INSERT INTO sys_db_version (script_name, script_version, checksum, applied_at, applied_by)
@@ -246,3 +385,23 @@ FROM sys_dict_data WHERE dict_type = 'wms_outbound_type' AND dict_value = '4';
 -- 99-07 个人物品仓库三级结构齐全（WH06/WH06A01/WH06A01L01）
 SELECT 'WMS_PERSONAL_WAREHOUSE' AS check_item, CASE WHEN COUNT(*) = 3 THEN 'PASS' ELSE 'FAIL' END AS check_result
 FROM wms_warehouse WHERE warehouse_code IN ('WH06','WH06A01','WH06A01L01') AND del_flag = '0';
+
+-- 99-08 操作日志表存在
+SELECT 'TBL_SYS_OPER_LOG' AS check_item, CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_oper_log';
+
+-- 99-09 登录日志表存在
+SELECT 'TBL_SYS_LOGININFOR' AS check_item, CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_logininfor';
+
+-- 99-10 加班申请表存在
+SELECT 'TBL_FLOW_OVERTIME' AS check_item, CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'flow_data_overtime_apply';
+
+-- 99-11 用印流程台账菜单存在
+SELECT 'MENU_FLOW_LEDGER' AS check_item, CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM sys_menu WHERE perms = 'flowable:ledger:view' AND menu_type = 'C' AND status = '0';
+
+-- 99-12 临期预警任务已注册
+SELECT 'JOB_FOOD_BATCH_ALERT' AS check_item, CASE WHEN COUNT(*) = 1 THEN 'PASS' ELSE 'FAIL' END AS check_result
+FROM sys_job WHERE invoke_target = 'foodBatchAlertTask.pushAlerts()';

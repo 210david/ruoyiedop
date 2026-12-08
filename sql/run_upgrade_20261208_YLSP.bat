@@ -45,7 +45,7 @@ if not exist "backup" mkdir "backup"
 set "BAKFILE=backup\backup_before_20261208.sql"
 set "LOGFILE=backup\upgrade_20261208_run.log"
 set "SQLVER=SCRIPT_VERSION 20261208_YLSP_R1"
-set "EXPECTED_CHECKS=7"
+set "EXPECTED_CHECKS=12"
 
 rem ---- check SQL file ----
 if not exist "%SQLFILE%" (
