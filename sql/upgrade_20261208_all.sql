@@ -53,7 +53,7 @@ del AS (
 SELECT menu_id FROM del;
 
 -- ---------- 2. 展示将删除的菜单（人工核对用） ----------
-SELECT d.menu_id, m.menu_name, m.path, m.menu_type
+SELECT d.menu_id, m.path, m.menu_type
 FROM tmp_bi_del_ids d JOIN sys_menu m ON m.menu_id = d.menu_id
 ORDER BY d.menu_id;
 
@@ -80,7 +80,7 @@ JOIN tmp_bi_del_ids d ON m.menu_id = d.menu_id;
 
 
 -- ---------- 6. 验证：应只剩一棵「决策支持」，且看板子菜单完整 ----------
-SELECT menu_id, menu_name, path,
+SELECT menu_id, path,
        (SELECT COUNT(*) FROM sys_menu c WHERE c.parent_id = m.menu_id) AS direct_children
 FROM sys_menu m
 WHERE menu_name = '决策支持' AND parent_id = 0;
@@ -176,6 +176,14 @@ INSERT INTO sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_cla
 SELECT 5, '个人物品出库', '4', 'wms_outbound_type', '', 'danger', 'N', '0', 'admin', NOW(), '个人物品出库'
 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data WHERE dict_type = 'wms_outbound_type' AND dict_value = '4');
+
+-- 软删除记录会占用唯一编码（uk_warehouse_code 不区分删除标记），先物理清理
+DELETE FROM wms_warehouse
+ WHERE warehouse_code IN ('WH06', 'WH06A01', 'WH06A01L01') AND del_flag <> '0';
+
+-- 若 WH06 已被有效记录占用但名称不一致，对齐为「个人物品仓库」（幂等）
+UPDATE wms_warehouse SET warehouse_name = '个人物品仓库'
+ WHERE warehouse_code = 'WH06' AND del_flag = '0' AND warehouse_name <> '个人物品仓库';
 
 -- ---------- 3. 个人物品仓库（node_type=1） ----------
 INSERT INTO wms_warehouse (parent_id, ancestors, warehouse_code, warehouse_name, node_type, status, del_flag, create_by, create_time, remark)

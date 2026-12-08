@@ -38,7 +38,7 @@ del AS (
 SELECT menu_id FROM del;
 
 -- ---------- 2. 展示将删除的菜单（人工核对用） ----------
-SELECT d.menu_id, m.menu_name, m.path, m.menu_type
+SELECT d.menu_id, m.path, m.menu_type
 FROM tmp_bi_del_ids d JOIN sys_menu m ON m.menu_id = d.menu_id
 ORDER BY d.menu_id;
 
@@ -54,7 +54,7 @@ JOIN tmp_bi_del_ids d ON m.menu_id = d.menu_id;
 DROP TABLE IF EXISTS tmp_bi_del_ids;
 
 -- ---------- 6. 验证：应只剩一棵「决策支持」，且看板子菜单完整 ----------
-SELECT menu_id, menu_name, path,
+SELECT menu_id, path,
        (SELECT COUNT(*) FROM sys_menu c WHERE c.parent_id = m.menu_id) AS direct_children
 FROM sys_menu m
 WHERE menu_name = '决策支持' AND parent_id = 0;
