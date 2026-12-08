@@ -297,7 +297,14 @@
               <el-row :gutter="20">
                 <el-col :span="12">
                   <el-form-item label="供应商" prop="supplierName">
-                    <el-input v-model="form.supplierName" placeholder="选择合同后自动带出" disabled />
+                    <el-input v-model="form.supplierName" readonly placeholder="请选择供应商" style="width: 100%" @click="openSupplierPicker">
+                      <template #append>
+                        <el-button icon="Search" @click="openSupplierPicker" />
+                      </template>
+                      <template #suffix>
+                        <el-icon v-if="form.supplierName" class="clear-icon" @click.stop="clearSupplier"><CircleClose /></el-icon>
+                      </template>
+                    </el-input>
                   </el-form-item>
                 </el-col>
                 <el-col :span="12">
@@ -990,6 +997,7 @@
 
     <!-- 采购员选择弹窗 -->
     <user-picker ref="userPickerRef" title="选择采购员" @confirm="onUserPickerConfirm" />
+    <supplier-picker ref="supplierPickerRef" title="选择供应商" @confirm="onSupplierPickerConfirm" />
     <!-- 物料选择弹框 -->
     <material-picker ref="materialPickerRef" title="选择物料" @confirm="onMaterialPickerConfirm" />
     <!-- 采购合同选择弹框 -->
@@ -1009,13 +1017,16 @@ import { useColumnResize } from '@/composables/useColumnResize'
 import { useDetailCard, formatAmount, formatMoney } from '@/composables/useDetailCard'
 import { toRmbUpper } from '@/utils/rmb'
 import { useRoute } from 'vue-router'
+import useUserStore from '@/store/modules/user'
 import UserPicker from '@/components/UserPicker/index.vue'
+import SupplierPicker from '@/components/SupplierPicker/index.vue'
 import MaterialPicker from '@/components/MaterialPicker/index.vue'
 import ContractPicker from '@/components/ContractPicker/index.vue'
 import RequestPicker from '@/components/RequestPicker/index.vue'
 import { CircleClose, ArrowRight, ArrowDown, QuestionFilled, Search, Filter, WarningFilled, Edit, Delete, Download, InfoFilled, CircleCheck } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()
+const userStore = useUserStore()
 const { pms_order_status, pms_receive_status, pms_invoice_status, wms_payment_method, wms_settlement_type, wms_unit } = proxy.useDict('pms_order_status', 'pms_receive_status', 'pms_invoice_status', 'wms_payment_method', 'wms_settlement_type', 'wms_unit')
 
 const { collapsedCards, toggleCard } = useDetailCard(["c1", "c4", "c5", "c6", "c2", "c0", "c3", "c7", "v1", "v3", "v4", "v5", "v6", "v8", "v7", "v2", "v9", "a1"])
@@ -1188,7 +1199,7 @@ const data = reactive({
   rules: {
     orderDate: [{ required: true, message: '预计到货日期不能为空', trigger: 'change' }],
     buyerName: [{ required: true, message: '采购员不能为空', trigger: 'change' }],
-    contractId: [{ required: true, message: '请选择关联合同', trigger: 'change' }]
+    supplierName: [{ required: true, message: '请选择供应商', trigger: 'change' }]
   },
   auditRules: {
     auditOpinion: [{ required: true, message: '请输入审批意见', trigger: 'blur' }]
@@ -1288,6 +1299,11 @@ function reset() {
 
 function handleAdd() {
   reset()
+  // 采购员默认取当前登录用户
+  if (userStore.id) {
+    form.value.buyerId = userStore.id
+    form.value.buyerName = userStore.nickName
+  }
   open.value = true
   title.value = '添加采购订单'
 }
@@ -1735,6 +1751,23 @@ function clearBuyer() {
   form.value.buyerName = undefined
   form.value.deptId = undefined
   form.value.deptName = undefined
+}
+
+/** 打开供应商选择弹窗 */
+function openSupplierPicker() {
+  proxy.$refs.supplierPickerRef.open(form.value.supplierId)
+}
+
+/** 供应商选择确认回调 */
+function onSupplierPickerConfirm(supplier) {
+  form.value.supplierId = supplier.supplierId
+  form.value.supplierName = supplier.supplierName
+}
+
+/** 清除供应商 */
+function clearSupplier() {
+  form.value.supplierId = undefined
+  form.value.supplierName = undefined
 }
 
 // 支持经营流水等页面通过 orderNo 查询参数直达本页（自动过滤定位）

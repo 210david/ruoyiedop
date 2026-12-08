@@ -163,6 +163,7 @@
 <script setup name="PmsBillFlow">
 import { flowList, supplierFlow } from '@/api/pms/billFlow'
 import { download } from '@/utils/request'
+import { parseTime } from '@/utils/ruoyi'
 import { useColumnResize } from '@/composables/useColumnResize'
 const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('pms_billFlow_index')
 
@@ -205,7 +206,7 @@ function supRowClass({ row }) {
 function fmt(v) { return v != null ? Number(v).toFixed(2) : '0.00' }
 /** 序号跨页连续 */
 function indexMethod(i) { return (queryParams.pageNum - 1) * queryParams.pageSize + i + 1 }
-function fmtDate(v) { return v ? String(v).replace('T', ' ').slice(0, 19) : '-' }
+function fmtDate(v) { return parseTime(v) || '-' }
 function typeTag(row) {
   const map = { 'purchase': 'success', 'purchase_return': 'warning', 'reverse': 'danger' }
   return map[row.bizGroup] || 'info'
