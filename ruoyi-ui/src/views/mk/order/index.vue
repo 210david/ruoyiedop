@@ -213,8 +213,8 @@
       </template>
     </el-dialog>
 
-    <!-- 已审核订单：开单出库（支持部分出库） -->
-    <el-dialog v-model="outboundOpen" width="900px" append-to-body class="rd-dialog ob-dialog">
+    <!-- 已审核订单：开单出库（支持部分出库、明细级仓库） -->
+    <el-dialog v-model="outboundOpen" width="1080px" append-to-body class="rd-dialog ob-dialog">
       <template #header>
         <div class="rd-detail-header">
           <div class="rd-detail-header-icon">
@@ -264,30 +264,12 @@
         </div>
       </div>
 
-      <!-- 发货仓库 -->
+      <!-- 发货仓库：按明细逐行选择（默认一楼成品库），不同商品可发不同仓库 -->
       <section class="rd-card">
         <div class="rd-card-header ob-card-header">
           <div class="rd-card-title ob-card-title">
             <span class="rd-card-icon ob-card-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3h13v13H1z"/><path d="M14 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/></svg>
-            </span>
-            发货仓库
-          </div>
-        </div>
-        <div class="rd-card-body">
-          <el-select v-model="outboundForm.warehouseId" filterable placeholder="请选择成品库" style="width:100%">
-            <el-option v-for="w in warehouseOptions" :key="w.warehouseId" :label="w.warehouseName" :value="w.warehouseId" />
-          </el-select>
-          <div class="ob-field-hint">出库后将扣减所选仓库库存，并生成出库单、自动在发货管理建档</div>
-        </div>
-      </section>
-
-      <!-- 本次出库明细 -->
-      <section class="rd-card">
-        <div class="rd-card-header ob-card-header">
-          <div class="rd-card-title ob-card-title">
-            <span class="rd-card-icon ob-card-icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
             </span>
             本次出库明细
             <el-tag size="small" effect="plain" type="info">{{ outboundForm.items.length }} 行商品</el-tag>
@@ -296,20 +278,31 @@
         </div>
         <div class="rd-card-body ob-table-body">
           <el-table :data="outboundForm.items" border size="small" max-height="300" v-loading="outboundLoading" class="ob-table">
-            <el-table-column label="商品名称" prop="productName" min-width="170" show-overflow-tooltip />
-            <el-table-column label="规格型号" prop="productSpec" width="120" show-overflow-tooltip />
-            <el-table-column label="订单数量" prop="quantity" width="95" align="right" />
-            <el-table-column label="已出库" prop="shippedQty" width="95" align="right" />
-            <el-table-column label="可出库" prop="left" width="95" align="right" />
-            <el-table-column label="本次出库" width="160" align="right">
+            <el-table-column label="商品名称" prop="productName" min-width="150" show-overflow-tooltip />
+            <el-table-column label="规格型号" prop="productSpec" width="110" show-overflow-tooltip />
+            <el-table-column label="订单数量" prop="quantity" width="85" align="right" />
+            <el-table-column label="已出库" prop="shippedQty" width="85" align="right" />
+            <el-table-column label="可出库" prop="left" width="85" align="right" />
+            <el-table-column width="170">
+              <template #header><span>发货仓库<i class="req-mark">*</i></span></template>
               <template #default="scope">
-                <el-input-number v-model="scope.row.thisQty" :min="0" :max="scope.row.left" :precision="2" :step="1" size="small" controls-position="right" style="width:140px" />
+                <el-select v-model="scope.row.warehouseId" filterable placeholder="请选择仓库" size="small" style="width:100%">
+                  <el-option v-for="w in warehouseOptions" :key="w.warehouseId" :label="w.warehouseName" :value="w.warehouseId" />
+                </el-select>
+              </template>
+            </el-table-column>
+            <el-table-column label="备注" min-width="130" show-overflow-tooltip>
+              <template #default="scope"><span>{{ scope.row.remark || '—' }}</span></template>
+            </el-table-column>
+            <el-table-column label="本次出库" width="150" align="right">
+              <template #default="scope">
+                <el-input-number v-model="scope.row.thisQty" :min="0" :max="scope.row.left" :precision="2" :step="1" size="small" controls-position="right" style="width:130px" />
               </template>
             </el-table-column>
           </el-table>
           <div class="ob-rule-tip">
             <el-icon class="ob-rule-tip-icon"><InfoFilled /></el-icon>
-            <span>本次出库等于「可出库」时订单转为<b>已出库发货</b>；小于「可出库」时转为<b>部分出库发货</b>，剩余可再次出库。系统同步扣减库存、生成出库单并在发货管理自动建档。</span>
+            <span>发货仓库按明细逐行选择，默认<b>一楼成品库</b>，不同商品可发不同仓库，系统按各仓库分别扣库存并生成出库单；备注自动带出订单明细备注。本次出库等于「可出库」时订单转为<b>已出库发货</b>，小于时转为<b>部分出库发货</b>，剩余可再次出库。</span>
           </div>
         </div>
       </section>
@@ -444,7 +437,7 @@
               </button>
             </div>
             <div class="rd-card-body" v-show="!collapsedCards.items">
-              <div style="font-size:12px;color:#909399;margin-bottom:8px;">选客户后选商品自动带出「客户×商品」约定价；保存草稿或提交审批后，在列表对已审核订单执行「开单出库」。</div>
+              <div style="font-size:12px;color:#909399;margin-bottom:8px;">选客户后选商品自动带出「客户×商品」约定价；明细可填备注（赠品说明等），允许赠品行单价为 0，但所有明细不能全部为 0（0 价不回写价格政策）；保存草稿或提交审批后，在列表对已审核订单执行「开单出库」。</div>
               <el-row :gutter="10" class="mb8">
                 <el-col :span="1.5"><el-button type="primary" plain icon="Plus" size="small" @click="handleAddItem">添加明细</el-button></el-col>
               </el-row>
@@ -486,6 +479,11 @@
                 </el-table-column>
                 <el-table-column label="小计" width="120" align="center">
                   <template #default="scope">{{ formatAmount(scope.row.subtotal) }}</template>
+                </el-table-column>
+                <el-table-column label="备注" min-width="150" align="center">
+                  <template #default="scope">
+                    <el-input v-model="scope.row.remark" size="small" placeholder="赠品说明等，选填" maxlength="500" style="width: 100%" />
+                  </template>
                 </el-table-column>
                 <el-table-column label="操作" width="80" align="center">
                   <template #default="scope">
@@ -698,6 +696,9 @@
               </el-table-column>
               <el-table-column label="小计" width="120" align="center">
                 <template #default="scope">{{ formatAmount(scope.row.subtotal) }}</template>
+              </el-table-column>
+              <el-table-column label="备注" min-width="120" align="center" show-overflow-tooltip>
+                <template #default="scope"><span>{{ scope.row.remark || '—' }}</span></template>
               </el-table-column>
             </el-table>
             <div class="rd-empty" v-else>
@@ -1106,6 +1107,7 @@
               <el-table-column label="数量" prop="quantity" width="80" align="center" />
               <el-table-column label="单价" width="100" align="center"><template #default="scope">{{ formatAmount(scope.row.unitPrice) }}</template></el-table-column>
               <el-table-column label="小计" width="120" align="center"><template #default="scope">{{ formatAmount(scope.row.subtotal) }}</template></el-table-column>
+              <el-table-column label="备注" min-width="110" align="center" show-overflow-tooltip><template #default="scope"><span>{{ scope.row.remark || '—' }}</span></template></el-table-column>
             </el-table>
           </div>
         </section>
@@ -1231,12 +1233,12 @@
           <p>• <strong>关联合同：</strong>可选择关联合同，自动带入客户和合同编号信息</p>
           <p>• <strong>多次出库：</strong>「开单出库」弹窗可逐行填写本次出库数量；小于可出库数量转「部分出库发货」，出完转「已出库发货」，发货管理同步自动建档</p>
           <p>• <strong>订单审核：</strong>新增页「保存」落草稿，「提交」直接进入待审核；草稿也可在列表提交，驳回后可修改内容并重新提交</p>
-          <p>• <strong>开单出库：</strong>新增页只保存草稿或提交审批；审核通过后列表点「开单出库」，选仓库并填本次数量，系统扣库、生成出库单、自动建发货单并弹出销货清单打印预览</p>
+          <p>• <strong>开单出库：</strong>新增页只保存草稿或提交审批；审核通过后列表点「开单出库」，按明细逐行选发货仓库（默认一楼成品库，不同商品可发不同仓库）并填本次数量，系统按仓库分别扣库、生成出库单、自动建发货单并弹出销货清单打印预览</p>
           <p>• <strong>出库如何扣库：</strong>按所选仓库扣减该商品库存，优先扣有货批次（空批次行优先，再按批次号升序），可用量 = 库存数量 − 锁定数量；不足部分允许扣成负数（先出货后补货），无空批次行时自动插入负数库存行，不阻断开单</p>
           <p>• <strong>入库如何落库：</strong>本页不直接入库。退货入库/换货换入/进货开单时只需选仓库，系统按「商品 + 仓库 + 空批次」聚合成一行入账，不指定库位；同仓同批次已有库存行则累加数量，没有则新建一行</p>
           <p>• <strong>出入库流水：</strong>每次一键出入库都会在「库存管理 → 出入库流水」留下记录，注明变动类型（销售开单出库/销售退货入库/销售换货出入库等）、变动数量、变动前后库存和关联单据号，可点单号跳转回原单</p>
           <p>• <strong>订单作废：</strong>草稿/待审核/已审核（未出库）状态可作废，需填写作废原因；已出库的更正走「冲红」</p>
-          <p>• <strong>订单明细：</strong>添加商品明细行，自动计算小计金额，合计自动汇总为订单金额</p>
+          <p>• <strong>订单明细：</strong>添加商品明细行，可填备注（如赠品说明），自动计算小计金额，合计自动汇总为订单金额；赠品行单价可为 0，但所有明细不能全部为 0，0 价不回写价格政策</p>
         </div>
       </div>
       <template #footer>
@@ -1551,7 +1553,7 @@ function clearContract() {
   form.value.contractId = undefined
   form.value.contractNo = undefined
 }
-function handleAddItem() { if (!form.value.itemList) { form.value.itemList = [] }; const lineNo = (form.value.itemList.length + 1) * 10; form.value.itemList.push({ lineNo, materialId: undefined, materialCode: undefined, productName: undefined, productSpec: undefined, unit: undefined, quantity: undefined, unitPrice: undefined, subtotal: undefined }) }
+function handleAddItem() { if (!form.value.itemList) { form.value.itemList = [] }; const lineNo = (form.value.itemList.length + 1) * 10; form.value.itemList.push({ lineNo, materialId: undefined, materialCode: undefined, productName: undefined, productSpec: undefined, unit: undefined, quantity: undefined, unitPrice: undefined, subtotal: undefined, remark: undefined }) }
 function handleDeleteItem(index) { form.value.itemList.splice(index, 1); form.value.itemList.forEach((item, idx) => { item.lineNo = (idx + 1) * 10 }) }
 /** 打开商品选择弹窗 */
 function openMaterialPicker(index) {
@@ -1631,6 +1633,8 @@ function submitForm(mode) {
   const items = form.value.itemList || []
   const invalidIndex = items.findIndex(i => i.quantity == null || i.quantity === '' || i.unitPrice == null || i.unitPrice === '')
   if (invalidIndex > -1) { proxy.$modal.msgWarning('第 ' + (invalidIndex + 1) + ' 行明细请填写数量与单价'); return }
+  // 单价允许 0（赠品），但所有明细不能全部为 0
+  if (!items.some(i => Number(i.unitPrice) > 0)) { proxy.$modal.msgWarning('明细单价不能全部为0：赠品等0元商品仅限部分明细，至少一行单价需大于0'); return }
   proxy.$refs['orderRef'].validate(valid => {
     if (!valid) return
     const afterSuccess = () => { open.value = false; getList(); loadStatusCounts() }
@@ -1644,27 +1648,21 @@ function submitForm(mode) {
   })
 }
 
-/** 列表操作：已审核订单开单出库（可填写本次数量，部分出库转 3，全部转 4） */
+/** 列表操作：已审核订单开单出库（明细级仓库默认一楼成品库，可部分出库） */
 function handleOutbound(row) {
   outboundForm.value = {
     orderId: row.orderId,
     orderNo: row.orderNo,
     customerName: row.customerName,
     orderAmount: row.orderAmount,
-    warehouseId: null,
     items: []
-  }
-  if (!warehouseOptions.value.length) {
-    listWarehouses({ pageNum: 1, pageSize: 99, status: '0' }).then(res => {
-      warehouseOptions.value = res.rows || res.data || []
-      applyDefaultOutboundWarehouse()
-    }).catch(() => {})
-  } else {
-    applyDefaultOutboundWarehouse()
   }
   outboundOpen.value = true
   outboundLoading.value = true
-  getOrder(row.orderId).then(res => {
+  const ensureWarehouses = warehouseOptions.value.length
+    ? Promise.resolve()
+    : listWarehouses({ pageNum: 1, pageSize: 99, status: '0' }).then(res => { warehouseOptions.value = res.rows || res.data || [] })
+  Promise.all([ensureWarehouses, getOrder(row.orderId)]).then(([, res]) => {
     const list = (res.data && res.data.itemList) || []
     outboundForm.value.items = list.map(it => {
       const quantity = Number(it.quantity || 0)
@@ -1672,26 +1670,32 @@ function handleOutbound(row) {
       const left = Math.max(0, Number((quantity - shipped).toFixed(2)))
       return {
         itemId: it.itemId, productName: it.productName, productSpec: it.productSpec,
-        quantity: quantity, shippedQty: shipped, left: left, thisQty: left
+        quantity: quantity, shippedQty: shipped, left: left, thisQty: left,
+        // 备注自动带出订单明细备注；仓库默认带出上次出库仓库
+        remark: it.remark, warehouseId: it.warehouseId ? Number(it.warehouseId) : null
       }
     })
+    outboundForm.value.items.forEach(applyDefaultOutboundWarehouse)
     outboundLoading.value = false
   }).catch(() => { outboundLoading.value = false })
 }
-/** 发货出库默认仓库：优先成品库，未配置时保持空由用户选择 */
-function applyDefaultOutboundWarehouse() {
-  if (outboundForm.value.warehouseId) return
-  const fg = warehouseOptions.value.find(w => w.warehouseName === '成品库' || w.warehouseCode === 'CPK001')
-  if (fg) outboundForm.value.warehouseId = fg.warehouseId
+/** 出库默认仓库（按行）：行上已有仓库保持不变；否则优先一楼成品库，其次其他成品库 */
+function applyDefaultOutboundWarehouse(item) {
+  if (item.warehouseId) return
+  const name = w => (w.warehouseName || '')
+  const fg = warehouseOptions.value.find(w => name(w).includes('一楼成品库'))
+    || warehouseOptions.value.find(w => name(w).includes('成品库') || name(w).includes('成品仓库') || w.warehouseCode === 'CPK001')
+  item.warehouseId = fg ? fg.warehouseId : null
 }
 function submitOutbound() {
-  if (!outboundForm.value.warehouseId) { proxy.$modal.msgWarning('请选择发货仓库'); return }
   const items = outboundForm.value.items.filter(it => Number(it.thisQty) > 0)
-    .map(it => ({ itemId: it.itemId, quantity: Number(it.thisQty) }))
   if (!items.length) { proxy.$modal.msgWarning('请填写本次出库数量'); return }
+  const noWhIndex = items.findIndex(it => !it.warehouseId)
+  if (noWhIndex > -1) { proxy.$modal.msgWarning('第 ' + (noWhIndex + 1) + ' 行出库明细请选择发货仓库'); return }
+  const payload = items.map(it => ({ itemId: it.itemId, quantity: Number(it.thisQty), warehouseId: it.warehouseId }))
   const id = outboundForm.value.orderId
   outboundSubmitting.value = true
-  outboundOrder(id, outboundForm.value.warehouseId, items).then(res => {
+  outboundOrder(id, payload).then(res => {
     const out = res.data || {}
     outboundSubmitting.value = false
     outboundOpen.value = false
