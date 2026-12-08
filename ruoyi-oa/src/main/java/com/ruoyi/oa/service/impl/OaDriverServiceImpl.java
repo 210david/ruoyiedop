@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
+import com.ruoyi.common.utils.ImportErrorUtils;
 import com.ruoyi.common.utils.DictUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.oa.domain.OaDriver;
@@ -78,7 +79,7 @@ public class OaDriverServiceImpl implements IOaDriverService
             catch (Exception e)
             {
                 failureNum++;
-                failureList.add(buildFailureItem(driver, e.getMessage() != null ? e.getMessage() : "数据格式错误"));
+                failureList.add(buildFailureItem(driver, ImportErrorUtils.friendly(e)));
             }
         }
         return buildResult(successNum, failureNum, successList, failureList);
@@ -103,6 +104,7 @@ public class OaDriverServiceImpl implements IOaDriverService
     private Map<String, Object> buildFailureItem(OaDriver driver, String errorReason)
     {
         Map<String, Object> item = new LinkedHashMap<>();
+        item.put("errorReason", errorReason);
         item.put("driverName", driver.getDriverName() != null ? driver.getDriverName() : "");
         item.put("phone", driver.getPhone() != null ? driver.getPhone() : "");
         item.put("licenseType", driver.getLicenseType() != null ? driver.getLicenseType() : "");
@@ -112,7 +114,6 @@ public class OaDriverServiceImpl implements IOaDriverService
         item.put("ownerDept", driver.getOwnerDept() != null ? driver.getOwnerDept() : "");
         item.put("drivingYears", driver.getDrivingYears() != null ? driver.getDrivingYears() : "");
         item.put("status", dictText("oa_driver_status", driver.getStatus()));
-        item.put("errorReason", errorReason);
         return item;
     }
 
