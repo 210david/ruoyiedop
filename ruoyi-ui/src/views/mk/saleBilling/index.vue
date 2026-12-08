@@ -83,6 +83,11 @@
         <el-table-column prop="subtotal" label="金额" :width="colWidth('subtotal', 120)" align="right" resizable>
           <template #default="scope">{{ fmt(scope.row.subtotal) }}</template>
         </el-table-column>
+        <el-table-column label="备注" :min-width="colWidth('备注', 150)" resizable>
+          <template #default="scope">
+            <el-input v-model="scope.row.remark" size="small" maxlength="200" placeholder="打印到清单备注列" />
+          </template>
+        </el-table-column>
         <el-table-column label="操作" width="80" align="center">
           <template #default="scope">
             <el-button link type="danger" @click="removeDetail(scope.$index)">删除</el-button>
@@ -102,16 +107,20 @@
     </el-card>
 
     <!-- 销货清单打印 -->
-    <el-dialog v-model="printOpen" :title="'销货清单 ' + (lastResult ? lastResult.orderNo : '')" width="800px" append-to-body>
+    <el-dialog v-model="printOpen" :title="'销货清单 ' + (lastResult ? lastResult.orderNo : '')" :width="printDialogWidth" append-to-body>
       <div id="sale-bill-print" class="bill">
         <div class="bill-title">销 货 清 单</div>
-        <div class="bill-meta">
+        <div class="bill-meta-row">
           <span>单据编号：{{ printData.orderNo }}</span>
           <span>录单日期：{{ printData.date }}</span>
-          <span>客户名称：{{ printData.customerName }}</span>
+        </div>
+        <div class="bill-meta-row">
+          <span class="w40">客户名称：{{ printData.customerName }}</span>
+          <span class="w30">联系人：{{ printData.contactName || '' }}</span>
+          <span class="w30">联系电话：{{ printData.contactPhone || '' }}</span>
         </div>
         <table class="bill-table">
-          <thead><tr><th>序号</th><th>商品名称</th><th>规格</th><th>单位</th><th>数量</th><th>单价</th><th>金额</th></tr></thead>
+          <thead><tr><th>序号</th><th>商品名称</th><th>规格</th><th>单位</th><th>数量</th><th>单价</th><th>金额</th><th :style="{ width: remarkColWidth }">备注</th></tr></thead>
           <tbody>
             <tr v-for="(it, idx) in printData.items" :key="idx">
               <td style="text-align:center">{{ idx + 1 }}</td>
@@ -121,11 +130,27 @@
               <td style="text-align:right">{{ it.quantity }}</td>
               <td style="text-align:right">{{ fmt(it.unitPrice) }}</td>
               <td style="text-align:right">{{ fmt(it.subtotal) }}</td>
+              <td class="remark-cell">{{ it.remark }}</td>
             </tr>
           </tbody>
-          <tfoot><tr><td colspan="7">小计：{{ fmt(printData.totalAmount) }}　　总计大写：{{ toChineseNumber(printData.totalAmount) }}</td></tr></tfoot>
+          <tfoot><tr><td colspan="8">小计：{{ fmt(printData.totalAmount) }}　　总计大写：{{ toChineseNumber(printData.totalAmount) }}</td></tr></tfoot>
         </table>
-        <div class="bill-footer">制单人：{{ printData.operName }}　　业务员：{{ printData.businessName || '—' }}　　收货人签字：{{ printData.receiverName ? printData.receiverName + '　' : '' }}＿＿＿＿＿＿　　打印日期：{{ printData.date }}</div>
+        <div class="bill-footer-row">
+          <span>制单人：{{ printData.operName }}</span>
+          <span>业务员：{{ printData.businessName || '—' }}</span>
+          <span>收货人签字：{{ printData.receiverName ? printData.receiverName + '　' : '' }}＿＿＿＿＿＿</span>
+          <span>打印日期：{{ printData.date }}</span>
+        </div>
+        <div class="bill-bank">
+          <div class="bank-row">
+            <span>公司地址：曲靖市陆良县青山工业园区</span>
+            <span>公司电话：0874-6992723</span>
+            <span>业务：赵治强 13988925569</span>
+          </div>
+          <div class="bank-lead">往来款项必须汇至以下全称银行账户：</div>
+          <div class="bank-line"><span class="c1">中国工商银行陆良支行</span><span class="c2">云南滇味鲜调味品有限公司</span><span class="c3">250506400920006852</span></div>
+          <div class="bank-line"><span class="c1">云南农村信用社（陆良县农村信用社）</span><span class="c2">赵树明</span><span class="c3">6231900022511384307</span></div>
+        </div>
       </div>
       <template #footer>
         <el-button type="primary" @click="doPrint">打 印</el-button>
@@ -138,7 +163,7 @@
 <script setup name="MkSaleBilling">
 import { dictValueByLabel } from '@/utils/dict'
 import { createBilling, getDefaultPrice, listProductMaterials, listWarehouses } from '@/api/mk/saleBilling'
-import { listCustomer } from '@/api/mk/customer'
+import { listCustomer, getCustomerRelations } from '@/api/mk/customer'
 import { listShipment } from '@/api/mk/shipment'
 import { useColumnResize } from '@/composables/useColumnResize'
 const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('mk_saleBilling_index')
@@ -163,6 +188,20 @@ const rules = {
 
 const customerOptions = ref([])
 const custLoading = ref(false)
+/** 当前客户的主要联系人（销货清单打印头部用） */
+const customerContact = ref({ name: '', phone: '' })
+
+/** 备注列宽自适应：无备注保持窄列，备注越长列越宽，超长自动换行 */
+const remarkMaxLen = computed(() => (printData.value.items || []).reduce((m, i) => Math.max(m, (i.remark || '').length), 0))
+const remarkColWidth = computed(() => {
+  const n = remarkMaxLen.value
+  if (!n) return '10%'
+  if (n <= 8) return '14%'
+  if (n <= 16) return '22%'
+  if (n <= 30) return '28%'
+  return '32%'
+})
+const printDialogWidth = computed(() => (remarkMaxLen.value > 8 ? '960px' : '800px'))
 const warehouseOptions = ref([])
 const goodsOptions = ref([])
 const goodsLoading = ref(false)
@@ -181,9 +220,27 @@ function searchCustomers(kw) {
   }).catch(() => { custLoading.value = false })
 }
 
-function onCustomerChange() {
+/** 选客户后带出该客户的主要联系人及联系电话（销货清单打印用） */
+function loadCustomerContact(customerId) {
+  customerContact.value = { name: '', phone: '' }
+  if (!customerId) return
+  getCustomerRelations(customerId).then(res => {
+    const contacts = (res.data && res.data.contacts) || []
+    const c = contacts.find(x => x.isPrimary === '1') || contacts.find(x => x.isKey === '1') || contacts[0]
+    if (c) {
+      customerContact.value = { name: c.name || '', phone: c.phone || '' }
+    } else {
+      // 无联系人档案时回退客户档案手机号（个人客户）
+      const cust = customerOptions.value.find(x => x.customerId === customerId)
+      if (cust && cust.contactPhone) customerContact.value.phone = cust.contactPhone
+    }
+  }).catch(() => {})
+}
+
+function onCustomerChange(customerId) {
   // 切换客户后清空明细重新带价，避免带错价格
   form.items = []
+  loadCustomerContact(customerId)
 }
 
 function searchGoods(kw) {
@@ -279,7 +336,7 @@ function handleSubmit() {
       customerId: form.customerId,
       warehouseId: form.warehouseId,
       settleType: form.settleType,
-      items: form.items.map(i => ({ materialId: i.materialId, quantity: i.quantity, unitPrice: i.unitPrice }))
+      items: form.items.map(i => ({ materialId: i.materialId, quantity: i.quantity, unitPrice: i.unitPrice, remark: i.remark || null }))
     }).then(res => {
       lastResult.value = res.data
       submitting.value = false
@@ -293,6 +350,8 @@ function printBill() {
     orderNo: lastResult.value.orderNo,
     date: new Date().toLocaleDateString('zh-CN').replace(/\//g, '-'),
     customerName: cust ? cust.customerName : '',
+    contactName: customerContact.value.name,
+    contactPhone: customerContact.value.phone,
     items: form.items,
     totalAmount: lastResult.value.totalAmount,
     operName: proxy.$store.state.user.name || '',
@@ -314,7 +373,7 @@ function doPrint() {
   const el = document.getElementById('sale-bill-print')
   if (!el) return
   const w = window.open('', '_blank')
-  w.document.write('<html><head><title>销货清单</title><style>body{font-family:"Microsoft YaHei",sans-serif;padding:24px}.bill-title{text-align:center;font-size:22px;font-weight:bold;letter-spacing:6px;margin-bottom:16px}.bill-meta{font-size:14px;line-height:2;margin-bottom:8px}.bill-table{width:100%;border-collapse:collapse;font-size:14px}.bill-table th,.bill-table td{border:1px solid #444;padding:6px 10px}.bill-table th{background:#f0f0f0}tfoot td{font-weight:bold}.bill-footer{font-size:13px;margin-top:14px}</style></head><body>' + el.innerHTML + '</body></html>')
+  w.document.write('<html><head><title>销货清单</title><style>body{font-family:"Microsoft YaHei",sans-serif;padding:24px}.bill-title{text-align:center;font-size:22px;font-weight:bold;letter-spacing:6px;margin-bottom:16px}.bill-meta{font-size:14px;line-height:2;margin-bottom:8px}.bill-meta-row{font-size:14px;line-height:2.2;display:flex;align-items:baseline}.bill-meta-row span{margin-right:24px;white-space:nowrap}.bill-meta-row .w40{width:40%;min-width:240px;margin-right:0}.bill-meta-row .w30{width:30%;min-width:180px;margin-right:0}.bill-table{width:100%;border-collapse:collapse;font-size:14px}.bill-table th,.bill-table td{border:1px solid #444;padding:6px 10px}.bill-table th{background:#f0f0f0}.bill-table .remark-cell{word-break:break-all;line-height:1.6}tfoot td{font-weight:bold}.bill-footer{font-size:13px;margin-top:14px}.bill-footer-row{font-size:13px;margin-top:14px;display:flex;justify-content:space-between}.bill-bank{font-size:13px;margin-top:10px;border-top:1px solid #444;padding-top:8px}.bank-row{display:flex;margin-bottom:6px}.bank-row span:nth-child(1){width:40%}.bank-row span:nth-child(2){width:30%}.bank-row span:nth-child(3){width:30%;text-align:right}.bank-lead{margin:4px 0}.bank-line{display:flex;margin:2px 0}.bank-line .c1{width:40%}.bank-line .c2{width:30%;text-align:center}.bank-line .c3{width:30%;text-align:right}</style></head><body>' + el.innerHTML + '</body></html>')
   w.document.close()
   w.print()
 }
@@ -323,6 +382,7 @@ function resetForm() {
   form.customerId = undefined
   form.warehouseId = form.warehouseId
   form.items = []
+  customerContact.value = { name: '', phone: '' }
   lastResult.value = null
 }
 
@@ -339,10 +399,25 @@ listWarehouses({ pageNum: 1, pageSize: 99, status: '0' }).then(res => { warehous
 .result-box { margin-top: 16px; }
 .bill-title { text-align: center; font-size: 22px; font-weight: bold; letter-spacing: 6px; margin-bottom: 16px; }
 .bill-meta { font-size: 14px; line-height: 2; margin-bottom: 8px; }
-.bill-meta span { margin-right: 28px; }
+.bill-meta-row { font-size: 14px; line-height: 2.2; display: flex; align-items: baseline; }
+.bill-meta-row span { margin-right: 24px; white-space: nowrap; }
+.bill-meta-row .w40 { width: 40%; min-width: 240px; margin-right: 0; }
+.bill-meta-row .w30 { width: 30%; min-width: 180px; margin-right: 0; }
 .bill-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .bill-table th, .bill-table td { border: 1px solid #444; padding: 6px 10px; }
 .bill-table th { background: #f0f0f0; text-align: center; }
+.bill-table .remark-cell { word-break: break-all; line-height: 1.6; }
 .bill-table tfoot td { font-weight: bold; }
 .bill-footer { font-size: 13px; margin-top: 14px; }
+.bill-footer-row { font-size: 13px; margin-top: 14px; display: flex; justify-content: space-between; }
+.bill-bank { font-size: 13px; margin-top: 10px; border-top: 1px solid #444; padding-top: 8px; }
+.bank-row { display: flex; margin-bottom: 6px; }
+.bank-row span:nth-child(1) { width: 40%; }
+.bank-row span:nth-child(2) { width: 30%; }
+.bank-row span:nth-child(3) { width: 30%; text-align: right; }
+.bank-lead { margin: 4px 0; }
+.bank-line { display: flex; margin: 2px 0; }
+.bank-line .c1 { width: 40%; }
+.bank-line .c2 { width: 30%; text-align: center; }
+.bank-line .c3 { width: 30%; text-align: right; }
 </style>
