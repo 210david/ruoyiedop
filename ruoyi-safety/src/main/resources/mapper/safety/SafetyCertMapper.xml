@@ -7,6 +7,7 @@
         <result property="certName"      column="cert_name"/>
         <result property="certNo"        column="cert_no"/>
         <result property="certType"      column="cert_type"/>
+        <result property="certCategory"  column="cert_category"/>
         <result property="issueOrg"      column="issue_org"/>
         <result property="issueDate"     column="issue_date"/>
         <result property="expireDate"    column="expire_date"/>
@@ -23,7 +24,7 @@
     </resultMap>
 
     <sql id="selectVo">
-        SELECT cert_id, cert_name, cert_no, cert_type, issue_org, issue_date, expire_date,
+        SELECT cert_id, cert_name, cert_no, cert_type, cert_category, issue_org, issue_date, expire_date,
                remind_status, enterprise_id, attachment, status, del_flag,
                create_by, create_time, update_by, update_time, remark
         FROM biz_safety_cert
@@ -36,12 +37,13 @@
             <if test="certName != null and certName != ''"> AND cert_name LIKE CONCAT('%', #{certName}, '%')</if>
             <if test="certNo != null and certNo != ''"> AND cert_no LIKE CONCAT('%', #{certNo}, '%')</if>
             <if test="certType != null and certType != ''"> AND cert_type = #{certType}</if>
+            <if test="certCategory != null and certCategory != ''"> AND cert_category = #{certCategory}</if>
             <if test="status != null and status != ''"> AND status = #{status}</if>
             <if test="issueOrg != null and issueOrg != ''"> AND issue_org LIKE CONCAT('%', #{issueOrg}, '%')</if>
             <if test="params.beginTime != null and params.beginTime != ''"> AND date_format(create_time,'%y%m%d') &gt;= date_format(#{params.beginTime},'%y%m%d')</if>
             <if test="params.endTime != null and params.endTime != ''"> AND date_format(create_time,'%y%m%d') &lt;= date_format(#{params.endTime},'%y%m%d')</if>
         </where>
-        ORDER BY expire_date ASC
+        ORDER BY cert_category ASC, expire_date ASC
     </select>
 
     <select id="selectSafetyCertById" parameterType="Long" resultMap="SafetyCertResult">
@@ -50,10 +52,10 @@
 
     <insert id="insertSafetyCert" parameterType="SafetyCert" useGeneratedKeys="true" keyProperty="certId">
         INSERT INTO biz_safety_cert (
-            cert_name, cert_no, cert_type, issue_org, issue_date, expire_date,
+            cert_name, cert_no, cert_type, cert_category, issue_org, issue_date, expire_date,
             remind_status, enterprise_id, attachment, status, create_by, create_time, remark
         ) VALUES (
-            #{certName}, #{certNo}, #{certType}, #{issueOrg}, #{issueDate}, #{expireDate},
+            #{certName}, #{certNo}, #{certType}, #{certCategory}, #{issueOrg}, #{issueDate}, #{expireDate},
             #{remindStatus}, #{enterpriseId}, #{attachment}, #{status}, #{createBy}, sysdate(), #{remark}
         )
     </insert>
@@ -64,6 +66,7 @@
             <if test="certName != null and certName != ''">cert_name = #{certName},</if>
             <if test="certNo != null and certNo != ''">cert_no = #{certNo},</if>
             <if test="certType != null">cert_type = #{certType},</if>
+            <if test="certCategory != null and certCategory != ''">cert_category = #{certCategory},</if>
             <if test="issueOrg != null">issue_org = #{issueOrg},</if>
             <if test="issueDate != null">issue_date = #{issueDate},</if>
             <if test="expireDate != null">expire_date = #{expireDate},</if>

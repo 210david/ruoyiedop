@@ -31,6 +31,12 @@
           </div>
         </div>
         <div class="field" v-show="showAdvanced"><div class="control is-select">
+            <el-select v-model="queryParams.certCategory" placeholder="证照分类" clearable @change="handleQuery">
+              <el-option v-for="dict in safety_cert_category" :key="dict.value" :label="dict.label" :value="dict.value" />
+            </el-select>
+          </div>
+        </div>
+        <div class="field" v-show="showAdvanced"><div class="control is-select">
             <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleQuery">
               <el-option label="启用" value="0" />
               <el-option label="停用" value="1" />
@@ -64,6 +70,20 @@
         </div>
       </div>
 
+      <div class="status-tabs">
+        <div class="tabs-track">
+          <button class="status-tab" :class="{ 'is-active': !queryParams.certCategory }" @click="handleCategoryChange(undefined)">
+            <span class="dot"></span><span>全部</span><span class="count">{{ categoryCounts.all }}</span>
+          </button>
+          <button v-for="dict in safety_cert_category" :key="dict.value"
+            class="status-tab"
+            :class="[catTabClass(dict.value), { 'is-active': queryParams.certCategory === dict.value }]"
+            @click="handleCategoryChange(dict.value)">
+            <span class="dot"></span><span>{{ dict.label }}</span><span class="count">{{ categoryCounts[dict.value] || 0 }}</span>
+          </button>
+        </div>
+      </div>
+
       <div class="table-wrap">
         <el-table ref="tableRef" v-loading="loading" :data="certList" border @selection-change="handleSelectionChange" @header-dragend="onHeaderDragEnd" @sort-change="handleSortChange" class="app-table">
           <el-table-column type="selection" width="55" align="center" />
@@ -73,6 +93,11 @@
           <el-table-column label="证照类型" prop="certType" key="certType" :width="colWidth('certType', 120)" resizable align="center" v-if="columns.certType.visible">
             <template #default="scope">
               <span class="badge violet">{{ certTypeLabel(scope.row.certType) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="证照分类" prop="certCategory" key="certCategory" :width="colWidth('certCategory', 110)" resizable align="center" v-if="columns.certCategory.visible">
+            <template #default="scope">
+              <span class="badge blue">{{ certCategoryLabel(scope.row.certCategory) }}</span>
             </template>
           </el-table-column>
           <el-table-column label="发证机关" prop="issueOrg" key="issueOrg" :width="colWidth('issueOrg', 160)" resizable show-overflow-tooltip v-if="columns.issueOrg.visible" />
@@ -128,6 +153,10 @@
                 <el-col :span="12"><el-form-item label="发证机关" prop="issueOrg"><el-input v-model="form.issueOrg" placeholder="请输入发证机关" /></el-form-item></el-col>
               </el-row>
               <el-row :gutter="20">
+                <el-col :span="12"><el-form-item label="证照分类" prop="certCategory"><el-select v-model="form.certCategory" placeholder="请选择证照分类" style="width: 100%"><el-option v-for="dict in safety_cert_category" :key="dict.value" :label="dict.label" :value="dict.value" /></el-select></el-form-item></el-col>
+                <el-col :span="12"></el-col>
+              </el-row>
+              <el-row :gutter="20">
                 <el-col :span="12"><el-form-item label="发证日期" prop="issueDate"><el-date-picker v-model="form.issueDate" type="date" placeholder="选择日期" value-format="YYYY-MM-DD" style="width: 100%" /></el-form-item></el-col>
                 <el-col :span="12"><el-form-item label="有效期至" prop="expireDate"><el-date-picker v-model="form.expireDate" type="date" placeholder="选择日期" value-format="YYYY-MM-DD" style="width: 100%" /></el-form-item></el-col>
               </el-row>
@@ -165,6 +194,7 @@
               <div class="rd-item"><span class="rd-label">证照名称</span><div class="rd-value">{{ viewData.certName || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">证照编号</span><div class="rd-value">{{ viewData.certNo || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">证照类型</span><div class="rd-value"><dict-tag :options="safety_license_type" :value="viewData.certType" /></div></div>
+              <div class="rd-item"><span class="rd-label">证照分类</span><div class="rd-value"><dict-tag :options="safety_cert_category" :value="viewData.certCategory" /></div></div>
               <div class="rd-item"><span class="rd-label">发证机关</span><div class="rd-value">{{ viewData.issueOrg || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">发证日期</span><div class="rd-value">{{ viewData.issueDate || '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">有效期至</span><div class="rd-value"><span class="badge" :class="viewData.remindStatus === '1' ? 'red' : 'green'"><span class="dot"></span>{{ viewData.expireDate || '-' }}</span></div></div>
@@ -231,7 +261,7 @@ import FilePreview from '@/components/FilePreview/index.vue'
 import { downloadFile } from '@/utils/downloadFile'
 
 const { proxy } = getCurrentInstance()
-const { safety_license_type } = proxy.useDict('safety_license_type')
+const { safety_license_type, safety_cert_category } = proxy.useDict('safety_license_type', 'safety_cert_category')
 const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('safety_cert_index')
 const { collapsedCards, toggleCard } = useDetailCard(["c0","c1","vc0","vc1"])
 
@@ -253,6 +283,7 @@ const defaultColumns = {
   certName: { label: '证照名称', visible: true },
   certNo: { label: '证照编号', visible: true },
   certType: { label: '证照类型', visible: true },
+  certCategory: { label: '证照分类', visible: true },
   issueOrg: { label: '发证机关', visible: true },
   issueDate: { label: '发证日期', visible: true },
   expireDate: { label: '有效期至', visible: true },
@@ -279,11 +310,12 @@ const columns = ref(loadColumnVisibility())
 
 const data = reactive({
   form: {},
-  queryParams: { pageNum: 1, pageSize: 10, certName: undefined, certNo: undefined, certType: undefined, issueOrg: undefined, status: undefined, params: {} },
+  queryParams: { pageNum: 1, pageSize: 10, certName: undefined, certNo: undefined, certType: undefined, certCategory: undefined, issueOrg: undefined, status: undefined, params: {} },
   rules: {
     certName: [{ required: true, message: '证照名称不能为空', trigger: 'blur' }],
     certNo: [{ required: true, message: '证照编号不能为空', trigger: 'blur' }],
     certType: [{ required: true, message: '证照类型不能为空', trigger: 'change' }],
+    certCategory: [{ required: true, message: '证照分类不能为空', trigger: 'change' }],
     issueOrg: [{ required: true, message: '发证机关不能为空', trigger: 'blur' }],
     issueDate: [{ required: true, message: '发证日期不能为空', trigger: 'change' }],
     expireDate: [{ required: true, message: '有效期不能为空', trigger: 'change' }]
@@ -296,6 +328,7 @@ const activeFilterCount = computed(() => {
   if (queryParams.value.certName) count++
   if (queryParams.value.certNo) count++
   if (queryParams.value.certType) count++
+  if (queryParams.value.certCategory) count++
   if (queryParams.value.issueOrg) count++
   if (queryParams.value.status) count++
   return count
@@ -309,9 +342,10 @@ function handleFileDownload(url) {
 downloadFile(url)
 }
 
-function getList() { loading.value = true; listCert(queryParams.value).then(response => { certList.value = response.rows; total.value = response.total; loading.value = false; applySavedWidths() }).catch(error => { console.error(error) }).finally(() => { loading.value = false }) }
+function getList() { loading.value = true; listCert(queryParams.value).then(response => { certList.value = response.rows; total.value = response.total; loading.value = false; applySavedWidths(); loadCategoryCounts() }).catch(error => { console.error(error) }).finally(() => { loading.value = false }) }
 function handleQuery() { showAdvanced.value = false; queryParams.value.pageNum = 1; getList() }
-function resetQuery() { queryParams.value.certName = undefined; queryParams.value.certNo = undefined; queryParams.value.certType = undefined; queryParams.value.issueOrg = undefined; queryParams.value.status = undefined; queryParams.value.params = {}; handleQuery() }
+function handleCategoryChange(val) { queryParams.value.certCategory = val; queryParams.value.pageNum = 1; getList() }
+function resetQuery() { queryParams.value.certName = undefined; queryParams.value.certNo = undefined; queryParams.value.certType = undefined; queryParams.value.certCategory = undefined; queryParams.value.issueOrg = undefined; queryParams.value.status = undefined; queryParams.value.params = {}; handleQuery() }
 function handleSortChange(column) { if (column.prop && column.order) { queryParams.value.params.orderByColumn = column.prop; queryParams.value.params.isAsc = column.order === 'ascending' ? 'asc' : 'desc' } else { queryParams.value.params.orderByColumn = undefined; queryParams.value.params.isAsc = undefined }; getList() }
 function handleSelectionChange(selection) { ids.value = selection.map(item => item.certId); single.value = selection.length !== 1; multiple.value = !selection.length }
 function handleAdd() { reset(); collapsedCards.c0 = false; collapsedCards.c1 = false; open.value = true; title.value = '添加证照' }
@@ -329,15 +363,26 @@ function handleDelete(row) { const certIds = row.certId || ids.value; proxy.$mod
 function handleExport() { proxy.download('safety/cert/export', proxy.withExportIds({ ...queryParams.value }, ids.value, 'certId'), `cert_${new Date().getTime()}.xlsx`) }
 function cancel() { open.value = false; reset() }
 function reset() {
-  form.value = { certId: undefined, certName: undefined, certNo: undefined, certType: undefined, issueOrg: undefined, issueDate: undefined, expireDate: undefined, attachment: undefined, status: '0', remark: undefined }
+  form.value = { certId: undefined, certName: undefined, certNo: undefined, certType: undefined, certCategory: '3', issueOrg: undefined, issueDate: undefined, expireDate: undefined, attachment: undefined, status: '0', remark: undefined }
   proxy.resetForm('certRef')
 }
 
 function certTypeLabel(type) { const item = safety_license_type.value.find(d => d.value == type); return item ? item.label : '-' }
+function certCategoryLabel(val) { const item = safety_cert_category.value.find(d => d.value == val); return item ? item.label : (val || '-') }
 
 const remindOpen = ref(false)
 const remindSaving = ref(false)
 const remindDays = ref(30)
+const categoryCounts = ref({ all: 0 })
+function catTabClass(val) { const map = { '1': 'tab-cat-1', '2': 'tab-cat-2', '3': 'tab-cat-3' }; return map[val] || '' }
+function loadCategoryCounts() {
+  listCert({ pageNum: 1, pageSize: 1000 }).then(res => {
+    const rows = res.rows || []
+    const counts = { all: res.total || rows.length }
+    rows.forEach(r => { counts[r.certCategory] = (counts[r.certCategory] || 0) + 1 })
+    categoryCounts.value = counts
+  }).catch(() => {})
+}
 function openRemindConfig() { getRemindConfig().then(res => { remindDays.value = Number(res.data?.remindDays ?? 30) || 30; remindOpen.value = true }) }
 function submitRemindConfig() {
   remindSaving.value = true
@@ -379,6 +424,19 @@ getList()
 .safety-cert-page .toolbar { display:flex; align-items:center; justify-content:space-between; padding:12px 20px; border-bottom:1px solid var(--ink-200); background:var(--ink-50); }
 .safety-cert-page .toolbar .left, .safety-cert-page .toolbar .right { display:flex; gap:8px; align-items:center; }
 .safety-cert-page .toolbar-divider { width:1px; height:18px; background:var(--ink-200); margin:0 4px; }
+.safety-cert-page .status-tabs { display:flex; align-items:center; gap:12px; padding:6px 10px 6px 12px; border-bottom:1px solid var(--ink-200); background:#fff; }
+.safety-cert-page .tabs-track { display:flex; align-items:center; gap:4px; flex:1; min-width:0; overflow-x:auto; scrollbar-width:none; }
+.safety-cert-page .tabs-track::-webkit-scrollbar { display:none; }
+.safety-cert-page .status-tab { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; border-radius:var(--r-sm); font-size:14px; color:var(--ink-500); cursor:pointer; user-select:none; transition:all .15s var(--ease-out); white-space:nowrap; border:1px solid transparent; background:transparent; }
+.safety-cert-page .status-tab .dot { width:6px; height:6px; border-radius:50%; background:var(--ink-300); }
+.safety-cert-page .status-tab .count { font-size:12px; font-weight:600; padding:1px 6px; border-radius:999px; background:var(--ink-100); color:var(--ink-500); min-width:18px; text-align:center; line-height:1.4; }
+.safety-cert-page .status-tab:hover { background:var(--ink-50); color:var(--ink-700); }
+.safety-cert-page .status-tab.is-active { background:var(--brand-50); color:var(--brand-700); font-weight:600; border-color:var(--brand-200); }
+.safety-cert-page .status-tab.is-active .count { background:var(--brand-600); color:#fff; }
+.safety-cert-page .status-tab.is-active .dot { background:var(--brand-500); }
+.safety-cert-page .status-tab.tab-cat-1 .dot { background:var(--amber-500); } .safety-cert-page .status-tab.tab-cat-1 .count { background:var(--amber-50); color:var(--amber-700); } .safety-cert-page .status-tab.is-active.tab-cat-1 .count { background:var(--amber-500); color:#fff; }
+.safety-cert-page .status-tab.tab-cat-2 .dot { background:var(--blue-500); } .safety-cert-page .status-tab.tab-cat-2 .count { background:var(--blue-50); color:var(--blue-700); } .safety-cert-page .status-tab.is-active.tab-cat-2 .count { background:var(--blue-500); color:#fff; }
+.safety-cert-page .status-tab.tab-cat-3 .dot { background:var(--ink-400); } .safety-cert-page .status-tab.tab-cat-3 .count { background:var(--ink-100); color:var(--ink-500); } .safety-cert-page .status-tab.is-active.tab-cat-3 .count { background:var(--ink-400); color:#fff; }
 .safety-cert-page .table-wrap { overflow-x:auto; }
 .safety-cert-page .app-table { --el-table-bg-color:#fff; --el-table-header-bg-color:var(--ink-50); --el-table-row-hover-bg-color:#fafbff; --el-table-border-color:transparent; --el-table-text-color:var(--ink-700); --el-table-header-text-color:var(--ink-500); }
 .safety-cert-page .app-table :deep(.el-table__body td) { border-right-color:transparent !important; }
