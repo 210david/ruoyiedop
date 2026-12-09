@@ -80,8 +80,8 @@ function setLayout() {
   position: relative;
   height: 100%;
   width: 100%;
-  /* 工作区底色呼应登录页米色底纹 */
-  background: linear-gradient(180deg, #F7F4ED 0%, #F2EEE5 100%);
+  /* 工作区底色与卡片一致使用白色，避免明显遮盖对比 */
+  background: var(--el-bg-color);
 
   &.mobile.openSidebar {
     position: fixed;
