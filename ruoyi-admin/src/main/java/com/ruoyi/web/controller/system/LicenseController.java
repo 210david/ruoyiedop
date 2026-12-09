@@ -32,7 +32,7 @@ import com.ruoyi.web.core.license.LicenseManager;
  *   授权 JSON 明文结构：
  * {
  *   "customer": "客户名称",
- *   "product":  "EDOP YDDF",
+ *   "product":  "EDOP ZBSL",
  *   "machine":  "机器标识码（与页面展示一致）",
  *   "maxUsers": 50,
  *   "issuedAt": "2026-11-28",

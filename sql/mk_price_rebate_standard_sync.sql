@@ -1,6 +1,6 @@
 -- =============================================================
 -- 价格与返利功能同步标准库（ry-vue）
--- 来源：RUOYI_YDDF 同名菜单/字典；目标库：ry-vue
+-- 来源：RUOYI_ZBSL 同名菜单/字典；目标库：ry-vue
 -- 幂等：均带 NOT EXISTS 防重复插入
 -- =============================================================
 USE ry-vue;
@@ -106,7 +106,7 @@ INSERT INTO sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_cla
 SELECT 2, '已兑现', '1', 'mk_rebate_settle_status', '', 'success', 'N', '0', 'admin', NOW(), ''
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data WHERE dict_type = 'mk_rebate_settle_status' AND dict_value = '1');
 
--- 7. 建表（标准库缺表时补齐，DDL 与 RUOYI_YDDF 完全一致）
+-- 7. 建表（标准库缺表时补齐，DDL 与 RUOYI_ZBSL 完全一致）
 CREATE TABLE IF NOT EXISTS mk_price_policy (
   `policy_id` bigint NOT NULL AUTO_INCREMENT COMMENT '政策ID',
   `policy_no` varchar(32) COLLATE utf8mb4_general_ci NOT NULL COMMENT '政策编号',

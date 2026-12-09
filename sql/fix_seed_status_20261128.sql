@@ -1,4 +1,4 @@
-USE RUOYI_YDDF;
+USE RUOYI_ZBSL;
 -- 修正状态取值（与系统字典一致）
 UPDATE mk_lead SET lead_status='4' WHERE lead_no='XS202611120001';                       -- 4=已转化
 UPDATE mk_opportunity SET opportunity_status='1' WHERE opportunity_no='SJ202610160001';  -- 1=已赢单

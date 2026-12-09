@@ -2,7 +2,7 @@
 -- 协同办公模块功能扩展（二）：办公用品管理 / 文档管理
 -- 内容：两张业务表 + 字典 + 菜单权限（挂协同办公 9064000 下，module_key=oa）
 -- 幂等：可重复执行（建表 IF NOT EXISTS，字典/菜单 WHERE NOT EXISTS）
--- 执行：mysql -uroot -p'ZBrj@2026' --default-character-set=utf8mb4 RUOYI_YDDF < sql/oa_workspace_expand2.sql
+-- 执行：mysql -uroot -p'ZBrj@2026' --default-character-set=utf8mb4 RUOYI_ZBSL < sql/oa_workspace_expand2.sql
 -- =============================================================================
 
 -- ============================ 一、业务表 ============================

@@ -1,7 +1,7 @@
 -- ============================================================================
--- EDOP YDDF 生产增量升级脚本（全链路合并版）
+-- EDOP ZBSL 生产增量升级脚本（全链路合并版）
 -- 版本：2026-11-24
--- 适用库：ruoyi_yddf（生产）；库名由执行命令显式指定，脚本内无 USE 语句
+-- 适用库：ruoyi_zbsl（生产）；库名由执行命令显式指定，脚本内无 USE 语句
 -- 幂等：整文件可重复执行，结果一致
 --
 -- 【本脚本合并范围】从 2026-11-14 至 2026-11-24 的全部数据库变更，
@@ -21,12 +21,12 @@
 --   无论目标库此前执行到哪一步，重复执行结果一致。
 --
 -- 【执行方式】
---   mysql -uroot -p --default-character-set=utf8mb4 ruoyi_yddf < upgrade_20261124_all.sql
+--   mysql -uroot -p --default-character-set=utf8mb4 ruoyi_zbsl < upgrade_20261124_all.sql
 --   或双击同目录 run_upgrade_20261124_all.bat（交互输入密码，不落盘）
 --
 -- 【执行前】
 --   强烈建议先备份：mysqldump -uroot -p --no-tablespaces --default-character-set=utf8mb4 \
---     ruoyi_yddf > backup_before_20261124.sql
+--     ruoyi_zbsl > backup_before_20261124.sql
 --
 -- 【执行后】
 --   重启后端（新增表/字段/菜单需重新加载元数据），浏览器 Ctrl+F5 强制刷新。
@@ -47,10 +47,10 @@ SET UNIQUE_CHECKS = 0;
 -- >>> 来源：upgrade_20261114_all.sql
 
 -- =============================================================
--- EDOP YDDF 生产库增量升级脚本（合并版）
+-- EDOP ZBSL 生产库增量升级脚本（合并版）
 -- 日期：2026-11-14
 -- 说明：合并 2026-11-10 基线之后的全部数据库变更，一次执行到位。
--- 适用库：ruoyi_yddf（库名由执行命令指定，脚本内无 USE 语句）
+-- 适用库：ruoyi_zbsl（库名由执行命令指定，脚本内无 USE 语句）
 -- 幂等：整文件可重复执行，结果一致。
 -- 来源：
 --   A. 金蝶云星辰对接（sys_config + 菜单/权限/授权，剥离原 USE edop_yhny）
@@ -366,8 +366,8 @@ SELECT menu_id, menu_name FROM sys_menu WHERE menu_id=9063109 OR perms IN ('king
 -- 说明: 方案 A —— employee_id 放开非空约束，配合服务层
 --       「员工ID与姓名至少其一」校验；存量数据不受影响。
 -- 幂等: MODIFY 重复执行无副作用
--- 目标库: RUOYI_YDDF
--- 执行: mysql -uroot -p --default-character-set=utf8mb4 RUOYI_YDDF < 本文件
+-- 目标库: RUOYI_ZBSL
+-- 执行: mysql -uroot -p --default-character-set=utf8mb4 RUOYI_ZBSL < 本文件
 -- =============================================================
 
 -- employee_id 改可空（外部人员证书无 employee_id，按 employee_name 录入）
@@ -384,7 +384,7 @@ ALTER TABLE biz_hr_certificate MODIFY COLUMN employee_id BIGINT NULL COMMENT '�
 --       角色授权传播：管理员补齐全量，其他角色对已授权父菜单的新子菜单自动补授。
 -- 幂等: 整文件可重复执行，结果一致。
 -- 兼容: MySQL 8.0 全版本（INSERT SELECT 双查询 + UPDATE 差异检测）
--- 适用库: ruoyi_yddf（库名由执行命令指定，脚本内无 USE 语句）
+-- 适用库: ruoyi_zbsl（库名由执行命令指定，脚本内无 USE 语句）
 -- 执行: 双击同目录 run_upgrade_20261114b_menu_sync.bat（密码交互输入）
 -- 注意: 不删除任何生产已有菜单；生产独有菜单见尾部核查段输出，人工确认后处理。
 -- =============================================================
@@ -7017,8 +7017,8 @@ SELECT menu_id, menu_name, parent_id, path, component, visible FROM sys_menu WHE
 --   2. leader_id 按领导姓名回填（幂等: 仅 leader_id 为空的行）
 --   3. staff_count 按在职用户数回填（幂等: 全量重算）
 -- 幂等: 可重复执行，结果一致。不修改/删除任何已有数据行。
--- 适用库: ruoyi_yddf
--- 执行: mysql -uroot -p --default-character-set=utf8mb4 ruoyi_yddf < 本文件
+-- 适用库: ruoyi_zbsl
+-- 执行: mysql -uroot -p --default-character-set=utf8mb4 ruoyi_zbsl < 本文件
 -- =============================================================
 
 -- ---------- 1.1 leader_id ----------
@@ -7100,8 +7100,8 @@ SELECT COUNT(*) AS dept_tree_ok FROM sys_dept WHERE del_flag = '0';
 -- >>> 来源：upgrade_20261119_all.sql
 
 -- ============================================================================
--- EDOP YDDF 生产增量升级（2026-11-19）
--- 适用库：ruoyi_yddf（生产）
+-- EDOP ZBSL 生产增量升级（2026-11-19）
+-- 适用库：ruoyi_zbsl（生产）
 -- 基线：2026-11-14c 及之前增量已执行
 -- 幂等：可重复执行，结果一致
 --
@@ -7123,7 +7123,7 @@ SELECT COUNT(*) AS dept_tree_ok FROM sys_dept WHERE del_flag = '0';
 --   ⑤ 打卡/请假等流程表单与开发环境不一致 —— 第 4 段按开发基线全量同步（12 个表单）
 --
 -- 执行方式：
---   mysql -uroot -p --default-character-set=utf8mb4 ruoyi_yddf < upgrade_20261119_all.sql
+--   mysql -uroot -p --default-character-set=utf8mb4 ruoyi_zbsl < upgrade_20261119_all.sql
 -- 或双击同目录 run_upgrade_20261119_all.bat
 --
 -- 执行前请备份；执行后必须重启后端（Flowable 引擎有部署缓存）
@@ -11086,8 +11086,8 @@ DELETE FROM flow_procdef_ext WHERE procdef_id LIKE 'leave_process%';
 -- >>> 来源：upgrade_20261120_supplement.sql
 
 -- ============================================================================
--- EDOP YDDF 生产补充升级（2026-11-20）—— 补齐历史欠账，确保无遗漏
--- 适用库：ruoyi_yddf（生产）
+-- EDOP ZBSL 生产补充升级（2026-11-20）—— 补齐历史欠账，确保无遗漏
+-- 适用库：ruoyi_zbsl（生产）
 -- 前置：必须先执行 upgrade_20261119_all.sql（已覆盖 28 张表 + 流程/OA 模块）
 -- 幂等：可重复执行，结果一致
 --
@@ -11101,7 +11101,7 @@ DELETE FROM flow_procdef_ext WHERE procdef_id LIKE 'leave_process%';
 --   6b 段 授权      新菜单角色授权
 --
 -- 执行方式：
---   mysql -uroot -p --default-character-set=utf8mb4 ruoyi_yddf < upgrade_20261120_supplement.sql
+--   mysql -uroot -p --default-character-set=utf8mb4 ruoyi_zbsl < upgrade_20261120_supplement.sql
 -- 或双击同目录 run_upgrade_20261120_supplement.bat
 --
 -- 执行后重启后端（新增表/字段需重新加载元数据）
@@ -13468,7 +13468,7 @@ SELECT 1, menu_id FROM sys_menu
 -- 历史数据保留：flow_data_17.seal_type 列及既有流程记录不动。
 -- 前置：需已执行 upgrade_20261118_flow_config_data.sql（含 seal_name 列与新版表单）。
 -- =============================================================
--- 库名由执行时的连接指定（本仓为 RUOYI_YDDF），不写死 USE 语句
+-- 库名由执行时的连接指定（本仓为 RUOYI_ZBSL），不写死 USE 语句
 
 UPDATE flow_form
 SET fields_json = '[{"field":"title","label":"标题","form":"text","dtype":"text","length":200,"scale":2,"table":"main","order":1,"sysField":true},{"field":"processNo","label":"流程编号","form":"text","dtype":"text","length":64,"scale":2,"table":"main","order":2,"sysField":true,"readonly":true,"placeholder":"提交后自动生成（GZ-YYYYMM-####）"},{"field":"urgency","label":"紧急程度","form":"radio","dtype":"text","length":20,"scale":2,"table":"main","order":3,"sysField":true,"options":"1:普通,2:紧急,3:特急","selectOptions":[{"label":"普通","value":"1"},{"label":"紧急","value":"2"},{"label":"特急","value":"3"}],"defaultValue":"1","rtype":"radio"},{"field":"signOpinion","label":"签字意见","form":"textarea","dtype":"text","length":4000,"scale":2,"table":"main","order":4,"sysField":true,"rows":3},{"field":"printCount","label":"打印次数","form":"number","dtype":"int","length":11,"scale":2,"table":"main","order":5,"sysField":true},{"field":"procStatus","label":"流程状态","form":"select","dtype":"text","length":20,"scale":2,"table":"main","order":6,"sysField":true,"defaultValue":"1","selectOptions":[{"label":"进行中","value":"1"},{"label":"已完成","value":"2"},{"label":"已撤销","value":"3"}]},{"field":"applicant","label":"申请人","form":"browse","browseType":"user","browseMultiple":false,"dtype":"text","length":1000,"scale":2,"table":"main","order":7,"required":true,"defaultMode":"currentUser"},{"field":"apply_dept","label":"所属部门","form":"browse","browseType":"dept","browseMultiple":false,"dtype":"text","length":1000,"scale":2,"table":"main","order":8,"required":true,"defaultMode":"currentDept"},{"field":"phone","label":"联系电话","form":"text","dtype":"text","length":20,"scale":2,"table":"main","order":9,"required":true,"placeholder":"请输入11位手机号"},{"field":"apply_date","label":"申请日期","form":"date","dtype":"date","scale":2,"table":"main","order":10,"required":true,"defaultMode":"currentDate","length":500},{"field":"file_name","label":"文件名称","form":"text","dtype":"text","length":200,"scale":2,"table":"main","order":12,"required":true,"placeholder":"印章所加盖文件的完整名称"},{"field":"file_type","label":"文件类型","form":"select","dtype":"text","length":40,"scale":2,"table":"main","order":13,"required":true,"selectOptions":[{"label":"合同协议","value":"合同协议"},{"label":"投标文件","value":"投标文件"},{"label":"资质证明","value":"资质证明"},{"label":"对外函件","value":"对外函件"},{"label":"内部文件","value":"内部文件"},{"label":"其他","value":"其他"}]},{"field":"copies","label":"用章份数","form":"number","dtype":"int","length":11,"scale":2,"table":"main","order":14,"required":true,"defaultValue":"1","placeholder":"正整数，默认1"},{"field":"use_mode","label":"使用方式","form":"radio","dtype":"text","length":20,"scale":2,"table":"main","order":15,"required":true,"selectOptions":[{"label":"现场盖章","value":"现场盖章"},{"label":"携出盖章","value":"携出盖章"}]},{"field":"use_place","label":"用章地点","form":"text","dtype":"text","length":200,"scale":2,"table":"main","order":16,"placeholder":"携出盖章时必填"},{"field":"return_time","label":"预计归还日期","form":"date","dtype":"date","scale":2,"table":"main","order":17,"placeholder":"携出盖章时必填","length":500},{"field":"receiver","label":"对方单位/接收方","form":"text","dtype":"text","length":200,"scale":2,"table":"main","order":18,"placeholder":"对外文件填写接收单位"},{"field":"seal_reason","label":"用章事由","form":"textarea","dtype":"text","length":2000,"scale":2,"table":"main","order":19,"required":true,"rows":4,"placeholder":"说明用途、背景，不少于20字"},{"field":"file_attach","label":"附件","form":"attach","attachType":"doc","attachLimit":5,"dtype":"text","length":2000,"scale":2,"table":"main","order":20,"required":true},{"field":"actual_date","label":"实际盖章日期","form":"date","dtype":"date","scale":2,"table":"main","order":21,"placeholder":"公章管理员办理时填写","length":500},{"form":"browse","dtype":"text","field":"seal_name","label":"用印印章","order":11,"scale":2,"table":"main","length":200,"required":true,"browseType":"oaSeal","browseMultiple":false,"placeholder":"请选择本次用印的印章"}]',
@@ -13891,7 +13891,7 @@ ALTER TABLE biz_oa_vehicle_insurance
 -- ---------- 2. 校验 ----------
 SELECT COLUMN_NAME, IS_NULLABLE, COLUMN_TYPE
 FROM information_schema.COLUMNS
-WHERE TABLE_SCHEMA = 'ruoyi_yddf'
+WHERE TABLE_SCHEMA = 'ruoyi_zbsl'
   AND TABLE_NAME = 'biz_oa_vehicle_insurance'
   AND COLUMN_NAME IN ('policy_no', 'plate_no', 'start_date', 'end_date');
 
@@ -14604,7 +14604,7 @@ SELECT CONCAT('COLLATION_NORMALIZED target=', @target_coll) AS collation_result;
 --   3) 流水菜单按 path 归并（不新增重复菜单）
 --   4) 缺失菜单补插：4070 商机看板、4205 流向登记、
 --      907132 销售换货、907151 返利结算、9064626 审批开关
--- 说明：各分支专属菜单（如 YDDF 项目管理/团队管理、4006 数据分析）保留不动，
+-- 说明：各分支专属菜单（如 ZBSL 项目管理/团队管理、4006 数据分析）保留不动，
 --       仅把 4006 序号沉到 95，避免与 DWX 排序冲突。
 -- =====================================================================
 

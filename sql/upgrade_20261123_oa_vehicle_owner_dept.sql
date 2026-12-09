@@ -7,7 +7,7 @@
 -- 注意：需与新版本后端 jar 同时上线；旧 jar 不会读写 owner_dept_id，可平滑兼容。
 -- ============================================================
 
-USE `ruoyi_yddf`;
+USE `ruoyi_zbsl`;
 
 -- ---------- 1. 新增部门ID字段 ----------
 ALTER TABLE biz_oa_vehicle

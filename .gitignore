@@ -71,3 +71,8 @@ ruoyi-kingdee/lib/
 
 # graphify 代码知识图谱（本地建图缓存与产物，勿提交）
 graphify-out/
+
+# ===== ZBSL 本地环境忽略 =====
+.box-agent/
+scripts/*.pem
+frontend_build_*.log

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-EDOP/YDDF 系统授权文件生成工具（厂商侧离线使用）
+EDOP/ZBSL 系统授权文件生成工具（厂商侧离线使用）
 
 用法：
     python license_gen.py --customer "客户名称" --machine ABCD1234EFGH5678 \
@@ -42,7 +42,7 @@ def sign_payload(key, payload: str) -> str:
     return base64.b64encode(signature).decode()
 
 
-def build_license(customer, machine, max_users, expire, product="EDOP YDDF"):
+def build_license(customer, machine, max_users, expire, product="EDOP ZBSL"):
     issued = datetime.date.today().isoformat()
     payload = f"{customer}|{product}|{machine}|{int(max_users)}|{issued}|{expire}"
     key = load_private_key()
@@ -59,7 +59,7 @@ def build_license(customer, machine, max_users, expire, product="EDOP YDDF"):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="EDOP/YDDF 系统授权文件生成工具")
+    parser = argparse.ArgumentParser(description="EDOP/ZBSL 系统授权文件生成工具")
     parser.add_argument("--customer", required=True, help="客户名称")
     parser.add_argument("--machine", required=True, help="客户服务器机器标识码（16位）")
     parser.add_argument("--max-users", type=int, required=True, help="授权用户数")

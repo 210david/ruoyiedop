@@ -2,7 +2,7 @@
 -- 协同办公模块功能扩展：通知公告管理 / 图书管理 / 会议管理
 -- 内容：三张业务表 + 字典 + 菜单权限（挂协同办公 9064000 下，module_key=oa）
 -- 幂等：可重复执行（建表 IF NOT EXISTS，字典/菜单 WHERE NOT EXISTS）
--- 执行：mysql -uroot -p RUOYI_YDDF < sql/oa_workspace_expand.sql
+-- 执行：mysql -uroot -p RUOYI_ZBSL < sql/oa_workspace_expand.sql
 -- =============================================================================
 
 -- ============================ 一、业务表 ============================

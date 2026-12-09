@@ -9,7 +9,7 @@
       </template>
       <el-form :model="form" label-width="120px" style="max-width: 640px">
         <el-form-item label="系统名称" prop="systemName">
-          <el-input v-model="form.systemName" placeholder="请输入系统名称，如：云淀淀粉数字化运营平台" maxlength="50" show-word-limit />
+          <el-input v-model="form.systemName" placeholder="请输入系统名称，如：中博塑料数字化运营平台" maxlength="50" show-word-limit />
           <div class="form-tip">显示在左侧边栏顶部、浏览器标签页标题</div>
         </el-form-item>
         <el-form-item label="系统Logo" prop="logo">

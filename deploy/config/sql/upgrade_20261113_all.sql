@@ -177,7 +177,7 @@ UPDATE `mk_number_rule` SET `auto_enabled` = '1' WHERE `rule_code` = 'wms_wareho
 -- =============================================================
 
 -- =============================================================
--- EDOP YDDF 增量升级脚本（合并版）
+-- EDOP ZBSL 增量升级脚本（合并版）
 -- 日期：2026-11-02
 -- 版本：v1.0（合并当日 4 个独立脚本）
 -- -------------------------------------------------------------
@@ -3863,7 +3863,7 @@ SELECT '授权菜单数' AS item, COUNT(*) AS menu_count FROM sys_role_menu rm J
 --       (utf8mb4_0900_ai_ci,IMPLICIT) for operation '='
 --       典型表现：QMS IQC 自动生成定时任务（每日 01:00）失败。
 -- 方案：库默认 + 全表 + 全列统一为 utf8mb4 / utf8mb4_general_ci
--- 适用：ry-vue（标准）/ ruoyi_lyjs / ruoyi_yddf / ruoyi_dwx
+-- 适用：ry-vue（标准）/ ruoyi_lyjs / ruoyi_ZBSL / ruoyi_dwx
 -- 执行：先备份，再 mysql -uroot -p < fix_collation_unify.sql
 -- 注意：409 张表转换需数分钟，请在业务低峰执行；脚本幂等，重复执行安全
 -- =============================================================================

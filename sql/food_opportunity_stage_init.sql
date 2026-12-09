@@ -1,9 +1,9 @@
 -- =============================================================
--- 食品行业商机阶段初始化（yddf 库）
+-- 食品行业商机阶段初始化（ZBSL 库）
 -- 模型：线索报备→初步接洽→需求诊断→送样测试/验厂→报价与条款谈判→试点首单→签约合作
 -- 幂等：按 stage_code 防重复
 -- =============================================================
-USE RUOYI_YDDF;
+USE RUOYI_ZBSL;
 
 INSERT INTO mk_opportunity_stage (stage_code, stage_name, sort, win_rate, max_days, status, create_by, create_time, remark)
 SELECT 'stage1', '线索报备', 1, 5, 15, '0', 'admin', NOW(), '糖酒会/展会获客、转介绍、地推扫街，报备待审核'

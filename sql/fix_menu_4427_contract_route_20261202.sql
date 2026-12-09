@@ -6,7 +6,7 @@
 --       直下级且 path 均为 contract，路由 /pms/contract 被空目录
 --       4427 抢先注册，导致页面匹配到无内容的 ParentView 路由。
 -- 修复：删除空目录 4427 及其角色授权残留（各分支库已验证无子菜单）。
--- 适用：ruoyi_yddf / ruoyi_yhny / ruoyi_ylsp 等存在 4427 的库
+-- 适用：ruoyi_zbsl / ruoyi_yhny / ruoyi_ylsp 等存在 4427 的库
 -- ============================================================
 
 DELETE FROM sys_role_menu WHERE menu_id = 4427;

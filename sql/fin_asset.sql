@@ -3,7 +3,7 @@
 -- 内容：fin_asset 表 + 字典 4 组 + 菜单（C 906155 + 按钮 9061561-9061565）+ 编码规则
 -- 挂载：财务管理-日常核算 906101 下，order 7
 -- 幂等：可重复执行（建表 IF NOT EXISTS，字典/菜单/规则 WHERE NOT EXISTS）
--- 执行：mysql -uroot -p'***' --default-character-set=utf8mb4 RUOYI_YDDF < sql/fin_asset.sql
+-- 执行：mysql -uroot -p'***' --default-character-set=utf8mb4 RUOYI_ZBSL < sql/fin_asset.sql
 -- =============================================================================
 
 -- ============================ 一、业务表 ============================

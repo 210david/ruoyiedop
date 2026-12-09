@@ -1,11 +1,11 @@
 -- ============================================================
 -- 系统管理菜单重组 + 系统启用引导/首页配置/系统授权/数据回收站 同步
--- 依照 YDDF（ruoyi_yddf）菜单结构，将系统管理扁平菜单重新分组：
+-- 依照 ZBSL（ruoyi_zbsl）菜单结构，将系统管理扁平菜单重新分组：
 --   系统管理
 --   ├── 组织用户管理（部门/用户/岗位/角色）
 --   ├── 系统设置（字典/菜单/参数/上传路径/开放接口/接口文档/引导/首页配置/系统授权/回收站）
 --   ├── 通知公告
---   ├── 流程管理（子菜单排序对齐 YDDF）
+--   ├── 流程管理（子菜单排序对齐 ZBSL）
 --   ├── 日志管理（操作日志/登录日志/连接器授权）
 --   ├── 系统监控
 --   ├── 定时任务
@@ -30,7 +30,7 @@ SELECT t.* FROM (
 ) t
 WHERE NOT EXISTS (SELECT 1 FROM sys_config c WHERE c.config_key = t.b);
 
--- 3. 分组目录（沿用 YDDF 菜单ID）
+-- 3. 分组目录（沿用 ZBSL 菜单ID）
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
 SELECT 90649063, '组织用户管理', 1, 1, 'org-user', NULL, NULL, NULL, 1, 0, 'M', 0, 0, '', 'peoples', 'admin', NOW(), '组织与用户权限管理目录'
 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = 90649063);
@@ -53,14 +53,14 @@ UPDATE sys_menu SET parent_id = 90649064, order_num = 6 WHERE menu_id = 118;
 UPDATE sys_menu SET parent_id = 90649064, order_num = 7 WHERE menu_id = 120;
 UPDATE sys_menu SET parent_id = 108, order_num = 3 WHERE parent_id = 1 AND menu_type = 'C' AND path = 'connectorGrant';
 
--- 5. 一级菜单排序对齐 YDDF
+-- 5. 一级菜单排序对齐 ZBSL
 UPDATE sys_menu SET order_num = 8 WHERE menu_id = 107;
 UPDATE sys_menu SET order_num = 9 WHERE menu_id = 108;
 UPDATE sys_menu SET order_num = 15 WHERE menu_id = 2;
 UPDATE sys_menu SET order_num = 16 WHERE menu_id = 110;
 UPDATE sys_menu SET order_num = 17 WHERE menu_id = 906200;
 
--- 6. 流程管理子菜单排序对齐 YDDF
+-- 6. 流程管理子菜单排序对齐 ZBSL
 UPDATE sys_menu SET order_num = 1 WHERE parent_id = 905829 AND path = 'model';
 UPDATE sys_menu SET order_num = 2 WHERE parent_id = 905829 AND path = 'definition';
 UPDATE sys_menu SET order_num = 3 WHERE parent_id = 905829 AND path = 'form';

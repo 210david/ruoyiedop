@@ -2,7 +2,7 @@
   <div class="login-page">
     <!-- 品牌图形定义（左右两处复用，currentColor 跟随所在区域配色） -->
     <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-      <symbol id="yddf-brand-mark" viewBox="0 0 24 24">
+      <symbol id="zbsl-brand-mark" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="52 11" stroke-linecap="round" transform="rotate(-120 12 12)"/>
         <g fill="currentColor">
           <path d="M12 8.2 C10.6 8 9 6.9 8.4 4.9 C10.4 5.1 11.8 6.4 12 8.2 Z"/>
@@ -34,9 +34,9 @@
         <div class="info-content">
           <!-- Logo -->
           <div class="logo-wrap">
-            <svg class="logo-icon"><use href="#yddf-brand-mark" /></svg>
+            <svg class="logo-icon"><use href="#zbsl-brand-mark" /></svg>
             <div class="logo-text">
-              <span class="logo-main">云淀淀粉</span>
+              <span class="logo-main">中博塑料</span>
               <span class="logo-sub">YUNNAN YUNDIAN STARCH CO., LTD.</span>
             </div>
           </div>
@@ -44,12 +44,12 @@
           <!-- 主标题 -->
           <h1 class="main-title">
             <span class="title-white">一粒好淀粉</span>
-            <span class="title-gold">数智云淀达</span>
+            <span class="title-gold">数智中博</span>
           </h1>
           <div class="title-accent"></div>
 
           <!-- 描述 -->
-          <p class="desc-text">云南云淀淀粉有限公司数字化运营平台，让种植、生产、仓储与销售的每一步清晰可见，让经营决策有据可依。</p>
+          <p class="desc-text">云南中博塑料有限公司数字化运营平台，让生产、仓储与销售的每一步清晰可见，让经营决策有据可依。</p>
 
           <!-- 功能列表 -->
           <ul class="feature-list">
@@ -69,7 +69,7 @@
         </div>
 
         <!-- 版权 -->
-        <div class="copyright">© 2026 云南云淀淀粉有限公司 · 匠心智造</div>
+        <div class="copyright">© 2026 云南中博塑料有限公司 · 匠心智造</div>
       </div>
 
       <!-- 右侧登录栏 -->
@@ -77,9 +77,9 @@
         <div class="login-content">
           <!-- 小 Logo -->
           <div class="brand-mini">
-            <svg class="logo-icon"><use href="#yddf-brand-mark" /></svg>
+            <svg class="logo-icon"><use href="#zbsl-brand-mark" /></svg>
             <div class="brand-mini-text">
-              <span class="brand-mini-name">云淀淀粉</span>
+              <span class="brand-mini-name">中博塑料</span>
               <span class="brand-mini-en">YUNNAN YUNDIAN STARCH</span>
             </div>
           </div>
@@ -179,7 +179,7 @@
           </el-form>
 
           <!-- 版本 -->
-          <div class="version-text">云淀淀粉数字化运营平台 v1.0</div>
+          <div class="version-text">中博塑料数字化运营平台 v1.0</div>
         </div>
       </div>
     </div>

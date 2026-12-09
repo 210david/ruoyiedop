@@ -1,6 +1,6 @@
 -- MySQL dump 10.13  Distrib 8.0.28, for Win64 (x86_64)
 --
--- Host: localhost    Database: ruoyi_yddf
+-- Host: localhost    Database: ruoyi_zbsl
 -- ------------------------------------------------------
 -- Server version	8.0.28
 
@@ -21914,7 +21914,7 @@ DELIMITER ;
 /*!50003 SET collation_connection  = @saved_col_connection */ ;
 
 --
--- Dumping routines for database 'ruoyi_yddf'
+-- Dumping routines for database 'ruoyi_zbsl'
 --
 /*!50003 DROP PROCEDURE IF EXISTS `sp_clean_business_data` */;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;

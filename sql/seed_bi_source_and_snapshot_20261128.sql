@@ -4,7 +4,7 @@
 -- 2) 生成 bi_metric_snapshot 指标快照：2026-10-01 ~ 2026-11-27 逐日 × 22 项指标
 --    （驾驶舱/主题看板/价值链/导出全部可展示；操作日志与业务数据一一匹配）
 -- =====================================================================
-USE RUOYI_YDDF;
+USE RUOYI_ZBSL;
 
 -- ============ 一、10 月销售合同（支撑 MK_SIG_AMT 10月值与价值链环比） ============
 INSERT INTO mk_contract (contract_no, contract_name, contract_type, customer_id, contract_amount, sign_date, effective_date, expire_date, payment_method, contract_status, user_id, dept_id, create_by, create_time, remark) VALUES

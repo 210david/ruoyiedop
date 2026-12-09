@@ -1,5 +1,5 @@
 @echo off
-rem Start frontend Vite dev server (port 8086). Requires Node.js 18.19+ (Node 20 LTS recommended).
+rem Start frontend Vite dev server (port 8087). Requires Node.js 18.19+ (Node 20 LTS recommended).
 cd /d "%~dp0ruoyi-ui"
 
 set "NPM_CMD="

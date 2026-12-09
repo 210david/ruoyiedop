@@ -1,7 +1,7 @@
 -- =====================================================================
 -- 补充现金周期(OTC_CYCLE)支撑数据 + 修正 DMS_OEE 指标口径说明
 -- =====================================================================
-USE RUOYI_YDDF;
+USE RUOYI_ZBSL;
 
 -- 10 月签约、11 月全额回清的预付款合同（用于 OTC_CYCLE 当月回清统计）
 DELETE FROM mk_payment_plan WHERE contract_id IN (SELECT contract_id FROM mk_contract WHERE contract_no = 'HT202610280003');

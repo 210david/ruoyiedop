@@ -1,13 +1,13 @@
 -- ============================================================
 -- 20261128 采购换货管理 + 移除耗用登记菜单
--- 目标库：ruoyi_yddf
+-- 目标库：ruoyi_zbsl
 -- 纪律：幂等可重跑（CREATE TABLE IF NOT EXISTS / WHERE NOT EXISTS）
 -- 内容：
 --   1. pms_exchange / pms_exchange_item 建表
 --   2. 字典 pms_exchange_status
 --   3. 编号规则 pms_exchange
 --   4. 菜单：采购订单执行下新增「采购换货」
---   5. 移除「耗用登记」菜单（YDDF 无对应前后端实现，页面空白）
+--   5. 移除「耗用登记」菜单（ZBSL 无对应前后端实现，页面空白）
 -- ============================================================
 SET NAMES utf8mb4;
 
@@ -113,9 +113,9 @@ WHERE r.role_key IN ('pms_director','pms_manager','pms_buyer')
   AND NOT EXISTS (SELECT 1 FROM sys_role_menu rm2 WHERE rm2.role_id = r.role_id AND rm2.menu_id = m.menu_id);
 
 -- ---------- 5. 移除「耗用登记」菜单 ----------
--- YDDF 仓库无 pms/consumption 前后端实现，页面空白；先删按钮和角色关联，再停用隐藏菜单本身
+-- ZBSL 仓库无 pms/consumption 前后端实现，页面空白；先删按钮和角色关联，再停用隐藏菜单本身
 SET @consumptionId = (SELECT menu_id FROM sys_menu WHERE menu_name='耗用登记' AND component='pms/consumption/index' LIMIT 1);
 DELETE FROM sys_menu WHERE parent_id = @consumptionId;
 DELETE FROM sys_role_menu WHERE menu_id = @consumptionId;
-UPDATE sys_menu SET visible='1', status='1', remark=CONCAT(IFNULL(remark,''), '；2026-11-28 停用：YDDF 无对应实现')
+UPDATE sys_menu SET visible='1', status='1', remark=CONCAT(IFNULL(remark,''), '；2026-11-28 停用：ZBSL 无对应实现')
 WHERE menu_id = @consumptionId;

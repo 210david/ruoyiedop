@@ -6,7 +6,7 @@
 --  3) 生成 2026-10 / 2026-11 工资条，支撑 HR_COST_RATIO
 --  4) 补充 11 月生产异常单，支撑 MMS_EXCEPTION
 -- =====================================================================
-USE RUOYI_YDDF;
+USE RUOYI_ZBSL;
 
 -- ---------- 1. WMS 出库数量单位统一为袋（25kg/袋，1 吨 = 40 袋） ----------
 UPDATE wms_outbound_order SET total_qty = 600.00 WHERE order_no = 'CK202611180001';

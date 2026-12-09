@@ -3,7 +3,7 @@
 -- 内容：hr_training_* 5张表 + hr_recruit_* 2张表 + 字典 + 菜单 + 编码规则
 -- 挂载：人力资源管理 905538 下（招聘管理 9064890 / 培训管理 9064900）
 -- 幂等：可重复执行（建表 IF NOT EXISTS，字典/菜单/规则 WHERE NOT EXISTS）
--- 执行：mysql -uroot -p'ZBrj@2026' --default-character-set=utf8mb4 RUOYI_YDDF < sql/hr_training_recruit.sql
+-- 执行：mysql -uroot -p'ZBrj@2026' --default-character-set=utf8mb4 RUOYI_ZBSL < sql/hr_training_recruit.sql
 -- =============================================================================
 
 -- ============================ 一、业务表 ============================

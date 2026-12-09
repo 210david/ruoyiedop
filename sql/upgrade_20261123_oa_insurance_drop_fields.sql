@@ -8,7 +8,7 @@
 -- 注意：需与新版本后端 jar 同时上线；旧 jar 仍会读写这三个列。
 -- ============================================================
 
-USE `ruoyi_yddf`;
+USE `ruoyi_zbsl`;
 
 -- ---------- 1. 备份将被移除的字段数据 ----------
 DROP TABLE IF EXISTS biz_oa_vehicle_insurance_bak_20261123;

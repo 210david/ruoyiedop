@@ -1,11 +1,11 @@
 # ============================================================================
 # 基础配置表一键巡检（环境迁移 / 清理业务数据 / 换库后必跑）
-# 用法：powershell -File scripts\check_base_config.ps1 -DbName RUOYI_YDDF
+# 用法：powershell -File scripts\check_base_config.ps1 -DbName RUOYI_ZBSL
 # 退出码：0=全部通过；1=存在被清空的配置表（需执行基线恢复脚本）
 # 换环境：改 -DbName 参数即可；新增配置表时同步维护 $tables 清单
 # ============================================================================
 param(
-    [string]$DbName = 'RUOYI_YDDF',
+    [string]$DbName = 'RUOYI_ZBSL',
     [string]$User = 'root',
     [string]$Password = 'ZBrj@2026'
 )

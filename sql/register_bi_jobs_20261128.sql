@@ -1,5 +1,5 @@
 -- 注册 BI 指标快照与对账定时任务（原先仅有预警任务）
-USE RUOYI_YDDF;
+USE RUOYI_ZBSL;
 
 DELETE FROM sys_job WHERE job_id IN (124, 125);
 

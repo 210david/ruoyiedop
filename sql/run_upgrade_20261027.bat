@@ -41,9 +41,9 @@ set /p DB_USER=MySQL username [default root]:
 if "%DB_USER%"=="" set "DB_USER=root"
 set "DB_PASS="
 set /p DB_PASS=MySQL password: 
-set "DB_NAME=RUOYI_YDDF"
-set /p DB_NAME=Database name [default RUOYI_YDDF]: 
-if "%DB_NAME%"=="" set "DB_NAME=RUOYI_YDDF"
+set "DB_NAME=RUOYI_ZBSL"
+set /p DB_NAME=Database name [default RUOYI_ZBSL]: 
+if "%DB_NAME%"=="" set "DB_NAME=RUOYI_ZBSL"
 
 echo.
 echo [INFO] Will run "%SQLFILE%" on database [%DB_NAME%]
@@ -69,5 +69,5 @@ echo [INFO] Done. Verification below (next_code should continue existing codes):
 "%MYSQL_EXE%" -u%DB_USER% -p%DB_PASS% %DB_NAME% --default-character-set=utf8mb4 -e "SELECT rule_code, prefix, seq_length, seq_start, step, current_seq, CONCAT(prefix, LPAD(current_seq + step, seq_length, '0')) AS next_code FROM mk_number_rule WHERE rule_code='wms_warehouse';"
 
 echo.
-echo [INFO] Next steps: stop old backend, replace backend\edop-admin-yddf.jar, overwrite frontend\dist.
+echo [INFO] Next steps: stop old backend, replace backend\edop-admin-zbsl.jar, overwrite frontend\dist.
 pause

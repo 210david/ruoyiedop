@@ -182,7 +182,7 @@
                 </configuration>   
            </plugin>   
         </plugins>
-        <finalName>edop-admin-yddf</finalName>
+        <finalName>edop-admin-zbsl</finalName>
     </build>
 
 </project>
