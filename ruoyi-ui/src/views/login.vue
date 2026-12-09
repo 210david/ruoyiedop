@@ -3,22 +3,10 @@
     <!-- 品牌图形定义（左右两处复用，currentColor 跟随所在区域配色） -->
     <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
       <symbol id="zbsl-brand-mark" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="52 11" stroke-linecap="round" transform="rotate(-120 12 12)"/>
-        <g fill="currentColor">
-          <path d="M12 8.2 C10.6 8 9 6.9 8.4 4.9 C10.4 5.1 11.8 6.4 12 8.2 Z"/>
-          <path d="M12 8.2 C13.4 8 15 6.9 15.6 4.9 C13.6 5.1 12.2 6.4 12 8.2 Z"/>
-          <path d="M12 11.8 C10.6 11.6 9 10.5 8.4 8.5 C10.4 8.7 11.8 10 12 11.8 Z"/>
-          <path d="M12 11.8 C13.4 11.6 15 10.5 15.6 8.5 C13.6 8.7 12.2 10 12 11.8 Z"/>
-          <path d="M12 15.4 C10.6 15.2 9 14.1 8.4 12.1 C10.4 12.3 11.8 13.6 12 15.4 Z"/>
-          <path d="M12 15.4 C13.4 15.2 15 14.1 15.6 12.1 C13.6 12.3 12.2 13.6 12 15.4 Z"/>
-          <path d="M12 19 C11.2 18.4 10.7 17.5 10.6 16.5 C11.6 16.7 12.1 17.4 12 19 Z"/>
-          <path d="M12 19 C12.8 18.4 13.3 17.5 13.4 16.5 C12.4 16.7 11.9 17.4 12 19 Z"/>
-        </g>
-        <g fill="#E8B84B">
-          <path d="M12 5.4 C11.5 4.4 11.5 3.2 12 2.2 C12.5 3.2 12.5 4.4 12 5.4 Z"/>
-          <circle cx="10.4" cy="3.2" r="0.7"/>
-          <circle cx="13.6" cy="3.2" r="0.7"/>
-        </g>
+        <path d="M12 2 L20.66 7 L20.66 17 L12 22 L3.34 17 L3.34 7 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <rect x="7.4" y="9" width="9.2" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 8.2 V19.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="12" cy="5.7" r="1.6" fill="#E8B84B"/>
       </symbol>
     </svg>
 
@@ -37,19 +25,19 @@
             <svg class="logo-icon"><use href="#zbsl-brand-mark" /></svg>
             <div class="logo-text">
               <span class="logo-main">中博塑料</span>
-              <span class="logo-sub">YUNNAN YUNDIAN STARCH CO., LTD.</span>
+              <span class="logo-sub">XUANWEI ZHONGBAO PLASTIC CO., LTD.</span>
             </div>
           </div>
 
           <!-- 主标题 -->
           <h1 class="main-title">
-            <span class="title-white">一粒好淀粉</span>
+            <span class="title-white">匠心塑品质</span>
             <span class="title-gold">数智中博</span>
           </h1>
           <div class="title-accent"></div>
 
           <!-- 描述 -->
-          <p class="desc-text">云南中博塑料有限公司数字化运营平台，让生产、仓储与销售的每一步清晰可见，让经营决策有据可依。</p>
+          <p class="desc-text">宣威市中博塑料有限公司数字化运营平台，让原料、生产、仓储与销售的每一步清晰可见，让经营决策有据可依。</p>
 
           <!-- 功能列表 -->
           <ul class="feature-list">
@@ -69,7 +57,7 @@
         </div>
 
         <!-- 版权 -->
-        <div class="copyright">© 2026 云南中博塑料有限公司 · 匠心智造</div>
+        <div class="copyright">© 2026 宣威市中博塑料有限公司 · 匠心智造</div>
       </div>
 
       <!-- 右侧登录栏 -->
@@ -80,7 +68,7 @@
             <svg class="logo-icon"><use href="#zbsl-brand-mark" /></svg>
             <div class="brand-mini-text">
               <span class="brand-mini-name">中博塑料</span>
-              <span class="brand-mini-en">YUNNAN YUNDIAN STARCH</span>
+              <span class="brand-mini-en">XUANWEI ZHONGBAO PLASTIC</span>
             </div>
           </div>
 

@@ -62,6 +62,6 @@ export default {
   /**
    * 底部版权文本内容
    */
-  footerContent: 'Copyright © 2026 中博塑料 All Rights Reserved.'
+  footerContent: 'Copyright © 2026 宣威市中博塑料有限公司 All Rights Reserved.'
 }
 
