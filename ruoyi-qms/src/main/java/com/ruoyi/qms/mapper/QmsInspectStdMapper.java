@@ -16,4 +16,5 @@ public interface QmsInspectStdMapper
     public int insertInspectStd(QmsInspectStd inspectStd);
     public int updateInspectStd(QmsInspectStd inspectStd);
     public int deleteInspectStdByIds(Long[] stdIds);
+    public QmsInspectStd selectWeighStdByMaterial(java.util.Map<String, Object> query);
 }

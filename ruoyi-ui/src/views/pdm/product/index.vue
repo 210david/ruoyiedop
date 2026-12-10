@@ -255,6 +255,20 @@
                   </el-form-item>
                 </el-col>
               </el-row>
+              <el-row :gutter="20">
+                <el-col :span="12">
+                  <el-form-item label="默认皮重" prop="tareWeight">
+                    <el-input-number v-model="form.tareWeight" :precision="3" :min="0" :controls="false" placeholder="卷芯/纸管皮重kg" style="width: 100%" />
+                    <div class="form-tip">称重打标净重计算依据（毛重−皮重），上线前实测；不填默认 0</div>
+                  </el-form-item>
+                </el-col>
+                <el-col :span="12">
+                  <el-form-item label="参考长度" prop="nominalLength">
+                    <el-input-number v-model="form.nominalLength" :precision="1" :min="0" :controls="false" placeholder="参考长度m" style="width: 100%" />
+                    <div class="form-tip">随工单下发称重工位，打印在合格证标签上（选填）</div>
+                  </el-form-item>
+                </el-col>
+              </el-row>
               <el-form-item label="备注" prop="remark">
                 <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
               </el-form-item>
@@ -626,6 +640,8 @@ function reset() {
     productStatus: '0',
     designerId: undefined,
     designerName: undefined,
+    tareWeight: undefined,
+    nominalLength: undefined,
     attach: undefined,
     remark: undefined
   }

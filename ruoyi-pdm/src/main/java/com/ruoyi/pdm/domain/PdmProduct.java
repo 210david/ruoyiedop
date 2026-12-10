@@ -55,6 +55,12 @@ public class PdmProduct extends BaseEntity
     @Excel(name = "责任设计员")
     private String designerName;
 
+    /** 默认皮重kg(卷芯/纸管)，称重打标用 */
+    private java.math.BigDecimal tareWeight;
+
+    /** 参考长度m，称重打标用 */
+    private java.math.BigDecimal nominalLength;
+
     /** 定型日期 */
     @JsonFormat(pattern = "yyyy-MM-dd")
     @Excel(name = "定型日期", width = 20, dateFormat = "yyyy-MM-dd")
@@ -94,6 +100,10 @@ public class PdmProduct extends BaseEntity
     public void setDesignerId(Long designerId) { this.designerId = designerId; }
     public String getDesignerName() { return designerName; }
     public void setDesignerName(String designerName) { this.designerName = designerName; }
+    public java.math.BigDecimal getTareWeight() { return tareWeight; }
+    public void setTareWeight(java.math.BigDecimal tareWeight) { this.tareWeight = tareWeight; }
+    public java.math.BigDecimal getNominalLength() { return nominalLength; }
+    public void setNominalLength(java.math.BigDecimal nominalLength) { this.nominalLength = nominalLength; }
     public Date getFinalDate() { return finalDate; }
     public void setFinalDate(Date finalDate) { this.finalDate = finalDate; }
     public String getAttach() { return attach; }

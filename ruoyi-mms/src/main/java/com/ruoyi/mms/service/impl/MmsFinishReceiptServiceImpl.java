@@ -41,6 +41,12 @@ public class MmsFinishReceiptServiceImpl implements IMmsFinishReceiptService
     @Autowired
     private IFoodBatchStockService batchStockService;
 
+    @Autowired
+    private com.ruoyi.mms.service.IMmsRollService rollService;
+
+    @Autowired
+    private com.ruoyi.mms.mapper.MmsRollMapper mmsRollMapper;
+
     @Override
     @DataScope(deptAlias = "mms_finish_receipt")
     public List<MmsFinishReceipt> selectFinishReceiptList(MmsFinishReceipt finishReceipt)
@@ -67,7 +73,16 @@ public class MmsFinishReceiptServiceImpl implements IMmsFinishReceiptService
         finishReceipt.setStatus("0");
         finishReceipt.setCreateBy(SecurityUtils.getUsername());
         finishReceipt.setCreateTime(DateUtils.getNowDate());
-        return finishReceiptMapper.insertFinishReceipt(finishReceipt);
+        int rows = finishReceiptMapper.insertFinishReceipt(finishReceipt);
+        // 称重打标：完工单创建时按工单回填卷归属 finish_id
+        if (finishReceipt.getWorkOrderId() != null)
+        {
+            java.util.Map<String, Object> bind = new java.util.HashMap<>();
+            bind.put("workOrderId", finishReceipt.getWorkOrderId());
+            bind.put("finishId", finishReceipt.getFinishId());
+            mmsRollMapper.bindFinishId(bind);
+        }
+        return rows;
     }
 
     @Override
@@ -96,6 +111,25 @@ public class MmsFinishReceiptServiceImpl implements IMmsFinishReceiptService
         if (StringUtils.isEmpty(effBatchNo))
         {
             throw new ServiceException("完工入库单[" + existing.getFinishNo() + "]批次号必填，请填写完工批次后重新提交");
+        }
+        // ===== 称重打标联动：该工单所有卷须已判定通过且已打印，才允许确认入库（不合格全链路禁打） =====
+        if (existing.getWorkOrderId() != null)
+        {
+            java.util.Map<String, Object> rollSummary = rollService.validateForFinishReceipt(existing.getWorkOrderId());
+            // 按工单回填卷归属（称重发生时完工单可能尚未创建）
+            java.util.Map<String, Object> bind = new java.util.HashMap<>();
+            bind.put("workOrderId", existing.getWorkOrderId());
+            bind.put("finishId", existing.getFinishId());
+            bind.put("inboundTime", finishReceipt.getInboundTime() != null ? finishReceipt.getInboundTime() : DateUtils.getNowDate());
+            mmsRollMapper.bindFinishId(bind);
+            // 回写卷数/实际总净重
+            Object rollQty = rollSummary.get("rollQty");
+            Object netWeight = rollSummary.get("actualNetWeight");
+            if (rollQty instanceof Number && ((Number) rollQty).longValue() > 0)
+            {
+                finishReceipt.setRollQty(((Number) rollQty).longValue());
+                finishReceipt.setActualNetWeight((java.math.BigDecimal) netWeight);
+            }
         }
         // 设置入库信息
         finishReceipt.setStatus("1");

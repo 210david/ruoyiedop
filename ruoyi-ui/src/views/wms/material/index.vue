@@ -302,6 +302,21 @@
           </el-col>
         </el-row>
 
+        <el-row :gutter="20" v-show="!isServiceOrEngineering">
+          <el-col :span="12">
+            <el-form-item label="默认皮重" prop="tareWeight">
+              <el-input-number v-model="form.tareWeight" :precision="3" :min="0" :controls="false" placeholder="卷芯/纸管皮重kg" style="width: 100%" />
+              <div class="form-tip">净重=毛重−皮重，非卷类留空</div>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="参考长度" prop="nominalLength">
+              <el-input-number v-model="form.nominalLength" :precision="1" :min="0" :controls="false" placeholder="参考长度m" style="width: 100%" />
+              <div class="form-tip">随称重任务下发用于标签打印</div>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
         <!-- 分组二：效期管理 -->
                   </div>
         </section>
@@ -439,6 +454,8 @@
               <div class="rd-item"><span class="rd-label">计量单位</span><div class="rd-value"><dict-tag :options="wms_unit" :value="viewData.unit" /></div></div>
               <div class="rd-item"><span class="rd-label">辅助计量单位</span><div class="rd-value">{{ viewData.auxUnit ? (viewData.auxUnit + (viewData.auxRate ? `（1${viewData.auxUnit}=${viewData.auxRate}${unitLabel(viewData.unit)}）` : '')) : '-' }}</div></div>
               <div class="rd-item"><span class="rd-label">默认售价</span><div class="rd-value">{{ viewData.salePrice != null ? '¥ ' + viewData.salePrice : '-' }}</div></div>
+              <div class="rd-item" v-if="!isViewServiceOrEngineering"><span class="rd-label">默认皮重</span><div class="rd-value">{{ viewData.tareWeight != null ? viewData.tareWeight + ' kg' : '-' }}</div></div>
+              <div class="rd-item" v-if="!isViewServiceOrEngineering"><span class="rd-label">参考长度</span><div class="rd-value">{{ viewData.nominalLength != null ? viewData.nominalLength + ' m' : '-' }}</div></div>
               <div class="rd-item rd-item--full"><span class="rd-label">规格型号</span><div class="rd-value">{{ viewData.specModel || '-' }}</div></div>
             </div>
           </div>
@@ -762,6 +779,8 @@ function reset() {
     materialType: '0',
     goodsCategoryId: undefined,
     specModel: undefined,
+    tareWeight: undefined,
+    nominalLength: undefined,
     barcode: undefined,
     unit: undefined,
     auxUnit: undefined,
@@ -782,12 +801,14 @@ function reset() {
 
 function handleAdd() {
   reset()
+  loadGoodsCategoryTree()
   open.value = true
   title.value = '添加物料'
 }
 
 function handleUpdate(row) {
   reset()
+  loadGoodsCategoryTree()
   const materialId = row.materialId || ids.value[0]
   getMaterial(materialId).then(response => {
     form.value = response.data

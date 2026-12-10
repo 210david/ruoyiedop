@@ -38,4 +38,20 @@ public interface IMmsGenealogySyncService
      * 单据删除/取消 → 撤销对应谱系
      */
     void revoke(String sourceType, String sourceNo);
+
+    /**
+     * 称重完成 → 写入称重谱系（weigh，sourceNo=卷码，幂等）
+     */
+    void syncWeigh(String rollCode, String workOrderNo, java.math.BigDecimal grossWeight, Date weighTime, String operator);
+
+    /**
+     * 自动判定 → 写入判定谱系（judge，sourceNo=卷码，幂等）
+     */
+    void syncJudge(String rollCode, String workOrderNo, String judgeResult,
+                   java.math.BigDecimal netWeight, java.math.BigDecimal deviation, Date judgeTime);
+
+    /**
+     * 打印回执 → 写入打印谱系（print，sourceNo=卷码，幂等）
+     */
+    void syncPrint(String rollCode, String workOrderNo, String printResult, Date printTime);
 }

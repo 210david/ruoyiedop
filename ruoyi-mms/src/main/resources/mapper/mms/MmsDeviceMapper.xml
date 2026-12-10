@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mms.mapper.MmsDeviceMapper">
+
+    <resultMap type="MmsDevice" id="MmsDeviceResult">
+        <id property="id" column="id"/>
+        <result property="deviceCode" column="device_code"/>
+        <result property="deviceName" column="device_name"/>
+        <result property="deptId" column="dept_id"/>
+        <result property="scalePort" column="scale_port"/>
+        <result property="scaleBaud" column="scale_baud"/>
+        <result property="scaleProtocol" column="scale_protocol"/>
+        <result property="printerIp" column="printer_ip"/>
+        <result property="printerPort" column="printer_port"/>
+        <result property="printerLang" column="printer_lang"/>
+        <result property="resourceId" column="resource_id"/>
+        <result property="resourceName" column="resource_name"/>
+        <result property="labelTemplateId" column="label_template_id"/>
+        <result property="onlineStatus" column="online_status"/>
+        <result property="lastHeartbeat" column="last_heartbeat"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="remark" column="remark"/>
+        <result property="delFlag" column="del_flag"/>
+    </resultMap>
+
+    <sql id="selectDeviceVo">
+        SELECT d.id, d.device_code, d.device_name, d.dept_id,
+               d.scale_port, d.scale_baud, d.scale_protocol,
+               d.printer_ip, d.printer_port, d.printer_lang,
+               d.resource_id, res.resource_name, d.label_template_id,
+               d.online_status, d.last_heartbeat,
+               d.create_by, d.create_time, d.update_by, d.update_time, d.remark, d.del_flag
+        FROM mms_device d
+        LEFT JOIN mms_resource res ON res.resource_id = d.resource_id
+    </sql>
+
+    <select id="selectDeviceList" parameterType="MmsDevice" resultMap="MmsDeviceResult">
+        <include refid="selectDeviceVo"/>
+        <where>
+            d.del_flag = '0'
+            <if test="deviceCode != null and deviceCode != ''"> AND d.device_code LIKE CONCAT('%', #{deviceCode}, '%')</if>
+            <if test="deviceName != null and deviceName != ''"> AND d.device_name LIKE CONCAT('%', #{deviceName}, '%')</if>
+            <if test="resourceId != null"> AND d.resource_id = #{resourceId}</if>
+            <if test="onlineStatus != null and onlineStatus != ''"> AND d.online_status = #{onlineStatus}</if>
+        </where>
+        ORDER BY d.id DESC
+    </select>
+
+    <select id="selectDeviceById" parameterType="Long" resultMap="MmsDeviceResult">
+        <include refid="selectDeviceVo"/>
+        WHERE d.id = #{id} AND d.del_flag = '0'
+    </select>
+
+    <select id="selectDeviceByCode" parameterType="String" resultMap="MmsDeviceResult">
+        <include refid="selectDeviceVo"/>
+        WHERE d.device_code = #{deviceCode} AND d.del_flag = '0'
+        LIMIT 1
+    </select>
+
+    <insert id="insertDevice" parameterType="MmsDevice" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO mms_device (
+            id, device_code, device_name, dept_id, scale_port, scale_baud, scale_protocol,
+            printer_ip, printer_port, printer_lang, resource_id, label_template_id,
+            online_status, last_heartbeat, create_by, create_time, update_by, update_time, remark, del_flag
+        ) VALUES (
+            #{id}, #{deviceCode}, #{deviceName}, #{deptId}, #{scalePort}, #{scaleBaud}, #{scaleProtocol},
+            #{printerIp}, #{printerPort}, #{printerLang}, #{resourceId}, #{labelTemplateId},
+            #{onlineStatus}, #{lastHeartbeat}, #{createBy}, sysdate(), #{updateBy}, #{updateTime}, #{remark}, #{delFlag}
+        )
+    </insert>
+
+    <update id="updateDevice" parameterType="MmsDevice">
+        UPDATE mms_device
+        <set>
+            <if test="deviceCode != null and deviceCode != ''">device_code = #{deviceCode},</if>
+            <if test="deviceName != null and deviceName != ''">device_name = #{deviceName},</if>
+            <if test="deptId != null">dept_id = #{deptId},</if>
+            <if test="scalePort != null">scale_port = #{scalePort},</if>
+            <if test="scaleBaud != null">scale_baud = #{scaleBaud},</if>
+            <if test="scaleProtocol != null">scale_protocol = #{scaleProtocol},</if>
+            <if test="printerIp != null">printer_ip = #{printerIp},</if>
+            <if test="printerPort != null">printer_port = #{printerPort},</if>
+            <if test="printerLang != null">printer_lang = #{printerLang},</if>
+            <if test="resourceId != null">resource_id = #{resourceId},</if>
+            <if test="labelTemplateId != null">label_template_id = #{labelTemplateId},</if>
+            <if test="onlineStatus != null">online_status = #{onlineStatus},</if>
+            <if test="lastHeartbeat != null">last_heartbeat = #{lastHeartbeat},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate(),
+            <if test="remark != null">remark = #{remark},</if>
+        </set>
+        WHERE id = #{id} AND del_flag = '0'
+    </update>
+
+    <delete id="deleteDeviceByIds" parameterType="Long">
+        UPDATE mms_device SET del_flag = '2' WHERE id IN
+        <foreach item="id" collection="array" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+</mapper>

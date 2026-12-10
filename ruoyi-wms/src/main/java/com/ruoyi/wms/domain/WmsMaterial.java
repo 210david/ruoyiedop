@@ -44,6 +44,14 @@ public class WmsMaterial extends BaseEntity
     @Excel(name = "规格型号")
     private String specModel;
 
+    /** 默认皮重kg(卷芯/纸管)，称重打标净重=毛重-皮重 */
+    @Excel(name = "默认皮重kg")
+    private BigDecimal tareWeight;
+
+    /** 参考长度m，随称重任务下发用于合格证打印 */
+    @Excel(name = "参考长度m")
+    private BigDecimal nominalLength;
+
     /** 基本计量单位 */
     @Excel(name = "计量单位", dictType = "wms_unit")
     private String unit;
@@ -129,6 +137,10 @@ public class WmsMaterial extends BaseEntity
     public void setBarcode(String barcode) { this.barcode = barcode; }
     public String getSpecModel() { return specModel; }
     public void setSpecModel(String specModel) { this.specModel = specModel; }
+    public BigDecimal getTareWeight() { return tareWeight; }
+    public void setTareWeight(BigDecimal tareWeight) { this.tareWeight = tareWeight; }
+    public BigDecimal getNominalLength() { return nominalLength; }
+    public void setNominalLength(BigDecimal nominalLength) { this.nominalLength = nominalLength; }
     public String getUnit() { return unit; }
     public void setUnit(String unit) { this.unit = unit; }
     public String getAuxUnit() { return auxUnit; }

@@ -29,6 +29,12 @@ public class MmsFinishReceipt extends BaseEntity {
     @Excel(name = "入库人") private String inboundBy;
     private String delFlag;
 
+    /** 卷数（确认入库时按工单回写，称重打标用） */
+    private Long rollQty;
+
+    /** 实际总净重kg（确认入库时按工单回写，称重打标用） */
+    private java.math.BigDecimal actualNetWeight;
+
     public Long getFinishId() { return finishId; }
     public void setFinishId(Long finishId) { this.finishId = finishId; }
     public String getFinishNo() { return finishNo; }
@@ -69,4 +75,8 @@ public class MmsFinishReceipt extends BaseEntity {
     public void setInboundBy(String inboundBy) { this.inboundBy = inboundBy; }
     public String getDelFlag() { return delFlag; }
     public void setDelFlag(String delFlag) { this.delFlag = delFlag; }
+    public Long getRollQty() { return rollQty; }
+    public void setRollQty(Long rollQty) { this.rollQty = rollQty; }
+    public java.math.BigDecimal getActualNetWeight() { return actualNetWeight; }
+    public void setActualNetWeight(java.math.BigDecimal actualNetWeight) { this.actualNetWeight = actualNetWeight; }
 }

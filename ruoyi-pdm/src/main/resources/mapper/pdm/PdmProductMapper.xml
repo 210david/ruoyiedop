@@ -14,6 +14,8 @@
         <result property="productStatus" column="product_status"/>
         <result property="designerId"    column="designer_id"/>
         <result property="designerName"  column="designer_name"/>
+        <result property="tareWeight"    column="tare_weight"/>
+        <result property="nominalLength" column="nominal_length"/>
         <result property="finalDate"     column="final_date"/>
         <result property="attach"        column="attach"/>
         <result property="deptId"        column="dept_id"/>
@@ -28,6 +30,7 @@
     <sql id="selectProductVo">
         SELECT product_id, product_code, material_id, material_name, spec_model, unit,
                category_id, category_name, product_status, designer_id, designer_name, final_date, attach,
+               tare_weight, nominal_length,
                dept_id, del_flag, create_by, create_time, update_by, update_time, remark
         FROM pdm_product
     </sql>
@@ -76,9 +79,11 @@
     <insert id="insertProduct" parameterType="PdmProduct" useGeneratedKeys="true" keyProperty="productId">
         INSERT INTO pdm_product (product_code, material_id, material_name, spec_model, unit,
             category_id, category_name, product_status, designer_id, designer_name, final_date, attach,
+            tare_weight, nominal_length,
             dept_id, create_by, create_time, remark)
         VALUES (#{productCode}, #{materialId}, #{materialName}, #{specModel}, #{unit},
             #{categoryId}, #{categoryName}, #{productStatus}, #{designerId}, #{designerName}, #{finalDate}, #{attach},
+            #{tareWeight}, #{nominalLength},
             #{deptId}, #{createBy}, sysdate(), #{remark})
     </insert>
 
@@ -94,6 +99,8 @@
             <if test="productStatus != null and productStatus != ''">product_status = #{productStatus},</if>
             <if test="designerId != null">designer_id = #{designerId},</if>
             <if test="designerName != null and designerName != ''">designer_name = #{designerName},</if>
+            <if test="tareWeight != null">tare_weight = #{tareWeight},</if>
+            <if test="nominalLength != null">nominal_length = #{nominalLength},</if>
             <if test="finalDate != null">final_date = #{finalDate},</if>
             <if test="attach != null">attach = #{attach},</if>
             <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>

@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>退货管理 · 采购订单执行</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    :root {
+      /* Brand */
+      --brand-50:  #eef2ff;
+      --brand-100: #e0e7ff;
+      --brand-200: #c7d2fe;
+      --brand-500: #6366f1;
+      --brand-600: #4f46e5;
+      --brand-700: #4338ca;
+      --brand-900: #1e1b4b;
+
+      /* Neutral (slate-ish) */
+      --ink-900: #0f172a;
+      --ink-700: #334155;
+      --ink-500: #64748b;
+      --ink-400: #94a3b8;
+      --ink-300: #cbd5e1;
+      --ink-200: #e2e8f0;
+      --ink-100: #f1f5f9;
+      --ink-50:  #f8fafc;
+
+      /* Semantic */
+      --amber-50:#fffbeb; --amber-500:#f59e0b; --amber-700:#b45309;
+      --blue-50:#eff6ff;  --blue-500:#3b82f6;  --blue-700:#1d4ed8;
+      --green-50:#ecfdf5; --green-500:#10b981; --green-700:#047857;
+      --red-50:#fef2f2;   --red-500:#ef4444;   --red-700:#b91c1c;
+      --violet-50:#f5f3ff;
+
+      /* Shape */
+      --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-xl: 20px;
+
+      /* Elevation (克制使用) */
+      --shadow-card: 0 1px 0 rgba(15,23,42,.04), 0 1px 2px rgba(15,23,42,.04);
+      --shadow-pop:  0 12px 32px -8px rgba(15,23,42,.18), 0 2px 6px rgba(15,23,42,.06);
+
+      /* Motion */
+      --ease-out: cubic-bezier(.16,.84,.44,1);
+    }
+
+    html, body { height: 100%; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC",
+                   "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+      font-feature-settings: "tnum" 1, "ss01" 1;
+      color: var(--ink-900);
+      background: var(--ink-50);
+      -webkit-font-smoothing: antialiased;
+      letter-spacing: .005em;
+    }
+
+    /* ========== Top Nav ========== */
+    .app-nav {
+      background: #fff;
+      border-bottom: 1px solid var(--ink-200);
+      height: 56px;
+      padding: 0 24px;
+      display: flex; align-items: center; gap: 20px;
+      position: sticky; top: 0; z-index: 50;
+    }
+    .app-logo {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 700; letter-spacing: -.01em; color: var(--ink-900);
+      font-size: 16px;
+    }
+    .app-logo .logo-mark {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--brand-500), var(--brand-700));
+      display:grid; place-items:center; color:#fff; font-weight:800;
+      box-shadow: 0 4px 12px -2px rgba(79,70,229,.5);
+    }
+    .nav-divider { width: 1px; height: 22px; background: var(--ink-200); }
+    .app-nav .nav-icons {
+      margin-left: auto;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .app-nav .icon-btn {
+      width: 36px; height: 36px; border-radius: var(--r-sm);
+      display: grid; place-items: center; color: var(--ink-500);
+      border: 0; background: transparent; cursor: pointer;
+      transition: background .15s var(--ease-out), color .15s var(--ease-out);
+      position: relative;
+    }
+    .app-nav .icon-btn:hover { background: var(--ink-100); color: var(--ink-900); }
+    .app-nav .icon-btn .badge-dot {
+      position: absolute; top: 8px; right: 8px;
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--red-500); box-shadow: 0 0 0 2px #fff;
+    }
+    .user-chip {
+      display: flex; align-items: center; gap: 10px;
+      padding: 4px 10px 4px 4px; border-radius: 999px;
+      cursor: pointer; transition: background .15s var(--ease-out);
+    }
+    .user-chip:hover { background: var(--ink-100); }
+    .user-chip .avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--brand-500), #8b5cf6);
+      color: #fff; font-weight: 700; font-size: 12px;
+      display: grid; place-items: center;
+    }
+    .user-chip .meta { line-height: 1.1; }
+    .user-chip .name { font-size: 13px; font-weight: 600; color: var(--ink-900); }
+    .user-chip .role { font-size: 11px; color: var(--ink-500); }
+    .nav-more {
+      border: 1px dashed var(--ink-300);
+      background: #fff;
+      color: var(--ink-700);
+    }
+    .nav-more:hover { background: var(--ink-50); border-color: var(--ink-400); }
+
+    /* ========== Layout ========== */
+    .page {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+
+    /* Breadcrumb */
+    .crumbs {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; color: var(--ink-500);
+      margin-bottom: 14px;
+    }
+    .crumbs a { color: var(--ink-500); text-decoration: none; transition: color .15s; }
+    .crumbs a:hover { color: var(--brand-600); }
+    .crumbs .sep { color: var(--ink-300); }
+    .crumbs .current { color: var(--ink-900); font-weight: 500; }
+
+    /* Page header */
+    .page-head {
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 24px;
+      margin-bottom: 20px;
+    }
+    .page-head h1 {
+      font-size: 26px; font-weight: 700; letter-spacing: -.02em;
+      margin: 0 0 6px;
+      color: var(--ink-900);
+    }
+    .page-head .subtitle {
+      font-size: 13px; color: var(--ink-500);
+      display: flex; align-items: center; gap: 14px;
+    }
+    .page-head .subtitle .dot {
+      width: 3px; height: 3px; background: var(--ink-300); border-radius: 50%;
+    }
+
+    /* ========== Section card ========== */
+    .surface {
+      background: #fff;
+      border: 1px solid var(--ink-200);
+      border-radius: var(--r-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+    .surface + .surface { margin-top: 16px; }
+
+    /* ===== Filter ===== */
+    .filter-card { padding: 14px 20px 16px; }
+    .filter-card .filter-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .filter-card .filter-title {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 600; color: var(--ink-700);
+    }
+    .filter-card .filter-title .glyph {
+      width: 4px; height: 14px; background: var(--brand-600); border-radius: 2px;
+    }
+    .filter-card .filter-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0,1fr));
+      gap: 12px 16px;
+    }
+    .filter-card .filter-actions {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 14px; padding-top: 14px;
+      border-top: 1px dashed var(--ink-200);
+    }
+    .filter-card .adv-link {
+      font-size: 13px; color: var(--ink-500); text-decoration: none;
+      display: flex; align-items: center; gap: 4px; transition: color .15s;
+    }
+    .filter-card .adv-link:hover { color: var(--brand-600); }
+    .filter-card .adv-link .chev { transition: transform .2s var(--ease-out); }
+    .filter-card .adv-link.is-open .chev { transform: rotate(180deg); }
+
+    /* Form field */
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label {
+      font-size: 12px; font-weight: 500; color: var(--ink-700);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .field .control {
+      display: flex; align-items: center;
+      height: 36px; padding: 0 12px;
+      background: #fff;
+      border: 1px solid var(--ink-200);
+      border-radius: var(--r-sm);
+      transition: border-color .15s var(--ease-out), box-shadow .15s var(--ease-out);
+    }
+    .field .control:focus-within {
+      border-color: var(--brand-500);
+      box-shadow: 0 0 0 3px rgba(99,102,241,.15);
+    }
+    .field input,
+    .field select {
+      border: 0; outline: 0; background: transparent;
+      width: 100%; font-size: 13.5px; color: var(--ink-900);
+      font-family: inherit;
+    }
+    .field input::placeholder { color: var(--ink-400); }
+    .field .control .bi {
+      font-size: 14px; color: var(--ink-400); margin-right: 6px;
+    }
+    .field .control.is-select::after {
+      content: '\F282'; font-family: 'bootstrap-icons';
+      font-size: 12px; color: var(--ink-400);
+      margin-left: 6px;
+    }
+    .field select { appearance: none; padding-right: 4px; cursor: pointer; }
+
+    /* ===== Compact Tip Bar ===== */
+    .tip-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 30px; padding: 0 10px;
+      background: #fffaf0;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      border-radius: 999px;
+      font-size: 12.5px; font-weight: 500;
+      cursor: pointer; text-decoration: none;
+      transition: all .15s var(--ease-out);
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .tip-pill:hover {
+      background: var(--amber-50);
+      border-color: var(--amber-500);
+      color: #7c2d12;
+    }
+    .tip-pill .bi { font-size: 13px; color: var(--amber-700); }
+
+    /* ===== Status Tabs (替代状态流转大图) ===== */
+    .status-tabs {
+      display: flex; align-items: center; gap: 12px;
+      padding: 6px 10px 6px 12px;
+      border-bottom: 1px solid var(--ink-200);
+      background: #fff;
+    }
+    .tabs-track {
+      display: flex; align-items: center; gap: 4px;
+      flex: 1; min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs-track::-webkit-scrollbar { display: none; }
+    .status-tab {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 32px; padding: 0 12px;
+      border-radius: var(--r-sm);
+      font-size: 13px; color: var(--ink-500);
+      cursor: pointer; user-select: none;
+      transition: all .15s var(--ease-out);
+      white-space: nowrap;
+      border: 1px solid transparent;
+      background: transparent;
+    }
+    .status-tab .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--ink-300);
+    }
+    .status-tab .count {
+      font-size: 11.5px; font-weight: 600;
+      padding: 1px 6px; border-radius: 999px;
+      background: var(--ink-100);
+      color: var(--ink-500);
+      min-width: 18px; text-align: center;
+      line-height: 1.4;
+      font-feature-settings: "tnum" 1;
+    }
+    .status-tab:hover {
+      background: var(--ink-50);
+      color: var(--ink-700);
+    }
+    .status-tab.is-active {
+      background: var(--brand-50);
+      color: var(--brand-700);
+      font-weight: 600;
+      border-color: var(--brand-200);
+    }
+    .status-tab.is-active .count {
+      background: var(--brand-600);
+      color: #fff;
+    }
+    .status-tab.is-active .dot { background: var(--brand-500); }
+
+    /* 节点配色对应到 dot */
+    .status-tab[data-state="draft"]  .dot { background: var(--amber-500); }
+    .status-tab[data-state="draft"]  .count { background: var(--amber-50); color: var(--amber-700); }
+    .status-tab.is-active[data-state="draft"] .count { background: var(--amber-500); color: #fff; }
+
+    .status-tab[data-state="audit"]   .dot { background: var(--blue-500); }
+    .status-tab[data-state="audit"]   .count { background: var(--blue-50); color: var(--blue-700); }
+    .status-tab.is-active[data-state="audit"]  .count { background: var(--blue-500); color: #fff; }
+
+    .status-tab[data-state="approved"].dot,
+    .status-tab[data-state="approved"] .dot { background: var(--green-500); }
+    .status-tab[data-state="approved"] .count { background: var(--green-50); color: var(--green-700); }
+    .status-tab.is-active[data-state="approved"] .count { background: var(--green-500); color: #fff; }
+
+    .status-tab[data-state="done"]    .dot { background: #059669; }
+    .status-tab[data-state="void"]    .dot { background: var(--ink-400); }
+    .status-tab[data-state="reject"]  .dot { background: var(--red-500); }
+
+    .status-tab .glyph-svg {
+      width: 12px; height: 12px;
+      display: inline-grid; place-items: center;
+      color: currentColor; opacity: .7;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--ink-200);
+      background: var(--ink-50);
+    }
+    .toolbar .left { display: flex; gap: 8px; align-items: center; }
+    .toolbar .right { display: flex; gap: 8px; align-items: center; }
+
+    /* Buttons (semantic) */
+    .btn-soft {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 32px; padding: 0 12px;
+      font-size: 13px; font-weight: 500;
+      border-radius: var(--r-sm);
+      border: 1px solid transparent;
+      cursor: pointer; user-select: none;
+      transition: all .15s var(--ease-out);
+    }
+    .btn-soft .bi { font-size: 14px; }
+    .btn-soft.is-primary {
+      background: var(--brand-600); color: #fff;
+      box-shadow: 0 1px 0 rgba(255,255,255,.15) inset, 0 4px 12px -4px rgba(79,70,229,.5);
+    }
+    .btn-soft.is-primary:hover {
+      background: var(--brand-700);
+      transform: translateY(-1px);
+      box-shadow: 0 1px 0 rgba(255,255,255,.15) inset, 0 6px 16px -4px rgba(79,70,229,.55);
+    }
+
+    .btn-soft.is-outline {
+      background: #fff; color: var(--ink-700);
+      border-color: var(--ink-200);
+    }
+    .btn-soft.is-outline:hover {
+      background: var(--ink-50);
+      border-color: var(--ink-300);
+      color: var(--ink-900);
+    }
+
+    .btn-soft.is-ghost {
+      background: transparent; color: var(--ink-700);
+    }
+    .btn-soft.is-ghost:hover { background: var(--ink-100); }
+
+    .btn-soft.is-danger-outline {
+      background: #fff; color: var(--red-700);
+      border-color: #fecaca;
+    }
+    .btn-soft.is-danger-outline:hover {
+      background: var(--red-50); border-color: var(--red-500);
+    }
+
+    .btn-soft:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-soft:disabled:hover { transform: none; box-shadow: none; }
+
+    /* ===== Table ===== */
+    .table-wrap { overflow-x: auto; }
+    table.app-table {
+      width: 100%;
+      min-width: 1080px;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 13.5px;
+    }
+    table.app-table thead th {
+      background: var(--ink-50);
+      color: var(--ink-500);
+      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: .02em;
+      text-transform: uppercase;
+      padding: 12px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--ink-200);
+      white-space: nowrap;
+    }
+    table.app-table tbody td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--ink-100);
+      color: var(--ink-700);
+      vertical-align: middle;
+    }
+    table.app-table tbody tr {
+      transition: background .12s var(--ease-out);
+    }
+    table.app-table tbody tr:hover { background: #fafbff; }
+    table.app-table tbody tr.is-selected { background: var(--brand-50); }
+    table.app-table .col-mono {
+      font-family: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, monospace;
+      font-size: 12.5px;
+      color: var(--ink-700);
+      letter-spacing: -.01em;
+    }
+    table.app-table .col-num {
+      text-align: right;
+      font-feature-settings: "tnum" 1;
+    }
+    table.app-table .supplier {
+      display: flex; align-items: center; gap: 10px;
+      min-width: 0;
+    }
+    table.app-table .supplier > div {
+      min-width: 0;
+      flex: 1;
+    }
+    table.app-table .supplier .avatar-mini {
+      width: 28px; height: 28px; border-radius: 8px;
+      display: grid; place-items: center;
+      font-size: 11px; font-weight: 700; color: #fff;
+      flex-shrink: 0;
+    }
+    table.app-table .supplier .name {
+      color: var(--ink-900); font-weight: 500;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    table.app-table .supplier .sub {
+      color: var(--ink-500); font-size: 12px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px;
+      font-size: 12px; font-weight: 600;
+      line-height: 1;
+      border: 1px solid transparent;
+    }
+    .badge .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+    }
+    .badge.amber   { background: var(--amber-50);  color: var(--amber-700);  border-color: #fde68a; }
+    .badge.amber .dot   { background: var(--amber-500); }
+    .badge.blue    { background: var(--blue-50);   color: var(--blue-700);   border-color: #bfdbfe; }
+    .badge.blue .dot    { background: var(--blue-500); }
+    .badge.green   { background: var(--green-50);  color: var(--green-700);  border-color: #a7f3d0; }
+    .badge.green .dot   { background: var(--green-500); }
+    .badge.red     { background: var(--red-50);    color: var(--red-700);    border-color: #fecaca; }
+    .badge.red .dot     { background: var(--red-500); }
+    .badge.violet  { background: var(--violet-50); color: var(--brand-700);  border-color: var(--brand-200); }
+    .badge.violet .dot  { background: var(--brand-500); }
+    .badge.gray    { background: var(--ink-100);   color: var(--ink-500);    border-color: var(--ink-200); }
+    .badge.gray .dot    { background: var(--ink-400); }
+
+    /* Row actions */
+    .row-actions {
+      display: inline-flex; gap: 4px;
+    }
+    .row-actions a {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 8px; border-radius: 6px;
+      font-size: 12.5px; text-decoration: none;
+      color: var(--ink-500);
+      transition: all .12s var(--ease-out);
+    }
+    .row-actions a .bi,
+    .row-actions a .ic {
+      font-size: 14px;
+      line-height: 1;
+    }
+    .row-actions a:hover { background: var(--ink-100); color: var(--ink-900); }
+    .row-actions a.is-primary { color: var(--brand-600); }
+    .row-actions a.is-primary:hover { background: var(--brand-50); color: var(--brand-700); }
+    .row-actions a.is-danger { color: var(--red-600); }
+    .row-actions a.is-danger:hover { background: var(--red-50); }
+
+    /* Custom checkbox */
+    .cbx {
+      appearance: none; -webkit-appearance: none;
+      width: 16px; height: 16px;
+      border: 1.5px solid var(--ink-300); border-radius: 4px;
+      background: #fff;
+      cursor: pointer; position: relative;
+      transition: all .12s var(--ease-out);
+    }
+    .cbx:hover { border-color: var(--brand-500); }
+    .cbx:checked {
+      background: var(--brand-600); border-color: var(--brand-600);
+    }
+    .cbx:checked::after {
+      content: '';
+      position: absolute; left: 4px; top: 1px;
+      width: 5px; height: 9px;
+      border: solid #fff; border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+    .cbx:indeterminate {
+      background: var(--brand-600); border-color: var(--brand-600);
+    }
+    .cbx:indeterminate::after {
+      content: '';
+      position: absolute; left: 3px; top: 6px;
+      width: 8px; height: 2px;
+      background: #fff; border-radius: 1px;
+    }
+
+    /* ===== Pagination ===== */
+    .pagination-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 20px;
+      font-size: 13px; color: var(--ink-500);
+    }
+    .pagination-bar .left {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .page-size {
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .page-size select {
+      appearance: none; -webkit-appearance: none;
+      height: 28px; padding: 0 24px 0 10px;
+      border: 1px solid var(--ink-200); border-radius: 6px;
+      background: #fff; font-size: 13px; color: var(--ink-700);
+      cursor: pointer;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16'><path fill='%2364748b' d='M8 11L3 6h10z'/></svg>");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+    }
+    .pager {
+      display: inline-flex; gap: 4px; align-items: center;
+    }
+    .pager button {
+      min-width: 32px; height: 32px; padding: 0 10px;
+      border: 1px solid var(--ink-200); background: #fff;
+      border-radius: 6px; font-size: 13px; color: var(--ink-700);
+      cursor: pointer;
+      transition: all .12s var(--ease-out);
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    }
+    .pager button:hover:not(:disabled):not(.is-active) {
+      border-color: var(--brand-300); color: var(--brand-700);
+      background: var(--brand-50);
+    }
+    .pager button.is-active {
+      background: var(--brand-600); border-color: var(--brand-600);
+      color: #fff; font-weight: 600;
+      box-shadow: 0 4px 10px -2px rgba(79,70,229,.4);
+    }
+    .pager button:disabled { opacity: .4; cursor: not-allowed; }
+    .pager .jumper {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-left: 8px; color: var(--ink-500);
+    }
+    .pager .jumper input {
+      width: 56px; height: 30px;
+      border: 1px solid var(--ink-200); border-radius: 6px;
+      text-align: center; font-size: 13px;
+      background: #fff;
+    }
+    .pager .jumper input:focus {
+      outline: none; border-color: var(--brand-500);
+    }
+
+    /* ===== Rule Dialog ===== */
+    .rule-dialog {
+      width: min(560px, calc(100vw - 32px));
+      border: 0; padding: 0;
+      border-radius: var(--r-lg);
+      background: #fff;
+      box-shadow: var(--shadow-pop);
+      overflow: hidden;
+    }
+    .rule-dialog::backdrop {
+      background: rgba(15,23,42,.45);
+      backdrop-filter: blur(2px);
+    }
+    .rule-head {
+      display: flex; align-items: center;
+      padding: 14px 16px 14px 20px;
+      border-bottom: 1px solid var(--ink-200);
+      background: var(--ink-50);
+    }
+    .rule-title {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 14px; font-weight: 700; color: var(--ink-900);
+      flex: 1;
+    }
+    .rule-title .glyph {
+      width: 4px; height: 16px; background: var(--brand-600); border-radius: 2px;
+    }
+    .rule-list {
+      list-style: none; margin: 0; padding: 8px 20px;
+      max-height: 60vh; overflow-y: auto;
+    }
+    .rule-list li {
+      display: flex; gap: 14px; align-items: flex-start;
+      padding: 14px 0;
+      border-bottom: 1px dashed var(--ink-200);
+      font-size: 13.5px;
+    }
+    .rule-list li:last-child { border-bottom: 0; }
+    .rule-list .num {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--brand-50); color: var(--brand-700);
+      display: grid; place-items: center;
+      font-size: 12px; font-weight: 700; flex-shrink: 0;
+      border: 1px solid var(--brand-200);
+    }
+    .rule-list .r-title {
+      font-weight: 600; color: var(--ink-900); margin-bottom: 2px;
+    }
+    .rule-list .r-body { color: var(--ink-500); line-height: 1.6; }
+    .rule-list .r-body strong { color: var(--ink-900); font-weight: 600; }
+    .rule-foot {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 20px;
+      border-top: 1px solid var(--ink-200);
+      background: var(--ink-50);
+    }
+    .rule-foot .link {
+      color: var(--brand-600); text-decoration: none; font-size: 13px; font-weight: 500;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .rule-foot .link:hover { color: var(--brand-700); }
+
+    /* Small screen */
+    @media (max-width: 1100px) {
+      .filter-card .filter-bar { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 720px) {
+      .filter-card .filter-bar { grid-template-columns: 1fr; }
+      .toolbar { flex-wrap: wrap; gap: 10px; }
+      .status-tabs { padding: 6px 8px; }
+    }
+
+    /* Focus visible for a11y */
+    .btn-soft:focus-visible,
+    .pager button:focus-visible {
+      outline: 2px solid var(--brand-500); outline-offset: 2px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============ TOP NAV ============ -->
+  <header class="app-nav">
+    <a class="app-logo" href="#">
+      <span class="logo-mark">采</span>
+      <span>采购管理系统</span>
+    </a>
+    <div class="nav-divider"></div>
+    <div class="d-none d-md-flex align-items-center gap-2" style="color:var(--ink-500); font-size:13px;">
+      <i class="bi bi-grid-3x3-gap-fill"></i>
+      <span>采购订单执行</span>
+    </div>
+
+    <div class="nav-icons">
+      <button class="icon-btn" title="搜索 (Ctrl+K)" aria-label="搜索">
+        <i class="bi bi-search"></i>
+      </button>
+      <button class="icon-btn" title="翻译" aria-label="翻译">
+        <i class="bi bi-translate"></i>
+      </button>
+      <button class="icon-btn" title="帮助中心" aria-label="帮助">
+        <i class="bi bi-question-circle"></i>
+      </button>
+      <button class="icon-btn nav-more" title="更多" aria-label="更多设置" style="width:auto; padding:0 10px; gap:6px; display:flex; align-items:center; font-size:12px;">
+        <i class="bi bi-three-dots"></i>
+        <span>更多</span>
+      </button>
+      <button class="icon-btn" title="全屏" aria-label="全屏">
+        <i class="bi bi-arrows-fullscreen"></i>
+      </button>
+      <button class="icon-btn" title="主题" aria-label="主题切换">
+        <i class="bi bi-moon-stars"></i>
+      </button>
+      <button class="icon-btn" title="通知" aria-label="通知">
+        <i class="bi bi-bell"></i>
+        <span class="badge-dot"></span>
+      </button>
+      <div class="user-chip" role="button" tabindex="0">
+        <span class="avatar">阿磊</span>
+        <div class="meta d-none d-sm-block">
+          <div class="name">阿磊</div>
+          <div class="role">系统管理员</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+
+    <!-- breadcrumb -->
+    <nav class="crumbs" aria-label="面包屑">
+      <a href="#">首页</a>
+      <span class="sep">/</span>
+      <a href="#">采购管理</a>
+      <span class="sep">/</span>
+      <a href="#">采购订单执行</a>
+      <span class="sep">/</span>
+      <span class="current">退货管理</span>
+    </nav>
+
+    <!-- page head -->
+    <div class="page-head">
+      <div>
+        <h1>退货管理</h1>
+        <div class="subtitle">
+          <span>对采购入库单发起退货流程，跟踪审批与库存扣减</span>
+          <span class="dot"></span>
+          <span>共 <strong style="color:var(--ink-700); font-weight:600;">128</strong> 条记录</span>
+          <span class="dot"></span>
+          <span>本月新增 <strong style="color:var(--ink-700); font-weight:600;">14</strong> 条</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ FILTER ============ -->
+    <section class="surface filter-card">
+      <div class="filter-head">
+        <div class="filter-title"><span class="glyph"></span> 筛选条件</div>
+        <a href="#" class="adv-link" id="advToggle">
+          <span>高级筛选</span> <i class="bi bi-chevron-down chev"></i>
+        </a>
+      </div>
+      <div class="filter-bar">
+        <div class="field">
+          <label for="f1">退货单号</label>
+          <div class="control">
+            <i class="bi bi-hash"></i>
+            <input id="f1" placeholder="请输入">
+          </div>
+        </div>
+        <div class="field">
+          <label for="f2">供应商</label>
+          <div class="control">
+            <i class="bi bi-building"></i>
+            <input id="f2" placeholder="请输入或选择">
+          </div>
+        </div>
+        <div class="field">
+          <label for="f3">状态</label>
+          <div class="control is-select">
+            <select id="f3">
+              <option>全部状态</option>
+              <option>草稿</option>
+              <option>待审批</option>
+              <option>已审批</option>
+              <option>已退货</option>
+              <option>已作废</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="f4">退货类型</label>
+          <div class="control is-select">
+            <select id="f4">
+              <option>全部类型</option>
+              <option>质量问题</option>
+              <option>数量问题</option>
+              <option>规格不符</option>
+              <option>其他</option>
+            </select>
+          </div>
+        </div>
+        <!-- advanced -->
+        <div class="field" id="adv1" style="display:none;">
+          <label for="f5">退货日期</label>
+          <div class="control">
+            <i class="bi bi-calendar3"></i>
+            <input id="f5" placeholder="2026-08-01 ~ 2026-08-31">
+          </div>
+        </div>
+        <div class="field" id="adv2" style="display:none;">
+          <label for="f6">申请人</label>
+          <div class="control">
+            <i class="bi bi-person"></i>
+            <input id="f6" placeholder="请输入">
+          </div>
+        </div>
+        <div class="field" id="adv3" style="display:none;">
+          <label for="f7">退货金额</label>
+          <div class="control">
+            <i class="bi bi-currency-yen"></i>
+            <input id="f7" placeholder="0.00 ~ 99999.99">
+          </div>
+        </div>
+        <div class="field" id="adv4" style="display:none;">
+          <label for="f8">收货单号</label>
+          <div class="control">
+            <i class="bi bi-hash"></i>
+            <input id="f8" placeholder="请输入">
+          </div>
+        </div>
+      </div>
+      <div class="filter-actions">
+        <div class="text-muted" style="font-size:12px;">
+          <i class="bi bi-funnel"></i> 已选 2 个条件，支持回车快速搜索
+        </div>
+        <div class="d-flex gap-2">
+          <button class="btn-soft is-outline">
+            <i class="bi bi-arrow-counterclockwise"></i> 重置
+          </button>
+          <button class="btn-soft is-outline">
+            <i class="bi bi-save"></i> 保存筛选
+          </button>
+          <button class="btn-soft is-primary">
+            <i class="bi bi-search"></i> 搜索
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TABLE ============ -->
+    <section class="surface">
+      <!-- 状态 Tab（替代原"业务状态流转"大图） + 业务规则 pill -->
+      <div class="status-tabs" role="tablist" aria-label="按状态筛选">
+        <div class="tabs-track">
+          <button class="status-tab is-active" data-state="all" role="tab" aria-selected="true">
+            <span class="dot"></span>
+            <span>全部</span>
+            <span class="count">128</span>
+          </button>
+          <button class="status-tab" data-state="draft" role="tab">
+            <span class="dot"></span>
+            <span>草稿</span>
+            <span class="count">3</span>
+          </button>
+          <button class="status-tab" data-state="audit" role="tab">
+            <span class="dot"></span>
+            <span>待审批</span>
+            <span class="count">7</span>
+          </button>
+          <button class="status-tab" data-state="approved" role="tab">
+            <span class="dot"></span>
+            <span>已审批</span>
+            <span class="count">0</span>
+          </button>
+          <button class="status-tab" data-state="done" role="tab">
+            <span class="dot"></span>
+            <span>已退货</span>
+            <span class="count">112</span>
+          </button>
+          <button class="status-tab" data-state="void" role="tab">
+            <span class="dot"></span>
+            <span>已作废</span>
+            <span class="count">6</span>
+          </button>
+          <button class="status-tab" data-state="reject" role="tab">
+            <span class="dot"></span>
+            <span>已驳回</span>
+            <span class="count">0</span>
+          </button>
+        </div>
+        <button class="tip-pill" type="button" onclick="document.getElementById('ruleDialog').showModal()" title="查看完整退货规则">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <span>业务规则 · 4 条约束</span>
+        </button>
+      </div>
+
+      <div class="toolbar">
+        <div class="left">
+          <button class="btn-soft is-primary">
+            <i class="bi bi-plus-lg"></i> 新增退货单
+          </button>
+          <button class="btn-soft is-outline">
+            <i class="bi bi-pencil"></i> 修改
+          </button>
+          <button class="btn-soft is-danger-outline" disabled>
+            <i class="bi bi-trash3"></i> 删除
+          </button>
+          <div style="width:1px; height:18px; background:var(--ink-200); margin:0 4px;"></div>
+          <button class="btn-soft is-outline">
+            <i class="bi bi-download"></i> 导出
+          </button>
+          <button class="btn-soft is-outline">
+            <i class="bi bi-printer"></i> 打印
+          </button>
+        </div>
+        <div class="right">
+          <button class="btn-soft is-ghost" title="列设置">
+            <i class="bi bi-sliders2"></i>
+          </button>
+          <button class="btn-soft is-ghost" title="刷新">
+            <i class="bi bi-arrow-clockwise"></i>
+          </button>
+          <button class="btn-soft is-ghost" title="全屏">
+            <i class="bi bi-arrows-fullscreen"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="app-table" id="appTable">
+          <thead>
+            <tr>
+              <th style="width:40px;"><input type="checkbox" class="cbx js-check-all" aria-label="全选"></th>
+              <th style="width:160px;">退货单号</th>
+              <th style="width:160px;">收货单号</th>
+              <th style="width:160px;">采购单号</th>
+              <th style="width:200px;">供应商</th>
+              <th style="width:110px;">状态</th>
+              <th style="width:120px;">退货类型</th>
+              <th style="width:120px;">退货日期</th>
+              <th class="col-num" style="width:120px;">退货金额</th>
+              <th style="width:170px;">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><input type="checkbox" class="cbx js-row"></td>
+              <td><span class="col-mono">TH2026080301</span></td>
+              <td><span class="col-mono">SH2026080302</span></td>
+              <td><span class="col-mono">CG20260803001</span></td>
+              <td>
+                <div class="supplier">
+                  <span class="avatar-mini" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);">包</span>
+                  <div>
+                    <div class="name">广州包装材料有限公司</div>
+                    <div class="sub">一级供应商 · 已合作 3 年</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="badge blue"><span class="dot"></span>待审批</span></td>
+              <td><span class="badge violet">质量问题</span></td>
+              <td>2026-08-03</td>
+              <td class="col-num">¥ 12,580.00</td>
+              <td>
+                <span class="row-actions">
+                  <a href="#" class="is-primary"><svg class="ic" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/><path d="M0 8s3-5.5 8-5.5S16 8 16 8s-3 5.5-8 5.5S0 8 0 8zm8 3.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg> 查看</a>
+                  <a href="#" class="is-danger"><svg class="ic" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/></svg> 审批</a>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <td><input type="checkbox" class="cbx js-row"></td>
+              <td><span class="col-mono">TH2026073102</span></td>
+              <td><span class="col-mono">SH2026073104</span></td>
+              <td><span class="col-mono">CG20260731002</span></td>
+              <td>
+                <div class="supplier">
+                  <span class="avatar-mini" style="background:linear-gradient(135deg,#10b981,#06b6d4);">果</span>
+                  <div>
+                    <div class="name">广州某供应商2</div>
+                    <div class="sub">二级供应商 · 已合作 1 年</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="badge green"><span class="dot"></span>已审批</span></td>
+              <td><span class="badge violet">质量问题</span></td>
+              <td>2026-07-31</td>
+              <td class="col-num">¥ 3,200.00</td>
+              <td>
+                <span class="row-actions">
+                  <a href="#"><svg class="ic" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/><path d="M0 8s3-5.5 8-5.5S16 8 16 8s-3 5.5-8 5.5S0 8 0 8zm8 3.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg> 查看</a>
+                  <a href="#"><svg class="ic" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/><path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/></svg> 跟踪</a>
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- pagination -->
+      <div class="pagination-bar">
+        <div class="left">
+          <span>共 <strong style="color:var(--ink-700);">2</strong> 条</span>
+          <span class="page-size">
+            每页
+            <select>
+              <option>10 条/页</option>
+              <option>20 条/页</option>
+              <option>50 条/页</option>
+              <option>100 条/页</option>
+            </select>
+          </span>
+        </div>
+        <div class="pager" role="navigation" aria-label="分页">
+          <button disabled aria-label="上一页"><i class="bi bi-chevron-left"></i></button>
+          <button class="is-active" aria-current="page">1</button>
+          <button>2</button>
+          <button>3</button>
+          <button>4</button>
+          <button aria-label="省略">…</button>
+          <button>13</button>
+          <button aria-label="下一页"><i class="bi bi-chevron-right"></i></button>
+          <span class="jumper">
+            前往 <input value="1"> 页
+          </span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 业务规则弹窗（被 tip-pill 触发） -->
+  <dialog id="ruleDialog" class="rule-dialog">
+    <div class="rule-head">
+      <div class="rule-title">
+        <span class="glyph"></span>
+        <span>退货业务规则</span>
+        <span style="font-size:11px; font-weight:500; color:var(--ink-500); margin-left:auto; padding:2px 8px; background:var(--ink-100); border-radius:999px;">共 4 条</span>
+      </div>
+      <button class="btn-soft is-ghost" onclick="document.getElementById('ruleDialog').close()" aria-label="关闭" style="margin-left:8px;">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+    <ol class="rule-list">
+      <li>
+        <span class="num">1</span>
+        <div>
+          <div class="r-title">明细自动带出</div>
+          <div class="r-body">退货明细由采购订单<strong>已收货物料</strong>自动带出，无需手工添加。</div>
+        </div>
+      </li>
+      <li>
+        <span class="num">2</span>
+        <div>
+          <div class="r-title">数量上下限</div>
+          <div class="r-body">退货<strong>数量不能超过已收数量</strong>，且必须 <strong>&gt; 0</strong>。</div>
+        </div>
+      </li>
+      <li>
+        <span class="num">3</span>
+        <div>
+          <div class="r-title">单据互斥</div>
+          <div class="r-body">同一采购订单存在<strong>草稿 / 待审批 / 已审批 / 已驳回</strong>任一状态的退货单时，<strong>不可发起新退货单</strong>。</div>
+        </div>
+      </li>
+      <li>
+        <span class="num">4</span>
+        <div>
+          <div class="r-title">审批时效</div>
+          <div class="r-body">审批节点超过 <strong>24 小时</strong>未处理，自动发送提醒至审批人与抄送人。</div>
+        </div>
+      </li>
+    </ol>
+    <div class="rule-foot">
+      <a href="#" class="link">查看文档中心 <i class="bi bi-arrow-up-right"></i></a>
+      <button class="btn-soft is-outline" onclick="document.getElementById('ruleDialog').close()">我知道了</button>
+    </div>
+  </dialog>
+
+  <script>
+    // toggle advanced filters
+    document.getElementById('advToggle').addEventListener('click', function (e) {
+      e.preventDefault();
+      this.classList.toggle('is-open');
+      ['adv1','adv2','adv3','adv4'].forEach(id => {
+        document.getElementById(id).style.display = this.classList.contains('is-open') ? '' : 'none';
+      });
+    });
+
+    // checkbox logic (header/rows)
+    const allCb = document.querySelector('.js-check-all');
+    const rowCbs = document.querySelectorAll('.js-row');
+    function syncAll() {
+      const total = rowCbs.length;
+      const checked = [...rowCbs].filter(c => c.checked).length;
+      allCb.checked = total > 0 && checked === total;
+      allCb.indeterminate = checked > 0 && checked < total;
+    }
+    rowCbs.forEach(cb => cb.addEventListener('change', syncAll));
+    allCb.addEventListener('change', () => {
+      rowCbs.forEach(cb => cb.checked = allCb.checked);
+      syncAll();
+    });
+
+    // row selection highlight
+    rowCbs.forEach(cb => cb.addEventListener('change', e => {
+      e.target.closest('tr').classList.toggle('is-selected', e.target.checked);
+    }));
+
+    // pager keys
+    document.querySelectorAll('.pager button').forEach(b => {
+      b.addEventListener('click', () => {
+        if (b.classList.contains('is-active') || b.disabled) return;
+        if (b.querySelector('input')) return;
+        document.querySelectorAll('.pager button.is-active').forEach(x => x.classList.remove('is-active'));
+        if (!b.querySelector('i.bi-chevron-left') && !b.querySelector('i.bi-chevron-right') && b.textContent !== '…') {
+          b.classList.add('is-active');
+        }
+      });
+    });
+
+    // status tabs - 替代原"业务状态流转"图，作为状态筛选器
+    document.querySelectorAll('.status-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.status-tab').forEach(t => {
+          t.classList.remove('is-active');
+          t.setAttribute('aria-selected', 'false');
+        });
+        tab.classList.add('is-active');
+        tab.setAttribute('aria-selected', 'true');
+        // 实际项目把 state 传到后端过滤；演示版只高亮当前 tab
+      });
+    });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,15 @@
+## .NET build artifacts (AgentCb)
+bin/
+obj/
+publish/
+publish-sc/
+logs/
+queue/
+
+# user secrets / runtime settings (keep template)
+src/AgentCb/appsettings.json
+
+# VS/IDE
+.vs/
+*.user
+*.suo

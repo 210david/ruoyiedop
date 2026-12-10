@@ -38,6 +38,12 @@ public class MmsGenealogySyncServiceImpl implements IMmsGenealogySyncService
     public static final String SOURCE_COMPLETE = "complete";
     /** 谱系来源类型：报工 */
     public static final String SOURCE_REPORT = "report";
+    /** 谱系来源类型：称重（称重打标） */
+    public static final String SOURCE_WEIGH = "weigh";
+    /** 谱系来源类型：自动判定（称重打标） */
+    public static final String SOURCE_JUDGE = "judge";
+    /** 谱系来源类型：打印回执（称重打标） */
+    public static final String SOURCE_PRINT = "print";
 
     @Autowired
     private IQmsTraceService qmsTraceService;
@@ -164,6 +170,89 @@ public class MmsGenealogySyncServiceImpl implements IMmsGenealogySyncService
     }
 
     /**
+     * 称重完成 → 写入称重谱系（weigh，sourceNo=卷码，幂等）
+     */
+    @Override
+    public void syncWeigh(String rollCode, String workOrderNo, java.math.BigDecimal grossWeight, Date weighTime, String operator)
+    {
+        try
+        {
+            QmsLotGenealogy event = new QmsLotGenealogy();
+            event.setSourceType(SOURCE_WEIGH);
+            event.setSourceNo(rollCode);
+            event.setParentBatchNo(null);
+            event.setChildBatchNo(null);
+            event.setWorkOrderNo(workOrderNo);
+            event.setOperator(operator);
+            event.setQtyOut(grossWeight);
+            event.setTraceTime(weighTime != null ? weighTime : new Date());
+            event.setCreateBy(currentUsername());
+            event.setRemark("称重打标自动生成（卷码：" + rollCode + "）");
+            qmsTraceService.recordGenealogyEvent(event);
+        }
+        catch (Exception e)
+        {
+            log.error("称重谱系写入失败（不阻断称重主流程）：卷 {}，原因：{}", rollCode, e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 自动判定 → 写入判定谱系（judge，sourceNo=卷码，幂等）
+     */
+    @Override
+    public void syncJudge(String rollCode, String workOrderNo, String judgeResult,
+                          java.math.BigDecimal netWeight, java.math.BigDecimal deviation, Date judgeTime)
+    {
+        try
+        {
+            QmsLotGenealogy event = new QmsLotGenealogy();
+            event.setSourceType(SOURCE_JUDGE);
+            event.setSourceNo(rollCode);
+            event.setWorkOrderNo(workOrderNo);
+            event.setQtyOut(netWeight);
+            event.setTraceTime(judgeTime != null ? judgeTime : new Date());
+            event.setCreateBy(currentUsername());
+            event.setRemark("称重自动判定（结果：" + judgeResult + "，偏差：" + deviation + "kg）");
+            if (!"1".equals(judgeResult))
+            {
+                event.setBreakReason("判定异常：" + judgeResult);
+            }
+            qmsTraceService.recordGenealogyEvent(event);
+        }
+        catch (Exception e)
+        {
+            log.error("判定谱系写入失败（不阻断判定主流程）：卷 {}，原因：{}", rollCode, e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 打印回执 → 写入打印谱系（print，sourceNo=卷码，幂等）
+     */
+    @Override
+    public void syncPrint(String rollCode, String workOrderNo, String printResult, Date printTime)
+    {
+        try
+        {
+            QmsLotGenealogy event = new QmsLotGenealogy();
+            event.setSourceType(SOURCE_PRINT);
+            event.setSourceNo(rollCode);
+            event.setWorkOrderNo(workOrderNo);
+            event.setTraceTime(printTime != null ? printTime : new Date());
+            event.setCreateBy(currentUsername());
+            event.setRemark("合格证打印回执（结果：" + printResult + "）");
+            if (printResult != null && !printResult.startsWith("success"))
+            {
+                event.setBreakReason("打印失败");
+            }
+            qmsTraceService.recordGenealogyEvent(event);
+        }
+        catch (Exception e)
+        {
+            log.error("打印谱系写入失败（不阻断打印主流程）：卷 {}，原因：{}", rollCode, e.getMessage(), e);
+        }
+    }
+
+    /**
      * 单据删除/取消 → 撤销对应谱系（按 sourceType+sourceNo 精确或前缀匹配）
      */
     @Override
@@ -176,6 +265,19 @@ public class MmsGenealogySyncServiceImpl implements IMmsGenealogySyncService
         catch (Exception e)
         {
             log.error("谱系撤销失败（不阻断主流程）：{}-{}，原因：{}", sourceType, sourceNo, e.getMessage(), e);
+        }
+    }
+
+    /** 获取当前操作者：OpenAPI 上下文无登录态时兜底为 openapi */
+    private String currentUsername()
+    {
+        try
+        {
+            return SecurityUtils.getUsername();
+        }
+        catch (Exception e)
+        {
+            return "openapi";
         }
     }
 }

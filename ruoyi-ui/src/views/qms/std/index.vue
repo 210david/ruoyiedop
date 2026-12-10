@@ -25,6 +25,16 @@
           </div>
         </div>
         <div class="field">
+          <label>标准类别</label>
+          <div class="control is-select">
+            <el-select v-model="queryParams.stdCategory" placeholder="全部" clearable @change="handleQuery">
+              <el-option label="重量" value="WEIGHT" />
+              <el-option label="尺寸" value="SIZE" />
+              <el-option label="外观" value="APPEAR" />
+            </el-select>
+          </div>
+        </div>
+        <div class="field">
           <label>判定规则</label>
           <div class="control is-select">
             <el-select v-model="queryParams.judgeRule" placeholder="全部" clearable @change="handleQuery">
@@ -32,7 +42,7 @@
             </el-select>
           </div>
         </div>
-        <div class="field">
+        <div class="field" v-show="showAdvanced">
           <label>状态</label>
           <div class="control is-select">
             <el-select v-model="queryParams.status" placeholder="全部" clearable @change="handleQuery">
@@ -103,10 +113,16 @@
 <el-table-column type="selection" width="55" align="center" />
 <el-table-column type="index" label="序号" key="序号" :width="colWidth('序号', 85)" align="center" resizable />
 <el-table-column label="标准编码" prop="stdCode" key="stdCode" :width="colWidth('stdCode', 140)" resizable show-overflow-tooltip v-if="columns.stdCode.visible" />          <el-table-column label="检验项目" prop="stdName" key="stdName" :width="colWidth('stdName', 180)" resizable show-overflow-tooltip v-if="columns.stdName.visible" />
+          <el-table-column label="关联物料" prop="materialName" key="materialName" :width="colWidth('materialName', 150)" resizable show-overflow-tooltip v-if="columns.materialName.visible"><template #default="scope"><span v-if="scope.row.materialName">{{ scope.row.materialName }}<template v-if="scope.row.specModel"> / {{ scope.row.specModel }}</template></span><span v-else class="text-muted">—</span></template></el-table-column>
+          <el-table-column label="标准类别" prop="stdCategory" key="stdCategory" :width="colWidth('stdCategory', 100)" resizable align="center" v-if="columns.stdCategory.visible">
+            <template #default="scope"><el-tag v-if="scope.row.stdCategory" :type="categoryTagType(scope.row.stdCategory)" disable-transitions>{{ categoryLabel(scope.row.stdCategory) }}</el-tag><span v-else class="text-muted">—</span></template>
+          </el-table-column>
           <el-table-column label="检验方法" prop="inspectMethod" key="inspectMethod" :width="colWidth('inspectMethod', 200)" resizable show-overflow-tooltip v-if="columns.inspectMethod.visible" />
-          <el-table-column label="计量单位" prop="unit" key="unit" :width="colWidth('unit', 100)" resizable align="center" v-if="columns.unit.visible" />
+          <el-table-column label="计量单位" prop="unit" key="unit" :width="colWidth('unit', 100)" resizable align="center" v-if="columns.unit.visible"><template #default="scope"><dict-tag v-if="scope.row.unit" :options="qms_measure_unit" :value="scope.row.unit" /><span v-else class="text-muted">—</span></template></el-table-column>
           <el-table-column label="标准下限" prop="valMin" key="valMin" :width="colWidth('valMin', 100)" resizable align="center" v-if="columns.valMin.visible" />
           <el-table-column label="标准上限" prop="valMax" key="valMax" :width="colWidth('valMax', 100)" resizable align="center" v-if="columns.valMax.visible" />
+          <el-table-column label="国标下限" prop="gbValMin" key="gbValMin" :width="colWidth('gbValMin', 100)" resizable align="center" v-if="columns.gbValMin.visible"><template #default="scope"><span v-if="scope.row.gbValMin != null">{{ scope.row.gbValMin }}</span><span v-else class="text-muted">—</span></template></el-table-column>
+          <el-table-column label="国标上限" prop="gbValMax" key="gbValMax" :width="colWidth('gbValMax', 100)" resizable align="center" v-if="columns.gbValMax.visible"><template #default="scope"><span v-if="scope.row.gbValMax != null">{{ scope.row.gbValMax }}</span><span v-else class="text-muted">—</span></template></el-table-column>
           <el-table-column label="目标值" prop="targetVal" key="targetVal" :width="colWidth('targetVal', 100)" resizable align="center" v-if="columns.targetVal.visible" />
           <el-table-column label="判定规则" prop="judgeRule" key="judgeRule" :width="colWidth('judgeRule', 100)" resizable align="center" v-if="columns.judgeRule.visible">
             <template #default="scope"><span class="badge violet">{{ judgeRuleLabel(scope.row.judgeRule) }}</span></template>
@@ -147,8 +163,12 @@
                 <el-col :span="12"><el-form-item label="检验项目" prop="stdName"><el-input v-model="form.stdName" placeholder="请输入检验项目" /></el-form-item></el-col>
               </el-row>
               <el-row :gutter="20">
+                <el-col :span="12"><el-form-item label="关联物料" prop="materialId"><el-input :model-value="form.materialName" readonly placeholder="点击选择关联物料" @click="openMaterialPicker"><template v-if="form.materialId" #append><el-button icon="CircleClose" @click.stop="clearMaterial" /></template><template v-else #append><el-button icon="Search" @click="openMaterialPicker" /></template></el-input></el-form-item></el-col>
+                <el-col :span="12"><el-form-item label="标准类别" prop="stdCategory"><el-select v-model="form.stdCategory" placeholder="请选择标准类别" clearable style="width: 100%"><el-option label="重量" value="WEIGHT" /><el-option label="尺寸" value="SIZE" /><el-option label="外观" value="APPEAR" /></el-select></el-form-item></el-col>
+              </el-row>
+              <el-row :gutter="20">
                 <el-col :span="12"><el-form-item label="检验方法" prop="inspectMethod"><el-input v-model="form.inspectMethod" placeholder="请输入检验方法" /></el-form-item></el-col>
-                <el-col :span="12"><el-form-item label="计量单位" prop="unit"><el-input v-model="form.unit" placeholder="如：mm、kg、℃、%等" /></el-form-item></el-col>
+                <el-col :span="12"><el-form-item label="计量单位" prop="unit"><el-select v-model="form.unit" placeholder="请选择计量单位" clearable filterable style="width: 100%"><el-option v-for="d in qms_measure_unit" :key="d.value" :label="d.label" :value="d.value" /></el-select></el-form-item></el-col>
               </el-row>
             </div>
           </section>
@@ -159,6 +179,10 @@
                 <el-col :span="8"><el-form-item label="标准下限" prop="valMin"><el-input-number v-model="form.valMin" :precision="4" style="width: 100%" @change="revalidateStdValues" /></el-form-item></el-col>
                 <el-col :span="8"><el-form-item label="标准上限" prop="valMax"><el-input-number v-model="form.valMax" :precision="4" style="width: 100%" @change="revalidateStdValues" /></el-form-item></el-col>
                 <el-col :span="8"><el-form-item label="目标值" prop="targetVal"><el-input-number v-model="form.targetVal" :precision="4" style="width: 100%" @change="revalidateStdValues" /></el-form-item></el-col>
+              </el-row>
+              <el-row :gutter="20">
+                <el-col :span="12"><el-form-item label="国标下限" prop="gbValMin"><el-input-number v-model="form.gbValMin" :precision="4" style="width: 100%" /></el-form-item></el-col>
+                <el-col :span="12"><el-form-item label="国标上限" prop="gbValMax"><el-input-number v-model="form.gbValMax" :precision="4" style="width: 100%" /></el-form-item></el-col>
               </el-row>
             </div>
           </section>
@@ -182,6 +206,9 @@
       <template #footer><div class="dialog-footer"><el-button type="primary" @click="submitForm">确 定</el-button><el-button @click="cancel">取 消</el-button></div></template>
     </el-dialog>
 
+    <!-- 物料选择器 -->
+    <material-picker ref="materialPickerRef" title="选择物料" @confirm="onMaterialPickerConfirm" />
+
     <!-- View Dialog -->
     <el-dialog v-model="viewOpen" width="936px" append-to-body draggable class="rd-dialog">
       <template #header>
@@ -197,7 +224,7 @@
             <div class="rd-item"><span class="rd-label">标准编码</span><div class="rd-value">{{ viewData.stdCode || '-' }}</div></div>
             <div class="rd-item"><span class="rd-label">检验项目</span><div class="rd-value">{{ viewData.stdName || '-' }}</div></div>
             <div class="rd-item"><span class="rd-label">检验方法</span><div class="rd-value">{{ viewData.inspectMethod || '-' }}</div></div>
-            <div class="rd-item"><span class="rd-label">计量单位</span><div class="rd-value">{{ viewData.unit || '-' }}</div></div>
+            <div class="rd-item"><span class="rd-label">计量单位</span><div class="rd-value"><dict-tag v-if="viewData.unit" :options="qms_measure_unit" :value="viewData.unit" /><span v-else>-</span></div></div>
             <div class="rd-item"><span class="rd-label">判定规则</span><div class="rd-value"><dict-tag :options="qms_judge_rule" :value="viewData.judgeRule" /></div></div>
           </div></div>
         </section>
@@ -238,7 +265,7 @@
             <p>• <strong>标准编码：</strong>检验标准的唯一标识编号。保存后由系统自动生成，无需手动输入</p>
             <p>• <strong>检验项目：</strong>必填项，输入检验项目名称，如"水分含量"、"拉伸强度"、"外观检查"等。命名应清晰、准确，便于检索和引用</p>
             <p>• <strong>检验方法：</strong>描述具体的检验操作方法，如"GB/T 5009.3-2016"、"目视检查"、"千分尺测量"等。建议引用国标或企业标准编号</p>
-            <p>• <strong>计量单位：</strong>文本输入，如 mm、kg、℃、% 等。定性判定项目可不填</p>
+            <p>• <strong>计量单位：</strong>字典下拉（检验计量单位），如 mm、kg、℃、% 等，表示检验项目/标准值的计量单位。定性判定项目可不填；缺失的单位可在【系统管理-字典管理】中维护 qms_measure_unit 字典</p>
           </div>
         </div>
         <div class="highlight-card highlight-primary" style="margin-top: 12px;">
@@ -301,13 +328,33 @@
 
 <script setup name="QmsStd">
 import { listStd, getStd, addStd, updateStd, delStd } from '@/api/qms/std'
+import MaterialPicker from '@/components/MaterialPicker/index.vue'
 import { useColumnResize } from '@/composables/useColumnResize'
 import { useDetailCard } from '@/composables/useDetailCard'
 
 const { proxy } = getCurrentInstance()
 const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('qms_std_index')
 const { collapsedCards, toggleCard } = useDetailCard(['e_basic', 'e_std', 'e_judge', 'e_other', 'v_basic', 'v_std', 'v_remark'])
-const { qms_judge_rule } = proxy.useDict('qms_judge_rule')
+const { qms_judge_rule, qms_measure_unit } = proxy.useDict('qms_judge_rule', 'qms_measure_unit')
+
+/** 标准类别展示 */
+const categoryMap = { WEIGHT: '重量', SIZE: '尺寸', APPEAR: '外观' }
+function categoryLabel(category) { return categoryMap[category] || category }
+function categoryTagType(category) { return { WEIGHT: 'warning', SIZE: 'primary', APPEAR: 'success' }[category] || 'info' }
+
+/** 物料选择弹框 */
+const materialPickerRef = ref(null)
+function openMaterialPicker() {
+  materialPickerRef.value.open(form.value.materialId || undefined)
+}
+function clearMaterial() {
+  form.value.materialId = undefined
+  form.value.materialName = undefined
+}
+function onMaterialPickerConfirm(material) {
+  form.value.materialId = material.materialId
+  form.value.materialName = material.materialName
+}
 
 function judgeRuleLabel(rule) {
   const item = qms_judge_rule.value.find(d => d.value == rule)
@@ -328,16 +375,16 @@ const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
 const title = ref('')
-const defaultColumns = { stdCode: { label: '标准编码', visible: true }, stdName: { label: '检验项目', visible: true }, inspectMethod: { label: '检验方法', visible: true }, unit: { label: '计量单位', visible: true }, valMin: { label: '标准下限', visible: true }, valMax: { label: '标准上限', visible: true }, targetVal: { label: '目标值', visible: true }, judgeRule: { label: '判定规则', visible: true }, status: { label: '状态', visible: true }, createTime: { label: '创建时间', visible: true } }
+const defaultColumns = { stdCode: { label: '标准编码', visible: true }, stdName: { label: '检验项目', visible: true }, materialName: { label: '关联物料', visible: true }, stdCategory: { label: '标准类别', visible: true }, inspectMethod: { label: '检验方法', visible: true }, unit: { label: '计量单位', visible: true }, valMin: { label: '标准下限', visible: true }, valMax: { label: '标准上限', visible: true }, gbValMin: { label: '国标下限', visible: true }, gbValMax: { label: '国标上限', visible: true }, targetVal: { label: '目标值', visible: true }, judgeRule: { label: '判定规则', visible: true }, status: { label: '状态', visible: true }, createTime: { label: '创建时间', visible: true } }
 function loadColumnVisibility() { try { const saved = localStorage.getItem('qms_std_columns'); if (saved) { const parsed = JSON.parse(saved); const result = {}; Object.keys(defaultColumns).forEach(key => { result[key] = { label: defaultColumns[key].label, visible: parsed[key] !== undefined ? parsed[key] : defaultColumns[key].visible } }); return result } } catch (e) {} return { ...defaultColumns } }
 const columns = ref(loadColumnVisibility())
 const data = reactive({
   form: {},
-  queryParams: { pageNum: 1, pageSize: 10, stdCode: undefined, stdName: undefined, judgeRule: undefined, status: undefined, inspectMethod: undefined, remark: undefined, params: {} },
+  queryParams: { pageNum: 1, pageSize: 10, stdCode: undefined, stdName: undefined, stdCategory: undefined, judgeRule: undefined, status: undefined, inspectMethod: undefined, remark: undefined, params: {} },
   rules: {
     stdName: [{ required: true, message: '检验项目不能为空', trigger: 'blur' }],
     inspectMethod: [{ required: true, message: '检验方法不能为空', trigger: 'blur' }],
-    unit: [{ required: true, message: '计量单位不能为空', trigger: 'blur' }],
+    unit: [{ required: true, message: '计量单位不能为空', trigger: 'change' }],
     judgeRule: [{ required: true, message: '判定规则不能为空', trigger: 'change' }, { validator: validateStdValues, trigger: 'change' }],
     valMin: [{ validator: validateStdValues, trigger: 'change' }],
     valMax: [{ validator: validateStdValues, trigger: 'change' }],
@@ -367,6 +414,7 @@ const activeFilterCount = computed(() => {
   let count = 0
   if (queryParams.value.stdCode) count++
   if (queryParams.value.stdName) count++
+  if (queryParams.value.stdCategory) count++
   if (queryParams.value.judgeRule) count++
   if (queryParams.value.status) count++
   if (queryParams.value.inspectMethod) count++
@@ -377,9 +425,9 @@ const activeFilterCount = computed(() => {
 
 function getList() { loading.value = true; listStd(queryParams.value).then(res => { list.value = res.rows; total.value = res.total; loading.value = false; applySavedWidths() }) }
 function handleQuery() { showAdvanced.value = false; proxy.addDateRange(queryParams.value, dateRange.value); queryParams.value.pageNum = 1; getList() }
-function resetQuery() { queryParams.value.stdCode = undefined; queryParams.value.stdName = undefined; queryParams.value.judgeRule = undefined; queryParams.value.status = undefined; queryParams.value.inspectMethod = undefined; queryParams.value.remark = undefined; dateRange.value = []; queryParams.value.params = {}; handleQuery() }
+function resetQuery() { queryParams.value.stdCode = undefined; queryParams.value.stdName = undefined; queryParams.value.stdCategory = undefined; queryParams.value.judgeRule = undefined; queryParams.value.status = undefined; queryParams.value.inspectMethod = undefined; queryParams.value.remark = undefined; dateRange.value = []; queryParams.value.params = {}; handleQuery() }
 function handleSelectionChange(selection) { ids.value = selection.map(i => i.stdId); single.value = selection.length !== 1; multiple.value = !selection.length }
-function reset() { form.value = { stdId: undefined, stdCode: undefined, stdName: undefined, inspectMethod: undefined, unit: undefined, valMin: undefined, valMax: undefined, targetVal: undefined, judgeRule: '1', status: '0', remark: undefined }; proxy.resetForm('stdRef') }
+function reset() { form.value = { stdId: undefined, stdCode: undefined, stdName: undefined, materialId: undefined, stdCategory: undefined, inspectMethod: undefined, unit: undefined, valMin: undefined, valMax: undefined, targetVal: undefined, gbValMin: undefined, gbValMax: undefined, judgeRule: '1', status: '0', remark: undefined }; proxy.resetForm('stdRef') }
 function handleAdd() { reset(); open.value = true; title.value = '添加检验标准' }
 function handleUpdate(row) { reset(); getStd(row.stdId || ids.value[0]).then(res => { form.value = res.data; open.value = true; title.value = '修改检验标准' }) }
 function handleView(row) { getStd(row.stdId).then(res => { viewData.value = res.data; viewOpen.value = true }) }
@@ -484,4 +532,5 @@ onActivated(() => { getList() })
 .action-btn-row { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0; }
 :deep(.col-action .el-button) { padding: 2px 4px; margin: 0 2px; white-space: nowrap; justify-content: center; }
 :deep(.col-action .el-button + .el-button) { margin-left: 2px; }
+.text-muted { color: #999; }
 </style>

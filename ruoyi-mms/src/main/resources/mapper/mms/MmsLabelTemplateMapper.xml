@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mms.mapper.MmsLabelTemplateMapper">
+
+    <resultMap type="MmsLabelTemplate" id="MmsLabelTemplateResult">
+        <id property="id" column="id"/>
+        <result property="templateCode" column="template_code"/>
+        <result property="templateName" column="template_name"/>
+        <result property="printerLang" column="printer_lang"/>
+        <result property="labelWidthMm" column="label_width_mm"/>
+        <result property="labelHeightMm" column="label_height_mm"/>
+        <result property="content" column="content"/>
+        <result property="version" column="version"/>
+        <result property="status" column="status"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="remark" column="remark"/>
+        <result property="delFlag" column="del_flag"/>
+    </resultMap>
+
+    <sql id="selectTemplateVo">
+        SELECT id, template_code, template_name, printer_lang, label_width_mm, label_height_mm,
+               content, version, status, create_by, create_time, update_by, update_time, remark, del_flag
+        FROM mms_label_template
+    </sql>
+
+    <select id="selectTemplateList" parameterType="MmsLabelTemplate" resultMap="MmsLabelTemplateResult">
+        <include refid="selectTemplateVo"/>
+        <where>
+            del_flag = '0'
+            <if test="templateCode != null and templateCode != ''"> AND template_code LIKE CONCAT('%', #{templateCode}, '%')</if>
+            <if test="templateName != null and templateName != ''"> AND template_name LIKE CONCAT('%', #{templateName}, '%')</if>
+            <if test="printerLang != null and printerLang != ''"> AND printer_lang = #{printerLang}</if>
+            <if test="status != null and status != ''"> AND status = #{status}</if>
+        </where>
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectTemplateById" parameterType="Long" resultMap="MmsLabelTemplateResult">
+        <include refid="selectTemplateVo"/>
+        WHERE id = #{id} AND del_flag = '0'
+    </select>
+
+    <select id="selectLatestByCode" parameterType="String" resultMap="MmsLabelTemplateResult">
+        <include refid="selectTemplateVo"/>
+        WHERE template_code = #{templateCode} AND del_flag = '0' AND status = '0'
+        ORDER BY version DESC
+        LIMIT 1
+    </select>
+
+    <insert id="insertTemplate" parameterType="MmsLabelTemplate" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO mms_label_template (
+            id, template_code, template_name, printer_lang, label_width_mm, label_height_mm,
+            content, version, status, create_by, create_time, update_by, update_time, remark, del_flag
+        ) VALUES (
+            #{id}, #{templateCode}, #{templateName}, #{printerLang}, #{labelWidthMm}, #{labelHeightMm},
+            #{content}, #{version}, #{status}, #{createBy}, sysdate(), #{updateBy}, #{updateTime}, #{remark}, #{delFlag}
+        )
+    </insert>
+
+    <update id="updateTemplate" parameterType="MmsLabelTemplate">
+        UPDATE mms_label_template
+        <set>
+            <if test="templateCode != null and templateCode != ''">template_code = #{templateCode},</if>
+            <if test="templateName != null and templateName != ''">template_name = #{templateName},</if>
+            <if test="printerLang != null and printerLang != ''">printer_lang = #{printerLang},</if>
+            <if test="labelWidthMm != null">label_width_mm = #{labelWidthMm},</if>
+            <if test="labelHeightMm != null">label_height_mm = #{labelHeightMm},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="version != null">version = #{version},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate(),
+            <if test="remark != null">remark = #{remark},</if>
+        </set>
+        WHERE id = #{id} AND del_flag = '0'
+    </update>
+
+    <delete id="deleteTemplateByIds" parameterType="Long">
+        UPDATE mms_label_template SET del_flag = '2' WHERE id IN
+        <foreach item="id" collection="array" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+</mapper>

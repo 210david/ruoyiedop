@@ -1,0 +1,218 @@
+﻿<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mms.mapper.MmsRollMapper">
+
+    <resultMap type="MmsRoll" id="MmsRollResult">
+        <id property="id" column="id"/>
+        <result property="rollCode" column="roll_code"/>
+        <result property="finishId" column="finish_id"/>
+        <result property="workOrderId" column="work_order_id"/>
+        <result property="workOrderNo" column="work_order_no"/>
+        <result property="agentSeq" column="agent_seq"/>
+        <result property="batchNo" column="batch_no"/>
+        <result property="deviceId" column="device_id"/>
+        <result property="deviceCode" column="device_code"/>
+        <result property="machineNo" column="machine_no"/>
+        <result property="shiftNo" column="shift_no"/>
+        <result property="operator" column="operator"/>
+        <result property="widthMm" column="width_mm"/>
+        <result property="thicknessMm" column="thickness_mm"/>
+        <result property="nominalLength" column="nominal_length"/>
+        <result property="grossWeight" column="gross_weight"/>
+        <result property="tareWeight" column="tare_weight"/>
+        <result property="netWeight" column="net_weight"/>
+        <result property="weightSource" column="weight_source"/>
+        <result property="scaleNo" column="scale_no"/>
+        <result property="weighedTime" column="weighed_time"/>
+        <result property="standardId" column="standard_id"/>
+        <result property="stdSnapshot" column="std_snapshot"/>
+        <result property="judgeResult" column="judge_result"/>
+        <result property="judgeDeviation" column="judge_deviation"/>
+        <result property="judgeTime" column="judge_time"/>
+        <result property="disposeType" column="dispose_type"/>
+        <result property="disposeBy" column="dispose_by"/>
+        <result property="disposeTime" column="dispose_time"/>
+        <result property="printAuthNo" column="print_auth_no"/>
+        <result property="authExpireAt" column="auth_expire_at"/>
+        <result property="printStatus" column="print_status"/>
+        <result property="printCount" column="print_count"/>
+        <result property="printTime" column="print_time"/>
+        <result property="labelTemplateId" column="label_template_id"/>
+        <result property="status" column="status"/>
+        <result property="inboundTime" column="inbound_time"/>
+        <result property="outboundTime" column="outbound_time"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="remark" column="remark"/>
+        <result property="delFlag" column="del_flag"/>
+    </resultMap>
+
+    <sql id="selectRollVo">
+        SELECT r.id, r.roll_code, r.finish_id, r.work_order_id, r.agent_seq, r.batch_no,
+               r.device_id, r.machine_no, r.shift_no, r.operator,
+               r.width_mm, r.thickness_mm, r.nominal_length,
+               r.gross_weight, r.tare_weight, r.net_weight, r.weight_source, r.scale_no, r.weighed_time,
+               r.standard_id, r.std_snapshot, r.judge_result, r.judge_deviation, r.judge_time,
+               r.dispose_type, r.dispose_by, r.dispose_time,
+               r.print_auth_no, r.auth_expire_at, r.print_status, r.print_count, r.print_time, r.label_template_id,
+               r.status, r.inbound_time, r.outbound_time,
+               r.create_by, r.create_time, r.update_by, r.update_time, r.remark, r.del_flag,
+               w.work_order_no, d.device_code
+        FROM mms_roll r
+        LEFT JOIN mms_work_order w ON w.work_order_id = r.work_order_id
+        LEFT JOIN mms_device d ON d.id = r.device_id
+    </sql>
+
+    <select id="selectRollList" parameterType="MmsRoll" resultMap="MmsRollResult">
+        <include refid="selectRollVo"/>
+        <where>
+            r.del_flag = '0'
+            <if test="rollCode != null and rollCode != ''"> AND r.roll_code LIKE CONCAT('%', #{rollCode}, '%')</if>
+            <if test="workOrderId != null"> AND r.work_order_id = #{workOrderId}</if>
+            <if test="workOrderNo != null and workOrderNo != ''"> AND w.work_order_no LIKE CONCAT('%', #{workOrderNo}, '%')</if>
+            <if test="deviceId != null"> AND r.device_id = #{deviceId}</if>
+            <if test="deviceCode != null and deviceCode != ''"> AND d.device_code = #{deviceCode}</if>
+            <if test="machineNo != null and machineNo != ''"> AND r.machine_no = #{machineNo}</if>
+            <if test="shiftNo != null and shiftNo != ''"> AND r.shift_no = #{shiftNo}</if>
+            <if test="batchNo != null and batchNo != ''"> AND r.batch_no LIKE CONCAT('%', #{batchNo}, '%')</if>
+            <if test="judgeResult != null and judgeResult != ''"> AND r.judge_result = #{judgeResult}</if>
+            <if test="printStatus != null and printStatus != ''"> AND r.print_status = #{printStatus}</if>
+            <if test="status != null and status != ''"> AND r.status = #{status}</if>
+            <if test="params.beginTime != null and params.beginTime != ''"> AND date(r.weighed_time) &gt;= date(#{params.beginTime})</if>
+            <if test="params.endTime != null and params.endTime != ''"> AND date(r.weighed_time) &lt;= date(#{params.endTime})</if>
+            <if test="params.dataScope != null and params.dataScope != ''">${params.dataScope}</if>
+        </where>
+        ORDER BY r.id DESC
+    </select>
+
+    <select id="selectRollById" parameterType="Long" resultMap="MmsRollResult">
+        <include refid="selectRollVo"/>
+        WHERE r.id = #{id} AND r.del_flag = '0'
+    </select>
+
+    <select id="selectRollByCode" parameterType="String" resultMap="MmsRollResult">
+        <include refid="selectRollVo"/>
+        WHERE r.roll_code = #{rollCode} AND r.del_flag = '0'
+    </select>
+
+    <select id="selectRollByIdemKey" parameterType="Map" resultMap="MmsRollResult">
+        <include refid="selectRollVo"/>
+        WHERE r.work_order_id = #{workOrderId} AND r.device_id = #{deviceId}
+          AND r.agent_seq = #{agentSeq} AND r.del_flag = '0'
+        LIMIT 1
+    </select>
+
+    <select id="selectRollsByWorkOrderId" parameterType="Long" resultMap="MmsRollResult">
+        <include refid="selectRollVo"/>
+        WHERE r.work_order_id = #{workOrderId} AND r.del_flag = '0'
+        ORDER BY r.id ASC
+    </select>
+
+    <select id="selectRollByAuthNo" parameterType="String" resultMap="MmsRollResult">
+        <include refid="selectRollVo"/>
+        WHERE r.print_auth_no = #{authNo} AND r.del_flag = '0'
+        LIMIT 1
+    </select>
+
+    <insert id="insertRoll" parameterType="MmsRoll" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO mms_roll (
+            id, roll_code, finish_id, work_order_id, agent_seq, batch_no, device_id, machine_no, shift_no, operator,
+            width_mm, thickness_mm, nominal_length,
+            gross_weight, tare_weight, net_weight, weight_source, scale_no, weighed_time,
+            standard_id, std_snapshot, judge_result, judge_deviation, judge_time,
+            dispose_type, dispose_by, dispose_time,
+            print_auth_no, auth_expire_at, print_status, print_count, print_time, label_template_id,
+            status, inbound_time, outbound_time,
+            create_by, create_time, update_by, update_time, remark, del_flag
+        ) VALUES (
+            #{id}, #{rollCode}, #{finishId}, #{workOrderId}, #{agentSeq}, #{batchNo}, #{deviceId}, #{machineNo}, #{shiftNo}, #{operator},
+            #{widthMm}, #{thicknessMm}, #{nominalLength},
+            #{grossWeight}, #{tareWeight}, #{netWeight}, #{weightSource}, #{scaleNo}, #{weighedTime},
+            #{standardId}, #{stdSnapshot}, #{judgeResult}, #{judgeDeviation}, #{judgeTime},
+            #{disposeType}, #{disposeBy}, #{disposeTime},
+            #{printAuthNo}, #{authExpireAt}, #{printStatus}, #{printCount}, #{printTime}, #{labelTemplateId},
+            #{status}, #{inboundTime}, #{outboundTime},
+            #{createBy}, sysdate(), #{updateBy}, #{updateTime}, #{remark}, #{delFlag}
+        )
+    </insert>
+
+    <!-- 全量更新：仅状态/授权/处置等非重量字段；重量字段禁止通过此语句修改 -->
+    <update id="updateRoll" parameterType="MmsRoll">
+        UPDATE mms_roll
+        <set>
+            <if test="finishId != null">finish_id = #{finishId},</if>
+            <if test="batchNo != null">batch_no = #{batchNo},</if>
+            <if test="machineNo != null">machine_no = #{machineNo},</if>
+            <if test="shiftNo != null">shift_no = #{shiftNo},</if>
+            <if test="operator != null">operator = #{operator},</if>
+            <if test="standardId != null">standard_id = #{standardId},</if>
+            <if test="stdSnapshot != null">std_snapshot = #{stdSnapshot},</if>
+            <if test="judgeResult != null and judgeResult != ''">judge_result = #{judgeResult},</if>
+            <if test="judgeDeviation != null">judge_deviation = #{judgeDeviation},</if>
+            <if test="judgeTime != null">judge_time = #{judgeTime},</if>
+            <if test="disposeType != null">dispose_type = #{disposeType},</if>
+            <if test="disposeBy != null">dispose_by = #{disposeBy},</if>
+            <if test="disposeTime != null">dispose_time = #{disposeTime},</if>
+            <if test="printAuthNo != null">print_auth_no = #{printAuthNo},</if>
+            <if test="authExpireAt != null">auth_expire_at = #{authExpireAt},</if>
+            <if test="printStatus != null and printStatus != ''">print_status = #{printStatus},</if>
+            <if test="printCount != null">print_count = #{printCount},</if>
+            <if test="printTime != null">print_time = #{printTime},</if>
+            <if test="labelTemplateId != null">label_template_id = #{labelTemplateId},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="inboundTime != null">inbound_time = #{inboundTime},</if>
+            <if test="outboundTime != null">outbound_time = #{outboundTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </set>
+        WHERE id = #{id} AND del_flag = '0'
+    </update>
+
+    <!-- 重量字段保护性更新（作废重称场景）：显式列出可写字段 -->
+    <update id="updateRollStatus" parameterType="MmsRoll">
+        UPDATE mms_roll
+        SET status = #{status},
+            print_status = #{printStatus},
+            judge_result = #{judgeResult},
+            print_auth_no = #{printAuthNo},
+            auth_expire_at = #{authExpireAt},
+            gross_weight = #{grossWeight},
+            tare_weight = #{tareWeight},
+            net_weight = #{netWeight},
+            judge_deviation = #{judgeDeviation},
+            std_snapshot = #{stdSnapshot},
+            weighed_time = #{weighedTime},
+            update_by = #{updateBy},
+            update_time = sysdate()
+        WHERE id = #{id} AND del_flag = '0'
+    </update>
+
+    <update id="bindFinishId" parameterType="Map">
+        UPDATE mms_roll
+        <set>
+            finish_id = #{finishId},
+            <if test="inboundTime != null">inbound_time = #{inboundTime},</if>
+        </set>
+        WHERE work_order_id = #{workOrderId} AND finish_id IS NULL AND del_flag = '0'
+    </update>
+
+    <select id="summarizeByWorkOrderId" parameterType="Long" resultType="Map">
+        SELECT COUNT(*) AS rollQty, IFNULL(SUM(net_weight), 0) AS actualNetWeight
+        FROM mms_roll
+        WHERE work_order_id = #{workOrderId} AND del_flag = '0' AND status = '4'
+    </select>
+
+    <select id="selectMaterialTare" parameterType="Long" resultType="Map">
+        SELECT tare_weight AS tareWeight, nominal_length AS nominalLength
+        FROM wms_material WHERE material_id = #{materialId} AND del_flag = '0'
+    </select>
+
+    <select id="selectRolledCount" parameterType="Long" resultType="int">
+        SELECT COUNT(*) FROM mms_roll
+        WHERE work_order_id = #{workOrderId} AND del_flag = '0' AND status != '9'
+    </select>
+
+</mapper>

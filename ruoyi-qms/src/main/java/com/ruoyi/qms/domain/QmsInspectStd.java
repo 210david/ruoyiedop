@@ -55,6 +55,21 @@ public class QmsInspectStd extends BaseEntity
     /** 删除标志 */
     private String delFlag;
 
+    /** 关联物料id(wms_material)，空=通用标准（称重打标扩展） */
+    private Long materialId;
+
+    /** 标准类别: WEIGHT重量/SIZE尺寸/APPEAR外观（称重打标扩展） */
+    private String stdCategory;
+
+    /** 国标下限(第二套公差)，空=同valMin（称重打标扩展） */
+    private BigDecimal gbValMin;
+
+    /** 国标上限，空=同valMax（称重打标扩展） */
+    private BigDecimal gbValMax;
+
+    /** 物料名称（联查展示用） */
+    private String materialName;
+
     public Long getStdId() { return stdId; }
     public void setStdId(Long stdId) { this.stdId = stdId; }
     public String getStdCode() { return stdCode; }
@@ -77,4 +92,14 @@ public class QmsInspectStd extends BaseEntity
     public void setStatus(String status) { this.status = status; }
     public String getDelFlag() { return delFlag; }
     public void setDelFlag(String delFlag) { this.delFlag = delFlag; }
+    public Long getMaterialId() { return materialId; }
+    public void setMaterialId(Long materialId) { this.materialId = materialId; }
+    public String getStdCategory() { return stdCategory; }
+    public void setStdCategory(String stdCategory) { this.stdCategory = stdCategory; }
+    public BigDecimal getGbValMin() { return gbValMin; }
+    public void setGbValMin(BigDecimal gbValMin) { this.gbValMin = gbValMin; }
+    public BigDecimal getGbValMax() { return gbValMax; }
+    public void setGbValMax(BigDecimal gbValMax) { this.gbValMax = gbValMax; }
+    public String getMaterialName() { return materialName; }
+    public void setMaterialName(String materialName) { this.materialName = materialName; }
 }

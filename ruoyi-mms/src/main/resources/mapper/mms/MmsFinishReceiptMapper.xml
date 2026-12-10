@@ -22,6 +22,8 @@
         <result property="status"     column="status"/>
         <result property="inboundTime"     column="inbound_time"/>
         <result property="inboundBy"     column="inbound_by"/>
+        <result property="rollQty"     column="roll_qty"/>
+        <result property="actualNetWeight"     column="actual_net_weight"/>
         <result property="delFlag"     column="del_flag"/>
         <result property="createBy"     column="create_by"/>
         <result property="createTime"     column="create_time"/>
@@ -31,7 +33,7 @@
     </resultMap>
 
     <sql id="selectFinishReceiptVo">
-        SELECT finish_id, finish_no, work_order_id, work_order_no, product_id, product_code, product_name, spec_model, unit, plan_qty, finish_qty, qualified_qty, batch_no, finish_time, finish_by, is_on_time, status, inbound_time, inbound_by, del_flag, create_by, create_time, update_by, update_time, remark
+        SELECT finish_id, finish_no, work_order_id, work_order_no, product_id, product_code, product_name, spec_model, unit, plan_qty, finish_qty, qualified_qty, batch_no, finish_time, finish_by, is_on_time, status, inbound_time, inbound_by, roll_qty, actual_net_weight, del_flag, create_by, create_time, update_by, update_time, remark
         FROM mms_finish_receipt
     </sql>
 
@@ -78,6 +80,8 @@
             status,
             inbound_time,
             inbound_by,
+            roll_qty,
+            actual_net_weight,
             del_flag,
             create_by,
             create_time,
@@ -103,6 +107,8 @@
             #{status},
             #{inboundTime},
             #{inboundBy},
+            #{rollQty},
+            #{actualNetWeight},
             #{delFlag},
             #{createBy},
             #{createTime},
@@ -133,6 +139,8 @@
             <if test="status != null">status = #{status},</if>
             <if test="inboundTime != null">inbound_time = #{inboundTime},</if>
             <if test="inboundBy != null">inbound_by = #{inboundBy},</if>
+            <if test="rollQty != null">roll_qty = #{rollQty},</if>
+            <if test="actualNetWeight != null">actual_net_weight = #{actualNetWeight},</if>
             <if test="updateBy != null">update_by = #{updateBy},</if>
             <if test="updateTime != null">update_time = #{updateTime},</if>
             <if test="remark != null">remark = #{remark},</if>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>流程表单字段设计 · 预览</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:"Microsoft YaHei",system-ui,sans-serif; background:#f0f2f7; color:#2b3446; padding:24px; }
+  h1 { font-size:20px; color:#1d3a8f; margin-bottom:4px; }
+  .sub { color:#7a869d; font-size:13px; margin-bottom:20px; }
+  .layout { display:grid; grid-template-columns:430px 1fr; gap:20px; align-items:start; }
+  .card { background:#fff; border-radius:10px; box-shadow:0 2px 10px rgba(30,50,100,.08); overflow:hidden; }
+  .card-h { background:linear-gradient(90deg,#2563eb,#3b82f6); color:#fff; padding:11px 16px; font-size:14px; font-weight:600; }
+  .card-b { padding:16px; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th { background:#eef2fb; color:#1d3a8f; padding:7px 8px; border:1px solid #dbe3f2; font-weight:600; }
+  td { padding:6px 8px; border:1px solid #e6ebf5; text-align:center; }
+  td.l { text-align:left; }
+  code { background:#f1f4fb; color:#b45309; padding:1px 5px; border-radius:3px; font-size:12px; }
+  .frm { border:1px solid #dbe3f2; border-radius:8px; padding:18px 20px; background:#fafbff; }
+  .fi { display:flex; align-items:flex-start; margin-bottom:13px; }
+  .fi label { width:110px; text-align:right; padding-right:12px; padding-top:6px; font-size:13px; color:#3d4a63; flex:none; }
+  .fi label.req::before { content:"*"; color:#e34d59; margin-right:2px; }
+  .fi .ctl { flex:1; }
+  .i { width:100%; max-width:420px; height:32px; border:1px solid #cdd6e8; border-radius:6px; padding:0 10px; font-size:13px; background:#fff; color:#98a2b3; }
+  .i.tall { height:72px; padding-top:8px; }
+  .chk { width:15px; height:15px; margin-top:7px; accent-color:#2563eb; }
+  .sel { width:220px; height:32px; border:1px solid #cdd6e8; border-radius:6px; background:#fff; color:#98a2b3; padding:0 8px; font-size:13px; }
+  .btn-br { height:32px; padding:0 14px; border:1px dashed #93a5c8; border-radius:6px; background:#f6f9ff; color:#5a6b8c; font-size:13px; cursor:default; }
+  .up { border:1px dashed #b9c6e0; border-radius:8px; padding:14px; text-align:center; color:#8a97b5; font-size:12.5px; background:#fbfcff; }
+  .up b { color:#2563eb; }
+  .dl { background:#0f1c33; color:#c7e0ff; font-family:Consolas,monospace; font-size:12px; padding:14px; border-radius:8px; white-space:pre-wrap; line-height:1.7; margin-top:14px; }
+  .dl .kw { color:#7fd1ff; } .dl .ty { color:#ffd479; } .dl .cm { color:#5f7ba8; }
+  .tag { display:inline-block; font-size:11px; padding:1px 7px; border-radius:9px; margin-left:6px; vertical-align:1px; }
+  .tag.ok { background:#e5f7ec; color:#188a4d; } .tag.gap { background:#fdeeee; color:#c0392b; }
+  .note { font-size:12.5px; color:#7a869d; margin-top:10px; line-height:1.7; }
+  h3 { font-size:14px; color:#1d3a8f; margin:4px 0 10px; }
+</style>
+</head>
+<body>
+<h1>流程表单字段设计 · 预览</h1>
+<div class="sub">对应模块：系统管理 → 流程管理 → 表单管理 ｜ 规则来源：ruoyi-ui/views/flowable/form/index.vue + FlowFormServiceImpl.columnType()</div>
+
+<div class="layout">
+  <!-- 左：设计模型 -->
+  <div>
+    <div class="card">
+      <div class="card-h">① 字段配置模型（设计态）</div>
+      <div class="card-b">
+        <table>
+          <tr><th>表现形式<br>(form)</th><th>数据类型<br>(dtype)</th><th>长度参数</th><th>MySQL 列类型</th></tr>
+          <tr><td>单行文本框</td><td>text</td><td>1–2000，默认500</td><td><code>varchar(500)</code></td></tr>
+          <tr><td>多行文本框</td><td>text（锁定）</td><td>1–2000，默认500</td><td><code>varchar(500)</code></td></tr>
+          <tr><td>选择框</td><td>text 等</td><td>选项逗号分隔</td><td><code>varchar(500)</code></td></tr>
+          <tr><td>Check框</td><td>text 等</td><td>—</td><td><code>varchar(500)</code></td></tr>
+          <tr><td>浏览按钮</td><td>text 等</td><td>—</td><td><code>varchar(500)</code></td></tr>
+          <tr><td>附件上传</td><td>text 等</td><td>—</td><td><code>varchar(500)</code></td></tr>
+          <tr><td rowspan="3">（dtype 驱动）</td><td>date</td><td>长度列置灰</td><td><code>datetime</code></td></tr>
+          <tr><td>float</td><td>小数位 1–6，默认2</td><td><code>decimal(18,2)</code></td></tr>
+          <tr><td>int</td><td>长度列置灰</td><td><code>int</code></td></tr>
+        </table>
+        <div class="note">
+          · 兜底规则：length 未填或 ≤0 时后端自动按 <b>500</b> 建列；float 的 scale ≤0 按 2。<br>
+          · varchar(N) 在 utf8mb4 下按<b>字符数</b>计，中文也算 1 个字符。<br>
+          · 表结构：主表 <code>flow_data_{key}</code>，明细表 <code>…_dt1~dt9</code>（含 <code>mainid</code> 关联），软删除 <code>del_flag</code>。
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <div class="card-h">② 建表 DDL 实时模拟</div>
+      <div class="card-b">
+        <div class="dl" id="ddl"></div>
+        <div class="note">以"出差申请"字段为例，按当前 columnType() 规则生成。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右：发起填写预览 -->
+  <div class="card">
+    <div class="card-h">③ 发起填写预览（运行态渲染效果）</div>
+    <div class="card-b">
+      <h3>主表字段</h3>
+      <div class="frm">
+        <div class="fi"><label class="req">申请单号<span class="tag ok">单行文本</span></label>
+          <div class="ctl"><input class="i" value="请输入…（text / varchar(500)）" readonly></div></div>
+        <div class="fi"><label>出差事由<span class="tag ok">多行文本</span></label>
+          <div class="ctl"><textarea class="i tall" readonly>textarea → type="textarea"，固定 3 行，dtype 锁定为 text</textarea></div></div>
+        <div class="fi"><label>出差天数<span class="tag ok">浮点数</span></label>
+          <div class="ctl"><input class="i" style="max-width:180px" value="数字输入框 · decimal(18,2) · 小数位2" readonly></div></div>
+        <div class="fi"><label>出发日期<span class="tag ok">日期</span></label>
+          <div class="ctl"><input class="i" value="📅 datetime 选择器 · 格式 YYYY-MM-DD HH:mm:ss" readonly></div></div>
+        <div class="fi"><label>紧急程度<span class="tag ok">选择框</span></label>
+          <div class="ctl"><select class="sel"><option>下拉：一般 / 紧急 / 特急（options 逗号分隔存储）</option></select></div></div>
+        <div class="fi"><label>本人确认<span class="tag ok">Check框</span></label>
+          <div class="ctl"><input type="checkbox" class="chk" checked></div></div>
+        <div class="fi"><label>审批人<span class="tag gap">浏览按钮</span></label>
+          <div class="ctl"><button class="btn-br">☰ 选择人员/部门…</button><span class="tag gap" style="margin-left:8px">发起页暂无渲染分支</span></div></div>
+        <div class="fi"><label>相关附件<span class="tag gap">附件上传</span></label>
+          <div class="ctl"><div class="up"><b>点击或拖拽上传</b>　|　发起页暂无渲染分支（仅建列 varchar 存路径）</div></div></div>
+      </div>
+
+      <h3 style="margin-top:16px">明细表 dt1（flow_data_{key}_dt1）</h3>
+      <div class="frm">
+        <table>
+          <tr><th>物料名称 (text)</th><th>数量 (float)</th><th>备注 (textarea)</th></tr>
+          <tr><td>示例物料A</td><td>3.50</td><td>—</td></tr>
+          <tr><td>示例物料B</td><td>12.00</td><td>加急</td></tr>
+        </table>
+        <div class="note">明细行通过 <code>mainid</code> 关联主表主键，一单多行。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 按 columnType() 规则实时生成 DDL
+const fields = [
+  { t:'main', n:'application_no', c:'申请单号',     f:'text',     d:'text',   L:500 },
+  { t:'main', n:'reason',         c:'出差事由',     f:'textarea', d:'text',   L:500 },
+  { t:'main', n:'days',           c:'出差天数',     f:'text',     d:'float',  S:2 },
+  { t:'main', n:'start_date',     c:'出发日期',     f:'text',     d:'date' },
+  { t:'main', n:'urgent_level',   c:'紧急程度',     f:'select',   d:'text',   L:500 },
+  { t:'main', n:'confirmed',      c:'本人确认',     f:'check',    d:'text',   L:500 },
+  { t:'dt1',  n:'material_name',  c:'物料名称',     f:'text',     d:'text',   L:500 },
+  { t:'dt1',  n:'qty',            c:'数量',         f:'text',     d:'float',  S:2 },
+  { t:'dt1',  n:'remark',         c:'备注',         f:'textarea', d:'text',   L:500 },
+];
+function colType(f){
+  if (f.d==='date')  return 'datetime';
+  if (f.d==='float') return 'decimal(18,'+(f.S>0?f.S:2)+')';
+  if (f.d==='int')   return 'int';
+  let L=f.L; if(!(L>0)) L=500; return 'varchar('+L+')';
+}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function ddlFor(tbl,title,isDt){
+  let s='<span class="cm">-- '+title+'</span>\n<span class="kw">CREATE TABLE</span> <span class="ty">'+tbl+'</span> (\n';
+  if(isDt) s+='  <span class="kw">mainid</span> <span class="ty">bigint</span> <span class="cm">-- 关联主表主键</span>,\n';
+  fields.filter(f=>f.t===tbl).forEach(f=>{
+    s+='  '+f.n.padEnd(15)+' <span class="ty">'+colType(f)+'</span> <span class="cm">-- '+f.c+'</span>,\n';
+  });
+  return s.slice(0,-2)+'\n) <span class="cm">-- del_flag 软删除</span>;\n';
+}
+document.getElementById('ddl').innerHTML =
+  ddlFor('flow_data_travel_exp','出差申请主表',false)+
+  ddlFor('flow_data_travel_exp_dt1','出差申请明细表1',true);
+</script>
+</body>
+</html>
