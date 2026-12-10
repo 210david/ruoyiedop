@@ -149,7 +149,7 @@ const statusBannerClass = computed(() => {
   const s = info.value.statusText
   if (s === "正常") return "is-success"
   if (s === "即将到期") return "is-warning"
-  if (s === "已过期" || s === "签名校验失败") return "is-danger"
+  if (s === "已过期" || s === "签名校验失败" || s === "机器码不匹配") return "is-danger"
   return "is-default"
 })
 
