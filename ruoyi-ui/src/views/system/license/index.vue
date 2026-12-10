@@ -187,18 +187,35 @@ function getInfo() {
 function copyMachineCode() {
   const code = info.value.machineCode || ""
   if (!code) return
-  navigator.clipboard.writeText(code).then(() => {
+  // navigator.clipboard 仅在安全上下文（HTTPS/localhost）可用；
+  // 生产经 http://IP:端口 访问时为 undefined，直接调用会抛 TypeError，
+  // 因此先判断再走 HTTP 兼容方案（execCommand）
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(code).then(() => {
+      proxy.$modal.msgSuccess("机器标识码已复制")
+    }).catch(() => copyFallback(code))
+  } else {
+    copyFallback(code)
+  }
+}
+
+/** HTTP 环境复制兜底（隐藏 textarea + execCommand） */
+function copyFallback(code) {
+  const input = document.createElement("textarea")
+  input.value = code
+  input.style.position = "fixed"
+  input.style.opacity = "0"
+  document.body.appendChild(input)
+  input.focus()
+  input.select()
+  let ok = false
+  try { ok = document.execCommand("copy") } catch (e) { ok = false }
+  document.body.removeChild(input)
+  if (ok) {
     proxy.$modal.msgSuccess("机器标识码已复制")
-  }).catch(() => {
-    // 兼容非 HTTPS 环境
-    const input = document.createElement("textarea")
-    input.value = code
-    document.body.appendChild(input)
-    input.select()
-    document.execCommand("copy")
-    document.body.removeChild(input)
-    proxy.$modal.msgSuccess("机器标识码已复制")
-  })
+  } else {
+    proxy.$alert(code, "请手动复制机器标识码", { confirmButtonText: "知道了" })
+  }
 }
 
 /** 选择文件（仅记录，不自动上传） */
