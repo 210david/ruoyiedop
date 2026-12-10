@@ -206,7 +206,7 @@
               <el-row :gutter="20" v-if="form.sourceType === '2'"><el-col :span="12"><el-form-item label="关联订单号" prop="sourceOrderNo" :rules="[{ required: true, message: '请选择关联销售订单', trigger: 'change' }]"><el-input v-model="form.sourceOrderNo" readonly placeholder="请选择关联销售订单，选择后自动带出信息" style="width: 100%" @click="openOrderPicker"><template #append><el-button icon="Search" @click="openOrderPicker" /></template><template #suffix><el-icon v-if="form.sourceOrderNo" class="rd-form-tip" style="cursor:pointer" @click.stop="clearSourceOrder"><CircleClose /></el-icon></template></el-input></el-form-item></el-col></el-row>
               <el-row :gutter="20"><el-col :span="12"><el-form-item label="工单编号" prop="workOrderNo"><el-input v-model="form.workOrderNo" placeholder="自动生成" disabled /></el-form-item></el-col><el-col :span="12"><el-form-item label="产品编码" prop="productCode"><el-input v-model="form.productCode" readonly placeholder="请选择物料" style="width: 100%" @click="openMaterialPicker"><template #append><el-button icon="Search" @click="openMaterialPicker" /></template><template #suffix><el-icon v-if="form.productCode" class="rd-form-tip" style="cursor:pointer" @click.stop="clearMaterial"><CircleClose /></el-icon></template></el-input></el-form-item></el-col></el-row>
               <el-row :gutter="20"><el-col :span="12"><el-form-item label="产品名称" prop="productName"><el-input v-model="form.productName" readonly placeholder="选择物料后自动带出" /></el-form-item></el-col><el-col :span="12"><el-form-item label="规格型号" prop="specModel"><el-input v-model="form.specModel" readonly placeholder="选择物料后自动带出" /></el-form-item></el-col></el-row>
-              <el-row :gutter="20"><el-col :span="12"><el-form-item label="单位" prop="unit"><el-input v-model="form.unit" readonly placeholder="选择物料后自动带出" /></el-form-item></el-col></el-row>
+              <el-row :gutter="20"><el-col :span="12"><el-form-item label="单位" prop="unit"><el-input :model-value="unitDisplay(form.unit)" readonly placeholder="选择物料后自动带出" /></el-form-item></el-col></el-row>
             </div>
           </section>
           <section class="rd-card">
@@ -2426,6 +2426,13 @@ function sourceTypeLabel(type) {
 function unitLabel(unit) {
   const item = wms_unit.value.find(d => d.value == unit);
   return item ? item.label : '—';
+}
+
+/** 单位字典值转显示标签（弹窗回显用，存量文本数据回退原值显示） */
+function unitDisplay(unit) {
+  if (!unit) return "";
+  const item = wms_unit.value.find(d => d.value == unit);
+  return item ? item.label : unit;
 }
 
 /** 判断工单是否已完工（状态3=已完工, 4=已关闭） */
