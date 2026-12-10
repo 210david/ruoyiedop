@@ -99,11 +99,12 @@ public class LicenseManager
         return state.licensed ? state.maxUsers : null;
     }
 
-    /** 授权是否有效（验签通过且未过期） */
+    /** 授权是否有效（验签通过、机器码匹配且未过期） */
     public boolean isLicensed()
     {
         LicenseState state = loadState();
-        return state.licensed && state.signOk && !state.expired;
+        return state.licensed && state.signOk && !state.expired
+                && StringUtils.isNotEmpty(state.machine) && machineCode().equals(state.machine);
     }
 
     /** 从 sys_config 原文解析授权 JSON（兼容密文与明文两种存储格式） */
@@ -148,8 +149,10 @@ public class LicenseManager
         String expireAt = license.getString("expireAt");
         int remaining = remainingDays(expireAt);
         boolean expired = remaining < 0;
+        boolean machineOk = StringUtils.isNotEmpty(license.getString("machine"))
+                && machineCode().equals(license.getString("machine"));
 
-        result.put("licensed", signOk);
+        result.put("licensed", signOk && machineOk);
         result.put("customer", license.getString("customer"));
         result.put("product", license.getString("product"));
         result.put("maxUsers", license.getInteger("maxUsers"));
@@ -158,10 +161,15 @@ public class LicenseManager
         result.put("remainingDays", remaining);
         result.put("currentUsers", countEnabledUsers());
         result.put("signValid", signOk);
-        // 状态判定：签名无效 > 已过期 > 即将到期(30天内) > 正常
+        result.put("machineValid", machineOk);
+        // 状态判定：签名无效 > 机器码不匹配 > 已过期 > 即将到期(30天内) > 正常
         if (!signOk)
         {
             result.put("statusText", "签名校验失败");
+        }
+        else if (!machineOk)
+        {
+            result.put("statusText", "机器码不匹配");
         }
         else if (expired)
         {
@@ -291,11 +299,22 @@ public class LicenseManager
         state.remainingDays = remaining;
         state.licensed = true;
         state.customer = license.getString("customer");
+        state.machine = license.getString("machine");
+        // 机器码绑定校验：签名合法但授权签发的机器码与本机不一致时视为无效
+        // （防止授权记录随全量导库复制到其他服务器绕过导入校验）
+        boolean machineOk = StringUtils.isNotEmpty(license.getString("machine"))
+                && machineCode().equals(license.getString("machine"));
         if (!state.signOk)
         {
             state.allowed = false;
             state.statusText = "签名校验失败";
             state.blockReason = "系统授权签名校验失败，请进入「系统管理 - 系统设置 - 系统授权」重新导入有效授权文件";
+        }
+        else if (!machineOk)
+        {
+            state.allowed = false;
+            state.statusText = "机器码不匹配";
+            state.blockReason = "系统授权与当前服务器不匹配（机器标识码不一致），请用本页展示的标识码向服务商重新申请授权";
         }
         else if (state.expired)
         {
@@ -327,6 +346,7 @@ public class LicenseManager
         Integer maxUsers;
         String expireAt;
         String customer;
+        String machine;
         String statusText;
         String blockReason;
     }
