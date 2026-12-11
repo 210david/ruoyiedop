@@ -485,7 +485,7 @@
 <script setup name="FlowMonitor">
 import {
   listMonitorProcess, countMonitorProcess, getMonitorNodes,
-  interveneProcess, recallMonitorProcess, assignMonitorTask, endMonitorProcess, deleteMonitorProcess,
+  interveneProcess, recallMonitorProcess, assignMonitorTask, endMonitorProcess, deleteMonitorProcess, deleteMonitorProcessBatch,
   reviveMonitorProcess, restartMonitorProcess
 } from '@/api/flowable/monitor'
 import { getProcessTree } from '@/api/flowable/flow'
@@ -904,7 +904,7 @@ function confirmRemove(row) {
   })
 }
 
-// ===== 批量删除：逐条调用后端删除接口（后端逐条鉴权，失败不影响其余） =====
+// ===== 批量删除：调用后端 /batch 批量接口（一次请求，逐条删除，失败不影响其余） =====
 const selectedInstances = ref([])
 
 function handleSelectionChange(rows) {
@@ -916,13 +916,10 @@ function handleBatchDelete() {
   const ids = selectedInstances.value.map(r => r.instanceId)
   proxy.$modal.confirm('确认删除选中的 ' + ids.length + ' 个流程？删除后流程实例与全部审批记录将被彻底清除，不可恢复。', '批量删除', {
     confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning'
-  }).then(async () => {
-    const results = await Promise.allSettled(ids.map(id => deleteMonitorProcess(id)))
-    const ok = results.filter(r => r.status === 'fulfilled').length
-    const fail = results.length - ok
-    if (fail === 0) proxy.$modal.msgSuccess('已删除 ' + ok + ' 个流程')
-    else if (ok === 0) proxy.$modal.msgError('批量删除失败，请检查权限后重试')
-    else proxy.$modal.msgWarning('已删除 ' + ok + ' 个，失败 ' + fail + ' 个（无权限或已被删除的流程会失败）')
+  }).then(() => {
+    return deleteMonitorProcessBatch(ids)
+  }).then(res => {
+    proxy.$modal.msgSuccess(res?.msg || '流程已删除')
     selectedInstances.value = []
     refreshAll()
   }).catch(e => {
