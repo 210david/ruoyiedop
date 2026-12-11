@@ -18,6 +18,9 @@ public class SafetyCert extends BaseEntity
     private String certNo;
     @Excel(name = "证照类型", dictType = "safety_cert_type")
     private String certType;
+    /** 证照分类：1=商标管理 2=专利管理 3=其它 */
+    @Excel(name = "证照分类", dictType = "safety_cert_category")
+    private String certCategory;
     @Excel(name = "发证机关")
     private String issueOrg;
     @JsonFormat(pattern = "yyyy-MM-dd")
@@ -41,6 +44,8 @@ public class SafetyCert extends BaseEntity
     public void setCertNo(String certNo) { this.certNo = certNo; }
     public String getCertType() { return certType; }
     public void setCertType(String certType) { this.certType = certType; }
+    public String getCertCategory() { return certCategory; }
+    public void setCertCategory(String certCategory) { this.certCategory = certCategory; }
     public String getIssueOrg() { return issueOrg; }
     public void setIssueOrg(String issueOrg) { this.issueOrg = issueOrg; }
     public Date getIssueDate() { return issueDate; }
