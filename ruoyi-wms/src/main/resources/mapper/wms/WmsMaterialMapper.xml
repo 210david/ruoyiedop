@@ -58,7 +58,13 @@
             <if test="params.beginTime != null and params.beginTime != ''"> AND m.create_time &gt;= #{params.beginTime}</if>
             <if test="params.endTime != null and params.endTime != ''"> AND m.create_time &lt;= #{params.endTime}</if>
         </where>
-        ORDER BY m.material_id DESC
+        <choose>
+            <!-- params.typeFirst：指定物料类型置顶（如销售开单置顶成品），类型内仍按 ID 倒序，其余类型保持原排序 -->
+            <when test="params.typeFirst != null and params.typeFirst != ''">
+                ORDER BY CASE WHEN m.material_type = #{params.typeFirst} THEN 0 ELSE 1 END, m.material_id DESC
+            </when>
+            <otherwise>ORDER BY m.material_id DESC</otherwise>
+        </choose>
     </select>
 
     <select id="selectMaterialById" parameterType="Long" resultMap="WmsMaterialResult">
