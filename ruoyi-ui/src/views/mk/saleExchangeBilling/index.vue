@@ -912,7 +912,7 @@
                 <el-col :span="12"><el-form-item label="退款账户"><el-input v-model="refundFormData.bankAccount" placeholder="请输入退款账户" /></el-form-item></el-col>
               </el-row>
               <el-row>
-                <el-col :span="24"><el-form-item label="凭证"><file-upload v-model="refundFormData.receiptAttachment" :fileSize="20" /></el-form-item></el-col>
+                <el-col :span="24"><el-form-item label="凭证"><file-upload v-model="refundFormData.receiptAttachment" /></el-form-item></el-col>
               </el-row>
               <el-form-item label="备注">
                 <el-input v-model="refundFormData.remark" type="textarea" :rows="2" placeholder="请输入备注" />
