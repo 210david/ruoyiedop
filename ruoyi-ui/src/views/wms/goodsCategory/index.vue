@@ -5,6 +5,9 @@
         <div class="page-title">商品分类维护</div>
         <div class="header-actions">
           <el-button type="primary" icon="Plus" @click="handleAdd()" v-hasPermi="['wms:goodsCategory:add']">新增分类</el-button>
+          <el-button type="danger" plain icon="Delete" :disabled="!checkedIds.length" @click="handleBatchDelete()" v-hasPermi="['wms:goodsCategory:remove']">
+            批量删除{{ checkedIds.length ? '（' + checkedIds.length + '）' : '' }}
+          </el-button>
           <el-button icon="Sort" @click="toggleExpandAll">{{ isExpandAll ? '全部折叠' : '全部展开' }}</el-button>
         </div>
       </div>
@@ -19,6 +22,7 @@
         </div>
       </div>
       <el-tree
+        ref="categoryTreeRef"
         v-if="refreshTable"
         v-loading="loading"
         class="category-tree"
@@ -26,6 +30,9 @@
         :props="{ label: 'categoryName', children: 'children' }"
         node-key="categoryId"
         :default-expand-all="isExpandAll"
+        show-checkbox
+        @check="onCheck"
+        :check-on-click-node="false"
         draggable
         :allow-drop="allowDrop"
         @node-drop="handleDrop"
@@ -89,10 +96,11 @@
 <script setup name="WmsGoodsCategory">
 import { computed } from 'vue'
 import { Folder, FolderOpened, Histogram, InfoFilled } from '@element-plus/icons-vue'
-import { goodsCategoryTree, addGoodsCategory, updateGoodsCategory, delGoodsCategory } from '@/api/wms/goodsCategory'
+import { goodsCategoryTree, addGoodsCategory, updateGoodsCategory, delGoodsCategory, delGoodsCategoryBatch } from '@/api/wms/goodsCategory'
 
 const { proxy } = getCurrentInstance()
 
+const categoryTreeRef = ref(null)
 const categoryList = ref([])
 const categoryOptions = ref([])
 /** 分类总数（含所有层级），用于顶部统计 */
@@ -106,6 +114,8 @@ const showSearch = ref(true)
 const title = ref('')
 const isExpandAll = ref(true)
 const refreshTable = ref(true)
+/** 勾选待批量删除的分类ID */
+const checkedIds = ref([])
 
 const data = reactive({
   form: {},
@@ -127,10 +137,38 @@ function sortCategories(nodes) {
 
 function getList() {
   loading.value = true
+  checkedIds.value = []
+  categoryTreeRef.value && categoryTreeRef.value.setCheckedKeys([])
   goodsCategoryTree(queryParams.value).then(res => {
     categoryList.value = sortCategories(res.data || [])
     loading.value = false
   })
+}
+
+/** 勾选变化（含父子联动的半选节点不参与批量删除） */
+function onCheck() {
+  checkedIds.value = categoryTreeRef.value ? categoryTreeRef.value.getCheckedKeys(false) : []
+}
+
+/** 批量删除：父子同时勾选可一并删除，被物料引用的分类会提示 */
+function handleBatchDelete() {
+  const ids = checkedIds.value.slice()
+  if (!ids.length) {
+    proxy.$modal.msgWarning('请先勾选要删除的分类')
+    return
+  }
+  const names = []
+  const walk = nodes => (nodes || []).forEach(n => {
+    if (ids.includes(n.categoryId)) names.push('「' + n.categoryName + '」')
+    walk(n.children)
+  })
+  walk(categoryList.value)
+  proxy.$modal.confirm('是否确认删除已勾选的 ' + ids.length + ' 个分类' + (names.length ? '：' + names.join('、') : '') + '？被商品引用的分类将无法删除。').then(() => {
+    return delGoodsCategoryBatch(ids)
+  }).then(() => {
+    getList()
+    proxy.$modal.msgSuccess('批量删除成功')
+  }).catch(() => {})
 }
 
 function toggleExpandAll() {

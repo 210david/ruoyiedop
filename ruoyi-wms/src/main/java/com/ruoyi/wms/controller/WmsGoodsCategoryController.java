@@ -70,4 +70,13 @@ public class WmsGoodsCategoryController extends BaseController
     {
         return toAjax(categoryService.deleteCategoryById(categoryId));
     }
+
+    /** 批量删除：父子同时勾选可一并删除，被物料引用的分类仍拦截 */
+    @PreAuthorize("@ss.hasPermi('wms:goodsCategory:remove')")
+    @Log(title = "商品分类", businessType = BusinessType.DELETE)
+    @DeleteMapping("/batch/{categoryIds}")
+    public AjaxResult batchRemove(@PathVariable Long[] categoryIds)
+    {
+        return toAjax(categoryService.deleteCategoryByIds(categoryIds));
+    }
 }
