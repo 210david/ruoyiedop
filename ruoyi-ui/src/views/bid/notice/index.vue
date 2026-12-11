@@ -240,7 +240,7 @@
               </el-col>
               <el-col :span="24">
                 <el-form-item label="招标附件" prop="attachmentUrl">
-                  <file-upload v-model="form.attachmentUrl" :fileSize="20" :fileType="['pdf','doc','docx','xls','xlsx','zip','rar','png','jpg','jpeg']" />
+                  <file-upload v-model="form.attachmentUrl" />
                 </el-form-item>
               </el-col>
               <el-col :span="12">

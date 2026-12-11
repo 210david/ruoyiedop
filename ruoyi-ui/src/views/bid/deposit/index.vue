@@ -111,7 +111,7 @@
           <div class="rd-card-body" style="display:block">
             <el-row :gutter="20">
               <el-col :span="12"><el-form-item label="应退时间" prop="expectRefundTime"><el-date-picker v-model="form.expectRefundTime" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" style="width:100%" /></el-form-item></el-col>
-              <el-col :span="24"><el-form-item label="缴纳凭证" prop="voucherUrl"><file-upload v-model="form.voucherUrl" :fileSize="10" :fileType="['png','jpg','jpeg','pdf','doc','docx']" /></el-form-item></el-col>
+              <el-col :span="24"><el-form-item label="缴纳凭证" prop="voucherUrl"><file-upload v-model="form.voucherUrl" /></el-form-item></el-col>
               <el-col :span="24"><el-form-item label="备注" prop="remark"><el-input v-model="form.remark" type="textarea" :rows="2" /></el-form-item></el-col>
             </el-row>
           </div>
