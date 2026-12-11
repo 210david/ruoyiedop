@@ -440,7 +440,7 @@
                       <UploadFile
                         :model-value="getAttUrlList(t.value)"
                         @update:model-value="v => syncAttFromUpload(t.value, v)"
-                        :limit="20" :fileSize="50" :fileType="['pdf', 'docx', 'doc', 'txt', 'md', 'xlsx', 'xls']" />
+                        :limit="20"  :fileType="['pdf', 'docx', 'doc', 'txt', 'md', 'xlsx', 'xls']" />
                     </el-tab-pane>
                   </el-tabs>
                   <div style="margin-top:12px; color:var(--ink-400); font-size:12px;">

@@ -174,7 +174,7 @@
                     <UploadFile
                       :model-value="form.attachment"
                       @update:model-value="v => form.attachment = v"
-                      :limit="5" :fileSize="50"
+                      :limit="5" 
                       :fileType="['doc', 'docx', 'xls', 'xlsx', 'pdf', 'jpg', 'jpeg', 'png', 'zip', 'rar']" />
                   </el-form-item>
                 </el-col>

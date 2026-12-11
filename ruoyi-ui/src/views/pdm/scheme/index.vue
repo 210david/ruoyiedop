@@ -174,7 +174,7 @@
               <el-row :gutter="20">
                 <el-col :span="16">
                   <el-form-item label="方案正文" prop="fileUrl">
-                    <file-upload v-model="form.fileUrl" :fileSize="50" />
+                    <file-upload v-model="form.fileUrl" />
                   </el-form-item>
                 </el-col>
               </el-row>

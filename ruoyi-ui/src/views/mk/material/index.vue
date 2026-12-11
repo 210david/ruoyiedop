@@ -461,9 +461,9 @@ const activeFilterCount = computed(() => {
 
 // 上传格式提示与限制
 const uploadTip = computed(() => {
-  if (form.value.materialType === '1') return '支持 jpg/png/gif/webp 等图片格式，单文件不超过 20MB'
+  if (form.value.materialType === '1') return '支持 jpg/png/gif/webp 等图片格式，单文件不超过 80MB'
   if (form.value.materialType === '2') return '支持 mp4/mov/avi 等视频格式，单文件不超过 100MB'
-  return '支持常见文档/压缩包等格式，单文件不超过 20MB'
+  return '支持常见文档/图片/压缩包等格式，单文件不超过 80MB'
 })
 const acceptAttr = computed(() => {
   if (form.value.materialType === '1') return 'image/*'
@@ -555,9 +555,9 @@ function handleTypeChange(val) {
 /** 上传前校验文件大小 */
 function handleBeforeUpload(file) {
   const isVideo = form.value.materialType === '2'
-  const limit = isVideo ? 100 * 1024 * 1024 : 20 * 1024 * 1024
+  const limit = isVideo ? 100 * 1024 * 1024 : 80 * 1024 * 1024
   if (file.size > limit) {
-    proxy.$modal.msgError(isVideo ? '视频文件不能超过 100MB' : '文件大小不能超过 20MB')
+    proxy.$modal.msgError(isVideo ? '视频文件不能超过 100MB' : '文件大小不能超过 80MB')
     return false
   }
   return true

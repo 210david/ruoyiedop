@@ -314,7 +314,7 @@
                 <UploadFile
                   :model-value="form.voucherUrls"
                   @update:model-value="v => form.voucherUrls = v"
-                  :limit="5" :fileSize="50"
+                  :limit="5" 
                   :fileType="['pdf', 'jpg', 'jpeg', 'png', 'zip', 'rar', 'doc', 'docx']" />
               </el-form-item>
             </div>

@@ -149,7 +149,7 @@
                 <UploadFile
                   :model-value="uploadUrlList"
                   @update:model-value="onUploadUrlChange"
-                  :limit="50" :fileSize="50"
+                  :limit="50"
                   :fileType="['doc', 'docx', 'xls', 'xlsx', 'pdf', 'ppt', 'pptx', 'zip', 'rar', 'jpg', 'png']" />
               </el-form-item>
             </div>

@@ -276,7 +276,7 @@
                 <UploadFile
                   :model-value="form.invoiceAttachment"
                   @update:model-value="v => form.invoiceAttachment = v"
-                  :limit="5" :fileSize="50"
+                  :limit="5" 
                   :fileType="['pdf', 'jpg', 'jpeg', 'png', 'zip', 'rar', 'doc', 'docx']" />
               </el-form-item>
             </div>
