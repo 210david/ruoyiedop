@@ -138,7 +138,7 @@
             <button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.attach }"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
           </div>
           <div class="rd-card-body" v-show="!collapsedCards.attach">
-            <el-form-item label="资质文件" prop="fileUrl"><file-upload v-model="form.fileUrl" :limit="1" :fileSize="10" :fileType="['png','jpg','jpeg','gif','bmp','webp','pdf','doc','docx']" /></el-form-item>
+            <el-form-item label="资质文件" prop="fileUrl"><file-upload v-model="form.fileUrl" :limit="1" /></el-form-item>
             <el-form-item label="备注" prop="remark"><el-input v-model="form.remark" type="textarea" placeholder="请输入" /></el-form-item>
           </div>
         </section>

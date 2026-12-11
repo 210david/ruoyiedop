@@ -239,7 +239,7 @@
               </el-row>
               <el-row>
                 <el-col :span="24"><el-form-item label="合同附件" prop="attachment">
-                  <file-upload v-model="form.attachment" :fileSize="50" />
+                  <file-upload v-model="form.attachment" />
                 </el-form-item></el-col>
               </el-row>
             </div>
@@ -1083,7 +1083,7 @@
           <div class="rd-card-body" v-show="!collapsedCards.renewAttachment">
             <el-form label-width="110px">
               <el-form-item label="合同附件">
-                <file-upload v-model="renewForm.attachment" :fileSize="50" />
+                <file-upload v-model="renewForm.attachment" />
               </el-form-item>
             </el-form>
           </div>
