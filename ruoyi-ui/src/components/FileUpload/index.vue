@@ -88,15 +88,15 @@ const props = defineProps({
     type: Number,
     default: 5
   },
-  // 大小限制(MB)
+  // 大小限制(MB)，默认与后台统一上限(system.upload.maxFileSizeMb=80)对齐，实际取两者较小值
   fileSize: {
     type: Number,
-    default: 50
+    default: 80
   },
-  // 文件类型, 例如['png', 'jpg', 'jpeg']
+  // 文件类型，默认放开常用格式：办公文档 / 图片 / 压缩包；个别页面有特殊要求时自行覆盖
   fileType: {
     type: Array,
-    default: () => ["doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "pdf"]
+    default: () => ["doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "pdf", "png", "jpg", "jpeg", "gif", "bmp", "webp", "zip", "rar", "7z", "gz", "tar"]
   },
   // 是否显示提示
   isShowTip: {

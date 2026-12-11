@@ -151,7 +151,7 @@
             <div class="rd-card-header" @click="toggleCard('c2')"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>内容与附件</div><button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.c2 }" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button></div>
             <div class="rd-card-body" v-show="!collapsedCards.c2">
               <el-form-item label="预案内容" prop="content"><el-input v-model="form.content" type="textarea" :rows="4" placeholder="请输入预案内容" /></el-form-item>
-              <el-form-item label="附件" prop="attachment"><file-upload v-model="form.attachment" :file-size="50" /></el-form-item>
+              <el-form-item label="附件" prop="attachment"><file-upload v-model="form.attachment" /></el-form-item>
               <el-form-item label="备注" prop="remark"><el-input v-model="form.remark" type="textarea" :rows="2" placeholder="请输入备注" /></el-form-item>
             </div>
           </section>

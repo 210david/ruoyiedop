@@ -71,10 +71,10 @@ const props = defineProps({
     type: Number,
     default: 5
   },
-  // 大小限制(MB)
+  // 大小限制(MB)，默认与后台统一上限(system.upload.maxFileSizeMb=80)对齐，实际取两者较小值
   fileSize: {
     type: Number,
-    default: 50
+    default: 80
   },
   // 文件类型, 例如['png', 'jpg', 'jpeg']
   fileType: {

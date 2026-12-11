@@ -320,7 +320,7 @@
             </div>
             <div class="rd-card-body" v-show="!collapsedCards.attachment">
               <el-form-item label="发票附件" prop="invoiceAttachment">
-                <file-upload v-model="form.invoiceAttachment" :fileSize="50" :fileType="['pdf']" />
+                <file-upload v-model="form.invoiceAttachment" :fileType="['pdf']" />
               </el-form-item>
               <el-form-item label="备注" prop="remark"><el-input v-model="form.remark" type="textarea" :rows="2" placeholder="请输入备注" /></el-form-item>
             </div>
