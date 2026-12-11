@@ -296,7 +296,7 @@
           <section class="rd-card">
             <div class="rd-card-header" @click="toggleCard('c0')"><div class="rd-card-title"><span class="rd-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>其他信息</div><button class="rd-collapse-btn" :class="{ 'is-collapsed': collapsedCards.c0 }" aria-label="折叠"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button></div>
             <div class="rd-card-body" v-show="!collapsedCards.c0">
-              <el-row :gutter="20"><el-col :span="24"><el-form-item label="附件" prop="invoiceAttachment"><file-upload v-model="form.invoiceAttachment" :fileSize="50" :fileType="['pdf']" /></el-form-item></el-col></el-row>
+              <el-row :gutter="20"><el-col :span="24"><el-form-item label="附件" prop="invoiceAttachment"><file-upload v-model="form.invoiceAttachment" :fileType="['pdf']" /></el-form-item></el-col></el-row>
               <el-row :gutter="20"><el-col :span="24"><el-form-item label="备注" prop="remark"><el-input v-model="form.remark" type="textarea" placeholder="请输入" /></el-form-item></el-col></el-row>
             </div>
           </section>

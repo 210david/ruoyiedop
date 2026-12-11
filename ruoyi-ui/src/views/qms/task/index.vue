@@ -235,7 +235,7 @@
                 <el-col :span="12"><el-form-item label="检验结论" prop="conclusion"><el-input v-model="form.conclusion" placeholder="如：检验合格达到出厂标准" /></el-form-item></el-col>
               </el-row>
               <el-form-item label="报告附件" prop="reportFileUrl">
-                <file-upload v-model="form.reportFileUrl" :limit="5" :file-size="30" :file-type="['pdf', 'png', 'jpg', 'jpeg']" />
+                <file-upload v-model="form.reportFileUrl" :limit="5" :file-type="['pdf', 'png', 'jpg', 'jpeg']" />
               </el-form-item>
             </div>
           </section>

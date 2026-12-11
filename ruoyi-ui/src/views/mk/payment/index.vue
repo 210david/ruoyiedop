@@ -555,7 +555,7 @@
                 </el-col>
                 <el-col :span="24">
                   <el-form-item label="收款凭证" prop="receiptAttachment">
-                    <file-upload v-model="recordFormData.receiptAttachment" :fileSize="20" />
+                    <file-upload v-model="recordFormData.receiptAttachment" />
                   </el-form-item>
                 </el-col>
                 <el-col :span="24">
