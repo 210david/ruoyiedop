@@ -527,7 +527,7 @@
                 </el-col>
               </el-row>
               <el-form-item label="隐患图片" prop="photos">
-                <image-upload v-model="hazardForm.photos" :limit="5" :file-size="50" />
+                <image-upload v-model="hazardForm.photos" :limit="5" />
               </el-form-item>
             </div>
           </section>

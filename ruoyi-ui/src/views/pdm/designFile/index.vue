@@ -192,7 +192,7 @@
               <el-row :gutter="20">
                 <el-col :span="20">
                   <el-form-item label="资料文件" prop="fileUrl">
-                    <file-upload v-model="form.fileUrl" :fileSize="50" />
+                    <file-upload v-model="form.fileUrl" />
                   </el-form-item>
                 </el-col>
               </el-row>

@@ -165,7 +165,7 @@
                 <el-col :span="12"><el-form-item label="发证日期" prop="issueDate"><el-date-picker v-model="form.issueDate" type="date" placeholder="选择日期" value-format="YYYY-MM-DD" style="width: 100%" /></el-form-item></el-col>
                 <el-col :span="12"><el-form-item label="有效期至" prop="expireDate"><el-date-picker v-model="form.expireDate" type="date" placeholder="选择日期" value-format="YYYY-MM-DD" style="width: 100%" /></el-form-item></el-col>
               </el-row>
-              <el-form-item label="附件" prop="attachment"><file-upload v-model="form.attachment" :fileSize="50" /></el-form-item>
+              <el-form-item label="附件" prop="attachment"><file-upload v-model="form.attachment" /></el-form-item>
               <el-form-item label="备注" prop="remark"><el-input v-model="form.remark" type="textarea" :rows="2" placeholder="请输入备注" /></el-form-item>
             </div>
           </section>

@@ -150,7 +150,7 @@
               <el-alert type="info" :closable="false" show-icon style="margin-bottom:12px"><template #title>SR-01：关联安全生产制度为选填弱关联（名称+附件）；SR-02：生效守则不可删除，仅可废止并留痕</template></el-alert>
               <el-row :gutter="20">
                 <el-col :span="12"><el-form-item label="关联制度名称" prop="regulationName"><el-input v-model="form.regulationName" placeholder="选填，如《安全生产管理制度》" /></el-form-item></el-col>
-                <el-col :span="12"><el-form-item label="关联制度附件" prop="regulationAttachment"><file-upload v-model="form.regulationAttachment" :file-size="50" /></el-form-item></el-col>
+                <el-col :span="12"><el-form-item label="关联制度附件" prop="regulationAttachment"><file-upload v-model="form.regulationAttachment" /></el-form-item></el-col>
               </el-row>
               <el-row :gutter="20">
                 <el-col :span="12"><el-form-item label="生效日期" prop="effectiveDate"><el-date-picker v-model="form.effectiveDate" type="date" value-format="YYYY-MM-DD" style="width: 100%" /></el-form-item></el-col>
@@ -177,7 +177,7 @@
             </div>
             <div class="rd-card-body" v-show="!collapsedCards.ec2">
               <el-form-item label="守则内容" prop="ruleContent"><el-input v-model="form.ruleContent" type="textarea" :rows="6" placeholder="请输入守则内容" /></el-form-item>
-              <el-form-item label="附件" prop="attachment"><file-upload v-model="form.attachment" :file-size="50" /></el-form-item>
+              <el-form-item label="附件" prop="attachment"><file-upload v-model="form.attachment" /></el-form-item>
               <el-form-item label="备注"><el-input v-model="form.remark" type="textarea" :rows="2" placeholder="请输入备注" /></el-form-item>
             </div>
           </section>

@@ -254,7 +254,7 @@
             </div>
             <div class="rd-card-body">
               <el-form-item label="附件" prop="attach">
-                <file-upload v-model="form.attach" :fileSize="50" />
+                <file-upload v-model="form.attach" />
               </el-form-item>
             </div>
           </section>

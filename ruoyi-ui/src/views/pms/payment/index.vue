@@ -416,7 +416,7 @@
                 </el-col>
                 <el-col :span="24">
                   <el-form-item label="付款凭证" prop="payAttachment">
-                    <file-upload v-model="recordFormData.payAttachment" :fileSize="20" />
+                    <file-upload v-model="recordFormData.payAttachment" />
                   </el-form-item>
                 </el-col>
                 <el-col :span="24">

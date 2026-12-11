@@ -197,7 +197,7 @@
             </div>
             <div class="rd-card-body" v-show="!collapsedCards.c2">
               <el-form-item label="文件附件" prop="fileUrl">
-                <file-upload v-model="form.fileUrl" :fileSize="50" />
+                <file-upload v-model="form.fileUrl" />
               </el-form-item>
             </div>
           </section>

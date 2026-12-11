@@ -255,12 +255,12 @@
         <el-row :gutter="20">
           <el-col :span="24">
             <el-form-item label="设备图片" prop="equipmentImage">
-              <image-upload v-model="form.equipmentImage" :limit="5" :fileSize="10" />
+              <image-upload v-model="form.equipmentImage" :limit="5" />
             </el-form-item>
           </el-col>
           <el-col :span="24">
             <el-form-item label="附件资料" prop="attachmentUrl">
-              <file-upload v-model="form.attachmentUrl" :fileSize="50" :fileType="['bmp', 'gif', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'pdf', 'rar', 'zip', 'gz', 'bz2', 'mp4', 'avi', 'rmvb']" />
+              <file-upload v-model="form.attachmentUrl" :fileType="['bmp', 'gif', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'pdf', 'rar', 'zip', 'gz', 'bz2', 'mp4', 'avi', 'rmvb']" />
             </el-form-item>
           </el-col>
         </el-row>

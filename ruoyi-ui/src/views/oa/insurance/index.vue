@@ -212,7 +212,7 @@
             </div>
             <div class="rd-card-body" v-show="!collapsedCards.e2">
               <el-form-item label="附件" prop="attachment">
-                <file-upload v-model="form.attachment" :limit="3" :fileSize="50" />
+                <file-upload v-model="form.attachment" :limit="3" />
               </el-form-item>
               <el-form-item label="备注" prop="remark">
                 <el-input v-model="form.remark" type="textarea" :rows="3" placeholder="请输入备注" />

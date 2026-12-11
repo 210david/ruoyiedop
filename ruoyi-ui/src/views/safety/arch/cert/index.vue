@@ -168,7 +168,7 @@
               <el-row :gutter="20">
                 <el-col :span="12"><el-form-item label="状态" prop="status"><el-radio-group v-model="form.status"><el-radio value="0">启用</el-radio><el-radio value="1">停用</el-radio></el-radio-group></el-form-item></el-col>
               </el-row>
-              <el-form-item label="附件" prop="attachment"><file-upload v-model="form.attachment" :fileSize="50" /></el-form-item>
+              <el-form-item label="附件" prop="attachment"><file-upload v-model="form.attachment" /></el-form-item>
               <el-form-item label="备注" prop="remark"><el-input v-model="form.remark" type="textarea" :rows="2" placeholder="请输入备注" /></el-form-item>
             </div>
           </section>
