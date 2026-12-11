@@ -313,7 +313,7 @@
               >
                 <el-button type="primary" icon="Upload">上传文件</el-button>
                 <template #tip>
-                  <div class="el-upload__tip">支持 doc/xls/ppt/pdf/txt/图片/压缩包(zip/rar/7z) 等格式，单文件不超过 20MB</div>
+                  <div class="el-upload__tip">支持 doc/xls/ppt/pdf/txt/图片/压缩包(zip/rar/7z) 等格式，单文件不超过 80MB</div>
                 </template>
               </el-upload>
               <!-- 自定义文件列表 -->
@@ -1391,8 +1391,8 @@ function handleBeforeAttachmentUpload(file) {
     proxy.$modal.msgError('不支持的文件格式：' + ext)
     return false
   }
-  if (file.size / 1024 / 1024 > 20) {
-    proxy.$modal.msgError('文件大小不能超过 20MB')
+  if (file.size / 1024 / 1024 > 80) {
+    proxy.$modal.msgError('文件大小不能超过 80MB')
     return false
   }
   proxy.$modal.loading('正在上传文件，请稍候...')

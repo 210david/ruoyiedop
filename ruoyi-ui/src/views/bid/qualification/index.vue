@@ -104,7 +104,7 @@
                   <template #append><el-button icon="Search" @click="openUserPicker" /></template>
                 </el-input>
               </el-form-item></el-col>
-              <el-col :span="24"><el-form-item label="扫描件" prop="fileUrl"><file-upload v-model="form.fileUrl" :disabled="isView" :fileSize="10" :fileType="['png','jpg','jpeg','gif','bmp','webp','pdf','doc','docx']" /></el-form-item></el-col>
+              <el-col :span="24"><el-form-item label="扫描件" prop="fileUrl"><file-upload v-model="form.fileUrl" :disabled="isView" :fileType="['png','jpg','jpeg','gif','bmp','webp','pdf','doc','docx']" /></el-form-item></el-col>
             </el-row>
           </div>
         </section>
