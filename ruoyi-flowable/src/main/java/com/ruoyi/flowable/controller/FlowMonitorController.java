@@ -1,5 +1,6 @@
 package com.ruoyi.flowable.controller;
 
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.ruoyi.common.annotation.Log;
@@ -172,5 +174,41 @@ public class FlowMonitorController extends BaseController
     public AjaxResult remove(@PathVariable("instanceId") String instanceId)
     {
         return toAjax(flowProcessService.deleteProcessInstance(instanceId));
+    }
+
+    /**
+     * 批量删除流程实例（逐条删除；单条失败不影响其余，最后汇总结果）
+     */
+    @Log(title = "流程监控", businessType = BusinessType.DELETE)
+    @PreAuthorize("@ss.hasPermi('flowable:monitor:remove')")
+    @DeleteMapping("/batch")
+    public AjaxResult removeBatch(@RequestBody String[] instanceIds)
+    {
+        if (instanceIds == null || instanceIds.length == 0)
+        {
+            return error("请选择要删除的流程实例");
+        }
+        int success = 0;
+        List<String> failed = new ArrayList<>();
+        for (String instanceId : instanceIds)
+        {
+            if (instanceId == null || instanceId.trim().isEmpty())
+            {
+                continue;
+            }
+            try
+            {
+                success += flowProcessService.deleteProcessInstance(instanceId.trim());
+            }
+            catch (Exception e)
+            {
+                failed.add(instanceId.trim());
+            }
+        }
+        if (failed.isEmpty())
+        {
+            return AjaxResult.success("成功删除 " + success + " 个流程实例");
+        }
+        return AjaxResult.success("成功删除 " + success + " 个，失败 " + failed.size() + " 个（可能已被其他人删除）");
     }
 }
