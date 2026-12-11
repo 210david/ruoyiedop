@@ -131,11 +131,14 @@
                 <span class="dot"></span><span>已撤销</span><span class="count">{{ statusCounts.canceled }}</span>
               </button>
             </div>
+            <el-button type="danger" plain icon="Delete" :disabled="selectedIds.length === 0" @click="handleBatchDelete"
+              v-hasPermi="['flowable:monitor:remove']">批量删除</el-button>
             <right-toolbar v-model:showSearch="showSearch" @queryTable="getList" :columns="columns" storageKey="flowable_monitor_columns" />
           </div>
 
           <div class="table-wrap">
-            <el-table ref="tableRef" v-loading="loading" :data="list" border class="app-table" @header-dragend="onHeaderDragEnd">
+            <el-table ref="tableRef" v-loading="loading" :data="list" border class="app-table" @header-dragend="onHeaderDragEnd" @selection-change="handleSelectionChange">
+              <el-table-column type="selection" width="42" align="center" />
               <el-table-column type="index" label="序号" :width="colWidth('序号', 85)" align="center" />
               <el-table-column v-if="columns.title.visible" label="流程标题" prop="title" key="title" :min-width="colWidth('title', 210)" show-overflow-tooltip>
                 <template #default="scope">
@@ -480,7 +483,7 @@
 import {
   listMonitorProcess, countMonitorProcess, getMonitorNodes,
   interveneProcess, recallMonitorProcess, assignMonitorTask, endMonitorProcess, deleteMonitorProcess,
-  reviveMonitorProcess, restartMonitorProcess
+  deleteMonitorProcessBatch, reviveMonitorProcess, restartMonitorProcess
 } from '@/api/flowable/monitor'
 import { getProcessTree } from '@/api/flowable/flow'
 import UserPicker from '@/components/UserPicker/index.vue'
@@ -895,6 +898,22 @@ function confirmRemove(row) {
     refreshAll()
   }).catch(e => {
     if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError('删除失败：' + (e?.message || e))
+  })
+}
+
+// ===== 批量删除勾选的流程实例 =====
+const selectedIds = ref([])
+function handleSelectionChange(rows) {
+  selectedIds.value = rows.map(r => r.instanceId).filter(Boolean)
+}
+function handleBatchDelete() {
+  proxy.$modal.confirm('确认删除选中的 ' + selectedIds.value.length + ' 个流程？删除后流程实例与全部审批记录将被彻底清除，不可恢复。').then(() => {
+    return deleteMonitorProcessBatch(selectedIds.value)
+  }).then(res => {
+    proxy.$modal.msgSuccess(res?.msg || '流程已删除')
+    refreshAll()
+  }).catch(e => {
+    if (e !== 'cancel' && e !== 'close') proxy.$modal.msgError('批量删除失败：' + (e?.message || e))
   })
 }
 

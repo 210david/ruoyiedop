@@ -49,3 +49,8 @@ export function endMonitorProcess(instanceId, action, reason) {
 export function deleteMonitorProcess(instanceId) {
   return request({ url: '/flowable/monitor/' + instanceId, method: 'delete' })
 }
+
+/** 流程监控：批量删除流程实例 */
+export function deleteMonitorProcessBatch(instanceIds) {
+  return request({ url: '/flowable/monitor/batch', method: 'delete', data: instanceIds })
+}
