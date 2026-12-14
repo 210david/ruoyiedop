@@ -23,7 +23,7 @@ public class WmsWaveServiceImpl implements IWmsWaveService
     private WmsOutboundOrderMapper wmsOutboundOrderMapper;
 
     @Override
-    @DataScope(deptAlias = "wms_wave")
+    @DataScope(deptAlias = "v")
     public List<WmsWave> selectWaveList(WmsWave wave)
     {
         return wmsWaveMapper.selectWaveList(wave);

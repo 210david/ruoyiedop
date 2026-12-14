@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDOP 移动端 · 盘点 设计基线 V1</title>
+<style>
+  :root{
+    --edop-color-primary:#409EFF;
+    --edop-color-primary-lift:#7CBDFF;
+    --edop-color-danger:#F56C6C;
+    --edop-color-success:#67C23A;
+    --edop-color-warning:#E6A23C;
+    --edop-dark-bg:#091020;
+    --edop-dark-bg-2:#0D1830;
+    --edop-surface-1:#141B2A;
+    --edop-surface-2:#1B2231;
+    --edop-border:rgba(255,255,255,.08);
+    --edop-border-weak:rgba(255,255,255,.06);
+    --edop-text-2:rgba(255,255,255,.62);
+    --edop-text-3:rgba(255,255,255,.42);
+    --edop-text-4:rgba(255,255,255,.26);
+    --edop-font-xs:11px;
+    --edop-font-sm:12px;
+    --edop-font-md:15px;
+    --edop-page-x:8px;
+    --edop-card-pad:8px;
+    --edop-card-gap:6px;
+    --edop-radius-card:16px;
+    --edop-duration:160ms;
+    --edop-ease:cubic-bezier(.4,0,.2,1);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;padding:40px 20px 56px;
+    display:flex;flex-direction:column;align-items:center;gap:22px;
+    background:#E8EBF1;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:#1F2430;
+  }
+  .stage-head{text-align:center}
+  .stage-head h1{margin:0;font-size:17px;font-weight:600;letter-spacing:.2px}
+  .stage-head p{margin:6px 0 0;font-size:12px;color:#6B7280}
+  .stage-head p b{color:#409EFF;font-weight:500}
+
+  .phone{
+    position:relative;width:375px;height:812px;flex:none;
+    border-radius:44px;background:var(--edop-dark-bg);
+    box-shadow:0 28px 60px rgba(9,16,32,.30),0 0 0 1px rgba(9,16,32,.06);
+    overflow:hidden;display:flex;flex-direction:column;
+  }
+  .statusbar{
+    height:44px;flex:none;padding:0 20px 0 24px;
+    display:flex;align-items:center;justify-content:space-between;
+    color:#fff;font-size:13px;font-weight:600;letter-spacing:.2px;
+    font-variant-numeric:tabular-nums;position:relative;z-index:5;
+  }
+  .statusbar-right{display:flex;align-items:center;gap:5px}
+
+  .ambient{position:absolute;top:0;left:0;right:0;height:150px;overflow:hidden;pointer-events:none;z-index:0}
+  .amb-glow{position:absolute;border-radius:50%}
+  .amb-glow-a{
+    width:520px;height:300px;left:-100px;top:-170px;
+    background:radial-gradient(closest-side,rgba(51,184,219,.18),rgba(51,184,219,0) 100%);
+  }
+  .amb-glow-b{
+    width:300px;height:300px;left:170px;top:-130px;
+    background:radial-gradient(closest-side,rgba(64,158,255,.12),rgba(64,158,255,0) 100%);
+  }
+  .amb-grid{
+    position:absolute;inset:0;
+    background-image:
+      linear-gradient(to right,rgba(255,255,255,.05) 1px,transparent 1px),
+      linear-gradient(to bottom,rgba(255,255,255,.05) 1px,transparent 1px);
+    background-size:24px 24px;
+    -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 52px,rgba(0,0,0,0) 122px);
+    mask-image:linear-gradient(to bottom,#000 0,#000 52px,rgba(0,0,0,0) 122px);
+  }
+
+  .navbar{
+    position:relative;z-index:3;flex:none;
+    height:44px;display:flex;align-items:center;gap:4px;
+    padding:0 var(--edop-page-x);
+  }
+  .nav-btn{
+    flex:none;width:34px;height:34px;display:grid;place-items:center;
+    color:#fff;background:none;border:none;border-radius:10px;cursor:pointer;
+    transition:background var(--edop-duration) var(--edop-ease),transform var(--edop-duration) var(--edop-ease);
+  }
+  .nav-btn .ico{width:20px;height:20px}
+  .nav-btn:active{background:rgba(255,255,255,.07);transform:scale(.94)}
+  .nav-title{
+    flex:1;min-width:0;margin:0;text-align:center;
+    font-size:16px;font-weight:500;line-height:34px;color:#fff;letter-spacing:.3px;
+  }
+  .nav-add{
+    flex:none;display:inline-flex;align-items:center;gap:3px;
+    height:28px;padding:0 9px 0 7px;margin-right:-2px;
+    font-family:inherit;font-size:var(--edop-font-sm);
+    color:var(--edop-color-primary-lift);background:rgba(64,158,255,.12);
+    border:1px solid rgba(64,158,255,.22);border-radius:9px;cursor:pointer;
+  }
+  .nav-add .ico{width:12px;height:12px}
+  .nav-add:active{opacity:.7}
+
+  .screen{
+    position:absolute;top:88px;left:0;right:0;bottom:0;
+    overflow-y:auto;overflow-x:hidden;
+    padding:0 var(--edop-page-x) 26px;
+    background:linear-gradient(168deg, var(--edop-dark-bg) 0%, var(--edop-dark-bg-2) 58%, var(--edop-dark-bg) 100%);
+    scrollbar-width:none;
+  }
+  .screen::-webkit-scrollbar{display:none}
+
+  .chips{
+    position:relative;z-index:1;
+    display:flex;gap:5px;overflow-x:auto;
+    margin:6px 0 0;padding:0 0 2px;
+    scrollbar-width:none;
+  }
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:none;display:inline-flex;align-items:center;gap:4px;
+    height:26px;padding:0 8px;border-radius:8px;
+    font-family:inherit;font-size:var(--edop-font-sm);
+    color:var(--edop-text-2);background:rgba(255,255,255,.05);
+    border:1px solid var(--edop-border-weak);cursor:pointer;
+    transition:all var(--edop-duration) var(--edop-ease);
+  }
+  .chip .num{font-size:10px;opacity:.7;font-variant-numeric:tabular-nums}
+  .chip.on{color:#fff;background:rgba(64,158,255,.18);border-color:rgba(64,158,255,.34)}
+  .chip.on .num{opacity:1;color:var(--edop-color-primary-lift)}
+  .chip:active{transform:scale(.97)}
+
+  .card{
+    position:relative;z-index:1;
+    margin-top:var(--edop-card-gap);
+    padding:8px var(--edop-card-pad) 7px;
+    background:var(--edop-surface-1);
+    border:1px solid var(--edop-border);
+    border-radius:var(--edop-radius-card);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    overflow:hidden;
+  }
+  .card:first-of-type{margin-top:8px}
+
+  .c-head{display:flex;align-items:center;gap:6px}
+  .c-no{
+    flex:none;font-size:12px;line-height:1.3;color:rgba(255,255,255,.80);
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.2px;
+  }
+  .tag{
+    flex:none;display:inline-flex;align-items:center;
+    height:17px;padding:0 5px;border-radius:5px;
+    font-size:9.5px;line-height:1;white-space:nowrap;
+  }
+  .tag-wait{color:#F0B261;background:rgba(230,162,60,.14)}
+  .tag-doing{color:var(--edop-color-primary-lift);background:rgba(64,158,255,.16)}
+  .tag-done{color:#9BD86B;background:rgba(103,194,58,.14)}
+  .c-time{
+    margin-left:auto;flex:none;font-size:var(--edop-font-xs);
+    color:var(--edop-text-4);font-variant-numeric:tabular-nums;
+  }
+
+  .c-meta{display:flex;align-items:center;gap:5px;margin-top:4px;min-width:0}
+  .c-wh{
+    font-size:13px;font-weight:500;line-height:1.35;color:#fff;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .type{
+    flex:none;display:inline-flex;align-items:center;
+    height:17px;padding:0 5px;border-radius:5px;
+    font-size:9.5px;line-height:1;
+  }
+  .type-full{color:var(--edop-color-primary-lift);background:rgba(64,158,255,.14)}
+  .type-sample{color:#F0B261;background:rgba(230,162,60,.14)}
+  .type-cycle{color:rgba(255,255,255,.55);background:rgba(255,255,255,.07)}
+
+  /* 盘点进度 */
+  .prog{display:flex;align-items:center;gap:6px;margin-top:7px}
+  .pbar{
+    flex:1;height:4px;border-radius:2px;overflow:hidden;
+    background:rgba(255,255,255,.09);
+  }
+  .pbar i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#4FA6FF,#7CBDFF)}
+  .pbar i.done{background:linear-gradient(90deg,#5FBF3B,#8AD768)}
+  .pbar i.zero{width:0}
+  .ptxt{
+    flex:none;font-size:10px;line-height:1.2;color:var(--edop-text-3);
+    font-variant-numeric:tabular-nums;
+  }
+  .ptxt b{font-weight:600;color:rgba(255,255,255,.86)}
+  .ptxt .pct{margin-left:3px;color:var(--edop-color-primary-lift)}
+  .ptxt.done .pct{color:#9BD86B}
+
+  /* 盘点差异 */
+  .diff{
+    display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+    margin-top:6px;padding-top:6px;
+    border-top:1px solid var(--edop-border-weak);
+    font-size:10px;line-height:1.3;color:var(--edop-text-3);
+  }
+  .dtag{
+    display:inline-flex;align-items:center;gap:3px;
+    height:17px;padding:0 5px;border-radius:5px;
+    font-size:9.5px;line-height:1;font-variant-numeric:tabular-nums;
+  }
+  .dtag-loss{color:#FF9292;background:rgba(245,108,108,.13)}
+  .dtag-gain{color:#9BD86B;background:rgba(103,194,58,.13)}
+  .dtag-flat{color:var(--edop-text-3);background:rgba(255,255,255,.05)}
+  .dfee{margin-left:auto;flex:none;font-size:10px;font-variant-numeric:tabular-nums}
+  .dfee.neg{color:#FF9292}
+  .dfee.pos{color:#9BD86B}
+
+  .c-foot{
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+    margin-top:6px;padding-top:6px;
+    border-top:1px solid var(--edop-border-weak);
+    font-size:10px;line-height:1.3;color:var(--edop-text-3);
+    font-variant-numeric:tabular-nums;
+  }
+  .c-foot b{font-weight:500;color:rgba(255,255,255,.72)}
+  .c-foot .fd{width:2px;height:2px;border-radius:50%;background:rgba(255,255,255,.20);flex:none}
+  .c-acts{margin-left:auto;display:flex;align-items:center;gap:5px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;
+    height:25px;padding:0 9px;border-radius:7px;
+    font-family:inherit;font-size:var(--edop-font-xs);font-weight:500;
+    border:1px solid transparent;cursor:pointer;
+    transition:transform var(--edop-duration) var(--edop-ease);
+  }
+  .btn:active{transform:scale(.96)}
+  .btn-main{color:#fff;background:linear-gradient(180deg,#4FA6FF,#3488E8)}
+  .btn-tonal{color:var(--edop-color-primary-lift);background:rgba(64,158,255,.12);border-color:rgba(64,158,255,.22)}
+  .btn-ghost{color:var(--edop-text-3);background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.07)}
+
+  .list-end{margin:12px 0 2px;text-align:center;font-size:10px;color:var(--edop-text-4)}
+
+  /* ============ 新建盘点弹层 ============ */
+  .mask{
+    position:absolute;inset:0;z-index:30;
+    background:rgba(4,8,16,.62);
+    opacity:0;pointer-events:none;
+    transition:opacity var(--edop-duration) var(--edop-ease);
+  }
+  .mask.on{opacity:1;pointer-events:auto}
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;z-index:31;
+    max-height:88%;display:flex;flex-direction:column;
+    background:var(--edop-surface-2);
+    border-radius:18px 18px 0 0;
+    border-top:1px solid rgba(255,255,255,.10);
+    box-shadow:0 -18px 40px rgba(0,0,0,.45);
+    transform:translateY(105%);
+    transition:transform 220ms var(--edop-ease);
+  }
+  .sheet.on{transform:translateY(0)}
+  .sheet-grip{width:32px;height:4px;border-radius:2px;background:rgba(255,255,255,.16);margin:6px auto 0}
+  .sheet-head{padding:8px 12px 6px;display:flex;align-items:flex-start;gap:8px}
+  .sheet-title{margin:0;font-size:15px;font-weight:600;color:#fff;line-height:1.3}
+  .sheet-sub{margin:3px 0 0;font-size:var(--edop-font-sm);color:var(--edop-text-3);line-height:1.4}
+  .sheet-close{
+    margin-left:auto;flex:none;width:30px;height:30px;display:grid;place-items:center;
+    color:var(--edop-text-2);background:rgba(255,255,255,.06);border:none;border-radius:9px;cursor:pointer;
+  }
+  .sheet-close .ico{width:13px;height:13px}
+  .sheet-body{padding:0 12px 4px;overflow-y:auto}
+  .sheet-foot{
+    display:flex;gap:8px;
+    padding:9px 12px calc(9px + 20px);
+    border-top:1px solid rgba(255,255,255,.08);
+  }
+  .sheet-btn{
+    flex:1;height:40px;border-radius:11px;border:1px solid transparent;
+    font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;
+    transition:transform var(--edop-duration) var(--edop-ease);
+  }
+  .sheet-btn:active{transform:scale(.98)}
+  .sheet-btn.ghost{flex:.62;color:var(--edop-text-2);background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.08)}
+  .sheet-btn.ok{color:#fff;background:linear-gradient(180deg,#4FA6FF,#3488E8);box-shadow:0 6px 16px rgba(64,158,255,.24)}
+
+  /* 盘点类型：分段控件 */
+  .seg-label{font-size:var(--edop-font-sm);color:var(--edop-text-3);margin:9px 0 5px}
+  .seg{
+    display:flex;gap:3px;padding:3px;
+    background:rgba(255,255,255,.04);
+    border:1px solid var(--edop-border-weak);border-radius:10px;
+  }
+  .seg-btn{
+    flex:1;height:30px;padding:0 2px;
+    font-family:inherit;font-size:var(--edop-font-sm);line-height:1;
+    color:var(--edop-text-2);background:none;border:none;border-radius:8px;
+    cursor:pointer;white-space:nowrap;
+    transition:all var(--edop-duration) var(--edop-ease);
+  }
+  .seg-btn.on{
+    color:#fff;font-weight:500;
+    background:rgba(64,158,255,.18);
+    box-shadow:inset 0 0 0 1px rgba(64,158,255,.34);
+  }
+  .seg-btn:active{transform:scale(.97)}
+  .seg-hint{margin:5px 0 0;font-size:10px;line-height:1.45;color:var(--edop-text-3)}
+
+  .frow{
+    display:flex;align-items:center;gap:8px;width:100%;
+    min-height:38px;padding:6px 0;
+    font-family:inherit;text-align:left;cursor:pointer;
+    background:none;border:0;border-bottom:1px solid var(--edop-border-weak);
+  }
+  .frow:last-child{border-bottom:none}
+  .fk{flex:none;width:62px;font-size:var(--edop-font-sm);color:var(--edop-text-3);line-height:1.4}
+  .req{font-style:normal;color:var(--edop-color-danger);margin-left:1px}
+  .fv{
+    flex:1;min-width:0;text-align:right;
+    font-size:13px;line-height:1.45;color:rgba(255,255,255,.92);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .fv.ph{color:var(--edop-text-4)}
+  .fv .tagline{color:var(--edop-text-3);font-size:var(--edop-font-xs);margin-left:4px}
+  .farrow{flex:none;width:12px;height:12px;color:rgba(255,255,255,.22)}
+  .finput{
+    flex:1;min-width:0;padding:0;text-align:right;
+    font-family:inherit;font-size:var(--edop-font-md);font-weight:600;color:#fff;
+    background:none;border:none;outline:none;font-variant-numeric:tabular-nums;
+  }
+  .funit{flex:none;margin-left:-4px;font-size:var(--edop-font-xs);color:var(--edop-text-3)}
+
+  .sheet-note{
+    display:flex;align-items:flex-start;gap:4px;
+    margin:8px 0 2px;font-size:10px;line-height:1.5;color:var(--edop-text-3);
+  }
+  .sheet-note .ico{flex:none;width:11px;height:11px;margin-top:1px;color:var(--edop-color-primary-lift)}
+
+  .toast{
+    position:absolute;left:50%;bottom:96px;z-index:40;
+    transform:translate(-50%,10px);
+    padding:8px 14px;border-radius:10px;
+    background:rgba(28,36,52,.96);border:1px solid rgba(255,255,255,.10);
+    font-size:var(--edop-font-sm);color:#fff;white-space:nowrap;
+    opacity:0;pointer-events:none;
+    transition:opacity 200ms var(--edop-ease),transform 200ms var(--edop-ease);
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  .ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+  .home-bar{
+    position:absolute;left:50%;bottom:8px;transform:translateX(-50%);
+    width:134px;height:5px;border-radius:3px;background:rgba(255,255,255,.30);z-index:25;
+  }
+
+  .notes{max-width:375px;font-size:12px;line-height:1.7;color:#5B6472}
+  .notes b{color:#1F2430;font-weight:500}
+  .notes code{font-size:11px;padding:1px 4px;border-radius:4px;background:#DCE1EA;color:#3B4453}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.6 5.4 8 12l6.6 6.6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9.2 5.4 15.8 12l-6.6 6.6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.6v12.8M5.6 12h12.8"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.4 12.6 9.8 17l8.8-9.4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2"/><path d="M12 8.1v.9"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.4" width="14" height="9.6" rx="2.4"/><path d="M8.4 10.4V7.8a3.6 3.6 0 0 1 7.2 0v2.6"/></symbol>
+</svg>
+
+<div class="stage-head">
+  <h1>EDOP 移动端 · 盘点</h1>
+  <p>设计基线 V1　<b>375 × 812</b>　进度可视 · 差异前置 · 类型分支</p>
+</div>
+
+<div class="phone">
+  <div class="statusbar">
+    <span>9:41</span>
+    <div class="statusbar-right">
+      <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor" aria-hidden="true">
+        <rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/>
+        <rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".35"/>
+      </svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M1 4.2a10 10 0 0 1 14 0"/><path d="M3.6 6.8a6.3 6.3 0 0 1 8.8 0"/><path d="M6.3 9.2a2.5 2.5 0 0 1 3.4 0"/>
+      </svg>
+      <svg width="25" height="12" viewBox="0 0 25 12" fill="none" aria-hidden="true">
+        <rect x="0.5" y="0.5" width="21" height="11" rx="3.2" stroke="currentColor" opacity=".45"/>
+        <rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor"/>
+        <path d="M23 4.2v3.6a2 2 0 0 0 0-3.6z" fill="currentColor" opacity=".45"/>
+      </svg>
+    </div>
+  </div>
+
+  <header class="navbar">
+    <button type="button" class="nav-btn" aria-label="返回">
+      <svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>
+    </button>
+    <h1 class="nav-title">盘点</h1>
+    <button type="button" class="nav-add" onclick="openSheet()">
+      <svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>
+      新建
+    </button>
+  </header>
+
+  <div class="screen">
+
+    <div class="ambient" aria-hidden="true">
+      <span class="amb-glow amb-glow-a"></span>
+      <span class="amb-glow amb-glow-b"></span>
+      <span class="amb-grid"></span>
+    </div>
+
+    <div class="chips">
+      <button type="button" class="chip on">全部 <span class="num">4</span></button>
+      <button type="button" class="chip" onclick="toast('筛选：待盘点')">待盘点 <span class="num">1</span></button>
+      <button type="button" class="chip" onclick="toast('筛选：盘点中')">盘点中 <span class="num">1</span></button>
+      <button type="button" class="chip" onclick="toast('筛选：待审批')">待审批 <span class="num">1</span></button>
+      <button type="button" class="chip" onclick="toast('筛选：已完成')">已完成</button>
+    </div>
+
+    <!-- 盘点中 -->
+    <article class="card">
+      <div class="c-head">
+        <span class="c-no">PD20261214-001</span>
+        <span class="tag tag-doing">盘点中</span>
+        <span class="c-time">09:20</span>
+      </div>
+
+      <div class="c-meta">
+        <span class="c-wh">一号原料仓</span>
+        <span class="type type-full">全盘</span>
+      </div>
+
+      <div class="prog">
+        <span class="pbar"><i style="width:75%"></i></span>
+        <span class="ptxt">已盘 <b>18</b>/24<span class="pct">75%</span></span>
+      </div>
+
+      <div class="diff">
+        <span class="dtag dtag-loss">盘亏 2 项</span>
+        <span class="dtag dtag-gain">盘盈 1 项</span>
+        <span class="dfee neg">-¥860</span>
+      </div>
+
+      <div class="c-foot">
+        <span>原料 A 区</span>
+        <span class="fd"></span>
+        <span>张伟 执行中</span>
+        <span class="c-acts">
+          <button type="button" class="btn btn-main" onclick="toast('继续盘点：第 19 项')">继续盘点</button>
+        </span>
+      </div>
+    </article>
+
+    <!-- 待审批 -->
+    <article class="card">
+      <div class="c-head">
+        <span class="c-no">PD20261213-004</span>
+        <span class="tag tag-wait">待审批</span>
+        <span class="c-time">昨天</span>
+      </div>
+
+      <div class="c-meta">
+        <span class="c-wh">二号辅料仓</span>
+        <span class="type type-sample">抽盘 30%</span>
+      </div>
+
+      <div class="prog">
+        <span class="pbar"><i class="done" style="width:100%"></i></span>
+        <span class="ptxt done">已盘 <b>40</b>/40<span class="pct">100%</span></span>
+      </div>
+
+      <div class="diff">
+        <span class="dtag dtag-loss">盘亏 3 项</span>
+        <span class="dtag dtag-flat">盘盈 0</span>
+        <span class="dfee neg">-¥1,260</span>
+      </div>
+
+      <div class="c-foot">
+        <span>张伟 提交 17:02</span>
+        <span class="c-acts">
+          <button type="button" class="btn btn-tonal" onclick="toast('打开盘点审批')">审批</button>
+        </span>
+      </div>
+    </article>
+
+    <!-- 待盘点 -->
+    <article class="card">
+      <div class="c-head">
+        <span class="c-no">PD20261214-002</span>
+        <span class="tag tag-wait">待盘点</span>
+        <span class="c-time">未开始</span>
+      </div>
+
+      <div class="c-meta">
+        <span class="c-wh">成品仓</span>
+        <span class="type type-full">全盘</span>
+      </div>
+
+      <div class="prog">
+        <span class="pbar"><i class="zero"></i></span>
+        <span class="ptxt">应盘 <b>86</b> 项<span class="pct">0%</span></span>
+      </div>
+
+      <div class="c-foot">
+        <span>计划 12-15</span>
+        <span class="fd"></span>
+        <span>按库存快照生成</span>
+        <span class="c-acts">
+          <button type="button" class="btn btn-main" onclick="toast('已开始盘点')">开始盘点</button>
+        </span>
+      </div>
+    </article>
+
+    <!-- 已完成 -->
+    <article class="card">
+      <div class="c-head">
+        <span class="c-no">PD20261212-007</span>
+        <span class="tag tag-done">已完成</span>
+        <span class="c-time">12-12</span>
+      </div>
+
+      <div class="c-meta">
+        <span class="c-wh">一号原料仓</span>
+        <span class="type type-cycle">循环盘 第 2 轮</span>
+      </div>
+
+      <div class="prog">
+        <span class="pbar"><i class="done" style="width:100%"></i></span>
+        <span class="ptxt done">已盘 <b>12</b>/12<span class="pct">100%</span></span>
+      </div>
+
+      <div class="diff">
+        <span class="dtag dtag-flat">无差异</span>
+        <span class="dfee pos">±¥0</span>
+      </div>
+
+      <div class="c-foot">
+        <span>完成 12-12 18:05</span>
+        <span class="fd"></span>
+        <span>库存已调平</span>
+      </div>
+    </article>
+
+    <p class="list-end">没有更多了</p>
+  </div>
+
+  <div class="home-bar" aria-hidden="true"></div>
+
+  <div class="mask" id="mask" onclick="closeSheet()"></div>
+
+  <!-- 新建盘点单 -->
+  <div class="sheet" id="createSheet">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <div>
+        <h3 class="sheet-title">新建盘点单</h3>
+        <p class="sheet-sub">保存时按当前库存快照生成盘点明细</p>
+      </div>
+      <button type="button" class="sheet-close" onclick="closeSheet()" aria-label="关闭">
+        <svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+    </div>
+
+    <div class="sheet-body">
+
+      <div class="fields">
+        <button type="button" class="frow" onclick="toast('选择盘点仓库')">
+          <span class="fk">盘点仓库<i class="req">*</i></span>
+          <span class="fv">二号辅料仓<span class="tagline">WH-02</span></span>
+          <svg class="farrow ico" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </button>
+
+        <button type="button" class="frow" onclick="toast('选择盘点库区，或保持全仓')">
+          <span class="fk">盘点库区</span>
+          <span class="fv ph">全仓库（可选）</span>
+          <svg class="farrow ico" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </button>
+      </div>
+
+      <p class="seg-label">盘点类型<i class="req">*</i></p>
+      <div class="seg">
+        <button type="button" class="seg-btn" data-t="0" onclick="pickType(this)">全盘</button>
+        <button type="button" class="seg-btn on" data-t="1" onclick="pickType(this)">抽盘</button>
+        <button type="button" class="seg-btn" data-t="2" onclick="pickType(this)">循环盘</button>
+      </div>
+      <p class="seg-hint" id="segHint">按比例抽取库存明细，适合日常抽检快速核对</p>
+
+      <div class="fields">
+        <label class="frow" id="ratioRow">
+          <span class="fk">抽样比例</span>
+          <input class="finput" type="text" inputmode="numeric" value="30" aria-label="抽样比例">
+          <span class="funit">%</span>
+        </label>
+
+        <button type="button" class="frow" style="display:none" id="cycleRow" onclick="toast('选择循环轮次')">
+          <span class="fk">循环批次</span>
+          <span class="fv">第 2 轮（共 4 轮）</span>
+          <svg class="farrow ico" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </button>
+
+        <button type="button" class="frow" onclick="toast('打开日期选择器')">
+          <span class="fk">计划日期<i class="req">*</i></span>
+          <span class="fv">2026-12-15<span class="tagline">周二</span></span>
+          <svg class="farrow ico" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </button>
+
+        <button type="button" class="frow" onclick="toast('打开备注输入')">
+          <span class="fk">备注</span>
+          <span class="fv ph">选填，如盘点原因</span>
+          <svg class="farrow ico" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </button>
+      </div>
+
+      <p class="sheet-note">
+        <svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>
+        盘点期间该仓库库存冻结，不允许出入库；保存后可在盘点详情中逐项录入实盘数。
+      </p>
+    </div>
+
+    <div class="sheet-foot">
+      <button type="button" class="sheet-btn ghost" onclick="closeSheet()">取消</button>
+      <button type="button" class="sheet-btn ok" onclick="closeSheet();toast('已创建盘点单，快照 40 项')">创建盘点单</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">已保存</div>
+</div>
+
+<p class="notes">
+  <b>本页改动：</b>① 列表卡新增 <b>盘点进度条 + 已盘/应盘 + 百分比</b>，未开始、盘点中、已完成三种状态用 0% / 蓝 / 绿 区分，不必进详情判断进度；② 差异前置：盘亏、盘盈各用小标签列出，右侧给 <b>差异金额</b>（盘亏红、无差异灰），审批人一眼判断要不要点开；③ 盘点类型做成仓库名后的紧凑标签（全盘 / 抽盘 30% / 循环盘 第 2 轮），把抽样比例、轮次这类参数带到单据表面；④ 新建弹层用 <b>分段控件选类型 + 条件字段联动</b>（抽盘出「抽样比例」、循环盘出「循环批次」、全盘两者都不出现），替代原来「先选类型再回填字段」的弹层；⑤ 补上「盘点期间库存冻结」这条业务后果，原来只在代码里有，界面上没告诉人。<br>
+  <b>未改动：</b>5 种状态流转（0 待盘点 / 1 盘点中 / 2 待审批 / 3 已完成 / 4 已作废）、3 种盘点类型取值、库区仅在 <code>enableLocation=1</code> 时可选、快照生成明细与审批后才调平库存。
+</p>
+
+<script>
+  var HINTS = {
+    '0': '按仓库全量生成盘点明细，适合月度、年度盘点',
+    '1': '按比例抽取库存明细，适合日常抽检快速核对',
+    '2': '按轮次分批覆盖全部库位，适合高价值物料高频核对'
+  }
+  function pickType(btn) {
+    document.querySelectorAll('.seg-btn').forEach(function (b) { b.classList.remove('on') })
+    btn.classList.add('on')
+    var t = btn.dataset.t
+    document.getElementById('segHint').textContent = HINTS[t]
+    document.getElementById('ratioRow').style.display = t === '1' ? '' : 'none'
+    document.getElementById('cycleRow').style.display = t === '2' ? '' : 'none'
+  }
+
+  var mask = document.getElementById('mask')
+  var sheet = document.getElementById('createSheet')
+  function openSheet() {
+    sheet.classList.add('on')
+    mask.classList.add('on')
+  }
+  function closeSheet() {
+    sheet.classList.remove('on')
+    mask.classList.remove('on')
+  }
+
+  var toastEl = document.getElementById('toast')
+  var toastTimer = null
+  function toast(msg) {
+    toastEl.textContent = msg
+    toastEl.classList.add('on')
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(function () { toastEl.classList.remove('on') }, 1700)
+  }
+</script>
+
+<script>
+(function(){
+  if(window.__NAV_BOUND__) return; window.__NAV_BOUND__=true;
+  var rules = [];
+  function bindJump(el,to){
+    if(!el||!to) return;
+    el.style.cursor='pointer';
+    el.addEventListener('click',function(){ location.href=to; });
+  }
+  rules.forEach(function(r){
+    var els=document.querySelectorAll(r[0]);
+    Array.prototype.forEach.call(els,function(el){
+      if(r[1] && (el.textContent||'').indexOf(r[1])<0) return;
+      if(/\bis-off\b/.test(el.className)) return;
+      bindJump(el,r[2]);
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.nav-item'),function(el){
+    var t=(el.textContent||'').replace(/\s/g,'');
+    var to = t.indexOf('首页')>=0?'home-v1.html' : t.indexOf('应用')>=0?'apps-v1.html' : t.indexOf('工作流')>=0?'flow-v1.html' : t.indexOf('消息')>=0?'msg-v1.html' : t.indexOf('我的')>=0?'profile-v1.html' : '';
+    if(to){ el.style.cursor='pointer'; el.addEventListener('click',function(){ location.href=to; }); }
+  });
+  var FALLBACK = "wms-v1.html";
+  Array.prototype.forEach.call(document.querySelectorAll('[aria-label="返回"],.back'),function(el){
+    el.style.cursor='pointer';
+    el.addEventListener('click',function(){
+      var fb = FALLBACK || 'home-v1.html';
+      var start = location.href;
+      var timer = setTimeout(function(){ if(location.href===start) location.href=fb; }, 220);
+      if(history.length>1){ history.back(); setTimeout(function(){ clearTimeout(timer); },300); }
+      else location.href=fb;
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDOP 移动端 · 新建出库 设计基线 V1</title>
+<style>
+  :root{
+    --edop-color-primary:#409EFF;
+    --edop-color-primary-soft:rgba(64,158,255,.12);
+    --edop-color-primary-lift:#7CBDFF;
+    --edop-color-danger:#F56C6C;
+    --edop-color-success:#67C23A;
+    --edop-color-warning:#E6A23C;
+    --edop-dark-bg:#091020;
+    --edop-dark-bg-2:#0D1830;
+    --edop-surface-1:#141B2A;
+    --edop-surface-2:#1B2231;
+    --edop-border:rgba(255,255,255,.08);
+    --edop-border-weak:rgba(255,255,255,.06);
+    --edop-text-2:rgba(255,255,255,.62);
+    --edop-text-3:rgba(255,255,255,.42);
+    --edop-text-4:rgba(255,255,255,.26);
+    --edop-font-xs:11px;
+    --edop-font-sm:12px;
+    --edop-font-md:15px;
+    --edop-page-x:8px;
+    --edop-card-pad:8px;
+    --edop-card-gap:6px;
+    --edop-radius-card:16px;
+    --edop-duration:160ms;
+    --edop-ease:cubic-bezier(.4,0,.2,1);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;padding:40px 20px 56px;
+    display:flex;flex-direction:column;align-items:center;gap:22px;
+    background:#E8EBF1;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:#1F2430;
+  }
+  .stage-head{text-align:center}
+  .stage-head h1{margin:0;font-size:17px;font-weight:600;letter-spacing:.2px}
+  .stage-head p{margin:6px 0 0;font-size:12px;color:#6B7280}
+  .stage-head p b{color:#409EFF;font-weight:500}
+
+  .phone{
+    position:relative;width:375px;height:812px;flex:none;
+    border-radius:44px;background:var(--edop-dark-bg);
+    box-shadow:0 28px 60px rgba(9,16,32,.30),0 0 0 1px rgba(9,16,32,.06);
+    overflow:hidden;display:flex;flex-direction:column;
+  }
+  .statusbar{
+    height:44px;flex:none;padding:0 20px 0 24px;
+    display:flex;align-items:center;justify-content:space-between;
+    color:#fff;font-size:13px;font-weight:600;letter-spacing:.2px;
+    font-variant-numeric:tabular-nums;position:relative;z-index:5;
+  }
+  .statusbar-right{display:flex;align-items:center;gap:5px}
+
+  .ambient{position:absolute;top:0;left:0;right:0;height:150px;overflow:hidden;pointer-events:none;z-index:0}
+  .amb-glow{position:absolute;border-radius:50%}
+  .amb-glow-a{
+    width:520px;height:300px;left:-100px;top:-170px;
+    background:radial-gradient(closest-side,rgba(230,162,60,.16),rgba(230,162,60,0) 100%);
+  }
+  .amb-glow-b{
+    width:300px;height:300px;left:170px;top:-130px;
+    background:radial-gradient(closest-side,rgba(64,158,255,.14),rgba(64,158,255,0) 100%);
+  }
+  .amb-grid{
+    position:absolute;inset:0;
+    background-image:
+      linear-gradient(to right,rgba(255,255,255,.05) 1px,transparent 1px),
+      linear-gradient(to bottom,rgba(255,255,255,.05) 1px,transparent 1px);
+    background-size:24px 24px;
+    -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 52px,rgba(0,0,0,0) 122px);
+    mask-image:linear-gradient(to bottom,#000 0,#000 52px,rgba(0,0,0,0) 122px);
+  }
+
+  .navbar{
+    position:relative;z-index:3;flex:none;
+    height:44px;display:flex;align-items:center;gap:4px;
+    padding:0 var(--edop-page-x);
+  }
+  .nav-btn{
+    flex:none;width:34px;height:34px;display:grid;place-items:center;
+    color:#fff;background:none;border:none;border-radius:10px;cursor:pointer;
+    transition:background var(--edop-duration) var(--edop-ease),transform var(--edop-duration) var(--edop-ease);
+  }
+  .nav-btn .ico{width:20px;height:20px}
+  .nav-btn:active{background:rgba(255,255,255,.07);transform:scale(.94)}
+  .nav-title{
+    flex:1;min-width:0;margin:0;text-align:center;
+    font-size:16px;font-weight:500;line-height:34px;color:#fff;letter-spacing:.3px;
+  }
+  .nav-scan{
+    flex:none;display:inline-flex;align-items:center;gap:3px;
+    height:28px;padding:0 8px 0 6px;margin-right:-2px;
+    font-family:inherit;font-size:var(--edop-font-sm);
+    color:#F0B261;background:rgba(230,162,60,.12);
+    border:1px solid rgba(230,162,60,.22);border-radius:9px;cursor:pointer;
+  }
+  .nav-scan .ico{width:13px;height:13px}
+  .nav-scan:active{opacity:.7}
+
+  .screen{
+    position:absolute;top:88px;left:0;right:0;bottom:0;
+    overflow-y:auto;overflow-x:hidden;
+    padding:0 var(--edop-page-x) 80px;
+    background:linear-gradient(168deg, var(--edop-dark-bg) 0%, var(--edop-dark-bg-2) 58%, var(--edop-dark-bg) 100%);
+    scrollbar-width:none;
+  }
+  .screen::-webkit-scrollbar{display:none}
+
+  .card{
+    position:relative;z-index:1;
+    margin-top:var(--edop-card-gap);
+    background:var(--edop-surface-1);
+    border:1px solid var(--edop-border);
+    border-radius:var(--edop-radius-card);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    overflow:hidden;
+  }
+  .card:first-child{margin-top:8px}
+
+  .panel-head{
+    display:flex;align-items:center;gap:6px;
+    padding:7px var(--edop-card-pad);
+    border-bottom:1px solid rgba(255,255,255,.10);
+  }
+  .g-bar{flex:none;width:3px;height:14px;border-radius:2px;background:var(--edop-color-primary)}
+  .panel-head h2{margin:0;font-size:var(--edop-font-md);font-weight:500;color:#fff;line-height:1.2}
+  .panel-sub{margin:0;font-size:var(--edop-font-sm);color:var(--edop-text-3);line-height:1.2}
+  .head-spacer{flex:1}
+  .head-act{
+    flex:none;display:inline-flex;align-items:center;gap:3px;
+    height:24px;padding:0 8px 0 6px;margin-right:-2px;
+    font-family:inherit;font-size:var(--edop-font-sm);
+    color:var(--edop-color-primary-lift);
+    background:rgba(64,158,255,.10);border:1px solid rgba(64,158,255,.18);
+    border-radius:8px;cursor:pointer;
+  }
+  .head-act .ico{width:12px;height:12px}
+  .head-act:active{opacity:.7}
+
+  .seg{
+    display:flex;gap:3px;
+    margin:7px var(--edop-card-pad) 0;padding:3px;
+    background:rgba(255,255,255,.04);
+    border:1px solid var(--edop-border-weak);
+    border-radius:10px;
+  }
+  .seg-btn{
+    flex:1;height:29px;padding:0 2px;
+    font-family:inherit;font-size:var(--edop-font-sm);line-height:1;
+    color:var(--edop-text-2);background:none;border:none;border-radius:8px;
+    cursor:pointer;white-space:nowrap;
+    transition:all var(--edop-duration) var(--edop-ease);
+  }
+  .seg-btn.on{
+    color:#fff;font-weight:500;
+    background:rgba(230,162,60,.18);
+    box-shadow:inset 0 0 0 1px rgba(230,162,60,.36);
+  }
+  .seg-btn:active{transform:scale(.97)}
+
+  .fields{padding:1px var(--edop-card-pad) 0}
+  .frow{
+    display:flex;align-items:center;gap:8px;width:100%;
+    min-height:34px;padding:4px 0;
+    font-family:inherit;text-align:left;cursor:pointer;
+    background:none;border:0;border-bottom:1px solid var(--edop-border-weak);
+  }
+  .frow:last-child{border-bottom:none}
+  .fk{flex:none;width:62px;font-size:var(--edop-font-sm);color:var(--edop-text-3);line-height:1.4}
+  .req{font-style:normal;color:var(--edop-color-danger);margin-left:1px}
+  .fv{
+    flex:1;min-width:0;text-align:right;
+    font-size:13px;line-height:1.45;color:rgba(255,255,255,.92);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .fv.ph{color:var(--edop-text-4)}
+  .fv .tagline{color:var(--edop-text-3);font-size:var(--edop-font-xs);margin-left:4px}
+  .farrow{flex:none;width:12px;height:12px;color:rgba(255,255,255,.22)}
+
+  .mode{
+    margin:0 calc(var(--edop-card-pad) * -1);
+    padding:5px var(--edop-card-pad) 6px;
+    background:rgba(230,162,60,.06);
+    border-top:1px solid var(--edop-border-weak);
+    border-bottom:1px solid var(--edop-border-weak);
+  }
+  .mode-row{
+    display:flex;align-items:center;gap:5px;
+    font-size:var(--edop-font-xs);line-height:1.3;color:#F0B261;
+  }
+  .mode-row .ico{width:12px;height:12px;flex:none}
+  .mode-row b{font-weight:500}
+  .mode-end{margin-left:auto;flex:none;color:var(--edop-text-3)}
+  .mode-sub{margin:3px 0 0 17px;font-size:10px;line-height:1.45;color:var(--edop-text-3)}
+
+  .dlist{padding:6px var(--edop-card-pad) 0}
+  .dcard{
+    padding:5px 8px 7px;
+    background:rgba(255,255,255,.035);
+    border:1px solid rgba(255,255,255,.05);
+    border-radius:11px;
+  }
+  .dcard + .dcard{margin-top:4px}
+  .dtop{display:flex;align-items:flex-start;gap:6px}
+  .d-idx{
+    flex:none;width:14px;height:14px;margin-top:1.5px;
+    display:grid;place-items:center;border-radius:4px;
+    background:rgba(255,255,255,.07);color:var(--edop-text-3);
+    font-size:9.5px;line-height:1;font-variant-numeric:tabular-nums;
+  }
+  .d-main{flex:1;min-width:0}
+  .d-name{
+    display:block;font-size:13px;font-weight:500;line-height:1.35;color:#fff;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .d-code{
+    display:block;margin-top:1px;font-size:10px;line-height:1.35;color:var(--edop-text-3);
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .d-del{
+    flex:none;width:20px;height:20px;margin:-2px -2px 0 0;
+    display:grid;place-items:center;
+    color:rgba(255,255,255,.26);background:none;border:none;border-radius:6px;cursor:pointer;
+  }
+  .d-del .ico{width:14px;height:14px}
+  .d-del:active{color:var(--edop-color-danger)}
+
+  /* 库存元信息：批次 / 库位 / 可用 */
+  .dmeta{
+    display:flex;align-items:center;gap:7px;flex-wrap:wrap;
+    margin:4px 0 0 20px;
+    font-size:10px;line-height:1.35;color:var(--edop-text-3);
+    font-variant-numeric:tabular-nums;
+  }
+  .dmeta b{font-weight:500;color:rgba(255,255,255,.78)}
+  .dmeta .mdot{width:2px;height:2px;border-radius:50%;background:rgba(255,255,255,.20);flex:none}
+
+  /* 数量行：输入 + 全部 */
+  .qrow{display:flex;align-items:center;gap:6px;margin-top:5px}
+  .qlabel{flex:none;width:52px;font-size:10px;color:var(--edop-text-4)}
+  .dbox{position:relative;flex:1;min-width:0}
+  .dbox input{
+    width:100%;height:30px;padding:0 8px;
+    font-family:inherit;font-size:var(--edop-font-sm);
+    color:#fff;background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.07);border-radius:8px;
+    outline:none;color-scheme:dark;font-variant-numeric:tabular-nums;
+  }
+  .dbox input:focus{border-color:rgba(230,162,60,.45);background:rgba(230,162,60,.07)}
+  .dbox.qty input{padding-right:26px;font-size:var(--edop-font-md);font-weight:600;letter-spacing:.2px}
+  .dunit{
+    position:absolute;right:8px;top:50%;transform:translateY(-50%);
+    font-size:10px;color:var(--edop-text-3);pointer-events:none;
+  }
+  .qall{
+    flex:none;height:26px;padding:0 7px;border-radius:7px;
+    font-family:inherit;font-size:10px;color:var(--edop-color-primary-lift);
+    background:rgba(64,158,255,.12);border:1px solid rgba(64,158,255,.20);
+    cursor:pointer;
+  }
+  .qall:active{opacity:.7}
+
+  /* 占用条 + 出库后余量 */
+  .usage{display:flex;align-items:center;gap:6px;margin:5px 0 0 52px}
+  .ubar{
+    flex:1;height:3px;border-radius:2px;overflow:hidden;
+    background:rgba(255,255,255,.09);
+  }
+  .ubar i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#4FA6FF,#7CBDFF)}
+  .ubar i.warn{background:linear-gradient(90deg,#D98A26,#F0B261)}
+  .utxt{
+    flex:none;font-size:9.5px;line-height:1.2;color:var(--edop-text-3);
+    font-variant-numeric:tabular-nums;
+  }
+  .utxt b{font-weight:500;color:rgba(255,255,255,.72)}
+  .utxt.warn b{color:#F0B261}
+
+  .addline{
+    display:flex;align-items:center;justify-content:center;gap:4px;
+    width:100%;height:29px;margin:4px 0 6px;
+    font-family:inherit;font-size:var(--edop-font-sm);
+    color:var(--edop-color-primary-lift);
+    background:rgba(64,158,255,.06);
+    border:1px dashed rgba(64,158,255,.30);border-radius:10px;
+    cursor:pointer;
+  }
+  .addline .ico{width:13px;height:13px}
+  .addline:active{background:rgba(64,158,255,.12)}
+
+  .dsum{
+    display:flex;align-items:center;gap:6px;
+    padding:5px var(--edop-card-pad);
+    border-top:1px solid rgba(255,255,255,.10);
+    font-size:var(--edop-font-xs);line-height:1.3;color:var(--edop-text-3);
+    font-variant-numeric:tabular-nums;
+  }
+  .dsum b{color:rgba(255,255,255,.78);font-weight:600}
+  .dsum .s-dot{width:2px;height:2px;border-radius:50%;background:rgba(255,255,255,.24);flex:none}
+  .dsum .s-flag{
+    margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:3px;
+    color:#F0B261;font-size:10px;
+  }
+  .dsum .s-flag .ico{width:11px;height:11px}
+
+  .actionbar{
+    position:absolute;left:0;right:0;bottom:0;z-index:20;
+    display:flex;align-items:center;gap:8px;
+    padding:8px var(--edop-page-x) calc(8px + 18px);
+    background:linear-gradient(180deg,rgba(9,16,32,.86),rgba(9,16,32,.97));
+    border-top:1px solid rgba(255,255,255,.08);
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  }
+  .bar-sum{flex:none;display:flex;flex-direction:column;gap:1px;padding-left:2px;min-width:0}
+  .bar-sum .v{
+    font-size:13px;font-weight:600;color:#fff;line-height:1.2;
+    font-variant-numeric:tabular-nums;
+  }
+  .bar-sum .k{font-size:10px;color:#F0B261;line-height:1.2}
+  .act-save{
+    flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+    height:40px;border-radius:11px;border:none;
+    font-family:inherit;font-size:var(--edop-font-md);font-weight:500;color:#fff;
+    background:linear-gradient(180deg,#E8A93F,#D08F27);
+    box-shadow:0 6px 16px rgba(230,162,60,.24);
+    cursor:pointer;
+    transition:transform var(--edop-duration) var(--edop-ease);
+  }
+  .act-save .ico{width:15px;height:15px}
+  .act-save:active{transform:scale(.97)}
+
+  .mask{
+    position:absolute;inset:0;z-index:30;
+    background:rgba(4,8,16,.62);
+    opacity:0;pointer-events:none;
+    transition:opacity var(--edop-duration) var(--edop-ease);
+  }
+  .mask.on{opacity:1;pointer-events:auto}
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;z-index:31;
+    max-height:78%;display:flex;flex-direction:column;
+    background:var(--edop-surface-2);
+    border-radius:18px 18px 0 0;
+    border-top:1px solid rgba(255,255,255,.10);
+    box-shadow:0 -18px 40px rgba(0,0,0,.45);
+    transform:translateY(105%);
+    transition:transform 220ms var(--edop-ease);
+  }
+  .sheet.on{transform:translateY(0)}
+  .sheet-grip{width:32px;height:4px;border-radius:2px;background:rgba(255,255,255,.16);margin:6px auto 0}
+  .sheet-head{padding:8px 12px 6px;display:flex;align-items:flex-start;gap:8px}
+  .sheet-title{margin:0;font-size:15px;font-weight:600;color:#fff;line-height:1.3}
+  .sheet-sub{margin:3px 0 0;font-size:var(--edop-font-sm);color:var(--edop-text-3);line-height:1.4}
+  .sheet-close{
+    margin-left:auto;flex:none;width:30px;height:30px;display:grid;place-items:center;
+    color:var(--edop-text-2);background:rgba(255,255,255,.06);border:none;border-radius:9px;cursor:pointer;
+  }
+  .sheet-close .ico{width:13px;height:13px}
+  .sheet-body{padding:0 12px 22px;overflow-y:auto}
+  .searchbar{
+    display:flex;align-items:center;gap:6px;
+    height:34px;padding:0 9px;margin:2px 0 8px;
+    background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.07);border-radius:9px;
+  }
+  .searchbar .ico{width:13px;height:13px;flex:none;color:var(--edop-text-3)}
+  .searchbar input{
+    flex:1;min-width:0;height:100%;padding:0;
+    font-family:inherit;font-size:var(--edop-font-sm);color:#fff;
+    background:none;border:none;outline:none;
+  }
+  .searchbar input::placeholder{color:var(--edop-text-4)}
+  .opt{
+    width:100%;display:flex;align-items:center;gap:8px;
+    padding:8px 4px;background:none;border:none;
+    border-top:1px solid var(--edop-border-weak);
+    text-align:left;font-family:inherit;cursor:pointer;border-radius:8px;
+  }
+  .opt:first-of-type{border-top:none}
+  .opt:active{background:rgba(255,255,255,.04)}
+  .opt-ico{
+    flex:none;width:30px;height:30px;display:grid;place-items:center;
+    border-radius:8px;color:var(--edop-color-primary-lift);
+    background:rgba(64,158,255,.10);border:1px solid rgba(64,158,255,.16);
+  }
+  .opt-ico .ico{width:15px;height:15px}
+  .opt-main{flex:1;min-width:0}
+  .opt-title{
+    display:block;font-size:13px;line-height:1.35;color:#fff;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .opt-sub{
+    display:block;margin-top:2px;font-size:var(--edop-font-xs);line-height:1.35;color:var(--edop-text-3);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .opt-extra{flex:none;font-size:var(--edop-font-xs);color:var(--edop-text-3);font-variant-numeric:tabular-nums}
+  .opt-check{flex:none;width:14px;height:14px;color:var(--edop-color-primary)}
+  .opt.is-on .opt-title{color:var(--edop-color-primary-lift)}
+
+  .toast{
+    position:absolute;left:50%;bottom:104px;z-index:40;
+    transform:translate(-50%,10px);
+    padding:8px 14px;border-radius:10px;
+    background:rgba(28,36,52,.96);border:1px solid rgba(255,255,255,.10);
+    font-size:var(--edop-font-sm);color:#fff;white-space:nowrap;
+    opacity:0;pointer-events:none;
+    transition:opacity 200ms var(--edop-ease),transform 200ms var(--edop-ease);
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  .ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+  .notes{max-width:375px;font-size:12px;line-height:1.7;color:#5B6472}
+  .notes b{color:#1F2430;font-weight:500}
+  .notes code{font-size:11px;padding:1px 4px;border-radius:4px;background:#DCE1EA;color:#3B4453}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.6 5.4 8 12l6.6 6.6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9.2 5.4 15.8 12l-6.6 6.6"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 8V5.2h2.8M20 8V5.2h-2.8M4 16v2.8h2.8M20 16v2.8h-2.8"/><path d="M3.6 12h16.8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.6v12.8M5.6 12h12.8"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5.6 7.4h12.8M9.4 7.4V5.6h5.2v1.8"/><path d="M7.2 7.4l.8 11.2a1.6 1.6 0 0 0 1.6 1.4h4.8a1.6 1.6 0 0 0 1.6-1.4l.8-11.2"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V8.4M7.6 12.4 12 8l4.4 4.4"/><path d="M5 4.4h14"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 7.6 12 4l8 3.6v8.8L12 20l-8-3.6z"/><path d="M4 7.6 12 11.2l8-3.6M12 11.2V20"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.4 12.6 9.8 17l8.8-9.4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.8 19 6.4v5.2c0 4.2-2.8 6.9-7 8.6-4.2-1.7-7-4.4-7-8.6V6.4z"/><path d="M9.2 12.1 11.4 14.4l3.4-3.6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.4 20.4 19H3.6z"/><path d="M12 10.2v3.6M12 16.4v.6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M15.4 15.4 20 20"/></symbol>
+</svg>
+
+<div class="stage-head">
+  <h1>EDOP 移动端 · 新建出库</h1>
+  <p>设计基线 V1　<b>375 × 812</b>　从库存开单 · 可用量约束 · 余量可视</p>
+</div>
+
+<div class="phone">
+  <div class="statusbar">
+    <span>9:41</span>
+    <div class="statusbar-right">
+      <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor" aria-hidden="true">
+        <rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/>
+        <rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".35"/>
+      </svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M1 4.2a10 10 0 0 1 14 0"/><path d="M3.6 6.8a6.3 6.3 0 0 1 8.8 0"/><path d="M6.3 9.2a2.5 2.5 0 0 1 3.4 0"/>
+      </svg>
+      <svg width="25" height="12" viewBox="0 0 25 12" fill="none" aria-hidden="true">
+        <rect x="0.5" y="0.5" width="21" height="11" rx="3.2" stroke="currentColor" opacity=".45"/>
+        <rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor"/>
+        <path d="M23 4.2v3.6a2 2 0 0 0 0-3.6z" fill="currentColor" opacity=".45"/>
+      </svg>
+    </div>
+  </div>
+
+  <header class="navbar">
+    <button type="button" class="nav-btn" aria-label="返回">
+      <svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>
+    </button>
+    <h1 class="nav-title">新建出库</h1>
+    <button type="button" class="nav-scan" onclick="toast('扫码定位库存与批次')">
+      <svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg>
+      扫码
+    </button>
+  </header>
+
+  <div class="screen">
+
+    <div class="ambient" aria-hidden="true">
+      <span class="amb-glow amb-glow-a"></span>
+      <span class="amb-glow amb-glow-b"></span>
+      <span class="amb-grid"></span>
+    </div>
+
+    <section class="card">
+      <div class="panel-head">
+        <span class="g-bar" style="background:var(--edop-color-warning)"></span>
+        <h2>单据信息</h2>
+        <span class="panel-sub">3 项必填</span>
+      </div>
+
+      <div class="seg">
+        <button type="button" class="seg-btn on" data-t="0">销售出库</button>
+        <button type="button" class="seg-btn" data-t="1">领料出库</button>
+        <button type="button" class="seg-btn" data-t="2">调拨出库</button>
+        <button type="button" class="seg-btn" data-t="3">退货出库</button>
+      </div>
+
+      <div class="fields">
+        <button type="button" class="frow" onclick="openSheet('whSheet')">
+          <span class="fk">出库仓库<i class="req">*</i></span>
+          <span class="fv">一号原料仓<span class="tagline">WH-01</span></span>
+          <svg class="farrow ico" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </button>
+
+        <div class="mode">
+          <div class="mode-row">
+            <svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg>
+            <span>出库方式 <b>待拣货并锁定</b></span>
+            <span class="mode-end">该仓启用库位</span>
+          </div>
+          <p class="mode-sub">提交后进入待拣货，所选库存先锁定不扣减，拣货复核完成才出库</p>
+        </div>
+
+        <button type="button" class="frow" onclick="toast('打开日期选择器')">
+          <span class="fk">出库日期<i class="req">*</i></span>
+          <span class="fv">2026-12-14<span class="tagline">周一</span></span>
+          <svg class="farrow ico" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </button>
+
+        <button type="button" class="frow" onclick="toast('打开备注输入')">
+          <span class="fk">备注</span>
+          <span class="fv ph">选填，如客户 / 领料单号</span>
+          <svg class="farrow ico" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="panel-head">
+        <span class="g-bar" style="background:var(--edop-color-warning)"></span>
+        <h2>出库明细</h2>
+        <span class="panel-sub">2 项</span>
+        <span class="head-spacer"></span>
+        <button type="button" class="head-act" style="color:#F0B261;background:rgba(230,162,60,.12);border-color:rgba(230,162,60,.20)" onclick="openSheet('invSheet')">
+          <svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>
+          从库存加
+        </button>
+      </div>
+
+      <div class="dlist">
+
+        <div class="dcard">
+          <div class="dtop">
+            <span class="d-idx">1</span>
+            <span class="d-main">
+              <span class="d-name">冷轧钢板 SPCC</span>
+              <span class="d-code">M-00231 · 1.0 × 1250 × C</span>
+            </span>
+            <button type="button" class="d-del" aria-label="删除" onclick="toast('已删除该明细')">
+              <svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg>
+            </button>
+          </div>
+
+          <div class="dmeta">
+            <span>批次 <b>B20261205</b></span>
+            <span class="mdot"></span>
+            <span>库位 <b>A-03-02</b></span>
+            <span class="mdot"></span>
+            <span>可用 <b>1,200 kg</b></span>
+          </div>
+
+          <div class="qrow">
+            <span class="qlabel">出库数量<i class="req">*</i></span>
+            <span class="dbox qty">
+              <input type="text" inputmode="decimal" value="800" aria-label="出库数量">
+              <span class="dunit">kg</span>
+            </span>
+            <button type="button" class="qall" onclick="toast('已填入全部可用量')">全部</button>
+          </div>
+
+          <div class="usage">
+            <span class="ubar"><i style="width:67%"></i></span>
+            <span class="utxt">出库后剩余 <b>400 kg</b></span>
+          </div>
+        </div>
+
+        <div class="dcard">
+          <div class="dtop">
+            <span class="d-idx">2</span>
+            <span class="d-main">
+              <span class="d-name">六角螺栓 M6×20</span>
+              <span class="d-code">M-00488 · 镀锌 8.8 级</span>
+            </span>
+            <button type="button" class="d-del" aria-label="删除" onclick="toast('已删除该明细')">
+              <svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg>
+            </button>
+          </div>
+
+          <div class="dmeta">
+            <span>批次 <b>—</b></span>
+            <span class="mdot"></span>
+            <span>库位 <b>B-01-05</b></span>
+            <span class="mdot"></span>
+            <span>可用 <b>2,200 个</b></span>
+          </div>
+
+          <div class="qrow">
+            <span class="qlabel">出库数量<i class="req">*</i></span>
+            <span class="dbox qty">
+              <input type="text" inputmode="decimal" value="2,000" aria-label="出库数量">
+              <span class="dunit">个</span>
+            </span>
+            <button type="button" class="qall" onclick="toast('已填入全部可用量')">全部</button>
+          </div>
+
+          <div class="usage">
+            <span class="ubar"><i class="warn" style="width:91%"></i></span>
+            <span class="utxt warn">出库后仅剩 <b>200 个</b></span>
+          </div>
+        </div>
+
+        <button type="button" class="addline" onclick="openSheet('invSheet')">
+          <svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>
+          从库存添加物料
+        </button>
+      </div>
+
+      <div class="dsum">
+        <span>合计 <b>800</b> kg</span>
+        <span class="s-dot"></span>
+        <span><b>2,000</b> 个</span>
+        <span class="s-flag">
+          <svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg>
+          1 项余量偏低
+        </span>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="actionbar">
+    <div class="bar-sum">
+      <span class="v">2 项 · 2 库位</span>
+      <span class="k">待拣货并锁定</span>
+    </div>
+    <button type="button" class="act-save" onclick="toast('已提交，进入待拣货')">
+      <svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>
+      保存并提交
+    </button>
+  </div>
+
+  <div class="mask" id="mask" onclick="closeSheet()"></div>
+
+  <!-- 仓库选择 -->
+  <div class="sheet" id="whSheet">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <div>
+        <h3 class="sheet-title">选择出库仓库</h3>
+        <p class="sheet-sub">仓库属性决定是「立即出库」还是「待拣货」</p>
+      </div>
+      <button type="button" class="sheet-close" onclick="closeSheet()" aria-label="关闭">
+        <svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <button type="button" class="opt is-on" onclick="closeSheet();toast('出库仓库：一号原料仓')">
+        <span class="opt-ico"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></span>
+        <span class="opt-main">
+          <span class="opt-title">一号原料仓</span>
+          <span class="opt-sub">WH-01 · 原料 / 钢材 · 库位管理</span>
+        </span>
+        <svg class="opt-check ico" aria-hidden="true"><use href="#i-check"/></svg>
+      </button>
+      <button type="button" class="opt" onclick="closeSheet();toast('出库仓库：二号辅料仓')">
+        <span class="opt-ico"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></span>
+        <span class="opt-main">
+          <span class="opt-title">二号辅料仓</span>
+          <span class="opt-sub">WH-02 · 辅料 / 五金 · 仓库级</span>
+        </span>
+      </button>
+      <button type="button" class="opt" onclick="closeSheet();toast('出库仓库：成品仓')">
+        <span class="opt-ico"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></span>
+        <span class="opt-main">
+          <span class="opt-title">成品仓</span>
+          <span class="opt-sub">WH-03 · 成品 / 待发 · 库位管理</span>
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 库存选择 -->
+  <div class="sheet" id="invSheet">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <div>
+        <h3 class="sheet-title">从库存添加</h3>
+        <p class="sheet-sub">仅列一号原料仓可用库存 · 按批次分行</p>
+      </div>
+      <button type="button" class="sheet-close" onclick="closeSheet()" aria-label="关闭">
+        <svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <div class="searchbar">
+        <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+        <input type="text" placeholder="物料编码 / 名称 / 批次">
+      </div>
+
+      <button type="button" class="opt is-on" onclick="closeSheet();toast('该批次已在明细中')">
+        <span class="opt-ico"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></span>
+        <span class="opt-main">
+          <span class="opt-title">冷轧钢板 SPCC</span>
+          <span class="opt-sub">M-00231 · 批次 B20261205 · A-03-02</span>
+        </span>
+        <span class="opt-extra">可用 1,200</span>
+        <svg class="opt-check ico" aria-hidden="true"><use href="#i-check"/></svg>
+      </button>
+
+      <button type="button" class="opt" onclick="closeSheet();toast('已添加：冷轧钢板 SPCC（旧批次）')">
+        <span class="opt-ico"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></span>
+        <span class="opt-main">
+          <span class="opt-title">冷轧钢板 SPCC</span>
+          <span class="opt-sub">M-00231 · 批次 B20260918 · A-02-01</span>
+        </span>
+        <span class="opt-extra">可用 860</span>
+      </button>
+
+      <button type="button" class="opt" onclick="closeSheet();toast('已添加：不锈钢管 304')">
+        <span class="opt-ico"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></span>
+        <span class="opt-main">
+          <span class="opt-title">不锈钢管 304 φ32</span>
+          <span class="opt-sub">M-00196 · 无批次 · A-05-03</span>
+        </span>
+        <span class="opt-extra">可用 320</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">已保存</div>
+</div>
+
+<p class="notes">
+  <b>本页改动：</b>① 出库类型 4 格分段控件（销售/领料/调拨/退货），与入库页同一套交互；② 出库仓库选中后内联「出库方式」结论条，说清 <b>待拣货并锁定 ≠ 立即扣减</b>；③ 明细行补上源码里有、界面却隐藏的三个约束信息：<b>批次 / 库位 / 可用量</b>，一条明细对应一个库存批次（<code>inventoryId</code>），同物料不同批次分开成行；④ 数量旁常驻「全部」按钮（原位是输入框内小按钮），一键填满可用量；⑤ 新增 <b>占用条 + 出库后余量</b>：67% 蓝、91% 转橙并作为「余量偏低」信号上浮到汇总条，不用等提交失败才发现超量或见底；⑥ 出库语义用橙色系区分于入库的蓝色。<br>
+  <b>未改动：</b>4 种出库类型取值、<code>enableLocation</code> 决定写入路径、明细必从库存选择（不可手填物料）、<code>max=availableQty</code> 上限校验。
+</p>
+
+<script>
+  document.querySelectorAll('.seg-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.seg-btn').forEach(function (b) { b.classList.remove('on') })
+      btn.classList.add('on')
+      toast('出库类型：' + btn.textContent)
+    })
+  })
+
+  var mask = document.getElementById('mask')
+  function openSheet(id) {
+    document.querySelectorAll('.sheet').forEach(function (s) { s.classList.remove('on') })
+    document.getElementById(id).classList.add('on')
+    mask.classList.add('on')
+  }
+  function closeSheet() {
+    document.querySelectorAll('.sheet').forEach(function (s) { s.classList.remove('on') })
+    mask.classList.remove('on')
+  }
+
+  var toastEl = document.getElementById('toast')
+  var toastTimer = null
+  function toast(msg) {
+    toastEl.textContent = msg
+    toastEl.classList.add('on')
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(function () { toastEl.classList.remove('on') }, 1700)
+  }
+</script>
+
+<script>
+(function(){
+  if(window.__NAV_BOUND__) return; window.__NAV_BOUND__=true;
+  var rules = [];
+  function bindJump(el,to){
+    if(!el||!to) return;
+    el.style.cursor='pointer';
+    el.addEventListener('click',function(){ location.href=to; });
+  }
+  rules.forEach(function(r){
+    var els=document.querySelectorAll(r[0]);
+    Array.prototype.forEach.call(els,function(el){
+      if(r[1] && (el.textContent||'').indexOf(r[1])<0) return;
+      if(/\bis-off\b/.test(el.className)) return;
+      bindJump(el,r[2]);
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.nav-item'),function(el){
+    var t=(el.textContent||'').replace(/\s/g,'');
+    var to = t.indexOf('首页')>=0?'home-v1.html' : t.indexOf('应用')>=0?'apps-v1.html' : t.indexOf('工作流')>=0?'flow-v1.html' : t.indexOf('消息')>=0?'msg-v1.html' : t.indexOf('我的')>=0?'profile-v1.html' : '';
+    if(to){ el.style.cursor='pointer'; el.addEventListener('click',function(){ location.href=to; }); }
+  });
+  var FALLBACK = "wms-v1.html";
+  Array.prototype.forEach.call(document.querySelectorAll('[aria-label="返回"],.back'),function(el){
+    el.style.cursor='pointer';
+    el.addEventListener('click',function(){
+      var fb = FALLBACK || 'home-v1.html';
+      var start = location.href;
+      var timer = setTimeout(function(){ if(location.href===start) location.href=fb; }, 220);
+      if(history.length>1){ history.back(); setTimeout(function(){ clearTimeout(timer); },300); }
+      else location.href=fb;
+    });
+  });
+})();
+</script>
+</body>
+</html>

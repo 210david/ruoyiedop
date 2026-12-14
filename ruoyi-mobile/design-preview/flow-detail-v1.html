@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDOP 移动端 · 流程办理 设计基线 V1</title>
+<style>
+  :root{
+    --edop-color-primary:#409EFF;
+    --edop-color-primary-soft:rgba(64,158,255,.12);
+    --edop-color-primary-line:rgba(64,158,255,.20);
+    --edop-color-primary-lift:#7CBDFF;
+    --edop-color-danger:#F56C6C;
+    --edop-color-success:#67C23A;
+    --edop-color-warning:#E6A23C;
+    --edop-dark-bg:#091020;
+    --edop-dark-bg-2:#0D1830;
+    --edop-surface-1:#141B2A;
+    --edop-surface-2:#1B2231;
+    --edop-surface-3:#262D3B;
+    --edop-border:rgba(255,255,255,.08);
+    --edop-border-weak:rgba(255,255,255,.06);
+    --edop-text-1:#FFFFFF;
+    --edop-text-2:rgba(255,255,255,.62);
+    --edop-text-3:rgba(255,255,255,.42);
+    --edop-text-4:rgba(255,255,255,.26);
+    --edop-font-xs:11px;
+    --edop-font-sm:12px;
+    --edop-font-base:14px;
+    --edop-font-md:15px;
+    --edop-font-lg:16px;
+    --edop-font-2xl:22px;
+    --edop-page-x:8px;
+    --edop-card-pad:8px;
+    --edop-card-gap:6px;
+    --edop-section-gap:10px;
+    --edop-radius-card:16px;
+    --edop-radius-inner:12px;
+    --edop-duration:160ms;
+    --edop-ease:cubic-bezier(.4,0,.2,1);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;padding:40px 20px 56px;
+    display:flex;flex-direction:column;align-items:center;gap:22px;
+    background:#E8EBF1;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:#1F2430;
+  }
+  .stage-head{text-align:center}
+  .stage-head h1{margin:0;font-size:17px;font-weight:600;letter-spacing:.2px}
+  .stage-head p{margin:6px 0 0;font-size:12px;color:#6B7280}
+  .stage-head p b{color:#409EFF;font-weight:500}
+
+  .phone{
+    position:relative;width:375px;height:812px;flex:none;
+    border-radius:44px;background:var(--edop-dark-bg);
+    box-shadow:0 28px 60px rgba(9,16,32,.30),0 0 0 1px rgba(9,16,32,.06);
+    overflow:hidden;
+    display:flex;flex-direction:column;
+  }
+  .statusbar{
+    height:44px;flex:none;padding:0 20px 0 24px;
+    display:flex;align-items:center;justify-content:space-between;
+    color:#fff;font-size:13px;font-weight:600;letter-spacing:.2px;
+    font-variant-numeric:tabular-nums;
+    position:relative;z-index:5;
+  }
+  .statusbar-right{display:flex;align-items:center;gap:5px}
+
+  .ambient{position:absolute;top:0;left:0;right:0;height:150px;overflow:hidden;pointer-events:none;z-index:0}
+  .amb-glow{position:absolute;border-radius:50%}
+  .amb-glow-a{
+    width:520px;height:300px;left:-100px;top:-170px;
+    background:radial-gradient(closest-side,rgba(64,158,255,.20),rgba(64,158,255,0) 100%);
+  }
+  .amb-glow-b{
+    width:300px;height:300px;left:170px;top:-130px;
+    background:radial-gradient(closest-side,rgba(51,184,219,.16),rgba(51,184,219,0) 100%);
+  }
+  .amb-grid{
+    position:absolute;inset:0;
+    background-image:
+      linear-gradient(to right,rgba(255,255,255,.055) 1px,transparent 1px),
+      linear-gradient(to bottom,rgba(255,255,255,.055) 1px,transparent 1px);
+    background-size:24px 24px;
+    -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 60px,rgba(0,0,0,0) 140px);
+    mask-image:linear-gradient(to bottom,#000 0,#000 60px,rgba(0,0,0,0) 140px);
+  }
+
+  /* 子页导航条：返回 + 标题 + 更多 */
+  .navbar{
+    position:relative;z-index:3;flex:none;
+    height:44px;display:flex;align-items:center;gap:4px;
+    padding:0 var(--edop-page-x);
+  }
+  .nav-btn{
+    flex:none;width:34px;height:34px;display:grid;place-items:center;
+    color:#fff;background:none;border:none;border-radius:10px;cursor:pointer;
+    transition:background var(--edop-duration) var(--edop-ease),transform var(--edop-duration) var(--edop-ease);
+  }
+  .nav-btn .ico{width:20px;height:20px}
+  .nav-btn:active{background:rgba(255,255,255,.07);transform:scale(.94)}
+  .nav-title{
+    flex:1;min-width:0;margin:0;text-align:center;
+    font-size:16px;font-weight:500;line-height:34px;color:#fff;letter-spacing:.3px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+
+  .screen{
+    position:absolute;top:88px;left:0;right:0;bottom:0;
+    overflow-y:auto;overflow-x:hidden;
+    padding:0 var(--edop-page-x) 76px;
+    background:linear-gradient(168deg, var(--edop-dark-bg) 0%, var(--edop-dark-bg-2) 58%, var(--edop-dark-bg) 100%);
+    scrollbar-width:none;
+  }
+  .screen::-webkit-scrollbar{display:none}
+
+  .card{
+    position:relative;z-index:1;
+    margin-top:var(--edop-card-gap);
+    background:var(--edop-surface-1);
+    border:1px solid var(--edop-border);
+    border-radius:var(--edop-radius-card);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    overflow:hidden;
+  }
+  .card:first-child{margin-top:8px}
+
+  .panel-head{
+    display:flex;align-items:center;gap:6px;
+    padding:8px var(--edop-card-pad);
+    border-bottom:1px solid rgba(255,255,255,.10);
+  }
+  .g-bar{flex:none;width:3px;height:14px;border-radius:2px;background:var(--edop-color-success)}
+  .panel-head h2{margin:0;font-size:var(--edop-font-md);font-weight:500;color:#fff;line-height:1.2}
+  .panel-sub{margin:0;font-size:var(--edop-font-sm);color:var(--edop-text-3);line-height:1.2}
+  .head-spacer{flex:1}
+  .head-act{
+    flex:none;display:inline-flex;align-items:center;gap:2px;
+    font-family:inherit;font-size:var(--edop-font-sm);
+    color:var(--edop-color-primary-lift);background:none;border:none;
+    padding:2px 0;cursor:pointer;
+  }
+  .head-act .ico{width:11px;height:11px;opacity:.8;transition:transform var(--edop-duration) var(--edop-ease)}
+  .head-act:active{opacity:.65}
+
+  /* ============ 概览卡 ============ */
+  .ov{padding:10px var(--edop-card-pad) 0}
+  .ov::before{
+    content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+    background:linear-gradient(180deg,var(--edop-color-primary),rgba(64,158,255,.10));
+  }
+  .ov-top{display:flex;align-items:flex-start;gap:5px}
+  .ov-title{
+    flex:1;min-width:0;margin:0;
+    font-size:16px;font-weight:600;line-height:1.34;color:#fff;letter-spacing:.1px;
+  }
+  .tag{
+    flex:none;display:inline-flex;align-items:center;
+    height:18px;padding:0 5px;border-radius:5px;
+    font-size:10.5px;line-height:1;letter-spacing:.2px;white-space:nowrap;
+  }
+  .tag-urgent{color:#FF9292;background:rgba(245,108,108,.16);border:1px solid rgba(245,108,108,.26)}
+  .tag-done{color:#9BD86B;background:rgba(103,194,58,.14)}
+  .tag-doing{color:var(--edop-color-primary-lift);background:rgba(64,158,255,.16)}
+  .tag-wait{color:rgba(255,255,255,.62);background:rgba(255,255,255,.07)}
+  .tag-back{color:#F0B261;background:rgba(230,162,60,.14)}
+  .ov-meta{
+    margin:5px 0 0;font-size:var(--edop-font-sm);color:var(--edop-text-3);
+    line-height:1.45;display:flex;align-items:center;gap:4px;flex-wrap:wrap;
+  }
+  .ov-meta .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--edop-text-2);letter-spacing:.2px}
+  .ov-cur{
+    display:flex;align-items:center;gap:6px;
+    margin:8px calc(var(--edop-card-pad) * -1) 0;
+    padding:8px var(--edop-card-pad);
+    border-top:1px solid rgba(255,255,255,.10);
+    background:rgba(64,158,255,.05);
+  }
+  .ov-cur-label{flex:none;font-size:var(--edop-font-sm);color:var(--edop-text-3)}
+  .ov-cur-value{flex:1;min-width:0;font-size:13px;font-weight:500;color:#fff}
+  .ov-cur-flag{
+    flex:none;display:inline-flex;align-items:center;gap:3px;
+    font-size:var(--edop-font-sm);color:var(--edop-color-primary-lift);
+  }
+  .ov-cur-flag .ico{width:12px;height:12px}
+  .pulse{width:5px;height:5px;border-radius:50%;background:var(--edop-color-primary);box-shadow:0 0 0 0 rgba(64,158,255,.55);animation:pulse 2s infinite}
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(64,158,255,.5)}
+    70%{box-shadow:0 0 0 5px rgba(64,158,255,0)}
+    100%{box-shadow:0 0 0 0 rgba(64,158,255,0)}
+  }
+
+  /* ============ 键值行 ============ */
+  .kv{padding:0 var(--edop-card-pad)}
+  .kv-row{
+    display:flex;align-items:flex-start;gap:10px;
+    padding:9px 0;min-height:38px;
+    border-bottom:1px solid var(--edop-border-weak);
+  }
+  .kv-row:last-child{border-bottom:none}
+  .kv-row .k{flex:none;max-width:104px;font-size:var(--edop-font-sm);color:var(--edop-text-3);line-height:1.55}
+  .kv-row .v{
+    flex:1;min-width:0;text-align:right;
+    font-size:13px;line-height:1.55;color:rgba(255,255,255,.92);
+    word-break:break-word;
+  }
+  .kv-row.block{flex-direction:column;gap:4px}
+  .kv-row.block .k{width:auto}
+  .kv-row.block .v{
+    text-align:left;width:100%;
+    padding:7px 8px;border-radius:8px;
+    background:rgba(255,255,255,.04);
+    border:1px solid rgba(255,255,255,.05);
+    color:var(--edop-text-2);font-size:var(--edop-font-sm);line-height:1.6;
+  }
+  .file-pill{
+    display:inline-flex;align-items:center;gap:5px;max-width:100%;
+    height:26px;padding:0 7px;border-radius:7px;
+    background:rgba(64,158,255,.10);border:1px solid rgba(64,158,255,.18);
+    color:var(--edop-color-primary-lift);font-size:var(--edop-font-sm);
+  }
+  .file-pill .ico{width:12px;height:12px;flex:none}
+  .file-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* ============ 附件 ============ */
+  .att-list{padding:2px var(--edop-card-pad) 4px}
+  .att-row{
+    width:100%;display:flex;align-items:center;gap:8px;
+    padding:7px 4px;background:none;border:none;
+    border-bottom:1px solid var(--edop-border-weak);
+    cursor:pointer;text-align:left;font-family:inherit;
+    border-radius:8px;
+    transition:background var(--edop-duration) var(--edop-ease);
+  }
+  .att-row:last-child{border-bottom:none}
+  .att-row:active{background:rgba(255,255,255,.04)}
+  .att-ico{
+    flex:none;width:30px;height:30px;display:grid;place-items:center;
+    border-radius:8px;color:var(--edop-color-primary-lift);
+    background:rgba(64,158,255,.10);border:1px solid rgba(64,158,255,.16);
+  }
+  .att-ico .ico{width:15px;height:15px}
+  .att-main{flex:1;min-width:0}
+  .att-name{
+    display:block;font-size:13px;color:rgba(255,255,255,.92);line-height:1.35;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .att-meta{display:block;margin-top:2px;font-size:var(--edop-font-xs);color:var(--edop-text-3);line-height:1.35}
+  .att-prev{flex:none;font-size:var(--edop-font-sm);color:var(--edop-color-primary-lift)}
+
+  /* ============ 明细表 ============ */
+  .detail-wrap{padding:6px var(--edop-card-pad) 8px}
+  .dg-row{
+    padding:7px 8px;border-radius:10px;
+    background:rgba(255,255,255,.035);
+    border:1px solid rgba(255,255,255,.05);
+  }
+  .dg-row + .dg-row{margin-top:5px}
+  .dg-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:2px}
+  .dg-idx{font-size:10.5px;color:var(--edop-text-4);letter-spacing:.3px}
+  .dg-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+  .dg-cell{display:flex;align-items:baseline;gap:4px;min-width:0;font-size:var(--edop-font-sm);line-height:1.6}
+  .dg-cell .dk{flex:none;color:var(--edop-text-4);font-size:10.5px}
+  .dg-cell .dv{color:rgba(255,255,255,.88);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* ============ 审批记录时间轴 ============ */
+  .tl{padding:2px var(--edop-card-pad) 8px}
+  .tl-row{display:flex;gap:8px;padding-top:8px}
+  .tl-axis{flex:none;width:12px;display:flex;flex-direction:column;align-items:center}
+  .tl-dot{
+    flex:none;width:7px;height:7px;margin-top:5px;border-radius:50%;
+    background:rgba(255,255,255,.22);
+  }
+  .tl-dot.done{background:var(--edop-color-success)}
+  .tl-dot.doing{background:var(--edop-color-primary);box-shadow:0 0 0 3px rgba(64,158,255,.16)}
+  .tl-line{flex:1;width:1px;margin-top:3px;background:rgba(255,255,255,.12)}
+  .tl-body{flex:1;min-width:0;padding-bottom:9px}
+  .tl-head{display:flex;align-items:center;gap:5px;min-width:0}
+  .tl-name{
+    flex:none;font-size:13px;font-weight:500;color:#fff;line-height:1.35;
+    max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .tl-time{margin-left:auto;flex:none;font-size:var(--edop-font-sm);color:var(--edop-text-3);font-variant-numeric:tabular-nums}
+  .tl-meta{margin:2px 0 0;font-size:var(--edop-font-sm);color:var(--edop-text-3);line-height:1.5}
+  .tl-cmt{
+    margin:5px 0 0;padding:6px 8px;border-radius:8px;
+    background:rgba(255,255,255,.04);
+    border-left:2px solid rgba(255,255,255,.14);
+    font-size:var(--edop-font-sm);line-height:1.6;color:var(--edop-text-2);
+  }
+  .tl-cmt.none{background:none;border-left:2px solid rgba(255,255,255,.08);color:var(--edop-text-4);font-style:normal}
+  .tl-cmt.doing{background:rgba(64,158,255,.07);border-left-color:rgba(64,158,255,.45);color:var(--edop-text-2)}
+
+  /* ============ 底栏 ============ */
+  .actionbar{
+    position:absolute;left:0;right:0;bottom:0;z-index:20;
+    display:flex;align-items:center;gap:6px;
+    padding:8px var(--edop-page-x) calc(8px + 18px);
+    background:linear-gradient(180deg,rgba(9,16,32,.86),rgba(9,16,32,.97));
+    border-top:1px solid rgba(255,255,255,.08);
+    backdrop-filter:blur(14px);
+  }
+  .act{
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;
+    height:40px;border-radius:11px;border:1px solid transparent;
+    font-family:inherit;font-size:13px;font-weight:500;
+    cursor:pointer;white-space:nowrap;
+    transition:transform var(--edop-duration) var(--edop-ease),opacity var(--edop-duration) var(--edop-ease),background var(--edop-duration) var(--edop-ease);
+  }
+  .act:active{transform:scale(.96)}
+  .act .ico{width:15px;height:15px}
+  .act-more{
+    flex:none;width:52px;flex-direction:column;gap:1px;height:40px;
+    color:var(--edop-text-2);background:rgba(255,255,255,.05);
+    border-color:rgba(255,255,255,.08);font-size:10px;font-weight:400;
+  }
+  .act-more .ico{width:16px;height:16px}
+  .act-reject{
+    flex:0.82;color:#FF9292;
+    background:rgba(245,108,108,.08);border-color:rgba(245,108,108,.28);
+  }
+  .act-approve{
+    flex:1.18;color:#fff;
+    background:linear-gradient(180deg,#4FA6FF,#3488E8);
+    box-shadow:0 6px 16px rgba(64,158,255,.28);
+  }
+
+  /* ============ 弹层 ============ */
+  .mask{
+    position:absolute;inset:0;z-index:30;
+    background:rgba(4,8,16,.62);
+    opacity:0;pointer-events:none;
+    transition:opacity var(--edop-duration) var(--edop-ease);
+  }
+  .mask.on{opacity:1;pointer-events:auto}
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;z-index:31;
+    max-height:82%;
+    display:flex;flex-direction:column;
+    background:var(--edop-surface-2);
+    border-radius:18px 18px 0 0;
+    border-top:1px solid rgba(255,255,255,.10);
+    box-shadow:0 -18px 40px rgba(0,0,0,.45);
+    transform:translateY(100%);
+    transition:transform 220ms var(--edop-ease);
+  }
+  .sheet.on{transform:translateY(0)}
+  .sheet-grip{width:32px;height:4px;border-radius:2px;background:rgba(255,255,255,.16);margin:6px auto 0}
+  .sheet-head{padding:8px 14px 8px;display:flex;align-items:flex-start;gap:8px}
+  .sheet-title{margin:0;font-size:15px;font-weight:600;color:#fff;line-height:1.3}
+  .sheet-sub{margin:3px 0 0;font-size:var(--edop-font-sm);color:var(--edop-text-3);line-height:1.4}
+  .sheet-close{
+    margin-left:auto;flex:none;width:30px;height:30px;display:grid;place-items:center;
+    color:var(--edop-text-2);background:rgba(255,255,255,.06);border:none;border-radius:9px;cursor:pointer;
+  }
+  .sheet-close .ico{width:13px;height:13px}
+  .sheet-body{padding:0 14px;overflow-y:auto}
+  .sheet-label{font-size:var(--edop-font-sm);color:var(--edop-text-2);margin:10px 0 6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{
+    height:28px;padding:0 10px;border-radius:8px;
+    font-family:inherit;font-size:var(--edop-font-sm);
+    color:var(--edop-text-2);background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.08);cursor:pointer;
+    transition:all var(--edop-duration) var(--edop-ease);
+  }
+  .chip:active{transform:scale(.96)}
+  .chip.on{
+    color:var(--edop-color-primary-lift);
+    background:rgba(64,158,255,.14);
+    border-color:rgba(64,158,255,.34);
+  }
+  .sheet textarea{
+    width:100%;margin-top:2px;padding:9px 10px;
+    font-family:inherit;font-size:13px;line-height:1.6;color:#fff;
+    background:rgba(255,255,255,.04);
+    border:1px solid rgba(255,255,255,.08);border-radius:11px;
+    resize:none;outline:none;
+  }
+  .sheet textarea::placeholder{color:var(--edop-text-4)}
+  .sheet textarea:focus{border-color:rgba(64,158,255,.45)}
+  .sheet-hint{margin:5px 0 0;font-size:var(--edop-font-xs);color:var(--edop-text-4);line-height:1.5}
+  .sheet-foot{
+    display:flex;gap:8px;
+    padding:10px 14px calc(10px + 18px);
+    border-top:1px solid rgba(255,255,255,.08);
+  }
+  .sheet-btn{
+    flex:1;height:42px;border-radius:12px;border:1px solid transparent;
+    font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;
+    transition:transform var(--edop-duration) var(--edop-ease);
+  }
+  .sheet-btn:active{transform:scale(.98)}
+  .sheet-btn.ghost{flex:.7;color:var(--edop-text-2);background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.08)}
+  .sheet-btn.ok{color:#fff;background:linear-gradient(180deg,#4FA6FF,#3488E8)}
+  .sheet-btn.bad{color:#fff;background:linear-gradient(180deg,#F37A7A,#DF5B5B)}
+
+  /* 更多操作列表 */
+  .more-list{padding:0 8px 14px}
+  .more-row{
+    width:100%;display:flex;align-items:center;gap:9px;
+    padding:9px 6px;background:none;border:none;border-radius:11px;
+    cursor:pointer;text-align:left;font-family:inherit;
+  }
+  .more-row:active{background:rgba(255,255,255,.05)}
+  .more-ico{
+    flex:none;width:32px;height:32px;display:grid;place-items:center;
+    border-radius:9px;color:var(--edop-color-primary-lift);background:rgba(64,158,255,.12);
+  }
+  .more-ico .ico{width:16px;height:16px}
+  .more-ico.warn{color:#F0B261;background:rgba(230,162,60,.14)}
+  .more-main{flex:1;min-width:0}
+  .more-title{display:block;font-size:13px;color:#fff;line-height:1.35}
+  .more-desc{display:block;margin-top:1px;font-size:var(--edop-font-xs);color:var(--edop-text-3)}
+
+  .toast{
+    position:absolute;left:50%;bottom:110px;z-index:40;
+    transform:translate(-50%,10px);
+    padding:8px 14px;border-radius:10px;
+    background:rgba(28,36,52,.96);border:1px solid rgba(255,255,255,.10);
+    font-size:var(--edop-font-sm);color:#fff;white-space:nowrap;
+    opacity:0;pointer-events:none;
+    transition:opacity 200ms var(--edop-ease),transform 200ms var(--edop-ease);
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  .notes{max-width:375px;font-size:12px;line-height:1.7;color:#5B6472}
+  .notes b{color:#1F2430;font-weight:500}
+  .notes code{font-size:11px;padding:1px 4px;border-radius:4px;background:#DCE1EA;color:#3B4453}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.6 5.4 8 12l6.6 6.6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.6" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="18.4" cy="12" r="1.3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9.2 5.4 15.8 12l-6.6 6.6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M5.4 9.2 12 15.8l6.6-6.6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3.6h6.5L18 8.1V20a.9.9 0 0 1-.9.9H7a.9.9 0 0 1-.9-.9V4.5A.9.9 0 0 1 7 3.6Z"/><path d="M13.5 3.6V8.1H18"/></symbol>
+  <symbol id="i-transfer" viewBox="0 0 24 24"><path d="M3.8 8.4h12.6M13.2 5l3.2 3.4-3.2 3.4"/><path d="M20.2 15.6H7.6M10.8 12.2 7.6 15.6l3.2 3.4"/></symbol>
+  <symbol id="i-addsign" viewBox="0 0 24 24"><path d="M13.6 4.2a2.6 2.6 0 0 1 3.7 3.7L8 17.2l-4.4 1.2 1.2-4.4z"/><path d="M17.4 14.4v6M14.4 17.4h6"/></symbol>
+  <symbol id="i-cc" viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.4 19.6c0-3.4 2.9-5.4 6.6-5.4s6.6 2 6.6 5.4"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M8.4 8.4l7.2 7.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.6 12.6 9.8 17.8 19.4 6.6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.4V12l3.2 2.1"/></symbol>
+</svg>
+
+<div class="stage-head">
+  <h1>EDOP 移动端 · 流程办理</h1>
+  <p>设计基线 V1 &nbsp;<b>375 × 812</b>&nbsp; 概览 + 表单 + 明细 + 附件 + 审批记录 + 底栏</p>
+</div>
+
+<div class="phone">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="statusbar-right">
+      <svg width="17" height="12" viewBox="0 0 17 12" fill="none" aria-hidden="true">
+        <rect x="0" y="7.4" width="3" height="4.6" rx="1" fill="#fff"/>
+        <rect x="4.6" y="5.2" width="3" height="6.8" rx="1" fill="#fff"/>
+        <rect x="9.2" y="2.8" width="3" height="9.2" rx="1" fill="#fff"/>
+        <rect x="13.8" y="0.4" width="3" height="11.6" rx="1" fill="#fff" opacity=".35"/>
+      </svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="none" aria-hidden="true">
+        <path d="M8 11.2 1 4.6A9.8 9.8 0 0 1 15 4.6z" fill="#fff"/>
+      </svg>
+      <svg width="25" height="12" viewBox="0 0 25 12" fill="none" aria-hidden="true">
+        <rect x="0.6" y="0.6" width="20.4" height="10.8" rx="3" stroke="#fff" stroke-opacity=".5"/>
+        <rect x="2.2" y="2.2" width="15.4" height="7.6" rx="2" fill="#fff"/>
+        <path d="M23.2 4.2v3.6" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </span>
+  </div>
+
+  <div class="ambient">
+    <span class="amb-glow amb-glow-a"></span>
+    <span class="amb-glow amb-glow-b"></span>
+    <span class="amb-grid"></span>
+  </div>
+
+  <header class="navbar">
+    <button type="button" class="nav-btn" aria-label="返回">
+      <svg class="ico" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><use href="#i-back"/></svg>
+    </button>
+    <h1 class="nav-title">流程办理</h1>
+    <button type="button" class="nav-btn" aria-label="更多" id="navMore">
+      <svg class="ico" aria-hidden="true" fill="currentColor" stroke="none"><use href="#i-more"/></svg>
+    </button>
+  </header>
+
+  <div class="screen">
+
+    <!-- 概览 -->
+    <section class="card ov">
+      <div class="ov-top">
+        <h2 class="ov-title">公车使用申请-系统管理员-2026-12</h2>
+        <span class="tag tag-urgent">紧急</span>
+      </div>
+      <p class="ov-meta">公车使用申请 · 编号 <b class="mono">QG-20261214-0031</b></p>
+      <p class="ov-meta">系统管理员 · 综合管理部 · 提交于 12-14 08:12</p>
+      <div class="ov-cur">
+        <span class="ov-cur-label">当前节点</span>
+        <span class="ov-cur-value">部门负责人审批</span>
+        <span class="ov-cur-flag"><i class="pulse"></i>待我处理</span>
+      </div>
+    </section>
+
+    <!-- 表单信息 -->
+    <section class="card">
+      <div class="panel-head">
+        <span class="g-bar" style="background:var(--edop-color-primary)"></span>
+        <h2>申请信息</h2>
+        <span class="head-spacer"></span>
+        <span class="panel-sub">只读</span>
+      </div>
+      <div class="kv">
+        <div class="kv-row"><span class="k">用车事由</span><span class="v">赴东西湖客户现场对接 WMS 上线</span></div>
+        <div class="kv-row"><span class="k">目的地</span><span class="v">东西湖区径河街道 · 客户仓</span></div>
+        <div class="kv-row"><span class="k">用车时间</span><span class="v">12-15 08:30 至 12-15 18:00</span></div>
+        <div class="kv-row"><span class="k">随行人数</span><span class="v">3 人</span></div>
+        <div class="kv-row"><span class="k">是否需司机</span><span class="v">需要</span></div>
+        <div class="kv-row"><span class="k">费用承担</span><span class="v">综合管理部</span></div>
+        <div class="kv-row block">
+          <span class="k">备注</span>
+          <span class="v">需携带演示设备与样册，请安排后备箱空间较大的车辆。</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 明细数据 -->
+    <section class="card">
+      <div class="panel-head">
+        <span class="g-bar" style="background:var(--edop-color-warning)"></span>
+        <h2>随行人员</h2>
+        <span class="head-spacer"></span>
+        <span class="panel-sub">2 行</span>
+        <button type="button" class="head-act" id="dgToggle">
+          收起
+          <svg class="ico" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(180deg)"><use href="#i-down"/></svg>
+        </button>
+      </div>
+      <div class="detail-wrap" id="dgWrap">
+        <div class="dg-row">
+          <div class="dg-head"><span class="dg-idx">第 1 行</span></div>
+          <div class="dg-grid">
+            <span class="dg-cell"><span class="dk">姓名</span><span class="dv">王工</span></span>
+            <span class="dg-cell"><span class="dk">部门</span><span class="dv">实施部</span></span>
+            <span class="dg-cell"><span class="dk">电话</span><span class="dv">138****6021</span></span>
+            <span class="dg-cell"><span class="dk">角色</span><span class="dv">实施顾问</span></span>
+          </div>
+        </div>
+        <div class="dg-row">
+          <div class="dg-head"><span class="dg-idx">第 2 行</span></div>
+          <div class="dg-grid">
+            <span class="dg-cell"><span class="dk">姓名</span><span class="dv">李工</span></span>
+            <span class="dg-cell"><span class="dk">部门</span><span class="dv">实施部</span></span>
+            <span class="dg-cell"><span class="dk">电话</span><span class="dv">139****3374</span></span>
+            <span class="dg-cell"><span class="dk">角色</span><span class="dv">技术支持</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 相关附件 -->
+    <section class="card">
+      <div class="panel-head">
+        <span class="g-bar" style="background:var(--edop-color-primary-lift)"></span>
+        <h2>相关附件</h2>
+        <span class="head-spacer"></span>
+        <span class="panel-sub">2 个</span>
+      </div>
+      <div class="att-list">
+        <button type="button" class="att-row">
+          <span class="att-ico"><svg class="ico" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><use href="#i-file"/></svg></span>
+          <span class="att-main">
+            <span class="att-name">客户现场确认单.pdf</span>
+            <span class="att-meta">412 KB · 系统管理员 · 12-14 08:12</span>
+          </span>
+          <span class="att-prev">预览</span>
+        </button>
+        <button type="button" class="att-row">
+          <span class="att-ico"><svg class="ico" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><use href="#i-file"/></svg></span>
+          <span class="att-main">
+            <span class="att-name">用车审批表扫描件.jpg</span>
+            <span class="att-meta">1.8 MB · 系统管理员 · 12-14 08:14</span>
+          </span>
+          <span class="att-prev">预览</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 审批记录 -->
+    <section class="card">
+      <div class="panel-head">
+        <span class="g-bar" style="background:var(--edop-color-success)"></span>
+        <h2>审批记录</h2>
+        <span class="head-spacer"></span>
+        <span class="panel-sub">3 条</span>
+      </div>
+      <div class="tl">
+        <div class="tl-row">
+          <span class="tl-axis"><i class="tl-dot done"></i><i class="tl-line"></i></span>
+          <div class="tl-body">
+            <div class="tl-head">
+              <b class="tl-name">发起申请</b>
+              <span class="tag tag-done">提交</span>
+              <span class="tl-time">12-14 08:12</span>
+            </div>
+            <p class="tl-meta">系统管理员 · 综合管理部</p>
+            <p class="tl-cmt">明天去客户现场做上线支持，需要用车一天。</p>
+          </div>
+        </div>
+        <div class="tl-row">
+          <span class="tl-axis"><i class="tl-dot done"></i><i class="tl-line"></i></span>
+          <div class="tl-body">
+            <div class="tl-head">
+              <b class="tl-name">综合部车辆调度</b>
+              <span class="tag tag-done">同意</span>
+              <span class="tl-time">12-14 08:40</span>
+            </div>
+            <p class="tl-meta">张晓燕 · 综合管理部</p>
+            <p class="tl-cmt">已预留 3 号商务车，备用钥匙在前台登记领取。</p>
+          </div>
+        </div>
+        <div class="tl-row">
+          <span class="tl-axis"><i class="tl-dot doing"></i></span>
+          <div class="tl-body">
+            <div class="tl-head">
+              <b class="tl-name">部门负责人审批</b>
+              <span class="tag tag-doing">处理中</span>
+              <span class="tl-time">待处理</span>
+            </div>
+            <p class="tl-meta">待你审批 · 已等待 0 小时 20 分</p>
+            <p class="tl-cmt doing">等待你填写审批意见后流转至下一环节</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- 底栏：两个高频动作 + 更多 -->
+  <div class="actionbar">
+    <button type="button" class="act act-more" id="btnMore">
+      <svg class="ico" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><use href="#i-more"/></svg>
+      更多
+    </button>
+    <button type="button" class="act act-reject" id="btnReject">驳回</button>
+    <button type="button" class="act act-approve" id="btnApprove">
+      <svg class="ico" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg>
+      同意
+    </button>
+  </div>
+
+  <!-- 遮罩 -->
+  <div class="mask" id="mask"></div>
+
+  <!-- 更多操作 -->
+  <div class="sheet" id="sheetMore">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <div>
+        <h3 class="sheet-title">更多操作</h3>
+        <p class="sheet-sub">低频动作收在此处，避免底栏按钮超过 3 个</p>
+      </div>
+      <button type="button" class="sheet-close" data-close><svg class="ico" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="more-list">
+      <button type="button" class="more-row">
+        <span class="more-ico"><svg class="ico" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-transfer"/></svg></span>
+        <span class="more-main"><span class="more-title">转办</span><span class="more-desc">把当前节点交给其他人办理</span></span>
+        <svg class="ico" style="width:12px;height:12px;color:rgba(255,255,255,.26)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow"/></svg>
+      </button>
+      <button type="button" class="more-row">
+        <span class="more-ico"><svg class="ico" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-addsign"/></svg></span>
+        <span class="more-main"><span class="more-title">加签</span><span class="more-desc">增加一个审批人共同办理</span></span>
+        <svg class="ico" style="width:12px;height:12px;color:rgba(255,255,255,.26)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow"/></svg>
+      </button>
+      <button type="button" class="more-row">
+        <span class="more-ico"><svg class="ico" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-cc"/></svg></span>
+        <span class="more-main"><span class="more-title">抄送</span><span class="more-desc">把流程知会指定人员</span></span>
+        <svg class="ico" style="width:12px;height:12px;color:rgba(255,255,255,.26)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow"/></svg>
+      </button>
+      <button type="button" class="more-row">
+        <span class="more-ico warn"><svg class="ico" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-stop"/></svg></span>
+        <span class="more-main"><span class="more-title">终止流程</span><span class="more-desc">强制结束流程，不可恢复</span></span>
+        <svg class="ico" style="width:12px;height:12px;color:rgba(255,255,255,.26)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- 同意 / 驳回 -->
+  <div class="sheet" id="sheetApprove">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <div>
+        <h3 class="sheet-title" id="apTitle">同意审批</h3>
+        <p class="sheet-sub" id="apSub">公车使用申请-系统管理员-2026-12</p>
+      </div>
+      <button type="button" class="sheet-close" data-close><svg class="ico" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div id="returnBlock" style="display:none">
+        <div class="sheet-label">退回环节<i style="color:#F56C6C;font-style:normal"> *</i></div>
+        <div class="chips" id="returnChips">
+          <button type="button" class="chip on">发起申请</button>
+          <button type="button" class="chip">综合部车辆调度</button>
+        </div>
+        <p class="sheet-hint">退回后由所选环节重新办理</p>
+      </div>
+
+      <div class="sheet-label" style="margin-top:12px">快捷意见</div>
+      <div class="chips" id="opChips">
+        <button type="button" class="chip">同意</button>
+        <button type="button" class="chip">已阅，请按计划执行</button>
+        <button type="button" class="chip">请补充用车明细</button>
+        <button type="button" class="chip">费用需提前报备</button>
+      </div>
+
+      <div class="sheet-label">审批意见<i id="reqStar" style="color:#F56C6C;font-style:normal;display:none"> *</i></div>
+      <textarea id="opinion" rows="4" maxlength="200" placeholder="选填，可填写审批意见"></textarea>
+      <p class="sheet-hint"><span id="opCount">0</span>/200 · 意见将写入流程审批记录</p>
+    </div>
+    <div class="sheet-foot">
+      <button type="button" class="sheet-btn ghost" data-close>取消</button>
+      <button type="button" class="sheet-btn ok" id="apConfirm">确认同意</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">已提交</div>
+</div>
+
+<p class="notes">
+  <b>本页改动：</b>底栏从 7 个按钮（转办/加签/抄送/终止/保存/驳回/同意）收成 <code>更多 + 驳回 + 同意</code> 三个，低频动作进「更多」弹层；新增概览卡承载标题、紧急程度、流程编号、发起人与当前节点（这些字段原本被排除在表单外、无处展示）；表单值 12→13px、标签列 92→66px；审批记录意见改为引用块，节点圆点按结果着色；同意/驳回共用同一弹层，驳回时多出「退回环节」选择。<br>
+  <b>可点：</b>「同意 / 驳回 / 更多」三个按钮都能打开弹层，快捷意见 chips 会写入输入框。
+</p>
+
+<script>
+  const mask = document.getElementById('mask');
+  const sheets = { more: document.getElementById('sheetMore'), approve: document.getElementById('sheetApprove') };
+  const toast = document.getElementById('toast');
+
+  function openSheet(key){
+    Object.values(sheets).forEach(s => s.classList.remove('on'));
+    mask.classList.add('on');
+    sheets[key].classList.add('on');
+  }
+  function closeAll(){
+    mask.classList.remove('on');
+    Object.values(sheets).forEach(s => s.classList.remove('on'));
+  }
+  function showToast(text){
+    toast.textContent = text;
+    toast.classList.add('on');
+    clearTimeout(showToast.t);
+    showToast.t = setTimeout(() => toast.classList.remove('on'), 1600);
+  }
+
+  document.getElementById('btnMore').onclick = () => openSheet('more');
+  document.getElementById('navMore').onclick = () => openSheet('more');
+  mask.onclick = closeAll;
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeAll);
+
+  const apTitle = document.getElementById('apTitle');
+  const apSub = document.getElementById('apSub');
+  const returnBlock = document.getElementById('returnBlock');
+  const reqStar = document.getElementById('reqStar');
+  const opinion = document.getElementById('opinion');
+  const opCount = document.getElementById('opCount');
+  const confirmBtn = document.getElementById('apConfirm');
+  let mode = 'approve';
+
+  // 底栏主按钮进入独立审批提交页（原弹层代码保留，供更多操作等入口继续使用）
+  document.getElementById('btnApprove').onclick = () => { location.href = 'flow-approve-v1.html?mode=approve'; };
+  document.getElementById('btnReject').onclick  = () => { location.href = 'flow-approve-v1.html?mode=reject'; };
+
+  opinion.addEventListener('input', () => { opCount.textContent = opinion.value.length; });
+
+  document.querySelectorAll('#opChips .chip').forEach(chip => {
+    chip.onclick = () => {
+      document.querySelectorAll('#opChips .chip').forEach(c => c.classList.remove('on'));
+      chip.classList.add('on');
+      opinion.value = opinion.value.trim() ? opinion.value.trim() + '；' + chip.textContent : chip.textContent;
+      opCount.textContent = opinion.value.length;
+    };
+  });
+  document.querySelectorAll('#returnChips .chip').forEach(chip => {
+    chip.onclick = () => {
+      document.querySelectorAll('#returnChips .chip').forEach(c => c.classList.remove('on'));
+      chip.classList.add('on');
+    };
+  });
+
+  confirmBtn.onclick = () => {
+    if (mode === 'reject' && !opinion.value.trim()) {
+      opinion.focus();
+      showToast('驳回需填写原因');
+      return;
+    }
+    closeAll();
+    showToast(mode === 'approve' ? '已同意，流转至下一环节' : '已驳回至发起申请');
+  };
+
+  // 明细折叠
+  const dgToggle = document.getElementById('dgToggle');
+  const dgWrap = document.getElementById('dgWrap');
+  let dgOpen = true;
+  dgToggle.onclick = () => {
+    dgOpen = !dgOpen;
+    dgWrap.style.display = dgOpen ? 'block' : 'none';
+    dgToggle.innerHTML = (dgOpen ? '收起' : '展开') +
+      '<svg class="ico" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(' + (dgOpen ? 180 : 0) + 'deg)"><use href="#i-down"/></svg>';
+  };
+</script>
+<script>
+(function(){
+  if(window.__NAV_BOUND__) return; window.__NAV_BOUND__=true;
+  var rules = [];
+  function bindJump(el,to){
+    if(!el||!to) return;
+    el.style.cursor='pointer';
+    el.addEventListener('click',function(){ location.href=to; });
+  }
+  rules.forEach(function(r){
+    var els=document.querySelectorAll(r[0]);
+    Array.prototype.forEach.call(els,function(el){
+      if(r[1] && (el.textContent||'').indexOf(r[1])<0) return;
+      if(/\bis-off\b/.test(el.className)) return;
+      bindJump(el,r[2]);
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.nav-item'),function(el){
+    var t=(el.textContent||'').replace(/\s/g,'');
+    var to = t.indexOf('首页')>=0?'home-v1.html' : t.indexOf('应用')>=0?'apps-v1.html' : t.indexOf('工作流')>=0?'flow-v1.html' : t.indexOf('消息')>=0?'msg-v1.html' : t.indexOf('我的')>=0?'profile-v1.html' : '';
+    if(to){ el.style.cursor='pointer'; el.addEventListener('click',function(){ location.href=to; }); }
+  });
+  var FALLBACK = "flow-v1.html";
+  Array.prototype.forEach.call(document.querySelectorAll('[aria-label="返回"],.back'),function(el){
+    el.style.cursor='pointer';
+    el.addEventListener('click',function(){
+      var fb = FALLBACK || 'home-v1.html';
+      var start = location.href;
+      var timer = setTimeout(function(){ if(location.href===start) location.href=fb; }, 220);
+      if(history.length>1){ history.back(); setTimeout(function(){ clearTimeout(timer); },300); }
+      else location.href=fb;
+    });
+  });
+})();
+</script>
+</body>
+</html>

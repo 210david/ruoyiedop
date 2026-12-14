@@ -1,0 +1,181 @@
+/**
+ * EDOP 移动端设计令牌
+ * 所有业务样式统一引用 --edop-* 变量，禁止散落硬编码色值/间距/字号。
+ * 颜色对齐 PC 端主色 #409EFF，保证同一平台视觉一致。
+ */
+:root {
+  /* ========== 品牌色 ========== */
+  --edop-color-primary: #409eff;
+  --edop-color-primary-dark-2: #337ecc;
+  --edop-color-primary-light-3: #79bbff;
+  --edop-color-primary-light-5: #a0cfff;
+  --edop-color-primary-light-7: #c6e2ff;
+  --edop-color-primary-light-8: #d9ecff;
+  --edop-color-primary-light-9: #ecf5ff;
+
+  /* ========== 语义色 ========== */
+  --edop-color-success: #67c23a;
+  --edop-color-success-light: #f0f9eb;
+  --edop-color-warning: #e6a23c;
+  --edop-color-warning-light: #fdf6ec;
+  --edop-color-danger: #f56c6c;
+  --edop-color-danger-light: #fef0f0;
+  --edop-color-info: #909399;
+  --edop-color-info-light: #f4f4f5;
+
+  /* ========== 中性色（9 级，1 最浅 → 9 最深） ========== */
+  --edop-neutral-1: #ffffff;
+  --edop-neutral-2: #f7f8fa;
+  --edop-neutral-3: #f2f3f5;
+  --edop-neutral-4: #ebedf0;
+  --edop-neutral-5: #dcdee0;
+  --edop-neutral-6: #c8c9cc;
+  --edop-neutral-7: #969799;
+  --edop-neutral-8: #646566;
+  --edop-neutral-9: #323233;
+  --edop-color-mask: rgba(0, 0, 0, 0.7);
+
+  /* ========== 文本 / 背景 / 边框（由中性色派生） ========== */
+  --edop-text-color-primary: var(--edop-neutral-9);
+  --edop-text-color-secondary: var(--edop-neutral-8);
+  --edop-text-color-tertiary: var(--edop-neutral-7);
+  --edop-text-color-placeholder: var(--edop-neutral-6);
+  --edop-text-color-disabled: var(--edop-neutral-5);
+  --edop-text-color-inverse: var(--edop-neutral-1);
+  --edop-bg-page: var(--edop-neutral-2);
+  --edop-bg-container: var(--edop-neutral-1);
+  --edop-bg-active: var(--edop-neutral-3);
+  --edop-border-color: var(--edop-neutral-4);
+  --edop-divider-color: var(--edop-neutral-3);
+
+  /* ========== 字号 ========== */
+  --edop-font-size-12: 12px;
+  --edop-font-size-13: 13px;
+  --edop-font-size-14: 14px;
+  --edop-font-size-15: 15px;
+  --edop-font-size-16: 16px;
+  --edop-font-size-20: 20px;
+  --edop-font-size-24: 24px;
+  --edop-font-size-28: 28px;
+  --edop-line-height-tight: 1.25;
+  --edop-line-height-base: 1.5;
+
+  /* ========== 间距 ========== */
+  --edop-space-4: 4px;
+  --edop-space-6: 6px;
+  --edop-space-8: 8px;
+  --edop-space-10: 10px;
+  --edop-space-12: 12px;
+
+  /* ========== 语义间距（全局唯一来源：页面横向 / 卡片内边距 / 卡间距 / 区块间距） ========== */
+  --edop-page-x: 8px;
+  --edop-card-pad: 8px;
+  --edop-card-gap: 6px;
+  --edop-section-gap: 10px;
+  --edop-space-16: 16px;
+  --edop-space-20: 20px;
+  --edop-space-24: 24px;
+  --edop-space-32: 32px;
+
+  /* ========== 圆角 ========== */
+  --edop-radius-4: 4px;
+  --edop-radius-8: 8px;
+  --edop-radius-10: 10px;
+  --edop-radius-12: 12px;
+  --edop-radius-16: 16px;
+  --edop-radius-circle: 999px;
+
+  /* ========== 阴影（两级） ========== */
+  --edop-shadow-1: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --edop-shadow-2: 0 8px 24px rgba(0, 0, 0, 0.12);
+
+  /* ========== 动效 ========== */
+  --edop-duration-150: 150ms;
+  --edop-duration-200: 200ms;
+  --edop-duration-250: 250ms;
+  --edop-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --edop-ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
+  --edop-ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
+
+  /* ========== 深色品牌主题（登录页与 App 主框架共用） ========== */
+  --edop-dark-bg: #091020;
+  --edop-dark-bg-2: #0d1830;
+  --edop-dark-surface: rgba(255, 255, 255, 0.045);
+  --edop-dark-surface-strong: rgba(255, 255, 255, 0.075);
+  --edop-dark-border: rgba(255, 255, 255, 0.08);
+  --edop-dark-border-weak: rgba(255, 255, 255, 0.06);
+  --edop-text-on-dark: #ffffff;
+  --edop-text-on-dark-2: rgba(255, 255, 255, 0.62);
+  --edop-text-on-dark-3: rgba(255, 255, 255, 0.42);
+  --edop-text-on-dark-4: rgba(255, 255, 255, 0.26);
+
+  /* ========== 设计基线 V1（design-preview/*.html 统一令牌） ========== */
+  --edop-color-primary-soft: rgba(64, 158, 255, 0.12);
+  --edop-color-primary-line: rgba(64, 158, 255, 0.2);
+  --edop-color-primary-lift: #7cbdff;
+  --edop-surface-1: #141b2a;
+  --edop-surface-2: #1b2231;
+  --edop-surface-3: #262d3b;
+  --edop-border: var(--edop-dark-border);
+  --edop-text-1: var(--edop-text-on-dark);
+  --edop-text-2: var(--edop-text-on-dark-2);
+  --edop-text-3: var(--edop-text-on-dark-3);
+  --edop-font-xs: 11px;
+  --edop-font-sm: 12px;
+  --edop-font-base: 14px;
+  --edop-font-md: 15px;
+  --edop-font-lg: 16px;
+  --edop-font-2xl: 22px;
+  --edop-radius-card: 16px;
+  --edop-radius-inner: 12px;
+  --edop-duration: 160ms;
+  --edop-ease: var(--edop-ease-standard);
+
+  /* ========== 安全区（刘海屏 / 底部小白条） ========== */
+  --edop-safe-area-top: env(safe-area-inset-top, 0px);
+  --edop-safe-area-right: env(safe-area-inset-right, 0px);
+  --edop-safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --edop-safe-area-left: env(safe-area-inset-left, 0px);
+}
+
+/**
+ * 覆盖 Vant 4 的 CSS 变量，让组件直接继承 EDOP 设计令牌
+ */
+:root {
+  /* 主题色 */
+  --van-primary-color: var(--edop-color-primary);
+  --van-success-color: var(--edop-color-success);
+  --van-danger-color: var(--edop-color-danger);
+  --van-warning-color: var(--edop-color-warning);
+
+  /* 文本 */
+  --van-text-color: var(--edop-text-color-primary);
+  --van-text-color-2: var(--edop-text-color-secondary);
+  --van-text-color-3: var(--edop-text-color-tertiary);
+  --van-text-color-disabled: var(--edop-text-color-disabled);
+
+  /* 背景 / 边框 / 激活态 */
+  --van-background: var(--edop-bg-page);
+  --van-background-2: var(--edop-bg-container);
+  --van-border-color: var(--edop-border-color);
+  --van-active-color: var(--edop-bg-active);
+  --van-overlay-background: var(--edop-color-mask);
+
+  /* 字号（12 / 14 / 16，20+ 由 --edop-font-size-* 提供） */
+  --van-font-size-xs: var(--edop-font-size-12);
+  --van-font-size-sm: var(--edop-font-size-14);
+  --van-font-size-md: var(--edop-font-size-14);
+  --van-font-size-lg: var(--edop-font-size-16);
+
+  /* 圆角 */
+  --van-radius-sm: var(--edop-radius-4);
+  --van-radius-md: var(--edop-radius-8);
+  --van-radius-lg: var(--edop-radius-12);
+  --van-radius-max: var(--edop-radius-circle);
+
+  /* 动效 */
+  --van-duration-fast: var(--edop-duration-150);
+  --van-duration-base: var(--edop-duration-200);
+  --van-duration-slow: var(--edop-duration-250);
+  --van-ease-out: var(--edop-ease-standard);
+}

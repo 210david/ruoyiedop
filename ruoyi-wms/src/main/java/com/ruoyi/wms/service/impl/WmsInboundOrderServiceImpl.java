@@ -49,7 +49,7 @@ public class WmsInboundOrderServiceImpl implements IWmsInboundOrderService
     private WmsWarehouseMapper wmsWarehouseMapper;
 
     @Override
-    @DataScope(deptAlias = "wms_inbound_order")
+    @DataScope(deptAlias = "o")
     public List<WmsInboundOrder> selectInboundOrderList(WmsInboundOrder order)
     {
         return wmsInboundOrderMapper.selectInboundOrderList(order);

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDOP 移动端 · 审批提交 设计基线 V1</title>
+<style>
+  :root{
+    --edop-color-primary:#409EFF;
+    --edop-color-primary-soft:rgba(64,158,255,.12);
+    --edop-color-primary-line:rgba(64,158,255,.20);
+    --edop-color-primary-lift:#7CBDFF;
+    --edop-color-danger:#F56C6C;
+    --edop-color-success:#67C23A;
+    --edop-color-warning:#E6A23C;
+    --edop-dark-bg:#091020;
+    --edop-dark-bg-2:#0D1830;
+    --edop-surface-1:#141B2A;
+    --edop-surface-2:#1B2231;
+    --edop-surface-3:#262D3B;
+    --edop-border:rgba(255,255,255,.08);
+    --edop-text-1:#FFFFFF;
+    --edop-text-2:rgba(255,255,255,.62);
+    --edop-text-3:rgba(255,255,255,.42);
+    --edop-text-4:rgba(255,255,255,.26);
+    --edop-font-xs:11px;
+    --edop-font-sm:12px;
+    --edop-font-base:14px;
+    --edop-font-md:15px;
+    --edop-font-lg:16px;
+    --edop-page-x:8px;
+    --edop-card-pad:8px;
+    --edop-card-gap:6px;
+    --edop-section-gap:10px;
+    --edop-radius-card:16px;
+    --edop-radius-inner:12px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;padding:40px 20px 56px;display:flex;flex-direction:column;align-items:center;gap:22px;
+    background:#E8EBF1;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#1F2430;
+  }
+  .stage-head{text-align:center}
+  .stage-head h1{margin:0;font-size:17px;font-weight:600}
+  .stage-head p{margin:6px 0 0;font-size:12px;color:#6B7280}
+  .stage-head p b{color:#409EFF;font-weight:500}
+  .phone{
+    position:relative;width:375px;height:812px;flex:none;border-radius:44px;
+    background:var(--edop-dark-bg);box-shadow:0 28px 60px rgba(9,16,32,.30),0 0 0 1px rgba(9,16,32,.06);
+    overflow:hidden;display:flex;flex-direction:column;
+  }
+  .statusbar{height:44px;flex:none;padding:0 20px 0 24px;display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:13px;font-weight:600;position:relative;z-index:5}
+  .statusbar-right{display:flex;align-items:center;gap:5px}
+  .ambient{position:absolute;top:0;left:0;right:0;height:170px;overflow:hidden;pointer-events:none;z-index:0}
+  .amb-glow{position:absolute;border-radius:50%}
+  .amb-a{width:380px;height:250px;left:-110px;top:-175px;background:radial-gradient(closest-side,rgba(64,158,255,.22),rgba(64,158,255,0) 100%)}
+  .amb-b{width:290px;height:230px;left:200px;top:-140px;background:radial-gradient(closest-side,rgba(56,194,184,.18),rgba(56,194,184,0) 100%)}
+  .navbar{height:48px;flex:none;padding:0 8px;display:flex;align-items:center;gap:8px;position:relative;z-index:5}
+  .nav-btn{width:32px;height:32px;flex:none;border-radius:16px;background:var(--edop-surface-1);border:0;display:grid;place-items:center;cursor:pointer}
+  .nav-btn .ico{width:14px;height:16px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .nav-title{flex:1;text-align:center;font-size:16px;font-weight:600;color:var(--edop-text-1)}
+  .screen{flex:1;min-height:0;overflow-y:auto;padding:6px 8px 8px;display:flex;flex-direction:column;gap:8px;position:relative;z-index:2}
+  .screen::-webkit-scrollbar{display:none}
+
+  .card{background:var(--edop-surface-1);border:1px solid var(--edop-border);border-radius:var(--edop-radius-card);padding:10px;display:flex;flex-direction:column;gap:7px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .t-lg{font-size:18px;font-weight:700;color:var(--edop-text-1)}
+  .t-md{font-size:14px;font-weight:600;color:var(--edop-text-1)}
+  .t-sub{font-size:12px;color:var(--edop-text-3)}
+  .t-2{font-size:12px;color:var(--edop-text-2)}
+  .t-3{font-size:11px;color:var(--edop-text-3)}
+  .badge{font-size:11px;padding:3px 8px;border-radius:100px;color:#E6A23C;background:rgba(230,162,60,.14);white-space:nowrap}
+  .req{font-size:11px;color:var(--edop-color-danger)}
+  .divider{height:1px;background:rgba(255,255,255,.14);margin:1px 0}
+  .meta-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .meta{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .meta .l{font-size:11px;color:var(--edop-text-3)}
+  .meta .v{font-size:12px;color:var(--edop-text-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .link{font-size:11px;color:var(--edop-color-primary-lift);cursor:pointer}
+  .kv{display:flex;align-items:center;gap:8px}
+  .kv .k{width:72px;flex:none;font-size:12px;color:var(--edop-text-2)}
+  .kv .v{flex:1;font-size:12px;color:var(--edop-text-1)}
+
+  .ta{background:var(--edop-surface-2);border:1px solid rgba(64,158,255,.45);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:4px}
+  .ta textarea{width:100%;height:38px;resize:none;border:0;outline:0;background:transparent;color:var(--edop-text-1);font-size:13px;font-family:inherit;line-height:1.4}
+  .ta textarea::placeholder{color:var(--edop-text-4)}
+  .ta-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .ta-hint{font-size:11px;color:#E6A23C}
+  .ta-hint.plain{color:var(--edop-text-3)}
+  .ta-count{font-size:11px;color:var(--edop-text-3)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font-size:11px;padding:5px 9px;border-radius:100px;background:var(--edop-surface-2);color:var(--edop-text-2);cursor:pointer;white-space:nowrap}
+  .chip.on{background:var(--edop-color-primary-soft);border:1px solid var(--edop-color-primary-line);color:var(--edop-color-primary-lift)}
+
+  .flow-tip{display:flex;align-items:center;gap:6px;padding:8px;border-radius:10px;background:rgba(64,158,255,.08)}
+  .flow-tip .ico{width:14px;height:14px;flex:none;fill:none;stroke:var(--edop-color-primary);stroke-width:1.2}
+  .flow-tip span{font-size:11px;color:var(--edop-text-2);line-height:1.4}
+
+  .bottom{flex:none;height:72px;background:var(--edop-dark-bg-2);padding:12px 8px 0;position:relative;z-index:5}
+  .btn-row{display:flex;gap:8px}
+  .btn{height:40px;border-radius:12px;border:1px solid transparent;font-size:14px;font-weight:600;cursor:pointer}
+  .btn-ghost{flex:0 0 70px;background:var(--edop-surface-2);color:var(--edop-text-2)}
+  .btn-reject{flex:1;background:rgba(245,108,108,.14);border-color:rgba(245,108,108,.5);color:#F56C6C}
+  .btn-approve{flex:1.15;color:#fff;background:linear-gradient(180deg,#6FC23F,#57AD30)}
+  .home-bar{height:5px;width:120px;border-radius:3px;background:rgba(255,255,255,.5);margin:11px auto 0}
+
+  .toast{position:absolute;left:50%;bottom:96px;transform:translate(-50%,10px);background:rgba(20,27,42,.96);border:1px solid var(--edop-border);color:#fff;font-size:12px;padding:9px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.18s;z-index:30;white-space:nowrap}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  .notes{max-width:375px;font-size:12px;color:#6B7280;line-height:1.7}
+  .notes b{color:#374151}
+</style>
+</head>
+<body>
+<div class="stage-head">
+  <h1>EDOP 移动端 · 审批提交 设计基线 V1</h1>
+  <p>独立审批提交页 · <b>375×812</b> · 深色单主题 · 主色 <b>#409EFF</b></p>
+</div>
+
+<div class="phone">
+  <div class="ambient"><span class="amb-glow amb-a"></span><span class="amb-glow amb-b"></span></div>
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="statusbar-right">
+      <svg width="17" height="12" viewBox="0 0 17 12" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="6" width="3" height="6" rx="1"/><rect x="9" y="3.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="1" width="3" height="11" rx="1"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M1 4.2C4.2 1.3 11.8 1.3 15 4.2M3.5 6.8C5.9 4.8 10.1 4.8 12.5 6.8" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="9.6" r="1.3" fill="#fff"/></svg>
+      <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="1" width="20" height="10" rx="2.5" stroke="#fff" stroke-opacity=".7"/><rect x="2" y="2.5" width="15" height="7" rx="1.2" fill="#fff"/><rect x="22" y="4" width="2" height="4" rx="1" fill="#fff" fill-opacity=".7"/></svg>
+    </span>
+  </div>
+
+  <div class="navbar">
+    <button type="button" class="nav-btn" id="btnBack" aria-label="返回"><svg class="ico" viewBox="0 0 14 16"><path d="M12.5 1.5L4 8l8.5 6.5"/></svg></button>
+    <div class="nav-title">审批办理</div>
+    <button type="button" class="nav-btn" id="btnMore" aria-label="更多"><svg width="18" height="4" viewBox="0 0 18 4" fill="#fff"><circle cx="2" cy="2" r="1.5"/><circle cx="9" cy="2" r="1.5"/><circle cx="16" cy="2" r="1.5"/></svg></button>
+  </div>
+
+  <div class="screen">
+    <!-- 概览卡 -->
+    <section class="card">
+      <div class="row"><span class="t-lg">加班申请</span><span class="badge">待我审批</span></div>
+      <span class="t-sub">加班申请-系统管理员-2026-12-14</span>
+      <div class="divider"></div>
+      <div class="meta-grid">
+        <div class="meta"><span class="l">流程编号</span><span class="v">OA-0038</span></div>
+        <div class="meta"><span class="l">申请人</span><span class="v">系统管理员</span></div>
+        <div class="meta"><span class="l">所属部门</span><span class="v">综合管理部</span></div>
+        <div class="meta"><span class="l">提交时间</span><span class="v">12-14 18:49</span></div>
+      </div>
+    </section>
+
+    <!-- 申请内容卡 -->
+    <section class="card">
+      <div class="row"><span class="t-md">申请内容</span><span class="link" id="viewForm">查看完整表单</span></div>
+      <div class="kv"><span class="k">加班日期</span><span class="v">2026-12-14 周一</span></div>
+      <div class="kv"><span class="k">加班时段</span><span class="v">18:30 – 21:00（2.5 小时）</span></div>
+      <div class="kv"><span class="k">加班事由</span><span class="v">客户现场故障处理，需连夜完成版本修复</span></div>
+    </section>
+
+    <!-- 审批意见卡 -->
+    <section class="card">
+      <div class="row"><span class="t-md">审批意见</span><span class="req">*</span></div>
+      <div class="ta">
+        <textarea id="opinion" maxlength="200" placeholder="选填，可填写审批意见">同意</textarea>
+        <div class="ta-foot">
+          <span class="ta-hint" id="opHint">当前节点要求填写审批意见</span>
+          <span class="ta-count" id="opCount">2/200</span>
+        </div>
+      </div>
+      <span class="t-3">快捷意见</span>
+      <div class="chips" id="opChips">
+        <span class="chip on">同意</span>
+        <span class="chip">已阅，请按计划执行</span>
+        <span class="chip">请补充明细</span>
+        <span class="chip">费用需提前报备</span>
+      </div>
+    </section>
+
+    <div class="flow-tip">
+      <svg class="ico" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6"/><path d="M7 6v4M7 4v.5" stroke-linecap="round"/></svg>
+      <span id="flowText">提交后将流转至「部门负责人审批」，并通知申请人</span>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" id="btnCancel">取消</button>
+      <button type="button" class="btn btn-reject" id="btnReject">驳回</button>
+      <button type="button" class="btn btn-approve" id="btnApprove">同意</button>
+    </div>
+    <div class="home-bar"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<p class="notes">
+  <b>本页定位：</b>由流程详情「同意 / 驳回」进入的独立审批提交页，替代原底部弹层形态，信息更完整、可在长意见时滚动。<br>
+  <b>交互：</b>审批结论直接在底部按钮表达（取消 / 驳回 / 同意），点「驳回」时意见变为必填并提示原因；快捷意见可一键带入；提交弹出结果提示；返回回流程详情。<br>
+  <b>未改动：</b>信息结构与取数仍沿用流程详情，主色 #409EFF、深色主题、375×812 视口与全站一致。
+</p>
+
+<script>
+(function(){
+  var opinion = document.getElementById('opinion');
+  var opCount = document.getElementById('opCount');
+  var opHint = document.getElementById('opHint');
+  var flowText = document.getElementById('flowText');
+  var toast = document.getElementById('toast');
+
+  function setContext(v){
+    if(v === 'reject'){
+      opinion.placeholder = '请说明驳回原因';
+      opHint.textContent = '驳回原因为必填项';
+      flowText.textContent = '驳回后流程将退回至申请人，由其修改后重新提交';
+    } else {
+      opinion.placeholder = '选填，可填写审批意见';
+      opHint.textContent = '当前节点要求填写审批意见';
+      flowText.textContent = '提交后将流转至「部门负责人审批」，并通知申请人';
+    }
+  }
+
+  // ?mode=reject 直达驳回态：清空预填的意见，提示填写驳回原因
+  var m = new URLSearchParams(location.search).get('mode');
+  if(m === 'reject'){
+    setContext('reject');
+    opinion.value = '';
+    opCount.textContent = '0/200';
+    document.querySelectorAll('#opChips .chip').forEach(function(c){ c.classList.remove('on'); });
+  }
+
+  opinion.addEventListener('input', function(){ opCount.textContent = opinion.value.length + '/200'; });
+  document.querySelectorAll('#opChips .chip').forEach(function(chip){
+    chip.onclick = function(){
+      document.querySelectorAll('#opChips .chip').forEach(function(c){ c.classList.remove('on'); });
+      chip.classList.add('on');
+      opinion.value = chip.textContent;
+      opCount.textContent = opinion.value.length + '/200';
+    };
+  });
+
+  function showToast(t){
+    toast.textContent = t; toast.classList.add('on');
+    clearTimeout(showToast.t); showToast.t = setTimeout(function(){ toast.classList.remove('on'); }, 1800);
+  }
+  function submit(v){
+    setContext(v);
+    if(v === 'reject' && !opinion.value.trim()){
+      showToast('请先填写驳回原因'); opinion.focus(); return;
+    }
+    showToast('已提交：' + (v === 'approve' ? '同意' : '驳回') + '（演示）');
+  }
+  document.getElementById('btnApprove').onclick = function(){ submit('approve'); };
+  document.getElementById('btnReject').onclick = function(){
+    // 默认预填的「同意」不作为驳回原因，需用户重写
+    if(opinion.value.trim() === '同意'){
+      opinion.value = ''; opCount.textContent = '0/200';
+      document.querySelectorAll('#opChips .chip').forEach(function(c){ c.classList.remove('on'); });
+    }
+    submit('reject');
+  };
+  document.getElementById('btnCancel').onclick = function(){ history.length > 1 ? history.back() : location.href = 'flow-detail-v1.html'; };
+  document.getElementById('btnBack').onclick = function(){ history.length > 1 ? history.back() : location.href = 'flow-detail-v1.html'; };
+  document.getElementById('btnMore').onclick = function(){ showToast('更多操作：转办 / 加签 / 抄送 / 终止（演示）'); };
+  document.getElementById('viewForm').onclick = function(){ location.href = 'flow-detail-v1.html'; };
+})();
+</script>
+</body>
+</html>

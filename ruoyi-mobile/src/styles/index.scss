@@ -1,0 +1,594 @@
+/* EDOP 移动端基础样式 */
+html,
+body,
+#app {
+  height: 100%;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
+  font-size: var(--edop-font-size-14);
+  line-height: var(--edop-line-height-base);
+  color: var(--edop-text-color-primary);
+  background-color: var(--edop-bg-page);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* 全站隐藏滚动条：横向/纵向滚动容器一律不露出滚动条，滚动能力保留。
+   覆盖 webkit（Chrome/Safari/Edge/webview）与 Firefox（scrollbar-width/color），含 vant 弹层内滚区 */
+* {
+  scrollbar-width: none;
+  scrollbar-color: transparent transparent;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+  -webkit-appearance: none;
+}
+
+a {
+  color: var(--edop-color-primary);
+  text-decoration: none;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+}
+
+#app {
+  min-height: 100%;
+}
+
+/* 安全区工具类：页面根节点套用即可 */
+.edop-safe-top {
+  padding-top: var(--edop-safe-area-top);
+}
+
+.edop-safe-bottom {
+  padding-bottom: var(--edop-safe-area-bottom);
+}
+
+.edop-safe-x {
+  padding-left: var(--edop-safe-area-left);
+  padding-right: var(--edop-safe-area-right);
+}
+
+.edop-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding-top: var(--edop-safe-area-top);
+  padding-bottom: var(--edop-safe-area-bottom);
+  background-color: var(--edop-bg-page);
+}
+
+/* 深色业务页（登录后主框架）通用容器 */
+.edop-dark-page {
+  min-height: 100vh;
+  padding-bottom: calc(var(--edop-safe-area-bottom) + 80px);
+  color: var(--edop-text-on-dark);
+  background:
+    radial-gradient(120% 50% at 88% -8%, rgba(64, 158, 255, 0.14) 0%, transparent 55%),
+    linear-gradient(170deg, var(--edop-dark-bg) 0%, var(--edop-dark-bg-2) 55%, var(--edop-dark-bg) 100%);
+}
+
+/* 深色面板 */
+.edop-panel {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.022) 100%);
+  border: 1px solid var(--edop-dark-border);
+  border-radius: var(--edop-radius-12);
+}
+
+/* ========== 统一按钮体系（全站规范，业务页直接套用） ==========
+ * 高度分档（高:圆角 ≈ 4:1，杜绝胶囊感）：lg 44/r12 主操作 · md 40/r10 标准次级 · sm 34/r8 卡片操作 · xs 30/r8 页头轻量
+ * 宽度策略：一律自有宽度（内容+内边距），主操作加大内边距形成体量；仅登录等表单场景使用 --block
+ * 弹层按钮成对/成组居中，底部固定栏按钮靠右成组，不与说明文案争宽
+ * 交互统一：:active scale(0.96)、disabled opacity 0.5、图标与文字 gap 4px
+ */
+.edop-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--edop-space-4);
+  font-family: inherit;
+  line-height: 1;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  transition:
+    transform var(--edop-duration-150) var(--edop-ease-standard),
+    background-color var(--edop-duration-150) var(--edop-ease-standard),
+    opacity var(--edop-duration-150) var(--edop-ease-standard);
+}
+
+.edop-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.edop-btn:disabled {
+  opacity: 0.5;
+}
+
+/* 尺寸档 */
+.edop-btn--xl {
+  height: 48px;
+  padding: 0 var(--edop-space-24);
+  font-size: var(--edop-font-size-15);
+  font-weight: 600;
+  border-radius: var(--edop-radius-12);
+}
+
+.edop-btn--lg {
+  height: 44px;
+  padding: 0 24px;
+  font-size: var(--edop-font-size-15);
+  font-weight: 600;
+  border-radius: var(--edop-radius-12);
+}
+
+.edop-btn--md {
+  height: 40px;
+  padding: 0 18px;
+  font-size: var(--edop-font-size-14);
+  font-weight: 500;
+  border-radius: var(--edop-radius-10);
+}
+
+.edop-btn--sm {
+  height: 34px;
+  padding: 0 14px;
+  font-size: var(--edop-font-size-13);
+  font-weight: 500;
+  border-radius: var(--edop-radius-8);
+}
+
+.edop-btn--xs {
+  height: 30px;
+  padding: 0 12px;
+  font-size: var(--edop-font-size-12);
+  font-weight: 500;
+  border-radius: var(--edop-radius-8);
+}
+
+/* 布局 / 形状修饰 */
+.edop-btn--block {
+  flex: 1 1 auto;
+  width: 100%;
+}
+
+/* 深色主题视觉变体 */
+.edop-btn--primary {
+  color: #fff;
+  background: linear-gradient(180deg, #57a6ff 0%, var(--edop-color-primary) 100%);
+  border-color: rgba(140, 197, 255, 0.55);
+  box-shadow:
+    0 4px 12px rgba(64, 158, 255, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.edop-btn--primary:active:not(:disabled) {
+  box-shadow:
+    0 2px 6px rgba(64, 158, 255, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.edop-btn--success {
+  color: #fff;
+  background: var(--edop-color-success);
+}
+
+.edop-btn--warning {
+  color: #fff;
+  background: var(--edop-color-warning);
+}
+
+.edop-btn--danger {
+  color: #fff;
+  background: var(--edop-color-danger);
+}
+
+.edop-btn--tonal {
+  color: #bfe0ff;
+  background: rgba(64, 158, 255, 0.16);
+  border-color: rgba(64, 158, 255, 0.4);
+}
+
+.edop-btn--ghost {
+  color: var(--edop-text-on-dark-2);
+  background: var(--edop-dark-surface);
+  border-color: var(--edop-dark-border);
+}
+
+.edop-btn--reject {
+  color: #ffb4b4;
+  background: rgba(245, 108, 108, 0.14);
+  border-color: rgba(245, 108, 108, 0.42);
+}
+
+.edop-btn--success-ghost {
+  color: #b3e19d;
+  background: rgba(103, 194, 58, 0.14);
+  border-color: rgba(103, 194, 58, 0.42);
+}
+
+/* 图标按钮（正方形三档） */
+.edop-icon-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--edop-text-on-dark-2);
+  background: var(--edop-dark-surface);
+  border: 1px solid var(--edop-dark-border);
+  transition:
+    transform var(--edop-duration-150) var(--edop-ease-standard),
+    background-color var(--edop-duration-150) var(--edop-ease-standard);
+}
+
+.edop-icon-btn:active:not(:disabled) {
+  background: var(--edop-dark-surface-strong);
+  transform: scale(0.92);
+}
+
+.edop-icon-btn--lg {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--edop-radius-10);
+}
+
+.edop-icon-btn--md {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--edop-radius-8);
+}
+
+.edop-icon-btn--sm {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--edop-radius-8);
+}
+
+/* ========== 统一面板语言（一个内容区块 = 一张卡：标题/操作/内容同卡，内紧外松） ========== */
+.edop-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--edop-card-gap);
+  padding: 8px var(--edop-page-x) 0;
+}
+
+/* ========== WMS 业务模块通用样式（深色，独立页无底部 TabBar） ========== */
+.wms-page {
+  min-height: 100vh;
+  padding-bottom: calc(var(--edop-safe-area-bottom) + var(--edop-space-24));
+}
+
+.wms-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--edop-card-gap);
+  padding: var(--edop-space-10) var(--edop-page-x) 0;
+}
+
+.wms-search-row {
+  display: flex;
+  gap: var(--edop-card-gap);
+}
+
+.wms-search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--edop-space-8);
+  height: 36px;
+  min-width: 0;
+  padding: 0 var(--edop-space-12);
+  background: var(--edop-dark-surface);
+  border: 1px solid var(--edop-dark-border);
+  border-radius: var(--edop-radius-10);
+}
+
+.wms-search > .van-icon {
+  flex: none;
+  color: var(--edop-text-on-dark-3);
+}
+
+.wms-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--edop-text-on-dark);
+  background: transparent;
+  border: none;
+  outline: none;
+}
+
+.wms-search input::placeholder {
+  color: var(--edop-text-on-dark-4);
+}
+
+.wms-search-clear {
+  display: flex;
+  flex: none;
+  padding: 4px;
+  color: var(--edop-text-on-dark-3);
+  background: none;
+  border: none;
+}
+
+.wms-filter-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 var(--edop-space-12);
+  font-family: inherit;
+  font-size: var(--edop-font-size-12);
+  color: var(--edop-text-on-dark-2);
+  background: var(--edop-dark-surface);
+  border: 1px solid var(--edop-dark-border);
+  border-radius: var(--edop-radius-10);
+}
+
+.wms-filter-btn.active {
+  color: #bfe0ff;
+  background: rgba(64, 158, 255, 0.16);
+  border-color: rgba(64, 158, 255, 0.4);
+}
+
+/* WMS 列表页统一「新建」入口：轻量比例按钮 32px，热区扩展 */
+.wms-create-btn {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  height: 32px;
+  padding: 0 10px 0 9px;
+  font-family: inherit;
+  font-size: var(--edop-font-size-12);
+  font-weight: 600;
+  line-height: 1;
+  color: #fff;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #57a6ff 0%, var(--edop-color-primary) 100%);
+  border: 1px solid rgba(140, 197, 255, 0.55);
+  border-radius: var(--edop-radius-8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* 视觉高度保持紧凑，点击热区扩展到 44px */
+.wms-create-btn::after {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
+}
+
+.wms-create-btn:active {
+  transform: translateY(1px);
+  box-shadow:
+    0 2px 6px rgba(64, 158, 255, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.wms-filter-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--edop-space-8);
+  padding: var(--edop-space-12);
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--edop-dark-border-weak);
+  border-radius: var(--edop-radius-12);
+}
+
+.wms-field {
+  display: flex;
+  align-items: center;
+  gap: var(--edop-space-8);
+  height: 34px;
+  padding: 0 var(--edop-space-12);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--edop-dark-border-weak);
+  border-radius: var(--edop-radius-8);
+}
+
+.wms-field > span {
+  flex: none;
+  width: 58px;
+  font-size: 11px;
+  color: var(--edop-text-on-dark-3);
+}
+
+.wms-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  font-family: inherit;
+  font-size: var(--edop-font-size-12);
+  color: var(--edop-text-on-dark);
+  background: transparent;
+  border: none;
+  outline: none;
+}
+
+.wms-field input::placeholder {
+  color: var(--edop-text-on-dark-4);
+}
+
+.wms-filter-actions {
+  display: flex;
+  gap: var(--edop-space-8);
+  margin-top: var(--edop-space-4);
+}
+
+.wms-btn {
+  flex: 1;
+  height: 34px;
+  font-family: inherit;
+  font-size: var(--edop-font-size-13);
+  color: var(--edop-text-on-dark-2);
+  background: var(--edop-dark-surface);
+  border: 1px solid var(--edop-dark-border);
+  border-radius: var(--edop-radius-8);
+}
+
+.wms-btn.primary {
+  color: #bfe0ff;
+  background: rgba(64, 158, 255, 0.16);
+  border-color: rgba(64, 158, 255, 0.4);
+}
+
+.wms-chips {
+  display: flex;
+  gap: var(--edop-space-8);
+  padding-bottom: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.wms-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.wms-chip {
+  flex: none;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: var(--edop-font-size-12);
+  color: var(--edop-text-on-dark-2);
+  background: var(--edop-dark-surface);
+  border: 1px solid var(--edop-dark-border-weak);
+  border-radius: var(--edop-radius-circle);
+  transition:
+    color var(--edop-duration-150) var(--edop-ease-standard),
+    background var(--edop-duration-150) var(--edop-ease-standard),
+    border-color var(--edop-duration-150) var(--edop-ease-standard);
+}
+
+.wms-chip.active {
+  color: #bfe0ff;
+  background: rgba(64, 158, 255, 0.16);
+  border-color: rgba(64, 158, 255, 0.4);
+}
+
+.wms-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--edop-space-8);
+}
+
+.wms-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.2px;
+}
+
+.wms-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--edop-space-8);
+}
+
+.wms-card-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--edop-text-on-dark);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wms-tag {
+  flex: none;
+  padding: 1px 6px;
+  font-size: 10px;
+  line-height: 1.5;
+  border-radius: var(--edop-radius-4);
+}
+
+.wms-card-meta {
+  margin-top: 3px;
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--edop-text-on-dark-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wms-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--edop-card-gap);
+  margin-top: var(--edop-card-gap);
+  padding-top: var(--edop-card-gap);
+  font-size: 11px;
+  color: var(--edop-text-on-dark-3);
+  border-top: 1px solid var(--edop-dark-border-weak);
+}
+
+.wms-qty {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--edop-text-on-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Vant List / PullRefresh 深色适配 */
+.wms-page .van-list__finished-text,
+.wms-page .van-list__loading,
+.wms-page .van-pull-refresh__head {
+  font-size: 11px;
+  color: var(--edop-text-on-dark-3);
+}
+
+.wms-page .van-loading__text {
+  font-size: 11px;
+  color: var(--edop-text-on-dark-3);
+}
+
+/* 移动端底部操作面板（Popup 挂载在 body，需全局指定深色底） */
+.wms-sheet-popup {
+  background: #0c1729 !important;
+}
+
+/* 全局 Toast 加宽：默认 max-width 70% 时长文案挤成竖条，放宽到 86vw 并限制行宽 */
+.van-toast {
+  max-width: 86vw;
+  min-width: 200px;
+  padding: var(--edop-space-16, 16px) var(--edop-space-20, 20px);
+  line-height: 1.5;
+}

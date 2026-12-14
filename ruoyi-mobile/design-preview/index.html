@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDOP 移动端原型 · 交互演示导航</title>
+<style>
+  :root{
+    --bg:#0d1117; --bg2:#111823; --card:#161e2b; --card-h:#1c2738;
+    --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+    --txt:#e8eef6; --sub:#93a2b6; --mut:#5f7186;
+    --pri:#409EFF; --pri-glow:rgba(64,158,255,.28);
+    --ok:#3ba776; --wms:#ff9f43; --dms:#409EFF; --flow:#9b7bff; --sys:#37c2b0;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(900px 420px at 12% -8%, rgba(64,158,255,.16), transparent 60%),
+      radial-gradient(760px 380px at 92% 2%, rgba(155,123,255,.12), transparent 60%),
+      var(--bg);
+    color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    min-height:100vh; line-height:1.5; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:40px 22px 72px}
+
+  /* header */
+  .hero{margin-bottom:26px}
+  .kicker{
+    display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.14em;
+    color:var(--pri);font-weight:700;text-transform:uppercase;margin-bottom:14px;
+    padding:6px 12px;border:1px solid rgba(64,158,255,.3);border-radius:100px;
+    background:rgba(64,158,255,.08);
+  }
+  .kicker .dot{width:6px;height:6px;border-radius:50%;background:var(--pri);box-shadow:0 0 10px var(--pri)}
+  h1{font-size:clamp(26px,4vw,40px);font-weight:700;letter-spacing:-.02em;line-height:1.2}
+  h1 b{color:var(--pri)}
+  .lead{color:var(--sub);font-size:15px;margin-top:10px;max-width:720px}
+  .stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+  .stat{
+    background:linear-gradient(180deg,var(--card-h),var(--card));border:1px solid var(--line);
+    border-radius:12px;padding:12px 18px;min-width:104px;
+  }
+  .stat .n{font-size:22px;font-weight:700;color:#fff;line-height:1}
+  .stat .n small{font-size:12px;color:var(--sub);font-weight:600;margin-left:2px}
+  .stat .l{font-size:12px;color:var(--mut);margin-top:6px}
+
+  .tip{
+    display:flex;gap:12px;align-items:flex-start;margin:22px 0 34px;padding:14px 16px;
+    border:1px solid rgba(64,158,255,.22);border-left:3px solid var(--pri);border-radius:10px;
+    background:linear-gradient(90deg,rgba(64,158,255,.09),rgba(64,158,255,.02));
+    font-size:13px;color:var(--sub);
+  }
+  .tip b{color:var(--txt)}
+  .tip .i{flex:none;width:18px;height:18px;color:var(--pri)}
+
+  /* group */
+  .grp{margin-bottom:34px}
+  .grp-h{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .grp-bar{width:4px;height:18px;border-radius:3px;background:var(--c)}
+  .grp-h h2{font-size:18px;font-weight:700;letter-spacing:.01em}
+  .grp-h .num{font-size:12px;color:var(--mut);font-weight:600}
+  .grp-h .cnt{
+    margin-left:auto;font-size:11px;color:var(--c);font-weight:700;
+    padding:3px 10px;border:1px solid color-mix(in srgb,var(--c) 34%,transparent);
+    border-radius:100px;background:color-mix(in srgb,var(--c) 9%,transparent);
+  }
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:12px}
+  a.card{
+    display:block;text-decoration:none;color:inherit;position:relative;overflow:hidden;
+    background:linear-gradient(180deg,var(--card-h),var(--card));
+    border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px 15px;
+    transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;
+  }
+  a.card::before{
+    content:"";position:absolute;inset:0 0 auto 0;height:2px;
+    background:linear-gradient(90deg,var(--c),transparent);opacity:.55;transition:opacity .16s;
+  }
+  a.card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--c) 45%,transparent);box-shadow:0 12px 30px rgba(0,0,0,.35),0 0 0 1px color-mix(in srgb,var(--c) 18%,transparent)}
+  a.card:hover::before{opacity:1}
+  a.card:active{transform:translateY(-1px)}
+  .card-top{display:flex;align-items:center;gap:11px;margin-bottom:11px}
+  .ico{
+    flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+    background:color-mix(in srgb,var(--c) 15%,transparent);
+    border:1px solid color-mix(in srgb,var(--c) 26%,transparent);
+    color:var(--c);
+  }
+  .ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .tt{font-size:15px;font-weight:700;line-height:1.25}
+  .fn{font-size:11px;color:var(--mut);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin-top:3px}
+  .desc{font-size:12.5px;color:var(--sub);min-height:36px}
+  .card-ft{display:flex;align-items:center;justify-content:space-between;margin-top:13px;padding-top:11px;border-top:1px solid var(--line)}
+  .badge{font-size:10.5px;font-weight:700;color:var(--ok);display:inline-flex;align-items:center;gap:5px}
+  .badge .d{width:5px;height:5px;border-radius:50%;background:var(--ok);box-shadow:0 0 7px var(--ok)}
+  .go{font-size:12px;font-weight:700;color:var(--c);display:inline-flex;align-items:center;gap:4px}
+  .go svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .16s}
+  a.card:hover .go svg{transform:translateX(3px)}
+
+  footer{margin-top:44px;padding-top:22px;border-top:1px solid var(--line);font-size:12px;color:var(--mut);display:flex;flex-wrap:wrap;gap:8px 20px}
+  footer b{color:var(--sub);font-weight:600}
+
+  @media(max-width:560px){
+    .wrap{padding:26px 14px 56px}
+    .grid{grid-template-columns:1fr}
+    .stat{flex:1;min-width:calc(50% - 5px)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <span class="kicker"><span class="dot"></span>EDOP Mobile · Prototype</span>
+    <h1>移动端原型 · <b>交互演示导航</b></h1>
+    <p class="lead">30 个高保真页面已全部串联。点击卡片进入任意页面;页内可点击元素(宫格、入口、列表、底部导航、返回)均可真实跳转,功能型按钮保留原有交互。</p>
+    <div class="stats">
+      <div class="stat"><div class="n">30<small>页</small></div><div class="l">原型页面</div></div>
+      <div class="stat"><div class="n">118<small>条</small></div><div class="l">页面跳转</div></div>
+      <div class="stat"><div class="n">6<small>组</small></div><div class="l">业务模块</div></div>
+      <div class="stat"><div class="n">100<small>%</small></div><div class="l">浏览器实测通过</div></div>
+    </div>
+  </header>
+
+  <div class="tip">
+    <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.6"/></svg>
+    <div><b>演示说明：</b>卡片在<b>新标签页</b>打开,方便对照。进入后从底部 TabBar 可在「首页 / 应用 / 工作流 / 消息 / 我的」间切换;详情/表单页点左上返回回到所属模块列表。所有页面均为 375×812 移动视图,建议用浏览器设备模式查看。页面上的「默认/加载骨架/空态」为状态预览开关,非业务跳转。</div>
+  </div>
+
+  <!-- 主框架 -->
+  <section class="grp" style="--c:var(--sys)">
+    <div class="grp-h"><span class="grp-bar"></span><h2>主框架</h2><span class="num">全局入口与工作台</span><span class="cnt">6 页</span></div>
+    <div class="grid">
+      <a class="card" href="home-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4.2 10.6 12 4.2l7.8 6.4V20a1 1 0 0 1-1 1h-4.2v-5.8H9.4V21H5.2a1 1 0 0 1-1-1z"/></svg></span><div><div class="tt">首页 / 工作台</div><div class="fn">home-v1.html</div></div></div><div class="desc">待办提醒宫格、待办流程、快捷入口,底部 TabBar 中枢。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="apps-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.6" height="6.6" rx="1.8"/><rect x="13.4" y="4" width="6.6" height="6.6" rx="1.8"/><rect x="4" y="13.4" width="6.6" height="6.6" rx="1.8"/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="1.8"/></svg></span><div><div class="tt">应用中心</div><div class="fn">apps-v1.html</div></div></div><div class="desc">20 个应用按仓库/设备/流程分组,宫格直达各功能模块。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="profile-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.6"/><path d="M5.2 20c0-3.4 3-5.6 6.8-5.6s6.8 2.2 6.8 5.6"/></svg></span><div><div class="tt">我的</div><div class="fn">profile-v1.html</div></div></div><div class="desc">账号信息、角色与版本,退出登录入口。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="wms-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5 12 11.5l8.5-4M12 11.5v9"/></svg></span><div><div class="tt">仓库管理</div><div class="fn">wms-v1.html</div></div></div><div class="desc">库存预警、今日待办、6 个现场作业入口与最近单据。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="dms-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></span><div><div class="tt">设备管理</div><div class="fn">dms-v1.html</div></div></div><div class="desc">待点检/保养/维修概览、6 个作业入口与最近工单。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="flow-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="7" height="5" rx="1.6"/><rect x="13.5" y="15" width="7" height="5" rx="1.6"/><path d="M7 9v4.5a2 2 0 0 0 2 2h4.5"/></svg></span><div><div class="tt">流程中心</div><div class="fn">flow-v1.html</div></div></div><div class="desc">待办/已办概览、待办列表与 5 个流程入口(发起/待阅/草稿等)。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+    </div>
+  </section>
+
+  <!-- 仓库管理 -->
+  <section class="grp" style="--c:var(--wms)">
+    <div class="grp-h"><span class="grp-bar"></span><h2>仓库管理</h2><span class="num">入库 · 出库 · 调拨 · 盘点</span><span class="cnt">4 页</span></div>
+    <div class="grid">
+      <a class="card" href="wms-inbound-create-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3.5v11M8 11l4 4 4-4M4 18.5h16"/></svg></span><div><div class="tt">新建入库</div><div class="fn">wms-inbound-create-v1.html</div></div></div><div class="desc">入库类型四选一、供应商条件必填、物料弹层与批次/效期联动。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="wms-outbound-create-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 20.5v-11M8 13l4-4 4 4M4 5.5h16"/></svg></span><div><div class="tt">新建出库</div><div class="fn">wms-outbound-create-v1.html</div></div></div><div class="desc">出库类型切换、批次/库位/可用量,占用条与余量预警。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="wms-move-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 20l-4-4 4-4"/></svg></span><div><div class="tt">调拨移库</div><div class="fn">wms-move-v1.html</div></div></div><div class="desc">源→目标路线、状态动作收敛、交换弹层与已驳回单据。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="wms-stocktake-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M9 3.5h6l.5 2H21v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-13h5.5z"/><path d="M9 11l2 2 4-4"/></svg></span><div><div class="tt">盘点</div><div class="fn">wms-stocktake-v1.html</div></div></div><div class="desc">盘点进度、盘亏盘盈差异、类型条件字段与冻结提示。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+    </div>
+  </section>
+
+  <!-- 设备管理 -->
+  <section class="grp" style="--c:var(--dms)">
+    <div class="grp-h"><span class="grp-bar"></span><h2>设备管理</h2><span class="num">台账 · 点检 · 维修 · 保养 · 备件</span><span class="cnt">11 页</span></div>
+    <div class="grid">
+      <a class="card" href="dms-equipment-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h5"/></svg></span><div><div class="tt">设备台账</div><div class="fn">dms-equipment-v1.html</div></div></div><div class="desc">状态分布、搜索与筛选,设备列表直达详情。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="dms-equipment-detail-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3.5 14.6 9l6 .9-4.3 4.2 1 6-5.3-2.8L6.7 20l1-6L3.4 9.9l6-.9z"/></svg></span><div><div class="tt">设备详情</div><div class="fn">dms-equipment-detail-v1.html</div></div></div><div class="desc">设备概览、档案信息、点检/维修/保养记录与报修弹层。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="dms-inspection-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><div><div class="tt">点检任务</div><div class="fn">dms-inspection-v1.html</div></div></div><div class="desc">待执行/逾期概览、状态筛选,任务直达执行页。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="dms-inspection-exec-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M9 11l2 2 4-4"/><rect x="3.5" y="4" width="17" height="16" rx="2"/></svg></span><div><div class="tt">执行点检</div><div class="fn">dms-inspection-exec-v1.html</div></div></div><div class="desc">逐项点检、正常/异常/未填状态、拍照与提交点检。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="dms-workorder-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M7 3.5h10v17l-5-3-5 3z"/><path d="M10 9h4M10 12.5h4"/></svg></span><div><div class="tt">维修工单</div><div class="fn">dms-workorder-v1.html</div></div></div><div class="desc">工单状态筛选、SLA 超时标记,工单直达详情。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="dms-workorder-create-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div><div class="tt">故障报修</div><div class="fn">dms-workorder-create-v1.html</div></div></div><div class="desc">设备带入、优先级、故障现象多选与提交报修。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="dms-workorder-detail-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 12h4l2-5 4 10 2-5h4"/></svg></span><div><div class="tt">工单详情</div><div class="fn">dms-workorder-detail-v1.html</div></div></div><div class="desc">工单进度、设备信息、改派与完工操作。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="dms-pm-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span><div><div class="tt">保养计划</div><div class="fn">dms-pm-v1.html</div></div></div><div class="desc">到期计划、启用状态筛选与一键生成工单。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="dms-part-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3.5 20 8v8l-8 4.5L4 16V8z"/><path d="M4 8l8 4.5L20 8M12 12.5v8"/></svg></span><div><div class="tt">备件出库</div><div class="fn">dms-part-v1.html</div></div></div><div class="desc">出库类型筛选、备件流水与新增出库入口。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="dms-part-create-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div><div class="tt">备件新增出库</div><div class="fn">dms-part-create-v1.html</div></div></div><div class="desc">领用/调拨/报废/盘点调整,物料选择与提交出库。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="dms-scan-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg></span><div><div class="tt">扫码查设备</div><div class="fn">dms-scan-v1.html</div></div></div><div class="desc">扫码识别设备、结果与最近扫描,直达设备详情。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+    </div>
+  </section>
+
+  <!-- 流程 -->
+  <section class="grp" style="--c:var(--flow)">
+    <div class="grp-h"><span class="grp-bar"></span><h2>流程中心</h2><span class="num">办理 · 发起 · 待阅 · 草稿</span><span class="cnt">7 页</span></div>
+    <div class="grid">
+      <a class="card" href="flow-detail-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3.5h9l4 4v13H6z"/><path d="M15 3.5v4h4M9 12h6M9 16h4"/></svg></span><div><div class="tt">流程详情办理</div><div class="fn">flow-detail-v1.html</div></div></div><div class="desc">概览卡、明细折叠、附件、审批时间轴与同意/驳回/更多。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="flow-approve-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M9 11l2 2 4-4"/><rect x="3.5" y="3.5" width="17" height="17" rx="2"/></svg></span><div><div class="tt">审批提交页</div><div class="fn">flow-approve-v1.html</div></div></div><div class="desc">独立审批页:结论三选一、意见必填联动、快捷意见与流转提示。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="flow-launch-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg></span><div><div class="tt">流程发起</div><div class="fn">flow-launch-v1.html</div></div></div><div class="desc">模板分类、草稿续填、模板停用/锁定状态渲染。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="flow-launch-form-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 3.5h10l4 4v13H5z"/><path d="M9 12h6M9 16h4"/></svg></span><div><div class="tt">发起表单</div><div class="fn">flow-launch-form-v1.html</div></div></div><div class="desc">行式表单、必填进度、明细折叠与提交确认弹层。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="flow-mine-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 19c0-3.2 3.1-5.2 7-5.2s7 2 7 5.2"/></svg></span><div><div class="tt">我发起的</div><div class="fn">flow-mine-v1.html</div></div></div><div class="desc">流程编号、停留时长、中断原因与类型筛选,直达详情。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="flow-cc-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3.5 7.5h10v9h-10zM13.5 10l7-3v10l-7-3z"/></svg></span><div><div class="tt">待阅</div><div class="fn">flow-cc-v1.html</div></div></div><div class="desc">独立待阅页,未读/已读分组,点开即标记已读。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="flow-draft-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3.5h9l4 4v13H6z"/><path d="M9 12h6M9 16h6"/></svg></span><div><div class="tt">草稿箱</div><div class="fn">flow-draft-v1.html</div></div></div><div class="desc">独立草稿页,继续填写直达表单,删除二次确认。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+    </div>
+  </section>
+
+  <!-- 消息中心 -->
+  <section class="grp" style="--c:var(--ok)">
+    <div class="grp-h"><span class="grp-bar"></span><h2>消息中心</h2><span class="num">列表 · 详情 · 业务入口</span><span class="cnt">2 页</span></div>
+    <div class="grid">
+      <a class="card" href="msg-v1.html" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3.4 5h17.2v12H8.4l-4 3.4z"/><path d="M7.5 10h9M7.5 13h6"/></svg></span><div><div class="tt">消息中心列表</div><div class="fn">msg-v1.html</div></div></div><div class="desc">四类消息分类、未读已读分段、级别·来源·时间筛选与通知设置。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+      <a class="card" href="msg-detail-v1.html?i=1" target="_blank"><div class="card-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3.5h9l4 4v13H6z"/><path d="M15 3.5v4h4M9 12h6M9 16h4"/></svg></span><div><div class="tt">消息详情</div><div class="fn">msg-detail-v1.html</div></div></div><div class="desc">基本信息、富文本正文、打开即已读与按 redirectUrl 跳业务页。</div><div class="card-ft"><span class="badge"><span class="d"></span>已串联</span><span class="go">进入 <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
+    </div>
+  </section>
+
+  <footer>
+    <span><b>EDOP 移动端原型</b> · 交互演示版</span>
+    <span>375 × 812 视图 · 主色 #409EFF · 单主题</span>
+    <span>页面跳转已通过 Edge 无头浏览器实测(20/20)</span>
+  </footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDOP 移动端 · 设备管理 设计基线 V1</title>
+<style>
+  :root{
+    --edop-color-primary:#409EFF;
+    --edop-color-primary-soft:rgba(64,158,255,.12);
+    --edop-color-primary-line:rgba(64,158,255,.20);
+    --edop-color-primary-lift:#7CBDFF;
+    --edop-color-danger:#F56C6C;
+    --edop-color-success:#67C23A;
+    --edop-color-warning:#E6A23C;
+    --edop-dark-bg:#091020;
+    --edop-dark-bg-2:#0D1830;
+    --edop-surface-1:#141B2A;
+    --edop-surface-2:#1B2231;
+    --edop-surface-3:#262D3B;
+    --edop-border:rgba(255,255,255,.08);
+    --edop-border-weak:rgba(255,255,255,.06);
+    --edop-text-1:#FFFFFF;
+    --edop-text-2:rgba(255,255,255,.62);
+    --edop-text-3:rgba(255,255,255,.42);
+    --edop-font-xs:11px;
+    --edop-font-sm:12px;
+    --edop-font-base:14px;
+    --edop-font-md:15px;
+    --edop-font-lg:16px;
+    --edop-font-2xl:22px;
+    --edop-page-x:8px;
+    --edop-card-pad:8px;
+    --edop-card-gap:6px;
+    --edop-section-gap:10px;
+    --edop-radius-card:16px;
+    --edop-radius-inner:12px;
+    --edop-duration:160ms;
+    --edop-ease:cubic-bezier(.4,0,.2,1);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;padding:40px 20px 56px;
+    display:flex;flex-direction:column;align-items:center;gap:22px;
+    background:#E8EBF1;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:#1F2430;
+  }
+  .stage-head{text-align:center}
+  .stage-head h1{margin:0;font-size:17px;font-weight:600;letter-spacing:.2px}
+  .stage-head p{margin:6px 0 0;font-size:12px;color:#6B7280}
+  .stage-head p b{color:#409EFF;font-weight:500}
+
+  .phone{
+    position:relative;width:375px;height:812px;flex:none;
+    border-radius:44px;background:var(--edop-dark-bg);
+    box-shadow:0 28px 60px rgba(9,16,32,.30),0 0 0 1px rgba(9,16,32,.06);
+    overflow:hidden;
+    display:flex;flex-direction:column;
+  }
+  .statusbar{
+    height:44px;flex:none;padding:0 20px 0 24px;
+    display:flex;align-items:center;justify-content:space-between;
+    color:#fff;font-size:13px;font-weight:600;letter-spacing:.2px;
+    font-variant-numeric:tabular-nums;
+    position:relative;z-index:5;
+  }
+  .statusbar-right{display:flex;align-items:center;gap:5px}
+
+  .screen{
+    position:absolute;top:44px;left:0;right:0;bottom:0;
+    overflow-y:auto;overflow-x:hidden;
+    padding:4px var(--edop-page-x) 96px;
+    background:linear-gradient(168deg, var(--edop-dark-bg) 0%, var(--edop-dark-bg-2) 58%, var(--edop-dark-bg) 100%);
+    scrollbar-width:none;
+  }
+  .screen::-webkit-scrollbar{display:none}
+
+  .ambient{position:absolute;top:0;left:0;right:0;height:140px;overflow:hidden;pointer-events:none}
+  .amb-glow{position:absolute;border-radius:50%}
+  .amb-glow-a{
+    width:520px;height:300px;left:-100px;top:-170px;
+    background:radial-gradient(closest-side,rgba(64,158,255,.20),rgba(64,158,255,0) 100%);
+  }
+  .amb-glow-b{
+    width:300px;height:300px;left:170px;top:-130px;
+    background:radial-gradient(closest-side,rgba(51,184,219,.16),rgba(51,184,219,0) 100%);
+  }
+  .amb-grid{
+    position:absolute;inset:0;
+    background-image:
+      linear-gradient(to right,rgba(255,255,255,.055) 1px,transparent 1px),
+      linear-gradient(to bottom,rgba(255,255,255,.055) 1px,transparent 1px);
+    background-size:24px 24px;
+    -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 62px,rgba(0,0,0,0) 132px);
+    mask-image:linear-gradient(to bottom,#000 0,#000 62px,rgba(0,0,0,0) 132px);
+  }
+
+  /* 统一页头：大标题独占一行 + 副行左数据右入口 + 渐变分隔线 + 提示 */
+  .pg-head{position:relative;z-index:1;padding:8px 0 0}
+  .pg-head h1{
+    margin:0;font-size:26px;font-weight:600;line-height:1.12;
+    color:#fff;letter-spacing:.6px;
+    text-shadow:0 1px 16px rgba(64,158,255,.28);
+  }
+  .pg-sub{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    margin:8px 0 0;
+  }
+  .pg-sub p{
+    display:flex;align-items:center;gap:5px;min-width:0;
+    margin:0;font-size:var(--edop-font-sm);color:var(--edop-text-3);line-height:1.3;
+  }
+  .pg-sub p b{font-weight:600;color:rgba(255,255,255,.74);font-variant-numeric:tabular-nums}
+  .pg-dot{flex:none;width:2px;height:2px;border-radius:50%;background:rgba(255,255,255,.26)}
+  .link-btn{
+    flex:none;display:inline-flex;align-items:center;gap:2px;
+    margin:0 -2px 0 0;padding:2px 2px;
+    font-family:inherit;font-size:var(--edop-font-sm);line-height:1.3;
+    color:var(--edop-color-primary-lift);
+    background:none;border:none;border-radius:6px;cursor:pointer;
+    transition:opacity var(--edop-duration) var(--edop-ease),transform var(--edop-duration) var(--edop-ease);
+  }
+  .link-btn .ico{width:11px;height:11px;opacity:.8}
+  .link-btn:active{opacity:.6;transform:scale(.97)}
+  .head-rule{
+    position:relative;z-index:1;height:1px;margin:9px 0 0;
+    background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.22) 12%,rgba(255,255,255,.22) 88%,rgba(255,255,255,0));
+  }
+  .tip{
+    position:relative;z-index:1;
+    margin:7px 0 0;padding:0 2px;
+    font-size:var(--edop-font-xs);color:rgba(255,255,255,.38);line-height:1.4;
+  }
+
+  .card{
+    position:relative;z-index:1;
+    margin-top:var(--edop-card-gap);
+    background:var(--edop-surface-1);
+    border:1px solid var(--edop-border);
+    border-radius:var(--edop-radius-card);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    overflow:hidden;
+  }
+  .card:first-of-type{margin-top:var(--edop-section-gap)}
+  .panel-head{
+    display:flex;align-items:center;gap:6px;
+    padding:8px var(--edop-card-pad);
+    border-bottom:1px solid rgba(255,255,255,.10);
+  }
+  .g-bar{flex:none;width:3px;height:14px;border-radius:2px;background:var(--edop-color-warning)}
+  .panel-head h2{margin:0;font-size:var(--edop-font-md);font-weight:500;color:#fff;line-height:1.2}
+  .panel-sub{margin:0;font-size:var(--edop-font-sm);color:var(--edop-text-3);line-height:1.2}
+  .link-btn{
+    display:inline-flex;align-items:center;gap:2px;margin-left:auto;
+    padding:2px 0;background:none;border:none;cursor:pointer;font-family:inherit;
+    font-size:var(--edop-font-sm);color:var(--edop-color-primary-lift);
+  }
+  .link-btn .ico{width:10px;height:10px}
+
+  /* 三格概览条 */
+  .kpi3{display:flex;padding:10px 0}
+  .kpi-item{
+    flex:1;position:relative;
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:0 2px;background:none;border:none;cursor:pointer;font-family:inherit;
+    transition:transform var(--edop-duration) var(--edop-ease);
+  }
+  .kpi-item:active{transform:scale(.96)}
+  .kpi-item+.kpi-item::before{
+    content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);
+    width:1px;height:28px;background:rgba(255,255,255,.10);
+  }
+  .kpi-num{font-size:22px;font-weight:600;line-height:1.1;color:#fff;font-variant-numeric:tabular-nums}
+  .kpi-num.t-warning{color:var(--edop-color-warning)}
+  .kpi-num.t-danger{color:var(--edop-color-danger)}
+  .kpi-label{font-size:var(--edop-font-sm);color:var(--edop-text-2);line-height:1.2}
+
+  /* 快捷操作：3 列 */
+  .grid3{display:flex;flex-wrap:wrap;padding:8px var(--edop-card-pad) 10px}
+  .op{
+    width:33.33%;
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:5px 0;background:none;border:none;cursor:pointer;font-family:inherit;
+    transition:transform var(--edop-duration) var(--edop-ease);
+  }
+  .op:active{transform:scale(.95)}
+  .op-ico{
+    width:40px;height:40px;display:grid;place-items:center;
+    color:var(--edop-color-primary-lift);
+    background:var(--edop-color-primary-soft);
+    border:1px solid var(--edop-color-primary-line);
+    border-radius:12px;
+  }
+  .op-ico .ico{width:20px;height:20px}
+  .op-title{font-size:var(--edop-font-sm);color:#fff;line-height:1.2;white-space:nowrap}
+  .op-desc{font-size:var(--edop-font-xs);color:var(--edop-text-3);line-height:1.2;white-space:nowrap}
+
+  /* 工单行 */
+  .wo{
+    position:relative;display:block;width:100%;
+    padding:8px var(--edop-card-pad);
+    background:none;border:none;cursor:pointer;text-align:left;font-family:inherit;
+    transition:background var(--edop-duration) var(--edop-ease);
+  }
+  .wo:active{background:rgba(255,255,255,.035)}
+  .wo+.wo::before{
+    content:'';position:absolute;top:0;left:var(--edop-card-pad);right:var(--edop-card-pad);
+    height:1px;background:var(--edop-border-weak);
+  }
+  .wo-top{display:flex;align-items:center;gap:6px}
+  .wo-no{
+    font-size:var(--edop-font-base);font-weight:500;color:#fff;line-height:1.3;
+    font-variant-numeric:tabular-nums;letter-spacing:.2px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .wo-eq{
+    display:block;margin-top:3px;font-size:var(--edop-font-sm);color:var(--edop-text-2);line-height:1.3;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .wo-bottom{display:flex;align-items:baseline;gap:8px;margin-top:3px}
+  .wo-fault{
+    flex:1;min-width:0;
+    font-size:var(--edop-font-sm);color:var(--edop-text-3);line-height:1.3;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .wo-time{
+    flex:none;font-size:var(--edop-font-sm);color:var(--edop-text-3);
+    font-variant-numeric:tabular-nums;line-height:1.3;
+  }
+
+  .tag{
+    display:inline-block;flex:none;padding:0 5px;height:18px;line-height:18px;
+    border-radius:5px;font-size:var(--edop-font-xs);
+  }
+  .tag-danger{color:var(--edop-color-danger);background:rgba(245,108,108,.14)}
+  .tag-warning{color:var(--edop-color-warning);background:rgba(230,162,60,.14)}
+  .tag-success{color:var(--edop-color-success);background:rgba(103,194,58,.14)}
+  .tag-primary{color:var(--edop-color-primary-lift);background:rgba(64,158,255,.14)}
+  .tag-neutral{color:var(--edop-text-2);background:rgba(255,255,255,.08)}
+
+  .tabbar{
+    position:absolute;left:0;right:0;bottom:0;z-index:10;
+    padding:0 8px 20px;
+    background:rgba(9,16,32,.94);
+    -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+    border-top:1px solid rgba(255,255,255,.07);
+  }
+  .tabbar-inner{display:flex;height:56px;align-items:center}
+  .nav-item{
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:6px 0;background:none;border:none;cursor:pointer;font-family:inherit;
+    color:var(--edop-text-3);
+    transition:color var(--edop-duration) var(--edop-ease);
+  }
+  .nav-item.is-on{color:var(--edop-text-1)}
+  .nav-wrap{position:relative;width:44px;height:28px;display:grid;place-items:center;border-radius:9px}
+  .nav-wrap .ico{width:24px;height:24px}
+  .nav-item.is-on .nav-wrap{background:rgba(64,158,255,.14)}
+  .nav-item.is-on .nav-wrap .ico{color:var(--edop-color-primary-lift)}
+  .nav-label{font-size:var(--edop-font-xs);line-height:1.2}
+  .nav-badge{
+    position:absolute;top:-4px;right:5px;
+    min-width:18px;height:18px;padding:0 4px;
+    display:grid;place-items:center;
+    font-size:var(--edop-font-xs);font-weight:600;line-height:1;color:#fff;
+    background:var(--edop-color-danger);border:2px solid #0B1220;border-radius:9px;
+  }
+  .home-bar{width:134px;height:5px;margin:0 auto;border-radius:3px;background:rgba(255,255,255,.32)}
+
+  .ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .sprite{position:absolute;width:0;height:0;overflow:hidden}
+
+  .notes{max-width:375px;font-size:12px;line-height:1.7;color:#5B6472}
+  .notes b{color:#1F2430;font-weight:500}
+</style>
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M15.4 15.4 20 20"/></symbol>
+  <symbol id="i-check-list" viewBox="0 0 24 24"><path d="M4 7.2h3.4M4 12h3.4M4 16.8h3.4"/><path d="M11 7.2h9M11 12h9M11 16.8h5.6"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4.6 20.8 19.4H3.2z"/><path d="M12 10v4.2M12 17.4v.2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.6v2M12 18.4v2M3.6 12h2M18.4 12h2M6.1 6.1l1.5 1.5M16.4 16.4l1.5 1.5M17.9 6.1l-1.5 1.5M7.6 16.4l-1.5 1.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.4V12l3.2 2.1"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><path d="M4.4 9.6h15.2v9.8H4.4z"/><path d="M4.4 9.6V6.6h15.2v3"/><path d="M12 6.6v12.8"/><path d="M12 6.6c-1.9 0-3.6-1-3.6-2.5S10.1 2.3 12 6.6zM12 6.6c1.9 0 3.6-1 3.6-2.5S13.9 2.3 12 6.6z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9 5.4 15.6 12 9 18.6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4.2 10.6 12 4.2l7.8 6.4V20a1 1 0 0 1-1 1h-4.2v-5.8H9.4V21H5.2a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.6" height="6.6" rx="1.8"/><rect x="13.4" y="4" width="6.6" height="6.6" rx="1.8"/><rect x="4" y="13.4" width="6.6" height="6.6" rx="1.8"/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="1.8"/></symbol>
+  <symbol id="i-guide" viewBox="0 0 24 24"><path d="M4.2 7.4h7.6a4 4 0 0 1 4 4v5.4"/><path d="M13 13.6l3 3 3-3"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><rect x="3.4" y="5" width="17.2" height="12" rx="3.2"/><path d="M8.4 17l.4 3.4 4-3.4"/></symbol>
+  <symbol id="i-me" viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.6"/><path d="M5.2 20c0-3.4 3-5.6 6.8-5.6s6.8 2.2 6.8 5.6"/></symbol>
+</svg>
+
+<div class="stage-head">
+  <h1>EDOP 移动端 · 设备管理</h1>
+  <p>设计基线 V1　<b>375 × 812</b>　点检 · 保养 · 维修</p>
+</div>
+
+<div class="phone">
+  <div class="statusbar">
+    <span>9:41</span>
+    <div class="statusbar-right">
+      <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor" aria-hidden="true">
+        <rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/>
+        <rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".35"/>
+      </svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M1 4.2a10 10 0 0 1 14 0"/><path d="M3.6 6.8a6.3 6.3 0 0 1 8.8 0"/><path d="M6.3 9.2a2.5 2.5 0 0 1 3.4 0"/>
+      </svg>
+      <svg width="25" height="12" viewBox="0 0 25 12" fill="none" aria-hidden="true">
+        <rect x="0.5" y="0.5" width="21" height="11" rx="3.2" stroke="currentColor" opacity=".45"/>
+        <rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor"/>
+        <path d="M23 4.2v3.6a2 2 0 0 0 0-3.6z" fill="currentColor" opacity=".45"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="screen">
+
+    <div class="ambient" aria-hidden="true">
+      <span class="amb-glow amb-glow-a"></span>
+      <span class="amb-glow amb-glow-b"></span>
+      <span class="amb-grid"></span>
+    </div>
+
+    <header class="pg-head">
+      <h1>设备管理</h1>
+      <div class="pg-sub">
+        <p><b>11</b> 项待处理<span class="pg-dot"></span><b>3</b> 条最近工单</p>
+        <button type="button" class="link-btn">
+          扫码
+          <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="head-rule" aria-hidden="true"></div>
+
+    <p class="tip">点检 / 保养 / 维修待办统一在此办理</p>
+
+    <!-- 三格概览 -->
+    <section class="card">
+      <div class="kpi3">
+        <button type="button" class="kpi-item">
+          <span class="kpi-num t-warning">4</span>
+          <span class="kpi-label">待点检</span>
+        </button>
+        <button type="button" class="kpi-item">
+          <span class="kpi-num">2</span>
+          <span class="kpi-label">待保养</span>
+        </button>
+        <button type="button" class="kpi-item">
+          <span class="kpi-num t-danger">5</span>
+          <span class="kpi-label">待维修</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 快捷操作 6 项 3 列 -->
+    <section class="card">
+      <div class="panel-head">
+        <span class="g-bar"></span>
+        <h2>快捷操作</h2>
+        <span class="panel-sub">现场作业入口</span>
+      </div>
+      <div class="grid3">
+        <button type="button" class="op">
+          <span class="op-ico"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></span>
+          <span class="op-title">设备查询</span>
+          <span class="op-desc">台账与履历</span>
+        </button>
+        <button type="button" class="op">
+          <span class="op-ico" style="color:var(--edop-color-warning);background:rgba(230,162,60,.12);border-color:rgba(230,162,60,.24)">
+            <svg class="ico" aria-hidden="true"><use href="#i-check-list"/></svg>
+          </span>
+          <span class="op-title">点检任务</span>
+          <span class="op-desc">按模板点检</span>
+        </button>
+        <button type="button" class="op">
+          <span class="op-ico" style="color:var(--edop-color-danger);background:rgba(245,108,108,.12);border-color:rgba(245,108,108,.24)">
+            <svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg>
+          </span>
+          <span class="op-title">故障报修</span>
+          <span class="op-desc">发起工单</span>
+        </button>
+        <button type="button" class="op">
+          <span class="op-ico"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg></span>
+          <span class="op-title">维修工单</span>
+          <span class="op-desc">接单与完工</span>
+        </button>
+        <button type="button" class="op">
+          <span class="op-ico" style="color:var(--edop-color-success);background:rgba(103,194,58,.12);border-color:rgba(103,194,58,.24)">
+            <svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg>
+          </span>
+          <span class="op-title">保养计划</span>
+          <span class="op-desc">到期计划</span>
+        </button>
+        <button type="button" class="op">
+          <span class="op-ico"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg></span>
+          <span class="op-title">备件出库</span>
+          <span class="op-desc">领用与记录</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 最近工单 -->
+    <section class="card">
+      <div class="panel-head">
+        <span class="g-bar"></span>
+        <h2>最近工单</h2>
+        <button type="button" class="link-btn">
+          全部
+          <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </button>
+      </div>
+
+      <button type="button" class="wo">
+        <span class="wo-top">
+          <span class="wo-no">WX20261212003</span>
+          <span class="tag tag-danger">待接单</span>
+          <span class="tag tag-neutral">故障维修</span>
+        </span>
+        <span class="wo-eq">注塑机 A3 · EQ-IM-0137</span>
+        <span class="wo-bottom">
+          <span class="wo-fault">液压系统压力不足，动作缓慢</span>
+          <span class="wo-time">12-12 08:40</span>
+        </span>
+      </button>
+
+      <button type="button" class="wo">
+        <span class="wo-top">
+          <span class="wo-no">WX20261211011</span>
+          <span class="tag tag-warning">维修中</span>
+          <span class="tag tag-neutral">故障维修</span>
+        </span>
+        <span class="wo-eq">数控车床 B2 · EQ-CNC-0042</span>
+        <span class="wo-bottom">
+          <span class="wo-fault">主轴异响，转速不稳</span>
+          <span class="wo-time">12-11 15:12</span>
+        </span>
+      </button>
+
+      <button type="button" class="wo">
+        <span class="wo-top">
+          <span class="wo-no">WX20261210007</span>
+          <span class="tag tag-success">已完工</span>
+          <span class="tag tag-neutral">计划保养</span>
+        </span>
+        <span class="wo-eq">空压机 C1 · EQ-AC-0009</span>
+        <span class="wo-bottom">
+          <span class="wo-fault">更换油滤与皮带，运行正常</span>
+          <span class="wo-time">12-10 16:38</span>
+        </span>
+      </button>
+    </section>
+
+  </div>
+
+  <nav class="tabbar" aria-label="主导航">
+    <div class="tabbar-inner">
+      <button type="button" class="nav-item">
+        <span class="nav-wrap"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg></span>
+        <span class="nav-label">首页</span>
+      </button>
+      <button type="button" class="nav-item">
+        <span class="nav-wrap"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span>
+        <span class="nav-label">应用</span>
+      </button>
+      <button type="button" class="nav-item is-on" aria-current="page">
+        <span class="nav-wrap">
+          <svg class="ico" aria-hidden="true"><use href="#i-guide"/></svg>
+          <span class="nav-badge">2</span>
+        </span>
+        <span class="nav-label">工作流</span>
+      </button>
+      <button type="button" class="nav-item">
+        <span class="nav-wrap">
+          <svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg>
+          <span class="nav-badge">88</span>
+        </span>
+        <span class="nav-label">消息</span>
+      </button>
+      <button type="button" class="nav-item">
+        <span class="nav-wrap"><svg class="ico" aria-hidden="true"><use href="#i-me"/></svg></span>
+        <span class="nav-label">我的</span>
+      </button>
+    </div>
+    <div class="home-bar"></div>
+  </nav>
+</div>
+
+<p class="notes">
+  <b>本页改动：</b>概览条保留 3 项但数字提到 22/600，<b>待维修按警示色</b>（5 台待修是现场最优先项，不能和待点检同色）；快捷操作 7 项拆为 <b>页头「扫码」+ 卡身 6 项 3 列</b>（扫码查设备与页头扫码是同一入口，不重复占两格）；工单行由「单号 + 状态」独行改为 <b>单号·状态·类型同行 + 设备名编码 + 故障描述与时间</b> 三层，故障描述可省略号截断。<br>
+  <b>未改动：</b>待点检口径（状态 0+1）、待维修口径（状态 0/1/2/3/7 合并）、7 个作业入口、工单取数与状态映射。
+</p>
+
+<script>
+(function(){
+  if(window.__NAV_BOUND__) return; window.__NAV_BOUND__=true;
+  var rules = [[".link-btn","扫码","dms-scan-v1.html"],[".kpi-item","待点检","dms-inspection-v1.html"],[".kpi-item","待保养","dms-pm-v1.html"],[".kpi-item","待维修","dms-workorder-v1.html"],[".op","设备查询","dms-equipment-v1.html"],[".op","点检任务","dms-inspection-v1.html"],[".op","故障报修","dms-workorder-create-v1.html"],[".op","维修工单","dms-workorder-v1.html"],[".op","保养计划","dms-pm-v1.html"],[".op","备件出库","dms-part-v1.html"],[".link-btn","全部","dms-workorder-v1.html"],[".wo","","dms-workorder-detail-v1.html"]];
+  function bindJump(el,to){
+    if(!el||!to) return;
+    el.style.cursor='pointer';
+    el.addEventListener('click',function(){ location.href=to; });
+  }
+  rules.forEach(function(r){
+    var els=document.querySelectorAll(r[0]);
+    Array.prototype.forEach.call(els,function(el){
+      if(r[1] && (el.textContent||'').indexOf(r[1])<0) return;
+      if(/\bis-off\b/.test(el.className)) return;
+      bindJump(el,r[2]);
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.nav-item'),function(el){
+    var t=(el.textContent||'').replace(/\s/g,'');
+    var to = t.indexOf('首页')>=0?'home-v1.html' : t.indexOf('应用')>=0?'apps-v1.html' : t.indexOf('工作流')>=0?'flow-v1.html' : t.indexOf('消息')>=0?'msg-v1.html' : t.indexOf('我的')>=0?'profile-v1.html' : '';
+    if(to){ el.style.cursor='pointer'; el.addEventListener('click',function(){ location.href=to; }); }
+  });
+  var FALLBACK = "home-v1.html";
+  Array.prototype.forEach.call(document.querySelectorAll('[aria-label="返回"],.back'),function(el){
+    el.style.cursor='pointer';
+    el.addEventListener('click',function(){
+      var fb = FALLBACK || 'home-v1.html';
+      var start = location.href;
+      var timer = setTimeout(function(){ if(location.href===start) location.href=fb; }, 220);
+      if(history.length>1){ history.back(); setTimeout(function(){ clearTimeout(timer); },300); }
+      else location.href=fb;
+    });
+  });
+})();
+</script>
+</body>
+</html>

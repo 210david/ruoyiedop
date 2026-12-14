@@ -49,7 +49,7 @@ public class WmsOutboundOrderServiceImpl implements IWmsOutboundOrderService
     private WmsWarehouseMapper wmsWarehouseMapper;
 
     @Override
-    @DataScope(deptAlias = "wms_outbound_order")
+    @DataScope(deptAlias = "o")
     public List<WmsOutboundOrder> selectOutboundOrderList(WmsOutboundOrder order)
     {
         return wmsOutboundOrderMapper.selectOutboundOrderList(order);

@@ -135,6 +135,40 @@ public class SysMessageController extends BaseController
         return result;
     }
 
+    /**
+     * 我的消息列表（移动端/门户端分页，无需管理权限）
+     * 按当前用户的角色权限过滤可见消息，并按个人通知设置过滤消息类型；
+     * readStatus=0 只看未读，readStatus=1 只看已读，空=全部
+     */
+    @GetMapping("/myList")
+    @ResponseBody
+    public TableDataInfo myList(SysMessage message)
+    {
+        Long userId = getUserId();
+        List<String> roleKeys = getCurrentUserPermissions();
+        List<String> notifyTypes = messageService.resolveNotifyTypes(messageService.getNotifySetting(userId));
+        if (notifyTypes != null && !notifyTypes.isEmpty())
+        {
+            message.setMessageTypes(notifyTypes);
+        }
+        // startPage 必须紧贴列表查询：其效果只作用于下一条 SQL，
+        // 提前调用会被 getNotifySetting 等前置查询消费掉导致分页失效
+        PageDomain pageDomain = TableSupport.buildPageRequest();
+        Integer pageNum = pageDomain.getPageNum();
+        Integer pageSize = pageDomain.getPageSize();
+        if (pageNum == null) pageNum = 1;
+        if (pageSize == null) pageSize = 10;
+        PageHelper.startPage(pageNum, pageSize, false);
+        List<SysMessage> list = messageService.selectMessageListWithReadStatus(message, userId, roleKeys);
+        long total = messageService.selectMessageListCount(message, userId, roleKeys);
+        TableDataInfo rspData = new TableDataInfo();
+        rspData.setCode(200);
+        rspData.setMsg("查询成功");
+        rspData.setRows(list);
+        rspData.setTotal(total);
+        return rspData;
+    }
+
     // ==================== 通知设置（2026-09-19） ====================
 
     /**

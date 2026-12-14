@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDOP 移动端 · 消息中心 V1</title>
+<style>
+  :root{
+    --edop-color-primary:#409EFF;
+    --edop-color-primary-soft:rgba(64,158,255,.12);
+    --edop-color-primary-lift:#7CBDFF;
+    --edop-color-danger:#F56C6C;
+    --edop-color-success:#67C23A;
+    --edop-color-warning:#E6A23C;
+    --edop-dark-bg:#091020;
+    --edop-dark-bg-2:#0D1830;
+    --edop-surface-1:#141B2A;
+    --edop-surface-2:#1B2231;
+    --edop-border:rgba(255,255,255,.08);
+    --edop-border-weak:rgba(255,255,255,.06);
+    --edop-text-1:#FFFFFF;
+    --edop-text-2:rgba(255,255,255,.62);
+    --edop-text-3:rgba(255,255,255,.42);
+    --edop-text-4:rgba(255,255,255,.30);
+    --edop-font-xs:11px;
+    --edop-font-sm:12px;
+    --edop-font-base:14px;
+    --edop-font-md:15px;
+    --edop-page-x:8px;
+    --edop-card-pad:8px;
+    --edop-card-gap:6px;
+    --edop-section-gap:10px;
+    --edop-radius-card:16px;
+    --edop-duration:160ms;
+    --edop-ease:cubic-bezier(.4,0,.2,1);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;padding:40px 20px 56px;
+    display:flex;flex-direction:column;align-items:center;gap:22px;
+    background:#E8EBF1;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:#1F2430;
+  }
+  .stage-head{text-align:center}
+  .stage-head h1{margin:0;font-size:17px;font-weight:600;letter-spacing:.2px}
+  .stage-head p{margin:6px 0 0;font-size:12px;color:#6B7280}
+  .stage-head p b{color:#409EFF;font-weight:500}
+
+  .phone{
+    position:relative;width:375px;height:812px;flex:none;
+    border-radius:44px;overflow:hidden;
+    background:linear-gradient(168deg,var(--edop-dark-bg) 0%,var(--edop-dark-bg-2) 58%,var(--edop-dark-bg) 100%);
+    box-shadow:0 28px 60px rgba(9,16,32,.30),0 0 0 1px rgba(9,16,32,.06);
+    display:flex;flex-direction:column;
+  }
+  .statusbar{
+    position:relative;z-index:6;height:44px;flex:none;padding:0 20px 0 24px;
+    display:flex;align-items:center;justify-content:space-between;
+    color:#fff;font-size:13px;font-weight:600;letter-spacing:.2px;
+    font-variant-numeric:tabular-nums;
+  }
+  .statusbar-right{display:flex;align-items:center;gap:5px}
+  .ambient{position:absolute;top:0;left:0;right:0;height:210px;overflow:hidden;pointer-events:none;z-index:0}
+  .amb-glow{position:absolute;border-radius:50%}
+  .amb-glow-a{width:520px;height:300px;left:-100px;top:-175px;background:radial-gradient(closest-side,rgba(64,158,255,.20),rgba(64,158,255,0) 100%)}
+  .amb-glow-b{width:300px;height:300px;left:168px;top:-140px;background:radial-gradient(closest-side,rgba(51,184,219,.15),rgba(51,184,219,0) 100%)}
+  .amb-grid{
+    position:absolute;inset:0;
+    background-image:linear-gradient(to right,rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.055) 1px,transparent 1px);
+    background-size:24px 24px;
+    -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 72px,rgba(0,0,0,0) 156px);
+    mask-image:linear-gradient(to bottom,#000 0,#000 72px,rgba(0,0,0,0) 156px);
+  }
+
+  /* C 版页头 */
+  .pg-head{position:relative;z-index:1;padding:6px var(--edop-page-x) 0}
+  .pg-head h1{margin:0;font-size:26px;font-weight:600;line-height:1.12;color:#fff;letter-spacing:.6px;text-shadow:0 1px 16px rgba(64,158,255,.28)}
+  .pg-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 0}
+  .pg-sub p{display:flex;align-items:center;gap:5px;min-width:0;margin:0;font-size:var(--edop-font-sm);color:var(--edop-text-3);line-height:1.3}
+  .pg-sub p b{font-weight:600;color:rgba(255,255,255,.74);font-variant-numeric:tabular-nums}
+  .pg-dot{flex:none;width:2px;height:2px;border-radius:50%;background:rgba(255,255,255,.26)}
+  .link-btn{
+    flex:none;display:inline-flex;align-items:center;gap:2px;margin:0 -2px 0 0;padding:2px;
+    font-family:inherit;font-size:var(--edop-font-sm);line-height:1.3;color:var(--edop-color-primary-lift);
+    background:none;border:none;border-radius:6px;cursor:pointer;
+  }
+  .link-btn .ico{width:11px;height:11px}
+  .head-rule{position:relative;z-index:1;height:1px;margin:9px var(--edop-page-x) 0;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.22) 12%,rgba(255,255,255,.22) 88%,rgba(255,255,255,0))}
+  .tip{position:relative;z-index:1;margin:7px 0 0;padding:0 10px;font-size:var(--edop-font-xs);color:rgba(255,255,255,.38);line-height:1.4}
+
+  .screen{position:relative;z-index:2;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 var(--edop-page-x) 104px;scrollbar-width:none}
+  .screen::-webkit-scrollbar{display:none}
+
+  .searchbar{position:relative;margin:9px 0 0;height:32px;display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:10px;background:var(--edop-surface-1);border:1px solid var(--edop-border)}
+  .searchbar .ico{width:13px;height:13px;flex:none;color:var(--edop-text-4)}
+  .searchbar input{flex:1;min-width:0;height:100%;font-family:inherit;font-size:var(--edop-font-sm);color:#fff;background:none;border:none;outline:none}
+  .searchbar input::placeholder{color:var(--edop-text-4)}
+  .searchbar .clear{flex:none;font-size:12px;color:var(--edop-text-4);background:none;border:none;cursor:pointer;font-family:inherit}
+
+  .chips{position:relative;z-index:2;display:flex;gap:5px;margin:8px -8px 0;padding:0 8px 1px;overflow-x:auto;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:none;display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;
+    font-family:inherit;font-size:var(--edop-font-sm);line-height:1;color:var(--edop-text-2);
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);border-radius:9px;cursor:pointer;
+  }
+  .chip.on{color:#fff;background:rgba(64,158,255,.16);border-color:rgba(64,158,255,.34)}
+  .chip b{font-weight:600;opacity:.58;font-variant-numeric:tabular-nums}
+  .chip .dot{flex:none;width:4px;height:4px;border-radius:50%;background:var(--edop-color-danger)}
+
+  .toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 2px 0}
+  .seg{display:inline-flex;padding:3px;background:rgba(255,255,255,.06);border-radius:9px}
+  .seg-btn{
+    display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 12px;
+    font-family:inherit;font-size:var(--edop-font-sm);color:var(--edop-text-3);
+    background:none;border:none;border-radius:6px;cursor:pointer;
+  }
+  .seg-btn.on{font-weight:600;color:#fff;background:var(--edop-surface-2)}
+  .seg-btn b{font-size:10px;font-variant-numeric:tabular-nums;color:var(--edop-text-3)}
+  .seg-btn.on b.u{color:var(--edop-color-danger)}
+  .filter-btn{
+    display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;
+    font-family:inherit;font-size:var(--edop-font-sm);color:var(--edop-text-2);
+    background:var(--edop-surface-1);border:1px solid var(--edop-border);border-radius:8px;cursor:pointer;
+  }
+  .filter-btn.on{color:var(--edop-color-primary-lift);border-color:rgba(64,158,255,.34);background:var(--edop-color-primary-soft)}
+  .filter-btn .ico{width:12px;height:12px}
+
+  .filter-panel{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0 0;padding:8px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--edop-border-weak)}
+  .filter-panel.on{display:grid}
+  .filter-field{
+    display:flex;align-items:center;gap:5px;min-width:0;height:32px;padding:0 8px;
+    font-family:inherit;text-align:left;background:var(--edop-surface-1);border:1px solid var(--edop-border);border-radius:8px;cursor:pointer;
+  }
+  .filter-field .fl{flex:none;font-size:10px;color:var(--edop-text-4)}
+  .filter-field .fv{flex:1;min-width:0;overflow:hidden;font-size:var(--edop-font-xs);color:var(--edop-text-2);white-space:nowrap;text-overflow:ellipsis}
+  .filter-field .ico{width:10px;height:10px;flex:none;color:var(--edop-text-4)}
+  .filter-reset{height:32px;font-family:inherit;font-size:var(--edop-font-xs);color:var(--edop-text-3);background:none;border:1px dashed var(--edop-border);border-radius:8px;cursor:pointer}
+
+  .glabel{display:flex;align-items:center;gap:5px;margin:11px 2px 0;font-size:var(--edop-font-xs);line-height:1.2;color:var(--edop-text-3)}
+  .glabel b{font-weight:600;color:rgba(255,255,255,.66);font-variant-numeric:tabular-nums}
+  .glabel .ln{flex:1;height:1px;background:rgba(255,255,255,.06)}
+  .glabel .gl-note{flex:none;font-size:9.5px;color:rgba(255,255,255,.34)}
+
+  .cards{margin-top:6px}
+  .msg{
+    position:relative;display:flex;align-items:flex-start;gap:7px;width:100%;
+    padding:8px 6px 8px 12px;text-align:left;font-family:inherit;
+    border-bottom:1px solid var(--edop-border-weak);background:none;border-left:none;border-right:none;border-top:none;cursor:pointer;
+  }
+  .msg:active{background:rgba(255,255,255,.03)}
+  .msg::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 2px 2px 0;background:var(--edop-border)}
+  .msg.k1::before{background:var(--edop-color-success)}
+  .msg.k2::before{background:var(--edop-color-danger)}
+  .msg.k3::before{background:var(--edop-color-warning)}
+  .msg.k4::before{background:var(--edop-color-primary)}
+  .msg.unread::before{width:4px}
+  .mi{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center}
+  .mi .ico{width:17px;height:17px}
+  .k1 .mi{color:var(--edop-color-success);background:rgba(103,194,58,.14)}
+  .k2 .mi{color:var(--edop-color-danger);background:rgba(245,108,108,.14)}
+  .k3 .mi{color:var(--edop-color-warning);background:rgba(230,162,60,.14)}
+  .k4 .mi{color:var(--edop-color-primary-lift);background:rgba(64,158,255,.14)}
+  .mb{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .mmeta{display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden}
+  .ttag{flex:none;padding:1px 6px;border-radius:999px;font-size:9.5px;font-weight:600}
+  .k1 .ttag{color:var(--edop-color-success);background:rgba(103,194,58,.14)}
+  .k2 .ttag{color:var(--edop-color-danger);background:rgba(245,108,108,.14)}
+  .k3 .ttag{color:var(--edop-color-warning);background:rgba(230,162,60,.14)}
+  .k4 .ttag{color:var(--edop-color-primary-lift);background:rgba(64,158,255,.14)}
+  .msrc{flex:none;font-size:10px;color:var(--edop-text-2);white-space:nowrap}
+  .mid{flex:none;font-size:10px;color:var(--edop-text-4);font-variant-numeric:tabular-nums}
+  .mentry{flex:1;min-width:0;overflow:hidden;font-size:10px;color:var(--edop-color-primary-lift);white-space:nowrap;text-overflow:ellipsis}
+  .mtitle{overflow:hidden;font-size:var(--edop-font-base);line-height:1.32;color:var(--edop-text-2);white-space:nowrap;text-overflow:ellipsis}
+  .msg.unread .mtitle{font-weight:600;color:#fff}
+  .mtitle.done{color:var(--edop-text-4);text-decoration:line-through}
+  .mdesc{display:flex;align-items:center;gap:5px;min-width:0}
+  .dtxt{flex:1;min-width:0;overflow:hidden;font-size:var(--edop-font-xs);line-height:1.4;color:var(--edop-text-3);white-space:nowrap;text-overflow:ellipsis}
+  .lv{flex:none;padding:1px 5px;border-radius:4px;font-size:9px;font-weight:600;color:var(--edop-text-3);background:rgba(255,255,255,.08)}
+  .lv.l2{color:var(--edop-color-warning);background:rgba(230,162,60,.14)}
+  .lv.l3{color:var(--edop-color-danger);background:rgba(245,108,108,.14)}
+  .mside{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding-top:1px}
+  .mtime{font-size:10px;color:var(--edop-text-4);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .udot{width:6px;height:6px;border-radius:50%;background:var(--edop-color-primary)}
+  .list-end{margin:12px 0 0;text-align:center;font-size:10px;color:var(--edop-text-4)}
+
+  .tabbar{position:absolute;left:0;right:0;bottom:0;z-index:10;padding:0 8px 20px;background:rgba(9,16,32,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid rgba(255,255,255,.07)}
+  .tabbar-inner{display:flex;height:56px;align-items:center}
+  .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;background:none;border:none;cursor:pointer;font-family:inherit;color:var(--edop-text-3)}
+  .nav-item.is-on{color:var(--edop-text-1)}
+  .nav-wrap{position:relative;width:44px;height:28px;display:grid;place-items:center;border-radius:9px}
+  .nav-item.is-on .nav-wrap{background:rgba(64,158,255,.14)}
+  .nav-item.is-on .nav-wrap .ico{color:var(--edop-color-primary-lift)}
+  .nav-badge{position:absolute;top:-4px;right:3px;min-width:18px;height:18px;padding:0 4px;display:grid;place-items:center;font-size:var(--edop-font-xs);font-weight:600;line-height:1;color:#fff;background:var(--edop-color-danger);border:2px solid #0B1220;border-radius:9px}
+  .nav-label{font-size:var(--edop-font-xs);line-height:1.2}
+  .home-bar{width:134px;height:5px;margin:0 auto;border-radius:3px;background:rgba(255,255,255,.32)}
+
+  .ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .sprite{position:absolute;width:0;height:0;overflow:hidden}
+  .mask{position:absolute;inset:0;z-index:20;background:rgba(3,7,15,.62);opacity:0;pointer-events:none;transition:opacity var(--edop-duration) var(--edop-ease)}
+  .mask.on{opacity:1;pointer-events:auto}
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;z-index:21;max-height:70vh;
+    padding:10px 8px 20px;border-radius:18px 18px 0 0;background:var(--edop-dark-bg-2);
+    border-top:1px solid var(--edop-border);transform:translateY(102%);transition:transform 220ms var(--edop-ease);
+  }
+  .sheet.on{transform:translateY(0)}
+  .sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:0 4px 8px;border-bottom:1px solid var(--edop-border-weak)}
+  .sheet-head h3{margin:0;font-size:var(--edop-font-md);font-weight:600;color:#fff}
+  .sheet-head p{margin:3px 0 0;font-size:10px;color:var(--edop-text-4)}
+  .sheet-close{width:26px;height:26px;display:grid;place-items:center;font-size:16px;color:var(--edop-text-3);background:var(--edop-surface-1);border:1px solid var(--edop-border);border-radius:50%;cursor:pointer;font-family:inherit}
+  .set-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 4px;border-bottom:1px solid var(--edop-border-weak)}
+  .set-main{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .set-name{font-size:var(--edop-font-base);color:#fff}
+  .set-desc{font-size:10px;color:var(--edop-text-4)}
+  .sw{flex:none;width:34px;height:20px;padding:2px;border-radius:999px;background:var(--edop-surface-2);border:1px solid var(--edop-border);cursor:pointer;transition:background var(--edop-duration)}
+  .sw::after{content:'';display:block;width:14px;height:14px;border-radius:50%;background:#8C98A9;transition:transform var(--edop-duration),background var(--edop-duration)}
+  .sw.on{background:rgba(64,158,255,.42);border-color:rgba(64,158,255,.5)}
+  .sw.on::after{transform:translateX(14px);background:#fff}
+  .sheet-foot{display:flex;gap:8px;padding:10px 4px 0}
+  .sheet-foot button{flex:1;height:36px;border-radius:10px;font-family:inherit;font-size:var(--edop-font-base);cursor:pointer}
+  .s-cancel{color:var(--edop-text-2);background:var(--edop-surface-1);border:1px solid var(--edop-border)}
+  .s-save{color:#fff;background:var(--edop-color-primary);border:none;font-weight:600}
+  .toast{position:absolute;left:50%;bottom:104px;z-index:30;transform:translate(-50%,8px);padding:7px 14px;border-radius:8px;font-size:var(--edop-font-sm);color:#fff;background:rgba(20,27,42,.96);border:1px solid var(--edop-border);opacity:0;pointer-events:none;transition:opacity 160ms,transform 160ms;white-space:nowrap}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .notes{max-width:375px;font-size:12px;line-height:1.7;color:#5B6472}
+  .notes b{color:#1F2430;font-weight:500}
+</style>
+</head>
+<body>
+<div class="stage-head">
+  <h1>EDOP 移动端 · 消息中心 V1</h1>
+  <p>分类与筛选口径对齐 PC 端 · <b>点卡片进详情，点底部导航体验主流程互跳</b></p>
+</div>
+
+<div class="phone">
+  <div class="ambient"><span class="amb-glow amb-glow-a"></span><span class="amb-glow amb-glow-b"></span><span class="amb-grid"></span></div>
+  <div class="statusbar"><span>9:41</span><span class="statusbar-right">
+    <svg width="17" height="12" viewBox="0 0 17 12" fill="none"><rect x="0" y="7" width="3" height="4" rx="1" fill="white"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="white"/><rect x="9" y="3" width="3" height="8" rx="1" fill="white"/><rect x="13.5" y="1" width="3" height="10" rx="1" fill="white"/></svg>
+    <svg width="15" height="12" viewBox="0 0 15 12" fill="none"><path d="M1 4.1c3.8-3.4 9.2-3.4 13 0M3.6 6.8c2.3-2.1 5.5-2.1 7.8 0M6.2 9.4c.9-.8 1.7-.8 2.6 0" stroke="white" stroke-width="1.2" stroke-linecap="round"/><circle cx="7.5" cy="11" r=".9" fill="white"/></svg>
+    <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1.5" width="19" height="9" rx="2.5" stroke="white" stroke-width="1.2"/><rect x="3" y="3.5" width="14" height="5" rx="1" fill="white"/><path d="M21.5 4v4" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+  </span></div>
+
+  <div class="screen">
+    <header class="pg-head">
+      <h1>消息</h1>
+      <div class="pg-sub">
+        <p><b id="unreadTotal">88</b> 条未读<span class="pg-dot"></span><b>42</b> 条已读</p>
+        <button type="button" class="link-btn" id="btnSetting">设置 <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      </div>
+    </header>
+    <div class="head-rule" aria-hidden="true"></div>
+    <p class="tip">点开消息即标记已读 · 分类与筛选口径对齐 PC 端</p>
+
+    <div class="searchbar">
+      <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="searchInput" type="search" placeholder="搜索消息标题" aria-label="搜索消息标题">
+      <button type="button" class="clear" id="btnClear">清除</button>
+    </div>
+
+    <div class="chips" id="chips">
+      <button type="button" class="chip on"><span class="dot"></span>全部消息 <b>88</b></button>
+      <button type="button" class="chip">系统通知 <b>12</b></button>
+      <button type="button" class="chip">业务预警 <b>8</b></button>
+      <button type="button" class="chip">审批消息 <b>42</b></button>
+      <button type="button" class="chip">待办事项 <b>26</b></button>
+      <button type="button" class="chip">已读消息 <b>42</b></button>
+    </div>
+
+    <div class="toolbar">
+      <div class="seg">
+        <button type="button" class="seg-btn on" data-status="0">未读 <b class="u">88</b></button>
+        <button type="button" class="seg-btn" data-status="1">已读 <b>42</b></button>
+      </div>
+      <button type="button" class="filter-btn" id="btnFilter"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg>筛选</button>
+    </div>
+
+    <div class="filter-panel" id="filterPanel">
+      <button type="button" class="filter-field" data-options="全部级别,普通,重要,紧急"><span class="fl">级别</span><span class="fv">全部级别</span><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></button>
+      <button type="button" class="filter-field" data-options="全部来源,仓库管理,设备管理,采购管理,系统管理"><span class="fl">来源</span><span class="fv">全部来源</span><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></button>
+      <button type="button" class="filter-field" data-options="全部时间,近 7 天,近 30 天,自定义"><span class="fl">时间</span><span class="fv">全部时间</span><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></button>
+      <button type="button" class="filter-reset" id="btnReset">重置</button>
+    </div>
+
+    <div class="glabel"><span>消息列表</span><b>6</b><span class="ln"></span><span class="gl-note">按通知时间倒序</span></div>
+
+    <div class="cards">
+      <button type="button" class="msg unread k3" data-go="msg-detail-v1.html?i=1">
+        <span class="mi"><svg class="ico" aria-hidden="true"><use href="#i-audit"/></svg></span>
+        <span class="mb">
+          <span class="mmeta"><span class="ttag">审批消息</span><span class="msrc">采购管理</span><span class="mid">#PO-0218</span><span class="mentry">前往审批</span></span>
+          <span class="mtitle">注塑机备件采购申请待您审批</span>
+          <span class="mdesc"><span class="dtxt">采购部提交备件采购申请，金额 ¥28,600，请及时办理</span><span class="lv l2">重要</span></span>
+        </span>
+        <span class="mside"><span class="mtime">18:49</span><span class="udot"></span></span>
+      </button>
+
+      <button type="button" class="msg unread k2" data-go="msg-detail-v1.html?i=2">
+        <span class="mi"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg></span>
+        <span class="mb">
+          <span class="mmeta"><span class="ttag">业务预警</span><span class="msrc">仓库管理</span><span class="mid">#WL-0031</span><span class="mentry">查看库存</span></span>
+          <span class="mtitle">ABS 原料库存低于安全水位</span>
+          <span class="mdesc"><span class="dtxt">当前库存 120kg，低于安全库存 300kg，请安排补货</span><span class="lv l3">紧急</span></span>
+        </span>
+        <span class="mside"><span class="mtime">10 分钟前</span><span class="udot"></span></span>
+      </button>
+
+      <button type="button" class="msg unread k4" data-go="msg-detail-v1.html?i=3">
+        <span class="mi"><svg class="ico" aria-hidden="true"><use href="#i-todo"/></svg></span>
+        <span class="mb">
+          <span class="mmeta"><span class="ttag">待办事项</span><span class="msrc">设备管理</span><span class="mid">#PM-0092</span><span class="mentry">查看保养计划</span></span>
+          <span class="mtitle">注塑机 2# 月度保养任务已到期</span>
+          <span class="mdesc"><span class="dtxt">计划保养时间 12-14，请安排执行并回填记录</span><span class="lv">普通</span></span>
+        </span>
+        <span class="mside"><span class="mtime">1 小时前</span><span class="udot"></span></span>
+      </button>
+
+      <button type="button" class="msg unread k1" data-go="msg-detail-v1.html?i=4">
+        <span class="mi"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></span>
+        <span class="mb">
+          <span class="mmeta"><span class="ttag">系统通知</span><span class="msrc">系统管理</span></span>
+          <span class="mtitle">移动端 v2.4 升级完成</span>
+          <span class="mdesc"><span class="dtxt">新增消息分类筛选与通知设置，可在设置中关闭提醒类型</span><span class="lv">普通</span></span>
+        </span>
+        <span class="mside"><span class="mtime">3 小时前</span><span class="udot"></span></span>
+      </button>
+
+      <button type="button" class="msg k3" data-go="msg-detail-v1.html?i=5">
+        <span class="mi"><svg class="ico" aria-hidden="true"><use href="#i-audit"/></svg></span>
+        <span class="mb">
+          <span class="mmeta"><span class="ttag">审批消息</span><span class="msrc">流程中心</span><span class="mid">#OA-0038</span><span class="mentry">查看流程详情</span></span>
+          <span class="mtitle done">加班申请已审批通过</span>
+          <span class="mdesc"><span class="dtxt">您提交的加班申请已由部门负责人审批通过</span><span class="lv">普通</span></span>
+        </span>
+        <span class="mside"><span class="mtime">昨天 17:20</span></span>
+      </button>
+
+      <button type="button" class="msg k2" data-go="msg-detail-v1.html?i=6">
+        <span class="mi"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg></span>
+        <span class="mb">
+          <span class="mmeta"><span class="ttag">业务预警</span><span class="msrc">销售管理</span><span class="mid">#SO-0156</span></span>
+          <span class="mtitle done">销售订单交期临近预警</span>
+          <span class="mdesc"><span class="dtxt">订单 SO-0156 约定交期 12-16，当前尚有 2 项未入库</span><span class="lv l2">重要</span></span>
+        </span>
+        <span class="mside"><span class="mtime">昨天 09:12</span></span>
+      </button>
+    </div>
+    <p class="list-end">没有更多了</p>
+  </div>
+
+  <nav class="tabbar" aria-label="主导航">
+    <div class="tabbar-inner">
+      <button type="button" class="nav-item"><span class="nav-wrap"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg></span><span class="nav-label">首页</span></button>
+      <button type="button" class="nav-item"><span class="nav-wrap"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></span><span class="nav-label">应用</span></button>
+      <button type="button" class="nav-item"><span class="nav-wrap"><svg class="ico" aria-hidden="true"><use href="#i-guide"/></svg><span class="nav-badge">2</span></span><span class="nav-label">工作流</span></button>
+      <button type="button" class="nav-item is-on" aria-current="page"><span class="nav-wrap"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg><span class="nav-badge" id="tabBadge">88</span></span><span class="nav-label">消息</span></button>
+      <button type="button" class="nav-item"><span class="nav-wrap"><svg class="ico" aria-hidden="true"><use href="#i-me"/></svg></span><span class="nav-label">我的</span></button>
+    </div>
+    <div class="home-bar"></div>
+  </nav>
+
+  <div class="mask" id="mask"></div>
+  <div class="sheet" id="sheetSetting" role="dialog" aria-label="通知设置">
+    <div class="sheet-head">
+      <div><h3>通知设置</h3><p>关闭的类型不再提醒，消息中心同步隐藏</p></div>
+      <button type="button" class="sheet-close" id="btnCloseSheet" aria-label="关闭">×</button>
+    </div>
+    <div class="set-row"><span class="set-main"><span class="set-name">系统通知</span><span class="set-desc">系统升级、维护等重要通知</span></span><button type="button" class="sw on" aria-label="系统通知开关"></button></div>
+    <div class="set-row"><span class="set-main"><span class="set-name">业务预警</span><span class="set-desc">库存不足、订单异常等预警消息</span></span><button type="button" class="sw on" aria-label="业务预警开关"></button></div>
+    <div class="set-row"><span class="set-main"><span class="set-name">审批消息</span><span class="set-desc">待审批、审批结果等消息提醒</span></span><button type="button" class="sw on" aria-label="审批消息开关"></button></div>
+    <div class="set-row"><span class="set-main"><span class="set-name">待办事项</span><span class="set-desc">任务分配、到期提醒等待办消息</span></span><button type="button" class="sw on" aria-label="待办事项开关"></button></div>
+    <div class="sheet-foot"><button type="button" class="s-cancel" id="btnCancelSet">取消</button><button type="button" class="s-save" id="btnSaveSet">保存</button></div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4.2 10.6 12 4.2l7.8 6.4V20a1 1 0 0 1-1 1h-4.2v-5.8H9.4V21H5.2a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.6" height="6.6" rx="1.8"/><rect x="13.4" y="4" width="6.6" height="6.6" rx="1.8"/><rect x="4" y="13.4" width="6.6" height="6.6" rx="1.8"/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="1.8"/></symbol>
+  <symbol id="i-guide" viewBox="0 0 24 24"><path d="M4.2 7.4h7.6a4 4 0 0 1 4 4v5.4"/><path d="M13 13.6l3 3 3-3"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><rect x="3.4" y="5" width="17.2" height="12" rx="3.2"/><path d="M8.4 17l.4 3.4 4-3.4"/></symbol>
+  <symbol id="i-me" viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.6"/><path d="M5.2 20c0-3.4 3-5.6 6.8-5.6s6.8 2.2 6.8 5.6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.4"/><path d="M15.6 15.6 20 20"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 3.2a5.6 5.6 0 0 0-5.6 5.6c0 4.6-2.1 5.7-2.1 7.6h15.4c0-1.9-2.1-3-2.1-7.6A5.6 5.6 0 0 0 12 3.2Z"/><path d="M9.7 19.4a2.3 2.3 0 0 0 4.6 0"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.6 21 19.4H3z"/><path d="M12 9v5M12 16.6v.4"/></symbol>
+  <symbol id="i-audit" viewBox="0 0 24 24"><path d="M6 3.6h8.4L19 8.2V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.6a1 1 0 0 1 1-1z"/><path d="M14 3.8v4.6h4.6M8.6 12.6l1.8 1.8 3.6-3.6"/></symbol>
+  <symbol id="i-todo" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 11.4l1.8 1.8L15.8 9"/></symbol>
+</svg>
+
+<p class="notes">
+  <b>本页对应源码：</b><code>src/views/messages/index.vue</code> + <code>src/api/message.ts</code>。四类消息（系统通知/业务预警/审批消息/待办事项）、三级级别（普通/重要/紧急）、未读已读分段、级别·来源·时间筛选、通知设置弹层，均按真实字段与口径绘制。<br>
+  <b>交互：</b>点消息卡片进入独立详情页；底部导航与主流程互跳；设置弹层开关可切换并保存。
+</p>
+
+<script>
+(function(){
+  var toastTimer=null;
+  function toast(msg){
+    var el=document.getElementById('toast'); if(!el) return;
+    el.textContent=msg; el.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){el.classList.remove('on');},1600);
+  }
+  // 分类 chips
+  document.querySelectorAll('#chips .chip').forEach(function(el){
+    el.addEventListener('click',function(){
+      document.querySelectorAll('#chips .chip').forEach(function(c){c.classList.remove('on');});
+      el.classList.add('on');
+    });
+  });
+  // 未读/已读
+  document.querySelectorAll('.seg-btn').forEach(function(el){
+    el.addEventListener('click',function(){
+      document.querySelectorAll('.seg-btn').forEach(function(c){c.classList.remove('on');});
+      el.classList.add('on');
+    });
+  });
+  // 筛选面板
+  var fp=document.getElementById('filterPanel'), fb=document.getElementById('btnFilter');
+  fb.addEventListener('click',function(){fp.classList.toggle('on');fb.classList.toggle('on');});
+  document.querySelectorAll('.filter-field').forEach(function(el){
+    el.addEventListener('click',function(){
+      var opts=el.dataset.options.split(','), v=el.querySelector('.fv');
+      var i=opts.indexOf(v.textContent); v.textContent=opts[(i+1)%opts.length];
+      fb.classList.add('on'); fp.classList.add('on');
+    });
+  });
+  document.getElementById('btnReset').addEventListener('click',function(){
+    document.querySelectorAll('.filter-field').forEach(function(el,i){
+      var opts=el.dataset.options.split(','); el.querySelector('.fv').textContent=opts[0];
+    });
+    document.getElementById('searchInput').value='';
+    toast('筛选条件已重置');
+  });
+  // 搜索
+  document.getElementById('btnClear').addEventListener('click',function(){
+    document.getElementById('searchInput').value='';toast('已清除搜索词');
+  });
+  // 通知设置弹层
+  var mask=document.getElementById('mask'), sheet=document.getElementById('sheetSetting');
+  function closeSheet(){mask.classList.remove('on');sheet.classList.remove('on');}
+  document.getElementById('btnSetting').addEventListener('click',function(){mask.classList.add('on');sheet.classList.add('on');});
+  document.getElementById('btnCloseSheet').addEventListener('click',closeSheet);
+  document.getElementById('btnCancelSet').addEventListener('click',closeSheet);
+  mask.addEventListener('click',closeSheet);
+  document.querySelectorAll('.sw').forEach(function(el){el.addEventListener('click',function(){el.classList.toggle('on');});});
+  document.getElementById('btnSaveSet').addEventListener('click',function(){closeSheet();toast('通知设置已保存');});
+  // 消息卡片 → 详情
+  document.querySelectorAll('.msg').forEach(function(el){
+    el.addEventListener('click',function(){
+      var go=el.getAttribute('data-go'); if(go) location.href=go;
+    });
+  });
+})();
+</script>
+
+<script>
+(function(){
+  if(window.__NAV_BOUND__) return; window.__NAV_BOUND__=true;
+  Array.prototype.forEach.call(document.querySelectorAll('.nav-item'),function(el){
+    var t=(el.textContent||'').replace(/\s/g,'');
+    var to=t.indexOf('首页')>=0?'home-v1.html' : t.indexOf('应用')>=0?'apps-v1.html' : t.indexOf('工作流')>=0?'flow-v1.html' : t.indexOf('消息')>=0?'msg-v1.html' : t.indexOf('我的')>=0?'profile-v1.html' : '';
+    if(to){ el.style.cursor='pointer'; el.addEventListener('click',function(){ location.href=to; }); }
+  });
+})();
+</script>
+</body>
+</html>

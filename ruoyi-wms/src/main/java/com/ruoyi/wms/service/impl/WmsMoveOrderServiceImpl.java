@@ -43,7 +43,7 @@ public class WmsMoveOrderServiceImpl implements IWmsMoveOrderService
     private WmsWarehouseMapper wmsWarehouseMapper;
 
     @Override
-    @DataScope(deptAlias = "wms_move_order")
+    @DataScope(deptAlias = "mo")
     public List<WmsMoveOrder> selectMoveOrderList(WmsMoveOrder move)
     {
         return wmsMoveOrderMapper.selectMoveOrderList(move);

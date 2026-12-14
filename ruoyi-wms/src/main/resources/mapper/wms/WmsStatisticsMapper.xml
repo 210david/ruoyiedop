@@ -349,7 +349,6 @@
                 i.expiry_date     AS expiry_date,
                 NULL              AS days_until_expiry,
                 m.expiry_alert_days AS expiry_alert_days,
-                i.batch_no        AS batch_no,
                 m.is_expiry_manage AS is_expiry_manage
             FROM wms_inventory i
             INNER JOIN wms_material m ON i.material_id = m.material_id AND m.del_flag = '0'

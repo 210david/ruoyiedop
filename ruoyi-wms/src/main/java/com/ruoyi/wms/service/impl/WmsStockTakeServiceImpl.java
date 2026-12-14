@@ -52,7 +52,7 @@ public class WmsStockTakeServiceImpl implements IWmsStockTakeService
     private WmsWarehouseMapper wmsWarehouseMapper;
 
     @Override
-    @DataScope(deptAlias = "wms_stock_take")
+    @DataScope(deptAlias = "t")
     public List<WmsStockTake> selectStockTakeList(WmsStockTake take)
     {
         return wmsStockTakeMapper.selectStockTakeList(take);

@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDOP 移动端 · 待阅</title>
+<style>
+  :root{
+    --edop-color-primary:#409EFF;
+    --edop-color-primary-soft:rgba(64,158,255,.12);
+    --edop-color-primary-lift:#7CBDFF;
+    --edop-color-danger:#F56C6C;
+    --edop-color-success:#67C23A;
+    --edop-color-warning:#E6A23C;
+    --edop-dark-bg:#091020;
+    --edop-dark-bg-2:#0D1830;
+    --edop-surface-1:#141B2A;
+    --edop-surface-2:#1B2231;
+    --edop-border:rgba(255,255,255,.08);
+    --edop-border-weak:rgba(255,255,255,.06);
+    --edop-text-1:#FFFFFF;
+    --edop-text-2:rgba(255,255,255,.62);
+    --edop-text-3:rgba(255,255,255,.42);
+    --edop-text-4:rgba(255,255,255,.30);
+    --edop-font-xs:11px;
+    --edop-font-sm:12px;
+    --edop-font-base:14px;
+    --edop-font-md:15px;
+    --edop-page-x:8px;
+    --edop-card-pad:8px;
+    --edop-card-gap:6px;
+    --edop-section-gap:10px;
+    --edop-radius-card:16px;
+    --edop-duration:160ms;
+    --edop-ease:cubic-bezier(.4,0,.2,1);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;padding:40px 20px 56px;
+    display:flex;flex-direction:column;align-items:center;gap:22px;
+    background:#E8EBF1;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:#1F2430;
+  }
+  .stage-head{text-align:center}
+  .stage-head h1{margin:0;font-size:17px;font-weight:600;letter-spacing:.2px}
+  .stage-head p{margin:6px 0 0;font-size:12px;color:#6B7280}
+  .stage-head p b{color:#409EFF;font-weight:500}
+
+  .phone{
+    position:relative;width:375px;height:812px;flex:none;
+    border-radius:44px;overflow:hidden;
+    background:linear-gradient(168deg,var(--edop-dark-bg) 0%,var(--edop-dark-bg-2) 58%,var(--edop-dark-bg) 100%);
+    box-shadow:0 28px 60px rgba(9,16,32,.30),0 0 0 1px rgba(9,16,32,.06);
+    display:flex;flex-direction:column;
+  }
+  .statusbar{
+    position:relative;z-index:6;height:44px;flex:none;padding:0 20px 0 24px;
+    display:flex;align-items:center;justify-content:space-between;
+    color:#fff;font-size:13px;font-weight:600;letter-spacing:.2px;
+    font-variant-numeric:tabular-nums;
+  }
+  .statusbar-right{display:flex;align-items:center;gap:5px}
+
+  /* 氛围层：网格 + 双光晕，不占布局高度 */
+  .ambient{position:absolute;top:0;left:0;right:0;height:210px;overflow:hidden;pointer-events:none;z-index:0}
+  .amb-glow{position:absolute;border-radius:50%}
+  .amb-glow-a{
+    width:520px;height:300px;left:-100px;top:-175px;
+    background:radial-gradient(closest-side,rgba(64,158,255,.20),rgba(64,158,255,0) 100%);
+  }
+  .amb-glow-b{
+    width:300px;height:300px;left:168px;top:-140px;
+    background:radial-gradient(closest-side,rgba(51,184,219,.15),rgba(51,184,219,0) 100%);
+  }
+  .amb-grid{
+    position:absolute;inset:0;
+    background-image:
+      linear-gradient(to right,rgba(255,255,255,.055) 1px,transparent 1px),
+      linear-gradient(to bottom,rgba(255,255,255,.055) 1px,transparent 1px);
+    background-size:24px 24px;
+    -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 72px,rgba(0,0,0,0) 156px);
+    mask-image:linear-gradient(to bottom,#000 0,#000 72px,rgba(0,0,0,0) 156px);
+  }
+
+  /* 子页导航：返回 + 标题/统计 + 右侧动作 */
+  .appbar{
+    position:relative;z-index:6;flex:none;
+    display:flex;align-items:center;gap:6px;
+    padding:2px var(--edop-page-x) 7px;
+  }
+  .appbar::after{
+    content:'';position:absolute;left:0;right:0;bottom:0;height:1px;
+    background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.18) 14%,rgba(255,255,255,.18) 86%,rgba(255,255,255,0));
+  }
+  .back{
+    flex:none;width:32px;height:32px;display:grid;place-items:center;
+    color:#fff;background:none;border:none;border-radius:10px;cursor:pointer;
+    transition:background var(--edop-duration) var(--edop-ease),transform var(--edop-duration) var(--edop-ease);
+  }
+  .back .ico{width:19px;height:19px}
+  .back:active{background:rgba(255,255,255,.07);transform:scale(.94)}
+  .titles{flex:1;min-width:0}
+  .titles h1{margin:0;font-size:16px;font-weight:600;line-height:1.26;color:#fff;letter-spacing:.3px}
+  .titles p{
+    margin:1px 0 0;font-size:var(--edop-font-xs);line-height:1.3;color:var(--edop-text-3);
+    font-variant-numeric:tabular-nums;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .titles p b{font-weight:600;color:rgba(255,255,255,.68)}
+
+  .screen{
+    position:relative;z-index:2;flex:1;min-height:0;
+    overflow-y:auto;overflow-x:hidden;
+    padding:0 var(--edop-page-x) 26px;
+    scrollbar-width:none;
+  }
+  .screen::-webkit-scrollbar{display:none}
+
+  /* 类型 chips */
+  .chips{
+    position:relative;z-index:2;display:flex;gap:5px;
+    margin:2px -8px 0;padding:0 8px 1px;
+    overflow-x:auto;scrollbar-width:none;
+  }
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:none;display:inline-flex;align-items:center;gap:4px;
+    height:26px;padding:0 9px;
+    font-family:inherit;font-size:var(--edop-font-sm);line-height:1;color:var(--edop-text-2);
+    background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.07);border-radius:9px;
+    cursor:pointer;
+    transition:color var(--edop-duration) var(--edop-ease),background var(--edop-duration) var(--edop-ease),border-color var(--edop-duration) var(--edop-ease);
+  }
+  .chip.on{color:#fff;background:rgba(64,158,255,.16);border-color:rgba(64,158,255,.34)}
+  .chip b{font-weight:600;opacity:.58;font-variant-numeric:tabular-nums}
+
+  /* 分组标题 */
+  .glabel{
+    position:relative;z-index:2;display:flex;align-items:center;gap:5px;
+    margin:10px 2px 0;font-size:var(--edop-font-xs);line-height:1.2;color:var(--edop-text-3);
+  }
+  .glabel b{font-weight:600;color:rgba(255,255,255,.66);font-variant-numeric:tabular-nums}
+  .glabel .ln{flex:1;height:1px;background:rgba(255,255,255,.06)}
+  .glabel .dot{flex:none;width:4px;height:4px;border-radius:50%;background:var(--edop-color-warning)}
+  .glabel .gl-note{flex:none;font-size:9.5px;color:rgba(255,255,255,.34);letter-spacing:.2px}
+
+  /* 列表卡 */
+  .cards{position:relative;z-index:2;margin-top:6px}
+  .card{
+    position:relative;
+    background:var(--edop-surface-1);
+    border:1px solid var(--edop-border);
+    border-radius:var(--edop-radius-card);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    overflow:hidden;cursor:pointer;
+    transition:background var(--edop-duration) var(--edop-ease);
+  }
+  .card+.card{margin-top:var(--edop-card-gap)}
+  .card:active{background:var(--edop-surface-2)}
+  .card.unread::before{
+    content:'';position:absolute;left:0;top:9px;bottom:9px;width:2.5px;
+    border-radius:0 2px 2px 0;background:var(--edop-color-warning);
+  }
+  .c-in{padding:8px var(--edop-card-pad)}
+
+  .c-head{display:flex;align-items:flex-start;gap:6px}
+  .c-title{
+    flex:1;min-width:0;
+    font-size:var(--edop-font-base);font-weight:500;line-height:1.32;color:#fff;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .c-title.dim{color:rgba(255,255,255,.56);font-weight:400}
+  .c-title.miss{color:var(--edop-text-4);font-weight:400}
+
+  .c-line{
+    display:flex;align-items:center;gap:5px;
+    margin-top:3px;font-size:var(--edop-font-xs);line-height:1.3;color:var(--edop-text-3);
+    font-variant-numeric:tabular-nums;
+  }
+  .c-line b{font-weight:500;color:rgba(255,255,255,.60)}
+  .sep{flex:none;width:2px;height:2px;border-radius:50%;background:rgba(255,255,255,.22)}
+  .c-num{color:var(--edop-text-4);letter-spacing:.2px}
+
+  .c-node{
+    display:flex;align-items:center;gap:5px;
+    margin-top:6px;padding:5px 7px;border-radius:9px;
+    background:rgba(255,255,255,.04);
+    font-size:var(--edop-font-xs);line-height:1.3;color:var(--edop-text-3);
+  }
+  .c-node .ico{flex:none;width:11px;height:11px;color:var(--edop-color-primary-lift)}
+  .c-node .val{font-weight:500;color:#fff}
+  .c-node .stay{
+    margin-left:auto;flex:none;font-size:10px;color:var(--edop-text-3);
+    font-variant-numeric:tabular-nums;
+  }
+  .c-node .stay.warn{color:var(--edop-color-warning)}
+
+  .c-foot{
+    display:flex;align-items:center;gap:5px;
+    margin-top:7px;padding-top:6px;
+    border-top:1px solid rgba(255,255,255,.06);
+    font-size:var(--edop-font-xs);line-height:1.3;color:var(--edop-text-3);
+    font-variant-numeric:tabular-nums;
+  }
+  .c-foot .who{color:var(--edop-text-2)}
+  .c-foot .r{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:4px}
+  .c-arrow{width:11px;height:11px;flex:none;color:rgba(255,255,255,.24);fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+  /* 标签 */
+  .tag{
+    display:inline-flex;align-items:center;flex:none;
+    height:17px;padding:0 5px;border-radius:5px;
+    font-size:10px;font-weight:400;line-height:1;
+  }
+  .tag-run{color:var(--edop-color-primary-lift);background:rgba(64,158,255,.14)}
+  .tag-done{color:var(--edop-color-success);background:rgba(103,194,58,.14)}
+  .tag-off{color:rgba(255,255,255,.50);background:rgba(255,255,255,.08)}
+  .tag-warn{color:var(--edop-color-warning);background:rgba(230,162,60,.14)}
+  .tag-danger{color:var(--edop-color-danger);background:rgba(245,108,108,.13)}
+  .tag-dot{padding-left:6px;padding-right:6px}
+  .tag-dot::before{
+    content:'';width:4px;height:4px;border-radius:50%;
+    background:currentColor;margin-right:4px;
+  }
+
+  /* 卡内动作 */
+  .c-acts{
+    display:flex;align-items:center;gap:6px;
+    margin-top:7px;padding-top:6px;
+    border-top:1px solid rgba(255,255,255,.06);
+  }
+  .c-acts .hint{
+    flex:1;min-width:0;font-size:var(--edop-font-xs);color:var(--edop-text-4);
+    font-variant-numeric:tabular-nums;
+  }
+  .btn{
+    flex:none;height:26px;padding:0 10px;
+    font-family:inherit;font-size:var(--edop-font-xs);line-height:1;
+    border-radius:8px;border:1px solid transparent;cursor:pointer;
+    transition:transform var(--edop-duration) var(--edop-ease),opacity var(--edop-duration) var(--edop-ease);
+  }
+  .btn:active{transform:scale(.96)}
+  .btn-ghost{color:var(--edop-text-2);background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.08)}
+  .btn-primary{color:#fff;background:rgba(64,158,255,.20);border-color:rgba(64,158,255,.36)}
+
+  /* 说明条 */
+  .note{
+    position:relative;z-index:2;
+    display:flex;align-items:center;gap:6px;
+    margin-top:10px;padding:7px 8px;
+    border-radius:12px;
+    background:rgba(64,158,255,.07);
+    border:1px solid rgba(64,158,255,.14);
+    font-size:var(--edop-font-xs);line-height:1.4;color:rgba(255,255,255,.58);
+  }
+  .note .ico{flex:none;width:13px;height:13px;color:var(--edop-color-primary-lift)}
+  .note b{color:#fff;font-weight:500}
+
+  .tip{
+    position:relative;z-index:2;
+    margin:8px 2px 0;display:flex;align-items:flex-start;gap:4px;
+    font-size:10px;line-height:1.55;color:rgba(255,255,255,.32);
+  }
+  .tip .ico{flex:none;width:11px;height:11px;margin-top:2px}
+
+  /* 弹层 */
+  .mask{
+    position:absolute;inset:0;z-index:8;
+    background:rgba(4,8,16,.66);
+    -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+    opacity:0;pointer-events:none;
+    transition:opacity 180ms var(--edop-ease);
+  }
+  .mask.on{opacity:1;pointer-events:auto}
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;z-index:9;
+    padding:6px 12px 24px;
+    background:#161E2E;
+    border-top:1px solid rgba(255,255,255,.08);
+    border-radius:20px 20px 0 0;
+    box-shadow:0 -18px 48px rgba(0,0,0,.5);
+    transform:translateY(102%);
+    transition:transform 220ms var(--edop-ease);
+  }
+  .sheet.on{transform:none}
+  .grip{width:34px;height:3.5px;border-radius:2px;background:rgba(255,255,255,.16);margin:0 auto 11px}
+  .sh-title{margin:0;font-size:var(--edop-font-md);font-weight:600;color:#fff;line-height:1.3}
+  .sh-text{margin:6px 0 0;font-size:var(--edop-font-sm);line-height:1.55;color:var(--edop-text-3)}
+  .sh-text b{color:rgba(255,255,255,.70);font-weight:500}
+  .sh-acts{display:flex;gap:8px;margin-top:14px}
+  .sh-btn{
+    flex:1;height:38px;
+    font-family:inherit;font-size:var(--edop-font-base);font-weight:500;
+    border-radius:11px;border:1px solid transparent;cursor:pointer;
+    transition:transform var(--edop-duration) var(--edop-ease);
+  }
+  .sh-btn:active{transform:scale(.98)}
+  .sh-cancel{color:var(--edop-text-2);background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.08)}
+  .sh-danger{color:#fff;background:rgba(245,108,108,.88)}
+
+  .toast{
+    position:absolute;left:50%;bottom:92px;z-index:20;
+    max-width:78%;padding:8px 12px;border-radius:10px;
+    background:rgba(20,28,44,.97);
+    border:1px solid rgba(255,255,255,.10);
+    font-size:var(--edop-font-sm);color:#fff;text-align:center;
+    opacity:0;transform:translate(-50%,10px);pointer-events:none;
+    transition:opacity 160ms var(--edop-ease),transform 160ms var(--edop-ease);
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  .home-bar{
+    position:absolute;left:50%;bottom:8px;transform:translateX(-50%);
+    width:134px;height:5px;border-radius:3px;background:rgba(255,255,255,.30);z-index:9;
+  }
+
+  .ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .sprite{position:absolute;width:0;height:0;overflow:hidden}
+    .c-foot .unread-dot{
+    display:inline-block;width:5px;height:5px;border-radius:50%;
+    background:var(--edop-color-warning);flex:none;
+  }
+  .list-end{margin:12px 0 0;text-align:center;font-size:10px;letter-spacing:.3px;color:rgba(255,255,255,.26)}
+</style>
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.6 5.2 7.8 12l6.8 6.8"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9 5.4 15.6 12 9 18.6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.6 12S6 6.4 12 6.4 21.4 12 21.4 12 18 17.6 12 17.6 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.6 19.4h3.2L19 8.4a2 2 0 0 0-2.8-2.8L4.6 16.2z"/><path d="M14.6 6.6 17.4 9.4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.8 7.2h14.4"/><path d="M7.4 7.2v11.4a1.6 1.6 0 0 0 1.6 1.6h6a1.6 1.6 0 0 0 1.6-1.6V7.2"/><path d="M9.6 7.2V5.4a1.2 1.2 0 0 1 1.2-1.2h2.4a1.2 1.2 0 0 1 1.2 1.2v1.8"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3 1.8"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11v5.2"/><path d="M12 8.2v.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.4 12.6l4 4 9.2-9.6"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+</svg>
+
+<div class="stage-head">
+  <h1>EDOP 移动端 · 待阅</h1>
+  <p>设计基线 V1　<b>375 × 812</b>　未读分组 · 已读降级 · 点开即已读</p>
+</div>
+
+<div class="phone">
+  <div class="statusbar">
+    <span>9:41</span>
+    <div class="statusbar-right">
+      <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor" aria-hidden="true">
+        <rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/>
+        <rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".35"/>
+      </svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M1 4.2a10 10 0 0 1 14 0"/><path d="M3.6 6.8a6.3 6.3 0 0 1 8.8 0"/><path d="M6.3 9.2a2.5 2.5 0 0 1 3.4 0"/>
+      </svg>
+      <svg width="25" height="12" viewBox="0 0 25 12" fill="none" aria-hidden="true">
+        <rect x="0.5" y="0.5" width="21" height="11" rx="3.2" stroke="currentColor" opacity=".45"/>
+        <rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor"/>
+        <path d="M23 4.2v3.6a2 2 0 0 0 0-3.6z" fill="currentColor" opacity=".45"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="ambient" aria-hidden="true">
+    <span class="amb-glow amb-glow-a"></span>
+    <span class="amb-glow amb-glow-b"></span>
+    <span class="amb-grid"></span>
+  </div>
+  <header class="appbar">
+    <button type="button" class="back" aria-label="返回">
+      <svg class="ico"><use href="#i-back"/></svg>
+    </button>
+    <div class="titles">
+      <h1>待阅</h1>
+      <p><b>3</b> 条未读 · 共 7 条 · 抄送给我查阅的流程</p>
+    </div>
+  </header>
+  <div class="screen">
+
+    <div class="glabel">
+      <span class="dot"></span><span>未读 <b>3</b> 条</span>
+      <span class="ln"></span>
+      <span class="gl-note">点开即标记已读</span>
+    </div>
+
+    <div class="cards">
+      <article class="card unread">
+        <div class="c-in">
+          <div class="c-head">
+            <span class="c-title">注塑车间 5 月劳保用品采购申请</span>
+            <span class="tag tag-warn tag-dot">未读</span>
+          </div>
+          <div class="c-line">
+            <span>采购申请</span><span class="sep"></span>
+            <span>采购部负责人</span><span class="sep"></span>
+            <span class="c-num">FH-20261213-004</span>
+          </div>
+          <div class="c-foot">
+            <span class="who">王磊 抄送</span><span class="sep"></span><span>今天 09:20</span>
+            <span class="r"><svg class="c-arrow"><use href="#i-arrow"/></svg></span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card unread">
+        <div class="c-in">
+          <div class="c-head">
+            <span class="c-title">客户现场技术支持用车申请</span>
+            <span class="tag tag-warn tag-dot">未读</span>
+          </div>
+          <div class="c-line">
+            <span>用车申请</span><span class="sep"></span>
+            <span>行政主管</span><span class="sep"></span>
+            <span class="c-num">FH-20261213-011</span>
+          </div>
+          <div class="c-foot">
+            <span class="who">李静 抄送</span><span class="sep"></span><span>今天 08:52</span>
+            <span class="r"><svg class="c-arrow"><use href="#i-arrow"/></svg></span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card unread">
+        <div class="c-in">
+          <div class="c-head">
+            <span class="c-title">质量部 11 月费用报销</span>
+            <span class="tag tag-warn tag-dot">未读</span>
+          </div>
+          <div class="c-line">
+            <span>费用报销</span><span class="sep"></span>
+            <span>财务复核</span><span class="sep"></span>
+            <span class="c-num">FH-20261205-002</span>
+          </div>
+          <div class="c-foot">
+            <span class="who">张伟 抄送</span><span class="sep"></span><span>12-12 16:40</span>
+            <span class="r"><svg class="c-arrow"><use href="#i-arrow"/></svg></span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="glabel">
+      <span>已读 <b>4</b> 条</span><span class="ln"></span>
+    </div>
+
+    <div class="cards">
+      <article class="card">
+        <div class="c-in">
+          <div class="c-head">
+            <span class="c-title dim">注塑机液压油更换申请</span>
+            <span class="tag tag-off">已读</span>
+          </div>
+          <div class="c-line">
+            <span>设备维修</span><span class="sep"></span>
+            <span>设备主管</span><span class="sep"></span>
+            <span class="c-num">FH-20261128-005</span>
+          </div>
+          <div class="c-foot">
+            <span class="who">王磊 抄送</span><span class="sep"></span><span>12-11 10:12</span>
+            <span class="r"><svg class="c-arrow"><use href="#i-arrow"/></svg></span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="c-in">
+          <div class="c-head">
+            <span class="c-title dim">供应商准入评审</span>
+            <span class="tag tag-off">已读</span>
+          </div>
+          <div class="c-line">
+            <span>供应商评审</span><span class="sep"></span>
+            <span>采购总监</span><span class="sep"></span>
+            <span class="c-num">FH-20261201-007</span>
+          </div>
+          <div class="c-foot">
+            <span class="who">张伟 抄送</span><span class="sep"></span><span>12-10 15:30</span>
+            <span class="r"><svg class="c-arrow"><use href="#i-arrow"/></svg></span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="c-in">
+          <div class="c-head">
+            <span class="c-title dim">注塑车间 4 月劳保用品采购申请</span>
+            <span class="tag tag-off">已读</span>
+          </div>
+          <div class="c-line">
+            <span>采购申请</span><span class="sep"></span>
+            <span>采购部负责人</span><span class="sep"></span>
+            <span class="c-num">FH-20261102-018</span>
+          </div>
+          <div class="c-foot">
+            <span class="who">王磊 抄送</span><span class="sep"></span><span>11-05 09:04</span>
+            <span class="r"><svg class="c-arrow"><use href="#i-arrow"/></svg></span>
+          </div>
+        </div>
+      </article>
+      <article class="card">
+        <div class="c-in">
+          <div class="c-head">
+            <span class="c-title dim">注塑机 3# 液压油更换申请</span>
+            <span class="tag tag-off">已读</span>
+          </div>
+          <div class="c-line">
+            <span>设备维修</span><span class="sep"></span>
+            <span>设备主管</span><span class="sep"></span>
+            <span class="c-num">FH-20261028-011</span>
+          </div>
+          <div class="c-foot">
+            <span class="who">李静 抄送</span><span class="sep"></span><span>10-28 14:02</span>
+            <span class="r"><svg class="c-arrow"><use href="#i-arrow"/></svg></span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <p class="list-end">没有更多了</p>
+  </div>
+<div class="toast" id="toast"></div>
+  <div class="home-bar"></div>
+</div>
+<script>
+  var toastTimer = null;
+  function toast(msg){
+    var el = document.getElementById('toast');
+    if(!el) return;
+    el.textContent = msg;
+    el.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove('on'); }, 1600);
+  }
+  function openSheet(id){
+    var m = document.getElementById('mask'), s = document.getElementById(id);
+    if(!m || !s) return;
+    m.classList.add('on'); s.classList.add('on');
+  }
+  function closeSheet(id){
+    var m = document.getElementById('mask'), s = document.getElementById(id);
+    if(!m || !s) return;
+    m.classList.remove('on'); s.classList.remove('on');
+  }
+  document.querySelectorAll('.chip').forEach(function(el){
+    el.addEventListener('click', function(){
+      el.parentNode.querySelectorAll('.chip').forEach(function(c){ c.classList.remove('on'); });
+      el.classList.add('on');
+    });
+  });
+</script>
+<script>
+(function(){
+  if(window.__NAV_BOUND__) return; window.__NAV_BOUND__=true;
+  var rules = [[".card","","flow-detail-v1.html"]];
+  function bindJump(el,to){
+    if(!el||!to) return;
+    el.style.cursor='pointer';
+    el.addEventListener('click',function(){ location.href=to; });
+  }
+  rules.forEach(function(r){
+    var els=document.querySelectorAll(r[0]);
+    Array.prototype.forEach.call(els,function(el){
+      if(r[1] && (el.textContent||'').indexOf(r[1])<0) return;
+      if(/\bis-off\b/.test(el.className)) return;
+      bindJump(el,r[2]);
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.nav-item'),function(el){
+    var t=(el.textContent||'').replace(/\s/g,'');
+    var to = t.indexOf('首页')>=0?'home-v1.html' : t.indexOf('应用')>=0?'apps-v1.html' : t.indexOf('工作流')>=0?'flow-v1.html' : t.indexOf('消息')>=0?'msg-v1.html' : t.indexOf('我的')>=0?'profile-v1.html' : '';
+    if(to){ el.style.cursor='pointer'; el.addEventListener('click',function(){ location.href=to; }); }
+  });
+  var FALLBACK = "flow-v1.html";
+  Array.prototype.forEach.call(document.querySelectorAll('[aria-label="返回"],.back'),function(el){
+    el.style.cursor='pointer';
+    el.addEventListener('click',function(){
+      var fb = FALLBACK || 'home-v1.html';
+      var start = location.href;
+      var timer = setTimeout(function(){ if(location.href===start) location.href=fb; }, 220);
+      if(history.length>1){ history.back(); setTimeout(function(){ clearTimeout(timer); },300); }
+      else location.href=fb;
+    });
+  });
+})();
+</script>
+</body>
+</html>
