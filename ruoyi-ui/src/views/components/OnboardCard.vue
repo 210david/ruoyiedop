@@ -123,7 +123,10 @@ function toggleCollapse() {
 function goTask(task) {
   if (!task || !task.menuPath) return
   // 归一化路径：历史数据里存在 '//xxx' 这类异常写法，直接 push 会落到 404
-  const path = task.menuPath.replace(/\/{2,}/g, '/')
+  let path = task.menuPath.replace(/\/{2,}/g, '/')
+  // 兜底：/business-map 已改为「目录 + index 子菜单」结构，目录路由 redirect=noRedirect
+  // 会把页面带到 /noRedirect 404；旧任务数据里仍可能存有目录路径，统一改写为子菜单路径
+  if (path === '/business-map') path = '/business-map/index'
   router.push(path).catch(() => {})
 }
 </script>
