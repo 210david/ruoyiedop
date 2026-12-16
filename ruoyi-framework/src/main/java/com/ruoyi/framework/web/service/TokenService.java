@@ -113,6 +113,29 @@ public class TokenService
     }
 
     /**
+     * 直接从 token 字符串解析并获取 LoginUser（用于 WebSocket/SSE 等无 HttpServletRequest 场景）
+     *
+     * @param token JWT token（不带 Bearer 前缀）
+     * @return LoginUser 或 null（JWT 无效 / Redis 缓存不存在）
+     */
+    public LoginUser getLoginUserFromToken(String token)
+    {
+        if (StringUtils.isEmpty(token)) return null;
+        try
+        {
+            Claims claims = parseToken(token);
+            String uuid = (String) claims.get(Constants.LOGIN_USER_KEY);
+            String userKey = getTokenKey(uuid);
+            return redisCache.getCacheObject(userKey);
+        }
+        catch (Exception e)
+        {
+            log.warn("[Token排查] getLoginUserFromToken 失败: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    /**
      * 通过Token获取用户信息（公共提取逻辑）
      */
     private LoginUser getLoginUserByToken(String token, HttpServletRequest request)

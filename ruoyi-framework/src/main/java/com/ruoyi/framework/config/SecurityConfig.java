@@ -103,7 +103,12 @@ public class SecurityConfig
                 requests.requestMatchers("/login", "/register", "/captchaImage").permitAll()
                     // 静态资源，可匿名访问（/profile/** 需登录认证，不再允许匿名访问）
                     .requestMatchers(HttpMethod.GET, "/", "/*.html", "/**.html", "/**.css", "/**.js").permitAll()
+                    // EDOP 客户端:SPA 入口 + 静态资源匿名访问,REST API 走 JWT 鉴权
+                    .requestMatchers("/desktop", "/desktop/", "/desktop/**", "/download/**").permitAll()
+                    // 注意: /profile/** 和 /common/file/access 不放行 — 通过 URL 里的 ?token=xxx query 参数鉴权 (TokenService 专门支持)
                     .requestMatchers("/swagger-ui.html", "/v3/api-docs/**", "/swagger-ui/**", "/druid/**").permitAll()
+                    // WebSocket 端点（握手走 query token，端点内部自行鉴权）
+                    .requestMatchers("/ws/**").permitAll()
                     // 开放接口，跳过JWT鉴权，由OpenApiInterceptor校验API Key
                     .requestMatchers("/openapi/**").permitAll()
                     // 设备数据采集网关接口，跳过JWT鉴权，由DataGatewayService.validateAccessKey校验设备访问密钥

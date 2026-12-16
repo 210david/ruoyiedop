@@ -28,7 +28,8 @@ set NGINX_PORT=82
 set MYSQL_PORT=3306
 
 REM ===== JVM Options =====
-set JVM_OPTS=-Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai -Xms512m -Xmx2048m -XX:MetaspaceSize=128m -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=%LOG_HOME%
+REM EDOP_UPLOAD_PATH: Spring Boot 文件上传根目录 (覆盖 application.yml 默认值 D:/EDOP/YLSP/uploadPath)
+set JVM_OPTS=-Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai -DEDOP_UPLOAD_PATH=D:/EDOP/uploadPath -Xms512m -Xmx2048m -XX:MetaspaceSize=128m -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=%LOG_HOME%
 
 REM ===== Prefix Tags =====
 set INFO=[INFO]

@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import com.ruoyi.common.annotation.Anonymous;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.io.IOUtils;
@@ -502,5 +503,114 @@ public class CommonController
             default:
                 return MediaType.APPLICATION_OCTET_STREAM_VALUE;
         }
+    }
+
+    /**
+     * 文件下载 Demo 页面 — 用于浏览器端直接验证 file/access 代理链路
+     * 访问: http://localhost:82/common/file/demo?token=xxx
+     */
+    @Anonymous
+    @GetMapping("/file/demo")
+    public void fileDownloadDemo(String token, HttpServletResponse response) throws Exception
+    {
+        response.setContentType("text/html;charset=UTF-8");
+        String html = "<!DOCTYPE html>\n" +
+"<html><head><meta charset='utf-8'><title>Download Demo</title>\n" +
+"<style>\n" +
+"body{font-family:sans-serif;padding:30px;background:#f5f6f8}\n" +
+"h1{color:#1f1f1f}\n" +
+".card{background:#fff;border:1px solid #e4e5e9;border-radius:8px;padding:18px;margin:12px 0}\n" +
+"button{padding:8px 18px;background:#1677ff;color:#fff;border:0;border-radius:6px;cursor:pointer;margin:4px 6px 4px 0;font-size:13px}\n" +
+"button:hover{background:#0958d9}\n" +
+"pre{background:#1f1f1f;color:#d4d4d4;padding:10px;border-radius:6px;font-size:12px;overflow:auto;max-height:180px;white-space:pre-wrap}\n" +
+".ok{color:#52c41a;font-weight:bold}\n" +
+".err{color:#f5222d;font-weight:bold}\n" +
+".label{font-size:13px;color:#8c8f95;margin-bottom:6px}\n" +
+"input{padding:6px 10px;border:1px solid #d9d9d9;border-radius:4px;width:600px;font-size:12px;font-family:monospace}\n" +
+"</style></head><body>\n" +
+"<h1>🔧 File Download Demo</h1>\n" +
+"<p>验证 /common/file/access 代理链路 · 三种下载方式对比</p>\n" +
+"<p><span class='label'>图片 resource:</span> <input id='imgRes' value='/profile/upload/2026/12/10/4c4fac4a-c6be-4845-9ffc-fbb7cf3c08f1_20261210105507A001.png'></p>\n" +
+"<p><span class='label'>文档 resource:</span> <input id='docRes' value='/profile/upload/2026/12/10/系统项目会议纪要_20261210115427A001.docx'></p>\n" +
+"<p><span class='label'>Token:</span> <input id='tk' value='" + (token != null ? token : "") + "'></p>\n" +
+"\n<div class='card'>\n" +
+"<div class='label'>方式 1: fetch + blob + a.click() (前端 MsgRender.vue 用这个)</div>\n" +
+"<button onclick='testBlob(\"img\")'>⬇️ 下载图片 (fetch blob)</button>\n" +
+"<button onclick='testBlob(\"doc\")'>⬇️ 下载文档 (fetch blob)</button>\n" +
+"<pre id='log1'>点击按钮测试...</pre>\n" +
+"</div>\n" +
+"\n<div class='card'>\n" +
+"<div class='label'>方式 2: 直接 open /common/file/access?resource=xxx&token=xxx</div>\n" +
+"<button onclick='testOpen(\"img\")'>🖼️ 打开图片</button>\n" +
+"<button onclick='testOpen(\"doc\")'>📄 打开文档</button>\n" +
+"<pre id='log2'>点击测试 (后端 Content-Disposition:attachment 会直接弹下载框)</pre>\n" +
+"</div>\n" +
+"\n<div class='card'>\n" +
+"<div class='label'>方式 3: fetch 原始 URL 看响应头</div>\n" +
+"<button onclick='testHeaders()'>🔍 探测代理直链响应头</button>\n" +
+"<pre id='log3'>点击看 response headers...</pre>\n" +
+"</div>\n" +
+"\n<script>\n" +
+"function buildUrl(res){\n" +
+"  var tk=document.getElementById('tk').value.trim();\n" +
+"  if(!tk){alert('请先登录, 或在 /login 拿 token');return null;}\n" +
+"  var p=new URLSearchParams();\n" +
+"  p.set('resource',res);   // URLSearchParams.set 会自动做单次编码, 和 MsgRender.vue 完全一致\n" +
+"  p.set('token',tk);\n" +
+"  return '/common/file/access?'+p.toString();\n" +
+"}\n" +
+"\n" +
+"function testBlob(kind){\n" +
+"  var res=kind==='img'?document.getElementById('imgRes').value.trim():document.getElementById('docRes').value.trim();\n" +
+"  var name=kind==='img'?'test.png':'test.docx';\n" +
+"  var log=document.getElementById('log1');\n" +
+"  var url=buildUrl(res); if(!url) return;\n" +
+"  log.textContent='>>> fetch '+res+' ...';\n" +
+"  console.log('FETCH URL:',location.origin+url);\n" +
+"  fetch(url,{credentials:'omit'})\n" +
+"    .then(function(r){\n" +
+"      log.textContent+='\\nHTTP '+r.status+' '+r.statusText;\n" +
+"      log.textContent+='\\nContent-Type: '+(r.headers.get('content-type')||'');\n" +
+"      log.textContent+='\\nContent-Disposition: '+(r.headers.get('content-disposition')||'');\n" +
+"      if(!r.ok) throw new Error('HTTP '+r.status);\n" +
+"      return r.blob().then(function(b){return{b:b,s:b.size,t:b.type};});\n" +
+"    })\n" +
+"    .then(function(x){\n" +
+"      log.textContent+='\\nblob size: '+x.s+' bytes ('+(x.s/1024).toFixed(1)+' KB)';\n" +
+"      log.textContent+='\\nblob type: '+x.t;\n" +
+"      var blobUrl=URL.createObjectURL(x.b);\n" +
+"      var a=document.createElement('a');\n" +
+"      a.href=blobUrl; a.download=name; a.style.display='none';\n" +
+"      document.body.appendChild(a); a.click(); document.body.removeChild(a);\n" +
+"      setTimeout(function(){URL.revokeObjectURL(blobUrl);},3000);\n" +
+"      log.innerHTML+='\\n<span class=ok>✅ 已触发下载! 检查浏览器下载栏 / Downloads 文件夹</span>';\n" +
+"    })\n" +
+"    .catch(function(e){log.innerHTML+='\\n<span class=err>❌ FAILED: '+e.message+'</span>';console.error(e);});\n" +
+"}\n" +
+"\n" +
+"function testOpen(kind){\n" +
+"  var res=kind==='img'?document.getElementById('imgRes').value.trim():document.getElementById('docRes').value.trim();\n" +
+"  var log=document.getElementById('log2');\n" +
+"  var url=buildUrl(res); if(!url) return;\n" +
+"  log.textContent='window.open('+location.origin+url.substring(0,60)+'...)';\n" +
+"  window.open(url,'_blank');\n" +
+"}\n" +
+"\n" +
+"function testHeaders(){\n" +
+"  var res=document.getElementById('imgRes').value.trim();\n" +
+"  var log=document.getElementById('log3');\n" +
+"  var url=buildUrl(res); if(!url) return;\n" +
+"  log.textContent='HEAD '+url.substring(0,60)+'...';\n" +
+"  fetch(url,{method:'HEAD',credentials:'omit'})\n" +
+"    .then(function(r){\n" +
+"      var s='HTTP '+r.status+' '+r.statusText+'\\n';\n" +
+"      r.headers.forEach(function(v,k){s+=k+': '+v+'\\n';});\n" +
+"      log.textContent=s;\n" +
+"    })\n" +
+"    .catch(function(e){log.innerHTML+='<span class=err>FAILED: '+e.message+'</span>';});\n" +
+"}\n" +
+"</script>\n" +
+"</body></html>";
+        response.getWriter().write(html);
     }
 }

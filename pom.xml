@@ -302,6 +302,13 @@
                 <artifactId>ruoyi-oa</artifactId>
                 <version>${ruoyi.version}</version>
             </dependency>
+
+            <!-- 桌面端 WS 推送 + 聊天模块 -->
+            <dependency>
+                <groupId>com.ruoyi</groupId>
+                <artifactId>ruoyi-wspush</artifactId>
+                <version>${ruoyi.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
@@ -329,6 +336,7 @@
         <module>ruoyi-integration</module>
         <module>ruoyi-kingdee</module>
         <module>ruoyi-oa</module>
+        <module>ruoyi-wspush</module>
     </modules>
     <packaging>pom</packaging>
 

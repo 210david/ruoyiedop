@@ -71,6 +71,15 @@ export default defineConfig(({ mode, command }) => {
          '^/v3/api-docs/(.*)': {
           target: baseUrl,
           changeOrigin: true,
+        },
+        // EDOP 桌面端 / 下载页 — 代理到 Spring Boot serve 的 static/desktop
+        '/desktop': {
+          target: baseUrl,
+          changeOrigin: true
+        },
+        '/download': {
+          target: baseUrl,
+          changeOrigin: true
         }
       }
     },

@@ -69,3 +69,6 @@ maven/
 
 # 临时产物（报告预览、导出中间文件）
 tmp/
+
+# 桌面端本地打包产物
+ruoyi-desktop/release/

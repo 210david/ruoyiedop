@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { ElNotification , ElMessageBox, ElMessage, ElLoading } from 'element-plus'
-import { getToken } from '@/utils/auth'
+import { getToken, setToken } from '@/utils/auth'
 import errorCode from '@/utils/errorCode'
 import { tansParams, blobValidate } from '@/utils/ruoyi'
 import cache from '@/plugins/cache'
@@ -11,6 +11,34 @@ import router from '@/router'
 let downloadLoadingInstance
 // 是否显示重新登录
 export let isRelogin = { show: false }
+
+/**
+ * 是否被 EDOP 客户端以 iframe 内嵌（消息中心、待办/已办、业务模块）
+ */
+function isEmbeddedFrame() {
+  try { return window.self !== window.top } catch (e) { return true }
+}
+
+let lastAdoptAt = 0
+/**
+ * 嵌入式 401 自救：从同源父窗口（客户端）取最新 token 写回 Cookie 并刷新一次。
+ * 客户端与管理端共用同一个后端 token，只要客户端还登录着，这里就不该判为过期。
+ * 生产环境两者同源可直接读；开发期跨端口读不到会抛异常，静默降级。
+ */
+function adoptParentToken() {
+  if (!isEmbeddedFrame()) return false
+  if (Date.now() - lastAdoptAt < 10000) return false
+  try {
+    const t = window.parent.localStorage.getItem('edop_token')
+    if (!t || t === getToken()) return false
+    lastAdoptAt = Date.now()
+    setToken(t)
+    setTimeout(() => window.location.reload(), 30)
+    return true
+  } catch (e) {
+    return false
+  }
+}
 
 axios.defaults.headers['Content-Type'] = 'application/json;charset=utf-8'
 // 创建axios实例
@@ -116,6 +144,13 @@ service.interceptors.response.use(res => {
       return res.data
     }
     if (code === 401) {
+      // 客户端 iframe 内：先尝试用父窗口 token 自救；仍失败则静默 reject。
+      // 这里绝不能走 logOut —— 会把共用的同一个 token 从后端注销并删除 Admin-Token Cookie，
+      // 导致客户端同步掉线，表现为「每跳一次就要登录一次」。
+      if (isEmbeddedFrame()) {
+        adoptParentToken()
+        return Promise.reject(new Error(msg || '无效的会话，或者会话已过期，请重新登录。'))
+      }
       if (!isRelogin.show) {
         isRelogin.show = true
         ElMessageBox.confirm('登录状态已过期，您可以继续留在该页面，或者重新登录', '系统提示', { confirmButtonText: '重新登录', cancelButtonText: '取消', type: 'warning' }).then(() => {

@@ -26,6 +26,7 @@ import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.system.domain.SysMessage;
 import com.ruoyi.system.domain.SysMessageSetting;
 import com.ruoyi.system.service.ISysMessageService;
+import com.ruoyi.system.utils.MessageHelper;
 
 /**
  * 消息中心 信息操作处理
@@ -38,6 +39,9 @@ public class SysMessageController extends BaseController
 {
     @Autowired
     private ISysMessageService messageService;
+
+    @Autowired
+    private MessageHelper messageHelper;
 
     /**
      * 获取消息列表（管理端，带当前用户已读状态）
@@ -260,5 +264,50 @@ public class SysMessageController extends BaseController
             return true;
         }
         return roleKeys.contains(rk);
+    }
+
+    /**
+     * 🧪 测试接口:手动触发一条消息,验证 MessageHelper → sys_message → WS SYSTEM_MESSAGE 推送链路
+     * 实际业务(流程发起、审批、系统通知等)不需要调这个接口,业务模块直接注入 MessageHelper 即可
+     *
+     * POST /system/message/send
+     * body: {
+     *   "recipientId": 1,
+     *   "messageType": "3",
+     *   "messageLevel": "2",
+     *   "bizSource": "flow",
+     *   "bizId": "TEST-001",
+     *   "bizEntryName": "请假申请-审批",
+     *   "title": "流程待审批",
+     *   "content": "张三请假3天,请审批"
+     * }
+     */
+    @PostMapping("/send")
+    public AjaxResult send(@RequestBody java.util.Map<String, Object> body)
+    {
+        Long recipientId = Long.valueOf(body.get("recipientId").toString());
+        String title = (String) body.getOrDefault("title", "测试消息");
+        String content = (String) body.getOrDefault("content", "这是一条测试消息");
+        String messageType = (String) body.getOrDefault("messageType", "1");
+        String messageLevel = (String) body.getOrDefault("messageLevel", "1");
+        String bizSource = (String) body.getOrDefault("bizSource", "system");
+        String bizIdStr = (String) body.getOrDefault("bizId", "");
+        Long bizId = (bizIdStr != null && !bizIdStr.isEmpty()) ? Long.valueOf(bizIdStr) : null;
+        String redirectUrl = (String) body.getOrDefault("redirectUrl", "");
+        String bizEntryName = (String) body.getOrDefault("bizEntryName", "");
+        try
+        {
+            // 参数签名: sendMessageToUser(title, content, type, level, bizSource, bizId, redirectUrl, recipientId, bizEntryName)
+            messageHelper.sendMessageToUser(
+                    title, content, messageType, messageLevel,
+                    bizSource, bizId, redirectUrl, recipientId, bizEntryName
+            );
+            return AjaxResult.success("消息发送成功,已推送 WS SYSTEM_MESSAGE");
+        }
+        catch (Exception e)
+        {
+            logger.error("发送消息失败", e);
+            return AjaxResult.error("发送失败: " + e.getMessage());
+        }
     }
 }

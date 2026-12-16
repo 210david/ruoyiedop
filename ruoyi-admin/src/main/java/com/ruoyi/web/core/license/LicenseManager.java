@@ -17,6 +17,7 @@ import javax.crypto.spec.SecretKeySpec;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
@@ -65,6 +66,10 @@ public class LicenseManager
       + "HoXMqHle1w6TC2sPCnjsi7CnX8av9ay2RLgLnFyc1oaGuJ6NFW2J46nF/Fqslsfv"
       + "0QIDAQAB";
 
+    /** 授权校验总开关：false = 完全停用授权校验（不阻断业务接口、不限制启用用户数、不强制授权页） */
+    @Value("${edop.license.enabled:true}")
+    private boolean licenseEnabled;
+
     @Autowired
     private RuoYiConfig ruoyiConfig;
 
@@ -81,6 +86,10 @@ public class LicenseManager
      */
     public boolean isBusinessAllowed()
     {
+        if (!licenseEnabled)
+        {
+            return true;
+        }
         LicenseState state = loadState();
         return state.allowed;
     }
@@ -88,6 +97,10 @@ public class LicenseManager
     /** 阻断时给前端展示的原因 */
     public String blockReason()
     {
+        if (!licenseEnabled)
+        {
+            return "";
+        }
         LicenseState state = loadState();
         return state.blockReason;
     }
@@ -95,6 +108,10 @@ public class LicenseManager
     /** 授权的 maxUsers（未授权或无此字段返回 null，不限制） */
     public Integer getMaxUsers()
     {
+        if (!licenseEnabled)
+        {
+            return null;
+        }
         LicenseState state = loadState();
         return state.licensed ? state.maxUsers : null;
     }
@@ -102,6 +119,10 @@ public class LicenseManager
     /** 授权是否有效（验签通过、机器码匹配且未过期） */
     public boolean isLicensed()
     {
+        if (!licenseEnabled)
+        {
+            return true;
+        }
         LicenseState state = loadState();
         return state.licensed && state.signOk && !state.expired
                 && StringUtils.isNotEmpty(state.machine) && machineCode().equals(state.machine);
@@ -138,6 +159,14 @@ public class LicenseManager
         result.put("machineCode", machineCode());
         result.put("productName", ruoyiConfig.getName());
         result.put("productVersion", ruoyiConfig.getVersion());
+        result.put("enabled", licenseEnabled);
+        if (!licenseEnabled)
+        {
+            // 开关关闭：授权页仅作信息展示，不再提示未授权
+            result.put("licensed", true);
+            result.put("statusText", "授权校验已关闭");
+            return result;
+        }
         JSONObject license = parseStored(configService.selectConfigByKey(CONFIG_KEY));
         if (license == null)
         {
@@ -194,6 +223,10 @@ public class LicenseManager
      */
     public String checkUserLimit(String status, Long userId)
     {
+        if (!licenseEnabled)
+        {
+            return null;
+        }
         if (!"0".equals(status))
         {
             return null;
