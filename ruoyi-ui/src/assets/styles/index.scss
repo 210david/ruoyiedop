@@ -240,18 +240,21 @@ aside {
   padding-right: 1.5px !important;
 }
 
-/* 卡片行（网格 / 弹性排布）内卡片间距统一为 3px */
-.app-container .stat-row,
-.app-container .stat-cards,
-.app-container .completeness-row,
-.app-container .card-row,
-.app-container .cards-row,
-.app-container .stat-grid,
-.app-container .kpi-grid,
-.app-container .chart-grid,
-.app-container .card-grid,
-.app-container .metric-grid,
-.app-container .dash-grid,
-.app-container .overview-grid {
+/* 卡片行（网格 / 弹性排布）内卡片间距统一为 3px
+   注意：el-row 的间距由 :gutter（配合上方 1.5px padding 规则）控制，
+   若再叠加 flex gap，4×25% 的列会超过 100% 导致最后一张卡换行（谱系管理/谱系完整度等页面），
+   故这里排除 .el-row，只对普通 div 网格生效 */
+.app-container .stat-row:not(.el-row),
+.app-container .stat-cards:not(.el-row),
+.app-container .completeness-row:not(.el-row),
+.app-container .card-row:not(.el-row),
+.app-container .cards-row:not(.el-row),
+.app-container .stat-grid:not(.el-row),
+.app-container .kpi-grid:not(.el-row),
+.app-container .chart-grid:not(.el-row),
+.app-container .card-grid:not(.el-row),
+.app-container .metric-grid:not(.el-row),
+.app-container .dash-grid:not(.el-row),
+.app-container .overview-grid:not(.el-row) {
   gap: 3px !important;
 }
