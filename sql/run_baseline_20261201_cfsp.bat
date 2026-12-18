@@ -20,7 +20,7 @@ cd /d "%~dp0"
 
 set "SQLFILE=baseline\edop_cfsp_baseline_20261201.sql"
 set "LOGFILE=baseline_20261201_run.log"
-set "EXPECTED_CHECKS=7"
+set "EXPECTED_CHECKS=10"
 
 if not exist "%SQLFILE%" (
     echo [ERROR] SQL file "%SQLFILE%" not found.
