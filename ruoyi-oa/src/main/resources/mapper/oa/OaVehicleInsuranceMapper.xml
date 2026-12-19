@@ -30,25 +30,53 @@
         FROM biz_oa_vehicle_insurance
     </sql>
 
+    <!--
+      保险状态由到期日期实时推算，不再依赖人工维护的 status 字段：
+        到期日期 &lt; 今天            → 2 已过期
+        今天 ≤ 到期日期 ≤ 今天+N 天  → 1 即将到期（N 取“提醒配置”的提前提醒天数，默认30）
+        其余（含到期日期为空）       → 0 有效
+    -->
+    <sql id="insuranceStatusCase">
+        CASE
+            WHEN end_date IS NULL THEN '0'
+            WHEN end_date &lt; CURDATE() THEN '2'
+            WHEN end_date &lt;= DATE_ADD(CURDATE(), INTERVAL COALESCE(#{remindDays}, 30) DAY) THEN '1'
+            ELSE '0'
+        END
+    </sql>
+
     <select id="selectOaVehicleInsuranceList" parameterType="OaVehicleInsurance" resultMap="OaVehicleInsuranceResult">
-        <include refid="selectOaVehicleInsuranceVo"/>
+        SELECT t.* FROM (
+            SELECT insurance_id, policy_no, vehicle_id, plate_no, insurer,
+                   start_date, end_date, premium, contact_name, contact_phone,
+                   <include refid="insuranceStatusCase"/> AS status,
+                   attachment, del_flag, create_by, create_time, update_by, update_time, remark
+            FROM biz_oa_vehicle_insurance
+            <where>
+                del_flag = '0'
+                <if test="policyNo != null and policyNo != ''"> AND policy_no LIKE CONCAT('%', #{policyNo}, '%')</if>
+                <if test="plateNo != null and plateNo != ''"> AND plate_no LIKE CONCAT('%', #{plateNo}, '%')</if>
+                <if test="insurer != null and insurer != ''"> AND insurer LIKE CONCAT('%', #{insurer}, '%')</if>
+                <if test="contactName != null and contactName != ''"> AND contact_name LIKE CONCAT('%', #{contactName}, '%')</if>
+                <if test="params.beginEndDate != null and params.beginEndDate != ''"> AND end_date &gt;= #{params.beginEndDate}</if>
+                <if test="params.endEndDate != null and params.endEndDate != ''"> AND end_date &lt;= #{params.endEndDate}</if>
+                <if test="params.beginStartDate != null and params.beginStartDate != ''"> AND start_date &gt;= #{params.beginStartDate}</if>
+                <if test="params.endStartDate != null and params.endStartDate != ''"> AND start_date &lt;= #{params.endStartDate}</if>
+            </where>
+        ) t
         <where>
-            del_flag = '0'
-            <if test="policyNo != null and policyNo != ''"> AND policy_no LIKE CONCAT('%', #{policyNo}, '%')</if>
-            <if test="plateNo != null and plateNo != ''"> AND plate_no LIKE CONCAT('%', #{plateNo}, '%')</if>
-            <if test="insurer != null and insurer != ''"> AND insurer LIKE CONCAT('%', #{insurer}, '%')</if>
-            <if test="contactName != null and contactName != ''"> AND contact_name LIKE CONCAT('%', #{contactName}, '%')</if>
-            <if test="status != null and status != ''"> AND status = #{status}</if>
-            <if test="params.beginEndDate != null and params.beginEndDate != ''"> AND end_date &gt;= #{params.beginEndDate}</if>
-            <if test="params.endEndDate != null and params.endEndDate != ''"> AND end_date &lt;= #{params.endEndDate}</if>
-            <if test="params.beginStartDate != null and params.beginStartDate != ''"> AND start_date &gt;= #{params.beginStartDate}</if>
-            <if test="params.endStartDate != null and params.endStartDate != ''"> AND start_date &lt;= #{params.endStartDate}</if>
+            <if test="status != null and status != ''"> AND t.status = #{status}</if>
         </where>
-        ORDER BY end_date ASC, insurance_id DESC
+        ORDER BY t.end_date ASC, t.insurance_id DESC
     </select>
 
-    <select id="selectOaVehicleInsuranceById" parameterType="Long" resultMap="OaVehicleInsuranceResult">
-        <include refid="selectOaVehicleInsuranceVo"/> WHERE insurance_id = #{insuranceId}
+    <select id="selectOaVehicleInsuranceById" resultMap="OaVehicleInsuranceResult">
+        SELECT insurance_id, policy_no, vehicle_id, plate_no, insurer,
+               start_date, end_date, premium, contact_name, contact_phone,
+               <include refid="insuranceStatusCase"/> AS status,
+               attachment, del_flag, create_by, create_time, update_by, update_time, remark
+        FROM biz_oa_vehicle_insurance
+        WHERE insurance_id = #{insuranceId}
     </select>
 
     <select id="selectOaVehicleInsuranceByPolicyNo" parameterType="String" resultMap="OaVehicleInsuranceResult">
@@ -86,6 +114,18 @@
             update_time = sysdate()
         </set>
         WHERE insurance_id = #{insuranceId}
+    </update>
+
+    <!-- 定时任务：按到期日期批量回写状态，仅更新状态发生变化的记录（避免每天刷新 update_time） -->
+    <update id="refreshInsuranceStatus">
+        UPDATE biz_oa_vehicle_insurance i
+        JOIN (
+            SELECT insurance_id, <include refid="insuranceStatusCase"/> AS st
+            FROM biz_oa_vehicle_insurance
+            WHERE del_flag = '0'
+        ) t ON t.insurance_id = i.insurance_id
+        SET i.status = t.st, i.update_time = sysdate()
+        WHERE i.del_flag = '0' AND NOT (i.status &lt;=&gt; t.st)
     </update>
 
     <delete id="deleteOaVehicleInsuranceById" parameterType="Long">
