@@ -123,7 +123,7 @@
     <template #footer>
       <div class="dialog-footer">
         <el-button @click="handleClose">关 闭</el-button>
-        <el-button type="primary" v-if="detail?.redirectUrl" @click="handleRedirect">
+        <el-button type="primary" v-if="detail?.redirectUrl && redirectResolvable" @click="handleRedirect">
           <el-icon style="margin-right: 4px"><Position /></el-icon>
           {{ redirectButtonText }}
         </el-button>
@@ -189,6 +189,16 @@ const isFlowMessage = computed(() => detail.value?.bizSource === 'flow' && !!det
 const redirectButtonText = computed(() => {
   if (isFlowMessage.value && flowHandled.value) return '查看流程详情'
   return '前往' + (detail.value?.bizEntryName || '处理')
+})
+
+/** 跳转目标页面是否可达：菜单下线/路径迁移后路由解析不到时，消息退化为纯通知（不显示前往按钮） */
+const redirectResolvable = computed(() => {
+  if (!detail.value?.redirectUrl) return false
+  const { path } = parseRedirectQuery(detail.value.redirectUrl)
+  const resolved = router.resolve(path)
+  if (resolved.matched.length === 0) return false
+  const last = resolved.matched[resolved.matched.length - 1].path
+  return !last.includes(':pathMatch')
 })
 
 function open(payload) {
