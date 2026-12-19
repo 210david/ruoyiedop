@@ -53,6 +53,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             on r.message_id = m.message_id and r.user_id = #{userId}
         <where>
             m.status = '1'
+        AND NOT EXISTS (SELECT 1 FROM sys_module dm
+            WHERE dm.module_key = m.biz_source AND dm.status = '1')  /* 模块开关：停用模块的消息不显示 */
             <choose>
                 <when test='roleKeys == null'>
                     /* admin：只看广播消息和发给自己的消息，不看其他用户的定向消息（如流程待办） */
@@ -130,6 +132,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             on r.message_id = m.message_id and r.user_id = #{userId}
         <where>
             m.status = '1'
+        AND NOT EXISTS (SELECT 1 FROM sys_module dm
+            WHERE dm.module_key = m.biz_source AND dm.status = '1')  /* 模块开关：停用模块的消息不显示 */
             <choose>
                 <when test='roleKeys == null'>
                     /* admin：只看广播消息和发给自己的消息，不看其他用户的定向消息（如流程待办） */
@@ -240,6 +244,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select count(*) from sys_message m
         where m.status = '1'
         and (m.biz_handled is null or m.biz_handled = '0')
+        AND NOT EXISTS (SELECT 1 FROM sys_module dm
+            WHERE dm.module_key = m.biz_source AND dm.status = '1')  /* 模块开关：停用模块的消息不显示 */
         <if test='notifyTypes != null and notifyTypes.size() > 0'>
             and m.message_type in
             <foreach collection="notifyTypes" item="t" open="(" separator="," close=")">
@@ -302,6 +308,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where m.status = '1'
         and r.message_id is null
         and (m.biz_handled is null or m.biz_handled = '0')
+        AND NOT EXISTS (SELECT 1 FROM sys_module dm
+            WHERE dm.module_key = m.biz_source AND dm.status = '1')  /* 模块开关：停用模块的消息不显示 */
         <if test='notifyTypes != null and notifyTypes.size() > 0'>
             and m.message_type in
             <foreach collection="notifyTypes" item="t" open="(" separator="," close=")">
@@ -369,26 +377,5 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         and redirect_url like concat('%', #{urlKeyword}, '%')
         and (biz_handled is null or biz_handled = '0')
     </update>
-
-    <!-- 桌面端专用:发给我的 + 全局推送的消息,带已读状态,不限制是否已读 -->
-    <select id="selectDesktopMessages" resultType="com.ruoyi.system.domain.SysMessage">
-        select m.message_id as messageId, m.message_title as messageTitle, m.message_type as messageType,
-               cast(m.message_content as char) as messageContent, m.message_level as messageLevel,
-               m.biz_source as bizSource, m.biz_id as bizId, m.redirect_url as redirectUrl,
-               m.recipient_id as recipientId, m.recipient_role_key as recipientRoleKey,
-               m.status, m.create_time as createTime, m.remark,
-               if(r.message_id is null, false, true) as isRead,
-               r.read_time as readTime
-        from sys_message m
-        left join sys_message_read r
-            on r.message_id = m.message_id and r.user_id = #{userId}
-        where m.status = '1'
-          and (
-              m.recipient_id = #{userId}
-              or (m.recipient_id is null and m.recipient_role_key is null)
-          )
-        order by m.message_id desc
-        limit 500
-    </select>
 
 </mapper>
