@@ -288,7 +288,7 @@ public class DmsSparePartServiceImpl implements IDmsSparePartService
                     "2",   // 重要
                     "dms",
                     part.getPartId(),
-                    "/dms/dashboard/partflow",
+                    "/bi/statistics/dms/partflow",
                     "dms:partstock:list",
                     null,
                     "库存流水报表"
