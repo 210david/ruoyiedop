@@ -10,20 +10,21 @@
           <span class="hd-form" v-if="task.processDefinitionName">
             <el-icon><Document /></el-icon>{{ task.processDefinitionName }}
           </span>
+          <el-tag v-if="!canHandle && !loading" type="warning" effect="plain" size="small" class="hd-readonly-tag">只读查看</el-tag>
         </div>
         <!-- 操作按钮由设计器「操作菜单」驱动：节点配置了哪些就显示哪些，未配置时回退默认菜单 -->
         <div class="hd-actions">
           <!-- 退回发起人（申请）节点：表单可编辑，提供保存（暂存修改，不提交流转） -->
-          <el-button v-if="initiatorNode" icon="Finished" :loading="saving" v-hasPermi="['flowable:task:complete']" @click="onSaveTaskForm">保 存</el-button>
+          <el-button v-if="canHandle && initiatorNode" icon="Finished" :loading="saving" v-hasPermi="['flowable:task:complete']" @click="onSaveTaskForm">保 存</el-button>
           <template v-for="m in menuList" :key="m">
-            <el-button v-if="m === 'submit'" type="primary" icon="Check" :loading="submitting" v-hasPermi="['flowable:task:complete']" @click="submitApprove('approved')">{{ menuLabel('submit') }}</el-button>
-            <el-button v-else-if="m === 'reject' && canReturn" type="danger" icon="CloseBold" :loading="submitting" v-hasPermi="['flowable:task:complete']" @click="submitApprove('rejected')">{{ menuLabel('reject') }}</el-button>
-            <el-button v-else-if="m === 'transfer'" icon="Switch" :loading="acting" v-hasPermi="['flowable:task:complete']" @click="pickUser('transfer')">{{ menuLabel('transfer') }}</el-button>
-            <el-button v-else-if="m === 'addSign'" icon="EditPen" :loading="acting" v-hasPermi="['flowable:task:complete']" @click="pickUser('addSign')">{{ menuLabel('addSign') }}</el-button>
-            <el-button v-else-if="m === 'cc'" icon="Promotion" :loading="acting" v-hasPermi="['flowable:task:complete']" @click="pickUser('cc')">{{ menuLabel('cc') }}</el-button>
-            <el-button v-else-if="m === 'attach'" icon="Paperclip" @click="openAttachDialog">附 件</el-button>
+            <el-button v-if="canHandle && m === 'submit'" type="primary" icon="Check" :loading="submitting" v-hasPermi="['flowable:task:complete']" @click="submitApprove('approved')">{{ menuLabel('submit') }}</el-button>
+            <el-button v-else-if="canHandle && m === 'reject' && canReturn" type="danger" icon="CloseBold" :loading="submitting" v-hasPermi="['flowable:task:complete']" @click="submitApprove('rejected')">{{ menuLabel('reject') }}</el-button>
+            <el-button v-else-if="canHandle && m === 'transfer'" icon="Switch" :loading="acting" v-hasPermi="['flowable:task:complete']" @click="pickUser('transfer')">{{ menuLabel('transfer') }}</el-button>
+            <el-button v-else-if="canHandle && m === 'addSign'" icon="EditPen" :loading="acting" v-hasPermi="['flowable:task:complete']" @click="pickUser('addSign')">{{ menuLabel('addSign') }}</el-button>
+            <el-button v-else-if="canHandle && m === 'cc'" icon="Promotion" :loading="acting" v-hasPermi="['flowable:task:complete']" @click="pickUser('cc')">{{ menuLabel('cc') }}</el-button>
+            <el-button v-else-if="canHandle && m === 'attach'" icon="Paperclip" @click="openAttachDialog">附 件</el-button>
             <el-button v-else-if="m === 'print'" icon="Printer" @click="doPrint">{{ menuLabel('print') }}</el-button>
-            <el-button v-else-if="m === 'terminate'" type="danger" plain icon="CircleClose" :loading="acting" v-hasPermi="['flowable:task:complete']" @click="doTerminate">{{ menuLabel('terminate') }}</el-button>
+            <el-button v-else-if="canHandle && m === 'terminate'" type="danger" plain icon="CircleClose" :loading="acting" v-hasPermi="['flowable:task:complete']" @click="doTerminate">{{ menuLabel('terminate') }}</el-button>
           </template>
         </div>
       </div>
@@ -43,7 +44,7 @@
         <section class="rd-card" v-if="formFields.length">
           <div class="rd-card-header">
             <div class="rd-card-title"><span class="rd-card-icon">▤</span>申请表单</div>
-            <span class="hd-edit-tip" v-if="hasEditFields">标亮字段可修改，修改随本次办理一并保存</span>
+            <span class="hd-edit-tip" v-if="canHandle && hasEditFields">标亮字段可修改，修改随本次办理一并保存</span>
           </div>
           <div class="rd-card-body" style="display: block">
             <!-- 与「流程发起」页一致：按表单设计器布局（网格布局）渲染后台 HTML 表单；无布局时回退字段列表 -->
@@ -157,7 +158,7 @@
                     <span class="hd-attach-ops">
                       <el-link type="success" underline="never" @click="handlePreview(row)">预览</el-link>
                       <el-link type="primary" underline="never" @click="handleDownload(row)">下载</el-link>
-                      <el-button v-if="row.attachId" link type="danger" icon="Delete" @click="removeAttach(row)">删除</el-button>
+                      <el-button v-if="canHandle && row.attachId" link type="danger" icon="Delete" @click="removeAttach(row)">删除</el-button>
                     </span>
                   </template>
                 </el-table-column>
@@ -596,7 +597,7 @@ const nodeFormMode = ref(false);
 const visibleFields = computed(() => formFields.value.filter((f) => f._perm !== 'hidden' && !isFlowSysField(f.field)));
 const hasEditFields = computed(() => nodeFormMode.value || formFields.value.some((f) => f._perm === 'edit'));
 /** 网格是否可编辑：节点表单模板由单元格属性控制；普通表单按节点字段权限控制（发起人节点默认全可编辑） */
-const gridEditable = computed(() => nodeFormMode.value || hasEditFields.value);
+const gridEditable = computed(() => canHandle.value && (nodeFormMode.value || hasEditFields.value));
 /** 网格字段：无节点模板时把字段权限映射为 readonly，保证只读字段仍按纯文本回显 */
 const gridFields = computed(() => (nodeFormMode.value ? formFields.value : formFields.value.map((f) => ({ ...f, readonly: f._perm !== 'edit' }))));
 /** 附件值兜底：历史表单 rtype 丢失时，值本身是 /profile/ 文件路径（逗号分隔）也按附件回显 */
@@ -632,6 +633,8 @@ const DEFAULT_MENUS = ['submit', 'reject', 'print', 'cc'];
 const INITIATOR_MENUS = ['submit', 'print', 'cc'];
 /** 当前节点是否为发起人（申请）节点：退回后由申请人重新提交 */
 const initiatorNode = ref(false);
+/** 当前用户是否为本任务实际办理人/候选人：只有办理人才显示审批操作按钮 */
+const canHandle = ref(false);
 const opMenus = ref([]);
 /** 按钮明细（设计器配置的自定义名称 / 默认审批意见）：key → {name, defaultOpinion} */
 const opMenuDetails = ref({});
@@ -690,7 +693,7 @@ const formSignOpinionUsable = computed(() => {
  * - 表单里已放可填的「签字意见」字段 → 不显示（用表单字段，避免两个意见框）；
  * - 其余情况默认显示（用户不用往表单里加字段也有意见框）。
  */
-const showCommentCard = computed(() => signOpinionEnabled.value && !formSignOpinionUsable.value);
+const showCommentCard = computed(() => canHandle.value && signOpinionEnabled.value && !formSignOpinionUsable.value);
 
 /* ===== 人员选择（转办 / 加签 / 抄送） ===== */
 const userPickerRef = ref(null);
@@ -750,6 +753,7 @@ async function loadTaskForm() {
   try {
     const res = await request({ url: '/flowable/task/fieldPerms/' + task.value.taskId, method: 'get' });
     const d = res.data || {};
+    canHandle.value = d.canHandle === true;
     let perms = {};
     try {
       perms = JSON.parse(d.fieldPerms || '{}') || {};
@@ -785,7 +789,7 @@ async function loadTaskForm() {
     if (showCommentCard.value && signOpinionDefault.value && !comment.value) {
       comment.value = signOpinionDefault.value;
     }
-    formFields.value = fields.map((f) => normalizeHandleField(f, resolvePerm(f, perms, editableAll)));
+    formFields.value = fields.map((f) => normalizeHandleField(f, canHandle.value ? resolvePerm(f, perms, editableAll) : 'readonly'));
     const data = {};
     for (const f of formFields.value) data[f.field] = variables[f.field];
     // 明细表数据随流程变量走：交给 FormGridRender 按 values.detailData 回填明细行
@@ -805,6 +809,7 @@ async function loadTaskForm() {
     });
   } catch (e) {
     formInitDone = true;
+    canHandle.value = false;
     formFields.value = [];
     formData.value = {};
     gridLayout.value = null;
@@ -1600,6 +1605,7 @@ loadOpinionPresets();
 </script>
 
 <style lang="scss" scoped>
+.hd-readonly-tag { margin-left: 8px; }
 @use '../model/flow-model.scss';
 
 /* ===== 顶部：标题行 + 页签行（与发起页 launch-header 同一口径） ===== */

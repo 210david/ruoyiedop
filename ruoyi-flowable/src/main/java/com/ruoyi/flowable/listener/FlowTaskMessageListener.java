@@ -36,7 +36,7 @@ import com.ruoyi.system.utils.MessageHelper;
  *
  * 与消息中心（sys_message）的衔接口径：
  * <ul>
- * <li>任务到达（TASK_CREATED）：向办理人 / 候选办理人各推送一条「审批消息」，点击直达任务办理页；</li>
+ * <li>任务到达（TASK_CREATED）：向办理人 / 候选办理人各推送一条「审批消息」，点击直达任务办理页（仅实际办理人显示审批按钮）；</li>
  * <li>任务办结（TASK_COMPLETED / 任务删除）：把该任务的消息标记为已处理，未读列表不再出现；</li>
  * <li>流程办结或终止（PROCESS_COMPLETED / PROCESS_CANCELLED）：把该流程实例的全部待办消息标记为已处理。</li>
  * </ul>
@@ -324,7 +324,7 @@ public class FlowTaskMessageListener implements FlowableEventListener
         }
     }
 
-    /** 任务办理页链接（redirect_url），参数与待办列表打开办理页保持一致 */
+    /** 任务办理页链接（redirect_url）：办理页按当前用户是否办理人动态显示审批按钮 */
     private String buildRedirectUrl(TaskEntity task, String title, String processName, String initiatorName)
     {
         StringBuilder url = new StringBuilder("/flow/task/handle");
