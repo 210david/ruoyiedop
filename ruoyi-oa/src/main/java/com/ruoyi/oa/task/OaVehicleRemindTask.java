@@ -11,12 +11,16 @@ import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.system.service.ISysConfigService;
 import com.ruoyi.oa.mapper.OaRemindMapper;
+import com.ruoyi.oa.mapper.OaVehicleInsuranceMapper;
 
 /**
  * 车辆保险到期提醒定时任务
  *
  * 提醒记录统一写入到期提醒中心表 biz_safety_remind（安全生产 → 到期提醒台账），
  * 提醒类型为 9（车辆保险到期），与证照等提醒共用同一套展示与处理逻辑。
+ *
+ * 每次执行先按到期日期回写保单状态（有效/即将到期/已过期），再生成到期提醒，
+ * 「即将到期」的判定天数取「提醒配置」中的提前提醒天数（sys_config: oa.vehicle.insurance.remind.days）。
  *
  * 调用方式：在Quartz定时任务中配置
  * - Bean名称: oaVehicleRemindTask
@@ -45,12 +49,16 @@ public class OaVehicleRemindTask
     @Autowired
     private OaRemindMapper oaRemindMapper;
 
+    @Autowired
+    private OaVehicleInsuranceMapper oaVehicleInsuranceMapper;
+
     /**
      * 扫描车辆保险到期提醒
      */
     public void scanVehicleInsuranceRemind()
     {
         log.info("===== 开始执行车辆保险到期提醒扫描 =====");
+        refreshInsuranceStatus();
         int remindDays = getRemindDays();
         List<java.util.Map<String, Object>> list = oaRemindMapper.selectVehicleInsuranceExpireList();
         int count = 0;
@@ -71,6 +79,17 @@ public class OaVehicleRemindTask
             }
         }
         log.info("车辆保险到期提醒（提前{}天）：{}条", remindDays, count);
+    }
+
+    /**
+     * 按到期日期回写保单状态：到期日早于今天为已过期，今天起 N 天内为即将到期，其余为有效。
+     * 判定天数与「提醒配置」一致；仅更新状态发生变化的记录。
+     */
+    public void refreshInsuranceStatus()
+    {
+        int remindDays = getRemindDays();
+        int rows = oaVehicleInsuranceMapper.refreshInsuranceStatus(remindDays);
+        log.info("车辆保险状态回写完成（提前{}天判定即将到期）：更新{}条", remindDays, rows);
     }
 
     /**
