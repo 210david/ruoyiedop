@@ -528,7 +528,7 @@ public class MkOrderServiceImpl implements IMkOrderService
             "2",   // 重要
             "mk",
             orderId,
-            "/mk/contract/order?id=" + orderId,
+            "/mk/order-execution/order?orderNo=" + order.getOrderNo(),
             "marketing:order:approve",
 "1",   // bizStatus: 待审核
 "销售订单"  // bizEntryName
@@ -594,7 +594,7 @@ public class MkOrderServiceImpl implements IMkOrderService
             "2",   // 重要
             "mk",
             orderId,
-            "/mk/contract/order?id=" + orderId,
+            "/mk/order-execution/order?orderNo=" + order.getOrderNo(),
 "marketing:order:list",
             null,
             "销售订单"  // bizEntryName
@@ -663,7 +663,7 @@ public class MkOrderServiceImpl implements IMkOrderService
             "2".equals(status) ? "1" : "2",  // 通过=普通，驳回=重要
             "mk",
             orderId,
-            "/mk/contract/order?id=" + orderId,
+            "/mk/order-execution/order?orderNo=" + order.getOrderNo(),
 "marketing:order:edit",
             null,
             "销售订单"  // bizEntryName
