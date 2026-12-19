@@ -664,7 +664,7 @@ public class MkSaleBillingServiceImpl implements IMkSaleBillingService
             "2",   // 重要
             "mk",
             orderId,
-            "/mk/contract/order?id=" + orderId,
+            "/mk/order-execution/order?orderNo=" + order.getOrderNo(),
             "marketing:order:list",
             null,
             "销售订单"
