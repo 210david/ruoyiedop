@@ -31,9 +31,8 @@ public class ResourcesConfig implements WebMvcConfigurer
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry)
     {
-        // 安全策略：不再将 /profile/** 直接映射到磁盘目录，
-        // 改为通过 CommonController 的 /common/file/access 接口代理文件访问，
-        // 必须携带有效 JWT Token 才能读取上传的文件
+        // 上传文件访问走 /common/file/access 接口代理 (TokenService 对 /profile/ 开头请求支持 query token 鉴权)
+        // 这里不再映射 /profile/**, 避免 Spring Boot 静态资源处理器与 Spring Security 过滤器冲突
 
         /** swagger配置 */
         registry.addResourceHandler("/swagger-ui/**")

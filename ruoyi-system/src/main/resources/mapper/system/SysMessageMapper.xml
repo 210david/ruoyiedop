@@ -354,4 +354,25 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         and (biz_handled is null or biz_handled = '0')
     </update>
 
+    <!-- 桌面端专用:发给我的 + 全局推送的消息,带已读状态,不限制是否已读 -->
+    <select id="selectDesktopMessages" resultType="com.ruoyi.system.domain.SysMessage">
+        select m.message_id as messageId, m.message_title as messageTitle, m.message_type as messageType,
+               cast(m.message_content as char) as messageContent, m.message_level as messageLevel,
+               m.biz_source as bizSource, m.biz_id as bizId, m.redirect_url as redirectUrl,
+               m.recipient_id as recipientId, m.recipient_role_key as recipientRoleKey,
+               m.status, m.create_time as createTime, m.remark,
+               if(r.message_id is null, false, true) as isRead,
+               r.read_time as readTime
+        from sys_message m
+        left join sys_message_read r
+            on r.message_id = m.message_id and r.user_id = #{userId}
+        where m.status = '1'
+          and (
+              m.recipient_id = #{userId}
+              or (m.recipient_id is null and m.recipient_role_key is null)
+          )
+        order by m.message_id desc
+        limit 500
+    </select>
+
 </mapper>

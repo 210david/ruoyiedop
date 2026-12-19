@@ -101,4 +101,14 @@ public interface SysMessageMapper
      * @return 结果
      */
     public int updateBizHandledByUrl(@Param("bizSource") String bizSource, @Param("urlKeyword") String urlKeyword);
+
+    /**
+     * 桌面端:按 recipient_id 拉消息(不含已读限制,按 message_id desc)
+     * 匹配规则:recipient_id = userId OR (recipient_id IS NULL AND recipient_role_key IS NULL)
+     * 即:发给我的 + 全局推送的(无 recipient 无 roleKey)
+     *
+     * @param userId   当前用户ID
+     * @return 带已读状态的消息列表
+     */
+    public List<SysMessage> selectDesktopMessages(@Param("userId") Long userId);
 }

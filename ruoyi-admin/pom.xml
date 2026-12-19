@@ -155,6 +155,12 @@
             <artifactId>ruoyi-oa</artifactId>
         </dependency>
 
+        <!-- 桌面端 WS 推送 + 聊天模块 -->
+        <dependency>
+            <groupId>com.ruoyi</groupId>
+            <artifactId>ruoyi-wspush</artifactId>
+        </dependency>
+
     </dependencies>
 
     <build>

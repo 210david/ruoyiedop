@@ -1,5 +1,7 @@
 <template>
-  <div :class="classObj" class="app-wrapper" :style="{ '--current-color': theme, '--current-color-light': theme + '1a', '--current-color-dark-bg': theme + '33' }">
+  <!-- embedded=1 时只渲染内容区 (EDOP 桌面端 iframe 场景) -->
+  <router-view v-if="isEmbedded" />
+  <div v-else :class="classObj" class="app-wrapper" :style="{ '--current-color': theme, '--current-color-light': theme + '1a', '--current-color-dark-bg': theme + '33' }">
     <div v-if="device === 'mobile' && sidebar.opened" class="drawer-bg" @click="handleClickOutside"/>
     <sidebar v-if="!sidebar.hide" class="sidebar-container" />
     <div :class="{ hasTagsView: needTagsView, sidebarHide: sidebar.hide }" class="main-container">
@@ -14,6 +16,7 @@
 </template>
 
 <script setup>
+import { useRoute } from 'vue-router'
 import { useWindowSize } from '@vueuse/core'
 import Sidebar from './components/Sidebar/index.vue'
 import { AppMain, Navbar, Settings, TagsView } from './components'
@@ -21,6 +24,18 @@ import useAppStore from '@/store/modules/app'
 import useSettingsStore from '@/store/modules/settings'
 import { initWatermark } from '@/utils/watermark'
 import { getToken } from '@/utils/auth'
+
+const route = useRoute()
+
+/** 嵌入式（EDOP 桌面端 iframe）→ 只渲染 router-view，不要侧边栏/顶栏/标签栏
+ *  1) URL 带 ?embedded=1（桌面端主动标记）
+ *  2) 运行在 iframe 里（window.self !== window.top）——兜底：重定向/站内跳转会丢 query，
+ *     但"在 iframe 里"这个事实不会丢；在浏览器新标签打开时布局完整保留
+ */
+const isEmbedded = computed(() => {
+  if (route.query.embedded === '1') return true
+  try { return window.self !== window.top } catch (e) { return true }
+})
 
 const settingsStore = useSettingsStore()
 const theme = computed(() => settingsStore.theme)

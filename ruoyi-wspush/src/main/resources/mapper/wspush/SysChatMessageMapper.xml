@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.wspush.mapper.SysChatMessageMapper">
+
+    <resultMap id="SysChatMessageResult" type="com.ruoyi.wspush.domain.SysChatMessage">
+        <result column="msg_id"         property="msgId"/>
+        <result column="session_id"     property="sessionId"/>
+        <result column="from_user"      property="fromUser"/>
+        <result column="to_user"        property="toUser"/>
+        <result column="content"        property="content"/>
+        <result column="msg_type"       property="msgType"/>
+        <result column="is_read"        property="isRead"/>
+        <result column="create_time"    property="createTime"/>
+        <result column="from_user_name" property="fromUserName"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.ruoyi.wspush.domain.SysChatMessage"
+            useGeneratedKeys="true" keyProperty="msgId">
+        INSERT INTO sys_chat_message (session_id, from_user, to_user, content, msg_type, is_read, create_time)
+        VALUES (#{sessionId}, #{fromUser}, #{toUser}, #{content}, #{msgType, javaType=Integer}, 0, NOW())
+    </insert>
+
+    <select id="listBySession" resultMap="SysChatMessageResult">
+        SELECT m.*, u.nick_name AS from_user_name
+          FROM sys_chat_message m
+          LEFT JOIN sys_user u ON u.user_id = m.from_user
+         WHERE m.session_id = #{sessionId}
+           AND (#{sinceId} IS NULL OR m.msg_id > #{sinceId})
+         ORDER BY m.msg_id ASC
+         LIMIT #{limit}
+    </select>
+
+    <update id="markRead">
+        UPDATE sys_chat_message
+           SET is_read = 1
+         WHERE session_id = #{sessionId}
+           AND to_user = #{toUser}
+           AND is_read = 0
+    </update>
+
+</mapper>

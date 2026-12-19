@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.wspush.mapper.SysChatSessionMapper">
+
+    <resultMap id="SysChatSessionResult" type="com.ruoyi.wspush.domain.SysChatSession">
+        <result column="session_id"       property="sessionId"/>
+        <result column="user1_id"          property="user1Id"/>
+        <result column="user2_id"          property="user2Id"/>
+        <result column="last_msg_id"       property="lastMsgId"/>
+        <result column="last_msg_time"     property="lastMsgTime"/>
+        <result column="user1_unread"      property="user1Unread"/>
+        <result column="user2_unread"      property="user2Unread"/>
+        <result column="create_time"       property="createTime"/>
+        <result column="update_time"       property="updateTime"/>
+        <result column="partner_name"      property="partnerName"/>
+        <result column="last_msg_content"  property="lastMsgContent"/>
+    </resultMap>
+
+    <select id="selectById" resultMap="SysChatSessionResult">
+        SELECT * FROM sys_chat_session WHERE session_id = #{sessionId}
+    </select>
+
+    <select id="findPair" resultMap="SysChatSessionResult">
+        SELECT * FROM sys_chat_session
+        WHERE (user1_id = #{u1} AND user2_id = #{u2})
+           OR (user1_id = #{u2} AND user2_id = #{u1})
+        LIMIT 1
+    </select>
+
+    <select id="listByUser" resultMap="SysChatSessionResult">
+        SELECT s.*,
+               u2.nick_name           AS partner_name,
+               sm.content             AS last_msg_content
+          FROM sys_chat_session s
+          JOIN sys_user u2
+            ON u2.user_id = CASE WHEN s.user1_id = #{userId} THEN s.user2_id ELSE s.user1_id END
+          LEFT JOIN sys_chat_message sm ON sm.msg_id = s.last_msg_id
+         WHERE s.user1_id = #{userId} OR s.user2_id = #{userId}
+         ORDER BY s.last_msg_time DESC
+    </select>
+
+    <insert id="insert" parameterType="com.ruoyi.wspush.domain.SysChatSession"
+            useGeneratedKeys="true" keyProperty="sessionId">
+        INSERT INTO sys_chat_session (user1_id, user2_id, user1_unread, user2_unread, create_time)
+        VALUES (#{user1Id}, #{user2Id}, 0, 0, NOW())
+    </insert>
+
+    <update id="updateLastMsg">
+        UPDATE sys_chat_session
+           SET last_msg_id   = #{lastMsgId},
+               last_msg_time = NOW()
+         WHERE session_id = #{sessionId}
+    </update>
+
+    <update id="clearUnread">
+        UPDATE sys_chat_session
+           SET ${userColumn}_unread = 0
+         WHERE session_id = #{sessionId}
+    </update>
+
+    <update id="incrUnread">
+        UPDATE sys_chat_session
+           SET ${userColumn}_unread = ${userColumn}_unread + 1
+         WHERE session_id = #{sessionId}
+    </update>
+
+</mapper>

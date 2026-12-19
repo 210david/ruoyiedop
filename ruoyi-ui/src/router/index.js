@@ -122,6 +122,13 @@ export const constantRoutes = [
     meta: { title: '任务办理', standalone: true }
   },
   {
+    // 消息中心独立页（EDOP 桌面端 iframe 嵌入,跳过 Layout）
+    path: '/message/standalone',
+    component: () => import('@/views/system/message/index.vue'),
+    hidden: true,
+    meta: { title: '消息中心', standalone: true }
+  },
+  {
     path: "/:pathMatch(.*)*",
     component: () => import('@/views/error/404'),
     hidden: true
