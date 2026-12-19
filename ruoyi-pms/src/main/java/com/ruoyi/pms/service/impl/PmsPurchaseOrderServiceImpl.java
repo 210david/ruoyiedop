@@ -279,7 +279,7 @@ public class PmsPurchaseOrderServiceImpl implements IPmsPurchaseOrderService
             "2",   // 重要
             "pms",
             orderId,
-            "/pms/contract/order?id=" + orderId,
+            "/pms/receive/order?orderNo=" + order.getOrderNo(),
             "pms:order:approve",
 "1",   // bizStatus: 待审批
 "采购订单"  // bizEntryName
@@ -353,7 +353,7 @@ public class PmsPurchaseOrderServiceImpl implements IPmsPurchaseOrderService
             "2".equals(status) ? "1" : "2",  // 通过=普通，驳回=重要
             "pms",
             orderId,
-            "/pms/contract/order?id=" + orderId,
+            "/pms/receive/order?orderNo=" + order.getOrderNo(),
 "pms:order:edit",
             null,
             "采购订单"  // bizEntryName
@@ -545,7 +545,7 @@ public class PmsPurchaseOrderServiceImpl implements IPmsPurchaseOrderService
             "2",   // 重要
             "pms",
             orderId,
-            "/pms/contract/order?id=" + orderId,
+            "/pms/receive/order?orderNo=" + order.getOrderNo(),
             "pms:order:list",
             null,
             "采购订单"
