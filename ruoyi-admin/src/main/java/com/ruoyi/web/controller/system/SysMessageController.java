@@ -237,21 +237,21 @@ public class SysMessageController extends BaseController
 
     /**
      * 校验当前用户是否有权访问指定消息
-     * 可见性规则与列表查询一致：admin全量可见；
-     * 其他用户仅可见 recipient_role_key 为空（广播）或属于自身角色的消息
+     * 可见性规则与列表查询一致：定向消息仅接收人本人可见（admin 也不例外）；
+     * 广播/角色消息按角色权限过滤，admin 可见广播/角色消息
      */
     private boolean hasMessageAccess(SysMessage message)
     {
-        List<String> roleKeys = getCurrentUserPermissions();
-        if (roleKeys == null)
-        {
-            // admin用户全量可见
-            return true;
-        }
-        // 指定接收人的消息（如流程待办）仅接收人本人可见
+        // 指定接收人的消息（如流程待办）仅接收人本人可见，admin 也不能查看他人待办
         if (message.getRecipientId() != null)
         {
             return message.getRecipientId().equals(SecurityUtils.getUserId());
+        }
+        List<String> roleKeys = getCurrentUserPermissions();
+        if (roleKeys == null)
+        {
+            // admin用户可见广播/角色消息
+            return true;
         }
         String rk = message.getRecipientRoleKey();
         if (rk == null || rk.isEmpty())

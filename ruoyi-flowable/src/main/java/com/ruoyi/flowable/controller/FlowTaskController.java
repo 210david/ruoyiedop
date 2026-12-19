@@ -415,7 +415,16 @@ public class FlowTaskController extends BaseController
         com.alibaba.fastjson2.JSONObject signCfg = parseSignOpinionConfig(signOpinionJson);
         data.put("signOpinionRequired", signCfg.getBooleanValue("required"));
         data.put("signOpinionDefault", signCfg.getString("defaultValue") == null ? "" : signCfg.getString("defaultValue"));
+        // 当前用户是否为本任务实际办理人/候选人：前端据此决定是否显示审批按钮
+        Long currentUserId = com.ruoyi.common.utils.SecurityUtils.getUserId();
+        boolean canHandle = String.valueOf(currentUserId).equals(task.getAssignee());
+        if (!canHandle && StringUtils.isEmpty(task.getAssignee()))
+        {
+            canHandle = taskService.createTaskQuery().taskId(taskId)
+                    .taskCandidateUser(String.valueOf(currentUserId)).count() > 0;
+        }
         data.put("assignee", task.getAssignee());
+        data.put("canHandle", canHandle);
         return AjaxResult.success(data);
     }
 
