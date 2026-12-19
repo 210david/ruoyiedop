@@ -55,7 +55,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             m.status = '1'
             <choose>
                 <when test='roleKeys == null'>
-                    /* admin用户不做权限过滤 */
+                    /* admin：只看广播消息和发给自己的消息，不看其他用户的定向消息（如流程待办） */
+                    and (
+                        m.recipient_id = #{userId}
+                        or (m.recipient_id is null or m.recipient_id = 0)
+                    )
                 </when>
                 <otherwise>
                     and (
@@ -128,7 +132,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             m.status = '1'
             <choose>
                 <when test='roleKeys == null'>
-                    /* admin用户不做权限过滤 */
+                    /* admin：只看广播消息和发给自己的消息，不看其他用户的定向消息（如流程待办） */
+                    and (
+                        m.recipient_id = #{userId}
+                        or (m.recipient_id is null or m.recipient_id = 0)
+                    )
                 </when>
                 <otherwise>
                     and (
@@ -240,8 +248,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         </if>
         <choose>
             <when test='roleKeys == null'>
-                /* admin用户不做权限过滤 */
-            </when>
+                    /* admin：只看广播消息和发给自己的消息，不看其他用户的定向消息（如流程待办） */
+                    and (
+                        m.recipient_id = #{userId}
+                        or (m.recipient_id is null or m.recipient_id = 0)
+                    )
+                </when>
             <otherwise>
                 and (
                     /* 指定接收人（流程待办）只看自己的；角色消息按权限过滤 */
@@ -298,8 +310,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         </if>
         <choose>
             <when test='roleKeys == null'>
-                /* admin用户不做权限过滤 */
-            </when>
+                    /* admin：只看广播消息和发给自己的消息，不看其他用户的定向消息（如流程待办） */
+                    and (
+                        m.recipient_id = #{userId}
+                        or (m.recipient_id is null or m.recipient_id = 0)
+                    )
+                </when>
             <otherwise>
                 and (
                     /* 指定接收人（流程待办）只看自己的；角色消息按权限过滤 */

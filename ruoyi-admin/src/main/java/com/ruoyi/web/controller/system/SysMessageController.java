@@ -246,16 +246,16 @@ public class SysMessageController extends BaseController
      */
     private boolean hasMessageAccess(SysMessage message)
     {
-        List<String> roleKeys = getCurrentUserPermissions();
-        if (roleKeys == null)
-        {
-            // admin用户全量可见
-            return true;
-        }
-        // 指定接收人的消息（如流程待办）仅接收人本人可见
+        // 指定接收人的消息（如流程待办）仅接收人本人可见，admin 也不能查看他人待办
         if (message.getRecipientId() != null)
         {
             return message.getRecipientId().equals(SecurityUtils.getUserId());
+        }
+        List<String> roleKeys = getCurrentUserPermissions();
+        if (roleKeys == null)
+        {
+            // admin用户可见广播/角色消息
+            return true;
         }
         String rk = message.getRecipientRoleKey();
         if (rk == null || rk.isEmpty())
