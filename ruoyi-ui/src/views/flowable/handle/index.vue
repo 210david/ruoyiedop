@@ -1605,8 +1605,10 @@ loadOpinionPresets();
 </script>
 
 <style lang="scss" scoped>
-.hd-readonly-tag { margin-left: 8px; }
 @use '../model/flow-model.scss';
+
+/* 只读查看标识（非办理人） */
+.hd-readonly-tag { margin-left: 8px; }
 
 /* ===== 顶部：标题行 + 页签行（与发起页 launch-header 同一口径） ===== */
 .hd-header {
