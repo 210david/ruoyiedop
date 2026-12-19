@@ -3,6 +3,7 @@ package com.ruoyi.oa.domain;
 import java.math.BigDecimal;
 import java.util.Date;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import com.ruoyi.common.annotation.Excel;
@@ -51,6 +52,10 @@ public class OaVehicleInsurance extends BaseEntity
     @Excel(name = "状态", readConverterExp = "0=有效,1=即将到期,2=已过期")
     private String status;
 
+    /** 状态判定用的提前提醒天数（非数据库字段，由服务层查询时注入，不参与序列化） */
+    @JsonIgnore
+    private Integer remindDays;
+
     private String attachment;
 
     private String delFlag;
@@ -77,6 +82,8 @@ public class OaVehicleInsurance extends BaseEntity
     public void setContactPhone(String contactPhone) { this.contactPhone = contactPhone; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public Integer getRemindDays() { return remindDays; }
+    public void setRemindDays(Integer remindDays) { this.remindDays = remindDays; }
     public String getAttachment() { return attachment; }
     public void setAttachment(String attachment) { this.attachment = attachment; }
     public String getDelFlag() { return delFlag; }

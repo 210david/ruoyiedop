@@ -169,13 +169,6 @@
                 <el-col :span="12">
                   <el-form-item label="保险公司" prop="insurer"><el-input v-model="form.insurer" placeholder="请输入保险公司" /></el-form-item>
                 </el-col>
-                <el-col :span="12">
-                  <el-form-item label="状态" prop="status">
-                    <el-select v-model="form.status" placeholder="请选择状态" style="width: 100%">
-                      <el-option v-for="d in insuranceStatusOptions" :key="d.value" :label="d.label" :value="d.value" />
-                    </el-select>
-                  </el-form-item>
-                </el-col>
               </el-row>
             </div>
           </section>
@@ -327,7 +320,7 @@
           </div>
         </div>
         <ul class="help-tips" style="margin-top:12px">
-          <li>以上状态由管理员根据保单实际到期情况手工维护，系统不会自动变更。</li>
+          <li>以上状态由系统根据「到期日期」自动判定，并每日由定时任务自动回写，无需手工维护：到期日期早于今天为已过期；今天起 N 天内为即将到期（N 为「提醒配置」中的提前提醒天数，默认 30 天）；其余为有效。</li>
         </ul>
 
         <h4>三、常见操作</h4>
@@ -358,7 +351,7 @@
       template-file-name="车辆保险台账导入模板.xlsx"
       update-support-label="如果已存在相同保单号，则更新该保险数据（保单号为空时一律新增）"
       :column-labels="{ policyNo: '保单号', plateNo: '车牌号', insurer: '保险公司', startDate: '起保日期', endDate: '到期日期', premium: '保费(元)', contactName: '联系人', contactPhone: '联系电话', status: '状态', result: '导入结果', errorReason: '失败原因' }"
-      :tips="['车牌号、起保日期、到期日期为必填项；车牌号须存在于车辆台账', '保单号可不填，填写时用于识别重复数据', '状态请填写字典值（如：状态 0=有效）', '勾选“更新已存在的数据”后，相同保单号的记录将被覆盖更新']"
+      :tips="['车牌号、起保日期、到期日期为必填项；车牌号须存在于车辆台账', '保单号可不填，填写时用于识别重复数据', '状态由系统按到期日期自动判定，导入时该列可不填', '勾选“更新已存在的数据”后，相同保单号的记录将被覆盖更新']"
       @success="getList"
     />
 

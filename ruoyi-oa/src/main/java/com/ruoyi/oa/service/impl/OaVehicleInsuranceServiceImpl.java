@@ -18,6 +18,7 @@ import com.ruoyi.oa.domain.OaVehicleInsurance;
 import com.ruoyi.oa.mapper.OaVehicleInsuranceMapper;
 import com.ruoyi.oa.mapper.OaVehicleMapper;
 import com.ruoyi.oa.service.IOaVehicleInsuranceService;
+import com.ruoyi.system.service.ISysConfigService;
 
 @Service
 public class OaVehicleInsuranceServiceImpl implements IOaVehicleInsuranceService
@@ -28,11 +29,52 @@ public class OaVehicleInsuranceServiceImpl implements IOaVehicleInsuranceService
     @Autowired
     private OaVehicleMapper oaVehicleMapper;
 
-    @Override
-    public OaVehicleInsurance selectOaVehicleInsuranceById(Long insuranceId) { return oaVehicleInsuranceMapper.selectOaVehicleInsuranceById(insuranceId); }
+    @Autowired
+    private ISysConfigService sysConfigService;
+
+    /** 车辆保险到期提前提醒天数配置键（与「提醒配置」、到期提醒任务共用） */
+    private static final String INSURANCE_REMIND_DAYS_KEY = "oa.vehicle.insurance.remind.days";
+
+    /** 默认提前提醒天数 */
+    private static final int DEFAULT_REMIND_DAYS = 30;
 
     @Override
-    public List<OaVehicleInsurance> selectOaVehicleInsuranceList(OaVehicleInsurance oaVehicleInsurance) { return oaVehicleInsuranceMapper.selectOaVehicleInsuranceList(oaVehicleInsurance); }
+    public OaVehicleInsurance selectOaVehicleInsuranceById(Long insuranceId)
+    {
+        return oaVehicleInsuranceMapper.selectOaVehicleInsuranceById(insuranceId, getRemindDays());
+    }
+
+    @Override
+    public List<OaVehicleInsurance> selectOaVehicleInsuranceList(OaVehicleInsurance oaVehicleInsurance)
+    {
+        // 状态由到期日期实时推算，提前提醒天数与「提醒配置」保持一致
+        oaVehicleInsurance.setRemindDays(getRemindDays());
+        return oaVehicleInsuranceMapper.selectOaVehicleInsuranceList(oaVehicleInsurance);
+    }
+
+    /**
+     * 读取「即将到期」判定天数（sys_config，默认30天，非法值回退默认值）。
+     */
+    private int getRemindDays()
+    {
+        try
+        {
+            String val = sysConfigService.selectConfigByKey(INSURANCE_REMIND_DAYS_KEY);
+            if (StringUtils.isNotEmpty(val))
+            {
+                int days = Integer.parseInt(val.trim());
+                if (days > 0 && days <= 365)
+                {
+                    return days;
+                }
+            }
+        }
+        catch (Exception ignored)
+        {
+            // 配置缺失或格式错误时使用默认值，不影响台账查询
+        }
+        return DEFAULT_REMIND_DAYS;
+    }
 
     @Override
     public AjaxResult importInsurance(List<OaVehicleInsurance> insuranceList, boolean updateSupport, String operName)
@@ -166,6 +208,10 @@ public class OaVehicleInsuranceServiceImpl implements IOaVehicleInsuranceService
         syncVehicle(oaVehicleInsurance);
         syncCoverage(oaVehicleInsurance);
         checkPolicyNoUnique(oaVehicleInsurance);
+        if (StringUtils.isEmpty(oaVehicleInsurance.getStatus()))
+        {
+            oaVehicleInsurance.setStatus("0");
+        }
         return oaVehicleInsuranceMapper.insertOaVehicleInsurance(oaVehicleInsurance);
     }
 
