@@ -1,6 +1,7 @@
 package com.ruoyi.pjm.service;
 
 import java.util.List;
+import java.util.Map;
 import com.ruoyi.pjm.domain.PjmInvoice;
 
 /**
@@ -11,6 +12,9 @@ public interface IPjmInvoiceService
     public List<PjmInvoice> selectInvoiceList(PjmInvoice pjmInvoice);
 
     public PjmInvoice selectInvoiceById(Long invoiceId);
+
+    /** 按发票状态统计数量与金额（含 all 合计） */
+    public Map<String, Object> selectInvoiceStatusStat(PjmInvoice pjmInvoice);
 
     public int insertInvoice(PjmInvoice pjmInvoice);
 

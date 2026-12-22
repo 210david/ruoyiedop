@@ -3,6 +3,7 @@ package com.ruoyi.pjm.domain;
 import java.math.BigDecimal;
 import java.util.Date;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.ruoyi.common.annotation.Excel;
 import com.ruoyi.common.core.domain.BaseEntity;
 
 /**
@@ -13,6 +14,9 @@ public class PjmInvoice extends BaseEntity
     private static final long serialVersionUID = 1L;
 
     private Long invoiceId;
+
+    /** 开票单号 */
+    @Excel(name = "开票单号", width = 20)
     private String invoiceNo;
     private Long projectId;
 
@@ -20,25 +24,33 @@ public class PjmInvoice extends BaseEntity
     private Long paymentId;
 
     /** 发票类型（字典 pjm_invoice_type） */
+    @Excel(name = "发票类型", dictType = "pjm_invoice_type")
     private String invoiceType;
 
     /** 发票状态（字典 pjm_invoice_status: 0待开票 1已开票 2已作废） */
+    @Excel(name = "发票状态", dictType = "pjm_invoice_status")
     private String invoiceStatus;
 
+    @Excel(name = "开票金额")
     private BigDecimal invoiceAmount;
 
     /** 税率(%) */
+    @Excel(name = "税率(%)")
     private BigDecimal taxRate;
 
+    @Excel(name = "税额")
     private BigDecimal taxAmount;
 
     /** 发票抬头 */
+    @Excel(name = "发票抬头", width = 30)
     private String invoiceTitle;
 
     /** 纳税人识别号 */
+    @Excel(name = "纳税人识别号", width = 24)
     private String taxNo;
 
     @JsonFormat(pattern = "yyyy-MM-dd")
+    @Excel(name = "开票日期", width = 14, dateFormat = "yyyy-MM-dd")
     private Date invoiceDate;
 
     /** 发票附件（多个url逗号分隔，必须上传） */
@@ -47,7 +59,9 @@ public class PjmInvoice extends BaseEntity
     private String delFlag;
 
     /** 关联查询字段 */
+    @Excel(name = "项目名称", width = 30)
     private String projectName;
+    @Excel(name = "项目编号", width = 20)
     private String projectNo;
     private String paymentNo;
 

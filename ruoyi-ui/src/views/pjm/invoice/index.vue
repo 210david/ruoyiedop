@@ -55,7 +55,24 @@
     <!-- ===== 开票记录 ===== -->
     <div class="surface">
       <div class="status-tabs">
-        <div class="tabs-track"><span class="tree-label">开票管理</span></div>
+        <div class="tabs-track">
+          <button class="status-tab" :class="{ 'is-active': !queryParams.invoiceStatus }" @click="handleStatusTabClick(null)"
+                  :title="'开票金额 ¥' + money(statAmount('all'))">
+            <span class="dot"></span><span>全部</span><span class="count">{{ statCount('all') }}</span>
+          </button>
+          <button class="status-tab tab-draft" :class="{ 'is-active': queryParams.invoiceStatus === '0' }" @click="handleStatusTabClick('0')"
+                  :title="'开票金额 ¥' + money(statAmount('0'))">
+            <span class="dot"></span><span>待开票</span><span class="count">{{ statCount('0') }}</span>
+          </button>
+          <button class="status-tab tab-done" :class="{ 'is-active': queryParams.invoiceStatus === '1' }" @click="handleStatusTabClick('1')"
+                  :title="'开票金额 ¥' + money(statAmount('1'))">
+            <span class="dot"></span><span>已开票</span><span class="count">{{ statCount('1') }}</span>
+          </button>
+          <button class="status-tab tab-void" :class="{ 'is-active': queryParams.invoiceStatus === '2' }" @click="handleStatusTabClick('2')"
+                  :title="'开票金额 ¥' + money(statAmount('2'))">
+            <span class="dot"></span><span>已作废</span><span class="count">{{ statCount('2') }}</span>
+          </button>
+        </div>
         <span class="badge green" v-if="queryParams.projectId && currentProject">
           {{ currentProject.projectNo }} {{ currentProject.projectName }}
         </span>
@@ -64,11 +81,11 @@
       <div class="toolbar">
         <div class="left">
           <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['pjm:invoice:add']">登记开票</el-button>
-          <button type="button" class="btn-soft is-outline" :disabled="single" @click="handleEdit()" v-hasPermi="['pjm:invoice:edit']">
-            <el-icon><Edit /></el-icon> 修改
-          </button>
           <button type="button" class="btn-soft is-danger-outline" :disabled="multiple" @click="handleDelete()" v-hasPermi="['pjm:invoice:remove']">
             <el-icon><Delete /></el-icon> 删除
+          </button>
+          <button type="button" class="btn-soft is-outline" @click="handleExport" v-hasPermi="['pjm:invoice:export']">
+            <el-icon><Download /></el-icon> 导出
           </button>
         </div>
         <div class="right">
@@ -121,14 +138,14 @@
           <el-table-column label="备注" prop="remark" key="remark" :min-width="colWidth('remark', 140)" resizable show-overflow-tooltip v-if="columns.remark.visible">
             <template #default="scope">{{ scope.row.remark || '-' }}</template>
           </el-table-column>
-          <el-table-column label="操作" width="220" align="center" fixed="right" class-name="col-action">
+          <el-table-column label="操作" width="260" align="center" fixed="right" class-name="col-action">
             <template #default="scope">
               <div class="action-btn-row">
                 <el-button link type="primary" icon="View" @click="handleDetail(scope.row)" v-hasPermi="['pjm:invoice:query']">详情</el-button>
                 <el-button v-if="scope.row.invoiceStatus === '0'" link type="success" icon="CircleCheck" @click="handleIssue(scope.row)" v-hasPermi="['pjm:invoice:issue']">开票</el-button>
                 <el-button v-if="scope.row.invoiceStatus === '1'" link type="danger" icon="CircleClose" @click="handleVoid(scope.row)" v-hasPermi="['pjm:invoice:void']">作废</el-button>
-                <el-button v-if="scope.row.invoiceStatus === '0'" link type="primary" icon="Edit" @click="handleEdit(scope.row)" v-hasPermi="['pjm:invoice:edit']">修改</el-button>
-                <el-button v-if="scope.row.invoiceStatus === '0'" link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['pjm:invoice:remove']">删除</el-button>
+                <el-button v-if="scope.row.invoiceStatus === '0' || scope.row.invoiceStatus === '1'" link type="primary" icon="Edit" @click="handleEdit(scope.row)" v-hasPermi="['pjm:invoice:edit']">修改</el-button>
+                <el-button v-if="scope.row.invoiceStatus === '0' || scope.row.invoiceStatus === '2'" link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['pjm:invoice:remove']">删除</el-button>
               </div>
             </template>
           </el-table-column>
@@ -363,7 +380,7 @@
 <script setup name="PjmInvoice">
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { listInvoice, getInvoice, addInvoice, updateInvoice, delInvoice, issueInvoice, voidInvoice, recognizeInvoice } from '@/api/pjm/invoice'
+import { listInvoice, getInvoice, addInvoice, updateInvoice, delInvoice, exportInvoice, statusStatInvoice, issueInvoice, voidInvoice, recognizeInvoice } from '@/api/pjm/invoice'
 import request from '@/utils/request'
 import { listProject } from '@/api/pjm/project'
 import { listPayment } from '@/api/pjm/payment'
@@ -391,6 +408,7 @@ const showAdvanced = ref(false)
 const ids = ref([])
 const single = ref(true)
 const multiple = ref(true)
+const statusStat = ref(null)
 
 const columns = ref({
   invoiceNo: { label: '开票单号', visible: true },
@@ -538,6 +556,33 @@ function getList() {
     loading.value = false
     applySavedWidths()
   }).catch(() => { loading.value = false })
+  loadStatusStat()
+}
+
+/** 状态统计卡片：忽略状态筛选，其余条件跟随 */
+function loadStatusStat() {
+  const query = { ...queryParams, params: { ...queryParams.params } }
+  delete query.invoiceStatus
+  delete query.pageNum
+  delete query.pageSize
+  statusStatInvoice(query).then(res => { statusStat.value = res.data || null }).catch(() => {})
+}
+
+function handleStatusTabClick(status) {
+  queryParams.invoiceStatus = status
+  handleQuery()
+}
+
+/** 统计卡片口径：数量 / 金额（无数据时返回 0） */
+function statCount(status) {
+  const v = statusStat.value
+  if (!v) return 0
+  return status === 'all' ? (v.all?.count || 0) : (v[status]?.count || 0)
+}
+function statAmount(status) {
+  const v = statusStat.value
+  if (!v) return 0
+  return status === 'all' ? (v.all?.amount || 0) : (v[status]?.amount || 0)
 }
 
 function handleQuery() {
@@ -599,6 +644,17 @@ function submitForm() {
       open.value = false
       getList()
     })
+  })
+}
+
+function handleExport() {
+  exportInvoice(queryParams).then(blob => {
+    const url = window.URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = '开票记录.xlsx'
+    a.click()
+    window.URL.revokeObjectURL(url)
   })
 }
 

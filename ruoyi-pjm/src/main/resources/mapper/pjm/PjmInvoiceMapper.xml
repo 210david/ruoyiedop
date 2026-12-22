@@ -58,6 +58,25 @@
         order by iv.invoice_date desc, iv.invoice_id desc
     </select>
 
+    <select id="selectInvoiceStatusStat" parameterType="com.ruoyi.pjm.domain.PjmInvoice"
+            resultType="java.util.HashMap">
+        select iv.invoice_status as status,
+               count(1) as cnt,
+               ifnull(sum(iv.invoice_amount), 0) as amount
+        from pjm_invoice iv
+        <where>
+            <if test="projectId != null">AND iv.project_id = #{projectId}</if>
+            <if test="invoiceNo != null and invoiceNo != ''">AND iv.invoice_no like concat('%', #{invoiceNo}, '%')</if>
+            <if test="invoiceType != null and invoiceType != ''">AND iv.invoice_type = #{invoiceType}</if>
+            <if test="invoiceTitle != null and invoiceTitle != ''">AND iv.invoice_title like concat('%', #{invoiceTitle}, '%')</if>
+            <if test="paymentId != null">AND iv.payment_id = #{paymentId}</if>
+            <if test="params.beginInvoiceDate != null and params.beginInvoiceDate != ''">AND iv.invoice_date &gt;= #{params.beginInvoiceDate}</if>
+            <if test="params.endInvoiceDate != null and params.endInvoiceDate != ''">AND iv.invoice_date &lt;= #{params.endInvoiceDate}</if>
+            AND iv.del_flag = '0'
+        </where>
+        group by iv.invoice_status
+    </select>
+
     <select id="selectInvoiceById" parameterType="Long" resultMap="PjmInvoiceResult">
         <include refid="selectInvoiceVo"/>
         where iv.invoice_id = #{invoiceId}

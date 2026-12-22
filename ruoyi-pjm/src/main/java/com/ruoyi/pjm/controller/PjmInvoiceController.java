@@ -1,6 +1,7 @@
 package com.ruoyi.pjm.controller;
 
 import java.util.List;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -17,6 +18,7 @@ import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.utils.poi.ExcelUtil;
 import com.ruoyi.mk.service.IMkInvoiceService;
 import com.ruoyi.pjm.domain.PjmInvoice;
 import com.ruoyi.pjm.service.IPjmInvoiceService;
@@ -63,6 +65,29 @@ public class PjmInvoiceController extends BaseController
         startPage();
         List<PjmInvoice> list = pjmInvoiceService.selectInvoiceList(pjmInvoice);
         return getDataTable(list);
+    }
+
+    /**
+     * 开票状态统计（各状态数量与金额，供列表顶部统计卡片使用）
+     */
+    @PreAuthorize("@ss.hasPermi('pjm:invoice:list')")
+    @GetMapping("/statusStat")
+    public AjaxResult statusStat(PjmInvoice pjmInvoice)
+    {
+        return AjaxResult.success(pjmInvoiceService.selectInvoiceStatusStat(pjmInvoice));
+    }
+
+    /**
+     * 导出开票记录列表
+     */
+    @PreAuthorize("@ss.hasPermi('pjm:invoice:export')")
+    @Log(title = "项目开票记录", businessType = BusinessType.EXPORT)
+    @PostMapping("/export")
+    public void export(HttpServletResponse response, PjmInvoice pjmInvoice)
+    {
+        List<PjmInvoice> list = pjmInvoiceService.selectInvoiceList(pjmInvoice);
+        ExcelUtil<PjmInvoice> util = new ExcelUtil<PjmInvoice>(PjmInvoice.class);
+        util.exportExcel(response, list, "开票记录数据");
     }
 
     /**

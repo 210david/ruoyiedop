@@ -25,6 +25,16 @@ export function delInvoice(invoiceIds) {
   return request({ url: '/pjm/invoice/' + invoiceIds, method: 'delete' })
 }
 
+// 开票状态统计（各状态数量与金额）
+export function statusStatInvoice(query) {
+  return request({ url: '/pjm/invoice/statusStat', method: 'get', params: query })
+}
+
+// 导出开票记录
+export function exportInvoice(query) {
+  return request({ url: '/pjm/invoice/export', method: 'post', params: query, responseType: 'blob' })
+}
+
 // 开票确认（待开票 -> 已开票）
 export function issueInvoice(invoiceId) {
   return request({ url: '/pjm/invoice/issue/' + invoiceId, method: 'put' })
