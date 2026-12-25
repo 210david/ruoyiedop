@@ -516,7 +516,7 @@
 
     <!-- 客户选择器 / 商品选择器 -->
     <customer-picker ref="customerPickerRef" title="选择客户" @confirm="onCustomerPickerConfirm" />
-    <material-picker ref="materialPickerRef" term="商品" title="选择商品" @confirm="onMaterialPickerConfirm" />
+    <material-picker ref="materialPickerRef" term="商品" title="选择商品" category-mode @confirm="onMaterialPickerConfirm" />
       </el-col>
     </el-row>
   </div>

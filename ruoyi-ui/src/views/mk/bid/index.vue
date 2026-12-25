@@ -383,7 +383,7 @@
     </el-dialog>
 
     <!-- 商品选择器（明细行选择商品） -->
-    <material-picker ref="materialPickerRef" term="商品" title="选择商品" @confirm="onMaterialPickerConfirm" />
+    <material-picker ref="materialPickerRef" term="商品" title="选择商品" category-mode @confirm="onMaterialPickerConfirm" />
   </div>
 </template>
 
