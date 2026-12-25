@@ -13,6 +13,9 @@
                     <el-button link type="primary" icon="Sort" @click="toggleTreeExpand" />
                   </el-tooltip>
                   <el-button link type="primary" @click="handleRefreshTree">刷新</el-button>
+                  <el-tooltip content="新增顶级分类" placement="top">
+                    <el-button link type="primary" icon="Plus" @click="handleAddCategory(null)" v-hasPermi="['wms:goodsCategory:add']" />
+                  </el-tooltip>
                   <el-tooltip content="收起商品分类" placement="top">
                     <el-button link type="primary" icon="Fold" @click="toggleTree" />
                   </el-tooltip>
@@ -43,7 +46,12 @@
                   <span class="tree-icon" :class="data.parentId === 0 ? 'lv1' : 'lv2'">
                     <el-icon><FolderOpened v-if="data.children && data.children.length" /><Folder v-else /></el-icon>
                   </span>
-                  <span class="tree-node-name">{{ data.categoryName }}</span>
+                  <span class="tree-node-name" :class="{ 'is-disabled': data.status === '1' }">{{ data.categoryName }}</span>
+                  <span class="tree-ops">
+                    <el-button link type="primary" icon="Plus" title="新增子分类" @click.stop="handleAddCategory(data)" v-hasPermi="['wms:goodsCategory:add']" />
+                    <el-button link type="primary" icon="Edit" title="修改分类" @click.stop="handleUpdateCategory(data)" v-hasPermi="['wms:goodsCategory:edit']" />
+                    <el-button link type="danger" icon="Delete" title="删除分类" @click.stop="handleDeleteCategory(data)" v-hasPermi="['wms:goodsCategory:remove']" />
+                  </span>
                 </span>
               </template>
             </el-tree>
@@ -60,6 +68,9 @@
               <span>商品明细{{ currentCategoryName ? '（' + currentCategoryName + '）' : '（全部）' }}</span>
               <div class="header-actions">
                 <span class="total-tag">共 {{ total }} 条</span>
+                <el-button type="primary" plain icon="PriceTag" size="small" :disabled="!selectedIds.length" @click="openAssignDialog()" v-hasPermi="['wms:material:edit']">
+                  批量设置分类{{ selectedIds.length ? '（' + selectedIds.length + '）' : '' }}
+                </el-button>
                 <el-button type="success" plain icon="Download" size="small" @click="handleExport" v-hasPermi="['wms:material:export']">导出</el-button>
               </div>
             </div>
@@ -77,7 +88,8 @@
             <el-button icon="Refresh" @click="resetQuery">重置</el-button>
           </div>
 
-          <el-table v-loading="loading" :data="goodsList" border stripe class="goods-table" ref="tableRef" @header-dragend="onHeaderDragEnd">
+          <el-table v-loading="loading" :data="goodsList" border stripe class="goods-table" ref="tableRef" @header-dragend="onHeaderDragEnd" @selection-change="handleSelectionChange">
+            <el-table-column type="selection" width="46" align="center" />
             <el-table-column type="index" label="序号" width="60" align="center" />
             <el-table-column prop="materialCode" label="商品编码" :min-width="colWidth('materialCode', 140)" resizable>
               <template #default="scope"><span class="mono">{{ scope.row.materialCode }}</span></template>
@@ -111,18 +123,89 @@
               <template #default="scope">{{ scope.row.isBatchManage === '1' ? '是' : '否' }}</template>
             </el-table-column>
             <el-table-column prop="createTime" label="创建时间" :min-width="colWidth('createTime', 170)" align="center" resizable />
+            <el-table-column label="操作" :width="colWidth('操作', 110)" align="center" fixed="right" resizable>
+              <template #default="scope">
+                <el-button link type="primary" icon="PriceTag" @click="openAssignDialog(scope.row)" v-hasPermi="['wms:material:edit']">设置分类</el-button>
+              </template>
+            </el-table-column>
           </el-table>
 
           <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
         </el-card>
       </el-col>
     </el-row>
+
+    <!-- 设置商品分类（仅分类可改，其余商品信息只读） -->
+    <el-dialog v-model="assignOpen" title="设置商品分类" width="520px" append-to-body>
+      <el-form label-width="90px">
+        <el-form-item label="商品">
+          <span class="assign-target">{{ assignTargetLabel }}</span>
+        </el-form-item>
+        <el-form-item label="商品分类">
+          <el-tree-select
+            v-model="assignCategoryId"
+            :data="assignOptions"
+            :props="{ value: 'categoryId', label: 'categoryName', children: 'children' }"
+            value-key="categoryId"
+            node-key="categoryId"
+            check-strictly
+            clearable
+            filterable
+            :render-after-expand="false"
+            placeholder="不选择则清空分类"
+            style="width: 100%" />
+        </el-form-item>
+        <el-alert type="info" :closable="false" show-icon title="只修改商品所属分类；商品编码、名称、规格、单位、价格、状态等其他信息均保持不变。" />
+      </el-form>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button type="primary" :loading="assignSaving" @click="submitAssign">确 定</el-button>
+          <el-button @click="assignOpen = false">取 消</el-button>
+        </div>
+      </template>
+    </el-dialog>
+
+    <!-- 新增/修改商品分类 -->
+    <el-dialog v-model="categoryOpen" :title="categoryTitle" width="500px" append-to-body>
+      <el-form ref="categoryFormRef" :model="categoryForm" :rules="categoryRules" label-width="90px">
+        <el-form-item label="上级分类" prop="parentId">
+          <el-tree-select
+            v-model="categoryForm.parentId"
+            :data="categoryOptions"
+            :props="{ value: 'categoryId', label: 'categoryName', children: 'children' }"
+            value-key="categoryId"
+            node-key="categoryId"
+            check-strictly
+            :render-after-expand="false"
+            style="width: 100%"
+            placeholder="不选则为顶级分类" />
+        </el-form-item>
+        <el-form-item label="分类名称" prop="categoryName">
+          <el-input v-model="categoryForm.categoryName" placeholder="请输入分类名称" />
+        </el-form-item>
+        <el-form-item label="显示排序" prop="orderNum">
+          <el-input-number v-model="categoryForm.orderNum" :min="0" controls-position="right" />
+        </el-form-item>
+        <el-form-item label="状态" prop="status">
+          <el-radio-group v-model="categoryForm.status">
+            <el-radio value="0">正常</el-radio>
+            <el-radio value="1">停用</el-radio>
+          </el-radio-group>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button type="primary" @click="submitCategoryForm">确 定</el-button>
+          <el-button @click="categoryOpen = false">取 消</el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup name="WmsGoodsView">
-import { listMaterial } from '@/api/wms/material'
-import { goodsCategoryTree } from '@/api/wms/goodsCategory'
+import { listMaterial, updateMaterialCategory } from '@/api/wms/material'
+import { goodsCategoryTree, addGoodsCategory, updateGoodsCategory, delGoodsCategory } from '@/api/wms/goodsCategory'
 import { dictValueByLabel } from '@/utils/dict'
 import { Search, Refresh, Download, Folder, FolderOpened } from '@element-plus/icons-vue'
 import { useColumnResize } from '@/composables/useColumnResize'
@@ -210,6 +293,137 @@ function getList() {
   }).catch(() => { loading.value = false })
 }
 
+// ==================== 商品分类维护 ====================
+
+/** 表格勾选（批量设置分类用） */
+const selectedIds = ref([])
+function handleSelectionChange(rows) {
+  selectedIds.value = (rows || []).map(r => r.materialId)
+}
+
+/** 设置分类弹窗：单条或批量，只提交商品ID与分类ID */
+const assignOpen = ref(false)
+const assignSaving = ref(false)
+const assignRows = ref([])
+const assignCategoryId = ref(null)
+const assignOptions = ref([])
+const assignTargetLabel = computed(() => {
+  const rows = assignRows.value
+  if (!rows.length) return '-'
+  if (rows.length === 1) return `${rows[0].materialCode} ${rows[0].materialName}`
+  return `已勾选 ${rows.length} 个商品：` + rows.slice(0, 5).map(r => r.materialName).join('、') + (rows.length > 5 ? ' 等' : '')
+})
+
+/** 可选分类：仅启用分类（与物料新增/修改表单口径一致） */
+function loadAssignOptions() {
+  goodsCategoryTree({ status: '0' }).then(res => {
+    assignOptions.value = res.data || []
+  }).catch(() => { assignOptions.value = [] })
+}
+
+function openAssignDialog(row) {
+  const rows = row ? [row] : goodsList.value.filter(r => selectedIds.value.includes(r.materialId))
+  if (!rows.length) {
+    proxy.$modal.msgWarning('请先勾选要设置分类的商品')
+    return
+  }
+  assignRows.value = rows
+  // 单条时带出当前分类，批量时留空由用户选择
+  assignCategoryId.value = rows.length === 1 ? (rows[0].goodsCategoryId ?? null) : null
+  loadAssignOptions()
+  assignOpen.value = true
+}
+
+function submitAssign() {
+  const ids = assignRows.value.map(r => r.materialId)
+  const goodsCategoryId = assignCategoryId.value ?? null
+  const doSave = () => {
+    assignSaving.value = true
+    updateMaterialCategory({ materialIds: ids, goodsCategoryId: goodsCategoryId }).then(res => {
+      assignSaving.value = false
+      assignOpen.value = false
+      proxy.$modal.msgSuccess(res.msg || '设置成功')
+      selectedIds.value = []
+      getList()
+      loadTree()
+    }).catch(() => { assignSaving.value = false })
+  }
+  if (goodsCategoryId == null) {
+    proxy.$modal.confirm(`未选择分类，确认清空这 ${ids.length} 个商品的分类？`).then(doSave).catch(() => {})
+    return
+  }
+  doSave()
+}
+
+/** 分类新增/修改弹窗 */
+const categoryOpen = ref(false)
+const categoryTitle = ref('')
+const categoryFormRef = ref(null)
+const categoryOptions = ref([])
+const categoryForm = ref({})
+const categoryRules = {
+  categoryName: [{ required: true, message: '分类名称不能为空', trigger: 'blur' }]
+}
+
+/** 分类选择树（修改时排除自身，避免层级成环） */
+function loadCategoryOptions(excludeId) {
+  goodsCategoryTree({}).then(res => {
+    const list = res.data || []
+    categoryOptions.value = excludeId ? list.filter(n => n.categoryId !== excludeId) : list
+  }).catch(() => { categoryOptions.value = [] })
+}
+
+function handleAddCategory(parent) {
+  categoryForm.value = {
+    categoryId: undefined,
+    parentId: parent && parent.categoryId ? parent.categoryId : 0,
+    categoryName: undefined,
+    orderNum: 0,
+    status: '0'
+  }
+  loadCategoryOptions()
+  categoryTitle.value = parent && parent.categoryId ? `新增「${parent.categoryName}」子分类` : '新增商品分类'
+  categoryOpen.value = true
+}
+
+function handleUpdateCategory(row) {
+  categoryForm.value = {
+    categoryId: row.categoryId,
+    parentId: row.parentId ?? 0,
+    categoryName: row.categoryName,
+    orderNum: row.orderNum ?? 0,
+    status: row.status || '0'
+  }
+  loadCategoryOptions(row.categoryId)
+  categoryTitle.value = '修改商品分类'
+  categoryOpen.value = true
+}
+
+function submitCategoryForm() {
+  categoryFormRef.value.validate(valid => {
+    if (!valid) return
+    const payload = { ...categoryForm.value, parentId: categoryForm.value.parentId || 0 }
+    const isEdit = payload.categoryId != null
+    const req = isEdit ? updateGoodsCategory(payload) : addGoodsCategory(payload)
+    req.then(() => {
+      proxy.$modal.msgSuccess(isEdit ? '修改成功' : '新增成功')
+      categoryOpen.value = false
+      loadTree()
+      getList()
+    })
+  })
+}
+
+function handleDeleteCategory(row) {
+  proxy.$modal.confirm('是否确认删除分类「' + row.categoryName + '」？分类下存在商品或子分类时不允许删除。').then(() => {
+    return delGoodsCategory(row.categoryId)
+  }).then(() => {
+    proxy.$modal.msgSuccess('删除成功')
+    loadTree()
+    getList()
+  }).catch(() => {})
+}
+
 function handleQuery() {
   queryParams.value.pageNum = 1
   getList()
@@ -247,7 +461,16 @@ function fmtPrice(v) {
 }
 
 loadTree()
-getList()
+// 首屏：等「成品」字典值就绪后再查询，避免字典未加载完先查出全部物料（263 条）再跳变
+let listInited = false
+function initList() {
+  if (listInited) return
+  listInited = true
+  getList()
+}
+watch(finishedTypeValue, val => { if (val) initList() }, { immediate: true })
+// 字典异常时兜底，保持页面可用（此时不过滤物料类型，与旧行为一致）
+setTimeout(initList, 2000)
 </script>
 
 <style scoped>
@@ -276,4 +499,9 @@ getList()
 .tree-icon.lv1 { background: #fff7ed; color: #ea580c; border: 1px solid #fed7aa; }
 .tree-icon.lv2 { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
 .tree-node-name { flex: 1; min-width: 0; font-size: 13px; color: #303133; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tree-node-name.is-disabled { color: #c0392b; }
+.tree-ops { display: none; flex: none; align-items: center; }
+.tree-node:hover .tree-ops { display: inline-flex; }
+.tree-ops :deep(.el-button) { margin-left: 0; padding: 0 2px; font-size: 12px; }
+.assign-target { font-size: 13px; color: #303133; line-height: 1.6; }
 </style>
