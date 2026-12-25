@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -106,6 +107,42 @@ public class WmsMaterialServiceImpl implements IWmsMaterialService
             throw new ServiceException("修改物料'" + material.getMaterialName() + "'失败，物料编码已存在");
         }
         return wmsMaterialMapper.updateMaterial(material);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int updateMaterialCategory(List<Long> materialIds, Long goodsCategoryId, String operName)
+    {
+        if (materialIds == null || materialIds.isEmpty())
+        {
+            throw new ServiceException("请选择要设置商品分类的商品");
+        }
+        // 去空去重，避免重复ID被当成多个商品校验
+        List<Long> ids = materialIds.stream().filter(Objects::nonNull).distinct().toList();
+        if (ids.isEmpty())
+        {
+            throw new ServiceException("请选择要设置商品分类的商品");
+        }
+        if (ids.size() > 500)
+        {
+            throw new ServiceException("单次最多设置 500 个商品，请分批操作");
+        }
+        if (goodsCategoryId != null)
+        {
+            WmsGoodsCategory category = goodsCategoryMapper.selectCategoryById(goodsCategoryId);
+            if (category == null || !"0".equals(category.getDelFlag()))
+            {
+                throw new ServiceException("商品分类不存在或已删除，请刷新分类树后重试");
+            }
+        }
+        Long[] arr = ids.toArray(new Long[0]);
+        // 防止把已删除/不存在的商品当成功处理，数量不符直接整批回滚
+        int alive = wmsMaterialMapper.countMaterialByIds(arr);
+        if (alive != ids.size())
+        {
+            throw new ServiceException("所选商品中有 " + (ids.size() - alive) + " 个已不存在或已删除，请刷新列表后重试");
+        }
+        return wmsMaterialMapper.updateMaterialCategory(arr, goodsCategoryId, operName);
     }
 
     @Override

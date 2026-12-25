@@ -13,6 +13,7 @@ import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.utils.poi.ExcelUtil;
 import com.ruoyi.wms.domain.WmsMaterial;
+import com.ruoyi.wms.domain.vo.WmsMaterialCategoryBatchVO;
 import com.ruoyi.wms.service.IWmsMaterialService;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -98,6 +99,19 @@ public class WmsMaterialController extends BaseController
     public AjaxResult remove(@PathVariable Long[] materialIds)
     {
         return toAjax(wmsMaterialService.deleteMaterialByIds(materialIds));
+    }
+
+    /**
+     * 批量设置商品所属分类（商品管理页分类维护）。
+     * 只接收商品ID与分类ID，服务端也只写 goods_category_id，其他商品信息不可通过此接口修改。
+     */
+    @Log(title = "商品分类", businessType = BusinessType.UPDATE)
+    @PreAuthorize("@ss.hasPermi('wms:material:edit')")
+    @PutMapping("/category")
+    public AjaxResult updateCategory(@RequestBody WmsMaterialCategoryBatchVO body)
+    {
+        int rows = wmsMaterialService.updateMaterialCategory(body.getMaterialIds(), body.getGoodsCategoryId(), getUsername());
+        return AjaxResult.success("已更新 " + rows + " 个商品的分类", rows);
     }
 
 }

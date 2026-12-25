@@ -43,4 +43,13 @@ export function delMaterial(materialId) {
   })
 }
 
+// 批量设置商品所属分类（只改分类，其他商品字段不变）
+export function updateMaterialCategory(data) {
+  return request({
+    url: '/wms/material/category',
+    method: 'put',
+    data: data
+  })
+}
+
 
