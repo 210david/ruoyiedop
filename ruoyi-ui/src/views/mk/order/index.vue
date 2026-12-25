@@ -1200,7 +1200,7 @@
     <contract-picker ref="contractPickerRef" title="选择营销合同" biz-type="mk" :statuses="['2','3','5']" hint="仅显示已生效 / 已过期 / 变更审批中的营销合同（不含草稿 / 审批中 / 已终止）" @confirm="onContractPickerConfirm" />
 
     <!-- 商品选择弹窗 -->
-    <material-picker ref="materialPickerRef" term="商品" title="选择商品" type-first="1" @confirm="onMaterialPickerConfirm" />
+    <material-picker ref="materialPickerRef" term="商品" title="选择商品" type-first="1" category-mode @confirm="onMaterialPickerConfirm" />
 
     <!-- 状态流转帮助对话框 -->
     <el-dialog v-model="showStatusHelp" title="订单管理业务操作说明" width="864px" append-to-body>

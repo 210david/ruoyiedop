@@ -290,8 +290,8 @@
       </template>
     </el-dialog>
 
-    <material-picker ref="materialPickerRef" term="商品" title="选择商品" @confirm="onMaterialPickerConfirm" />
-    <material-picker ref="materialFilterPickerRef" term="商品" title="筛选商品" @confirm="onMaterialFilterConfirm" />
+    <material-picker ref="materialPickerRef" term="商品" title="选择商品" category-mode @confirm="onMaterialPickerConfirm" />
+    <material-picker ref="materialFilterPickerRef" term="商品" title="筛选商品" category-mode @confirm="onMaterialFilterConfirm" />
     <customer-picker ref="dealerPickerRef" title="选择经销商" customer-type="2" @confirm="onDealerPickerConfirm" />
     <shipment-picker ref="shipmentPickerRef" title="选择发货单" customer-type="2" @confirm="onShipmentPickerConfirm" />
   </div>

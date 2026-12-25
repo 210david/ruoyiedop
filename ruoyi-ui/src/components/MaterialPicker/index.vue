@@ -19,7 +19,22 @@
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
         <el-input v-model="queryParams.materialName" :placeholder="term + '名称'" clearable size="small" style="width: 180px; margin-left: 8px" @keyup.enter="handleQuery" />
-        <el-select v-model="queryParams.materialType" :placeholder="term + '类型'" clearable size="small" style="width: 130px; margin-left: 8px" @change="handleQuery">
+        <el-tree-select
+          v-if="categoryMode"
+          v-model="queryParams.goodsCategoryId"
+          :data="categoryOptions"
+          :props="{ value: 'categoryId', label: 'categoryName', children: 'children' }"
+          value-key="categoryId"
+          node-key="categoryId"
+          check-strictly
+          clearable
+          filterable
+          :render-after-expand="false"
+          placeholder="商品分类"
+          size="small"
+          style="width: 160px; margin-left: 8px"
+          @change="handleQuery" />
+        <el-select v-else v-model="queryParams.materialType" :placeholder="term + '类型'" clearable size="small" style="width: 130px; margin-left: 8px" @change="handleQuery">
           <el-option v-for="item in availableMaterialTypes" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
         <el-button type="primary" plain icon="Search" size="small" style="margin-left: 8px" @click="handleQuery">查询</el-button>
@@ -45,7 +60,10 @@
           </el-table-column>
           <el-table-column :label="term + '编码'" prop="materialCode" width="140" show-overflow-tooltip />
           <el-table-column :label="term + '名称'" prop="materialName" min-width="160" show-overflow-tooltip />
-          <el-table-column :label="term + '类型'" prop="materialType" width="90" align="center">
+          <el-table-column v-if="categoryMode" label="商品分类" prop="goodsCategoryName" width="120" align="center" show-overflow-tooltip>
+            <template #default="scope">{{ scope.row.goodsCategoryName || '-' }}</template>
+          </el-table-column>
+          <el-table-column v-else :label="term + '类型'" prop="materialType" width="90" align="center">
             <template #default="scope"><span class="badge" :class="materialTypeBadgeClass(scope.row.materialType)">{{ materialTypeLabel(scope.row.materialType) }}</span></template>
           </el-table-column>
           <el-table-column label="规格型号" prop="specModel" width="130" show-overflow-tooltip />
@@ -76,6 +94,7 @@
 
 <script setup>
 import { listMaterial, getMaterial } from '@/api/wms/material'
+import { goodsCategoryTree } from '@/api/wms/goodsCategory'
 
 const { proxy } = getCurrentInstance()
 const { wms_unit, wms_material_type } = proxy.useDict('wms_unit', 'wms_material_type')
@@ -104,6 +123,11 @@ const props = defineProps({
   typeFirst: {
     type: String,
     default: ''
+  },
+  /** 分类模式：营销模块选择商品时，用「商品分类」替代无意义的「商品类型」筛选与列 */
+  categoryMode: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -126,9 +150,19 @@ const queryParams = reactive({
   materialName: undefined,
   materialType: undefined,
   materialTypes: [],
+  goodsCategoryId: undefined,
   status: '0',
   params: {}
 })
+
+/** 商品分类树（分类模式下作为筛选条件） */
+const categoryOptions = ref([])
+function loadCategoryOptions() {
+  if (!props.categoryMode || categoryOptions.value.length) return
+  goodsCategoryTree({ status: '0' }).then(res => {
+    categoryOptions.value = res.data || []
+  }).catch(() => { categoryOptions.value = [] })
+}
 
 /** 按标签解析出的类型值（兼容 4 类/6 类两种字典口径） */
 const resolvedTypeValues = computed(() => {
@@ -154,7 +188,9 @@ function onOpen() {
   queryParams.materialCode = undefined
   queryParams.materialName = undefined
   queryParams.materialType = undefined
+  queryParams.goodsCategoryId = undefined
   queryParams.materialTypes = resolvedTypeValues.value.length > 0 ? [...resolvedTypeValues.value] : []
+  loadCategoryOptions()
   queryParams.pageNum = 1
   selectedId.value = pendingId.value
   selectedRow.value = null
@@ -208,6 +244,7 @@ function resetQuery() {
   queryParams.materialCode = undefined
   queryParams.materialName = undefined
   queryParams.materialType = undefined
+  queryParams.goodsCategoryId = undefined
   handleQuery()
 }
 
