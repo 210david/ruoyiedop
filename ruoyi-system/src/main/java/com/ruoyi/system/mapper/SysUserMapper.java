@@ -87,6 +87,15 @@ public interface SysUserMapper
     public int updateUserStatus(@Param("userId") Long userId, @Param("status") String status);
 
     /**
+     * 修改用户登录名
+     *
+     * @param userId 用户ID
+     * @param userName 登录名
+     * @return 结果
+     */
+    public int updateUserName(@Param("userId") Long userId, @Param("userName") String userName);
+
+    /**
      * 更新用户登录信息（IP和登录时间）
      * 
      * @param userId 用户ID

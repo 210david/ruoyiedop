@@ -294,6 +294,24 @@ public class SysUserServiceImpl implements ISysUserService
     public int updateUser(SysUser user)
     {
         Long userId = user.getUserId();
+        // 登录名变更单独更新：避免个人资料修改时被整体 update 覆盖
+        String userName = user.getUserName();
+        if (StringUtils.isNotEmpty(userName))
+        {
+            SysUser oldUser = userMapper.selectUserById(userId);
+            if (oldUser != null && !userName.equals(oldUser.getUserName()))
+            {
+                if (SecurityUtils.isAdmin(userId))
+                {
+                    throw new ServiceException("不允许修改超级管理员的登录名");
+                }
+                if (!checkUserNameUnique(user))
+                {
+                    throw new ServiceException("修改用户'" + userName + "'失败，登录名已存在");
+                }
+                userMapper.updateUserName(userId, userName);
+            }
+        }
         // 删除用户与角色关联
         userRoleMapper.deleteUserRoleByUserId(userId);
         // 新增用户与角色管理
