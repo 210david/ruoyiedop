@@ -228,6 +228,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	<update id="updateUserStatus" parameterType="SysUser">
  		update sys_user set status = #{status}, update_time = sysdate() where user_id = #{userId}
 	</update>
+	<update id="updateUserName">
+ 		update sys_user set user_name = #{userName}, update_time = sysdate() where user_id = #{userId}
+	</update>
+
 	
 	<update id="updateUserAvatar" parameterType="SysUser">
  		update sys_user set avatar = #{avatar}, update_time = sysdate() where user_id = #{userId}
