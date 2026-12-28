@@ -207,13 +207,17 @@
                 </el-form-item>
               </el-col>
             </el-row>
-            <el-row :gutter="16" v-if="form.userId == undefined">
-              <el-col :span="12">
+            <el-row :gutter="16">
+              <el-col :span="form.userId == undefined ? 12 : 24">
                 <el-form-item label="用户名称" prop="userName">
-                  <el-input v-model="form.userName" placeholder="请输入用户名称" maxlength="30" />
+                  <el-input v-model="form.userName" :placeholder="form.userId === 1 ? '超级管理员登录名不可修改' : '请输入登录名（用于登录系统）'" maxlength="30" :disabled="form.userId === 1" />
+                  <div v-if="form.userId != undefined" class="field-tip">
+                    <template v-if="form.userId === 1">超级管理员登录名固定为 admin，不允许修改。</template>
+                    <template v-else>登录名即登录账号，修改后该用户需使用新登录名重新登录，登录密码不变。</template>
+                  </div>
                 </el-form-item>
               </el-col>
-              <el-col :span="12">
+              <el-col :span="12" v-if="form.userId == undefined">
                 <el-form-item label="用户密码" prop="password" :rules="pwdValidator">
                   <el-input v-model="form.password" placeholder="请输入用户密码" type="password" maxlength="20" show-password />
                 </el-form-item>
@@ -841,6 +845,9 @@ onMounted(() => {
 
 /* rd-card header cursor default for user page (no collapse on add/edit) */
 .sys-user-page .rd-dialog .rd-card .rd-card-header { cursor: default; }
+
+/* 登录名字段提示 */
+.sys-user-page .rd-dialog .field-tip { margin-top:4px; font-size:12px; line-height:18px; color:var(--ink-400); }
 
 /* ===== Responsive ===== */
 @media (max-width:1100px) { .sys-user-page .filter-card .filter-bar { grid-template-columns:repeat(2,1fr); } }
