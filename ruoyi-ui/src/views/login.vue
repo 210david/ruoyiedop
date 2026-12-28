@@ -171,8 +171,8 @@ const router = useRouter()
 const { proxy } = getCurrentInstance()
 
 const loginForm = ref({
-  username: "admin",
-  password: "ly@123456",
+  username: "",
+  password: "",
   rememberMe: false,
   code: "",
   uuid: ""
