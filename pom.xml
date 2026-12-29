@@ -269,6 +269,13 @@
                 <version>${ruoyi.version}</version>
             </dependency>
 
+            <!-- APS计划排程模块-->
+            <dependency>
+                <groupId>com.ruoyi</groupId>
+                <artifactId>ruoyi-aps</artifactId>
+                <version>${ruoyi.version}</version>
+            </dependency>
+
             <!-- BI决策支持模块-->
             <dependency>
                 <groupId>com.ruoyi</groupId>
@@ -304,6 +311,13 @@
                 <version>${ruoyi.version}</version>
             </dependency>
 
+            <!-- 移动端专属接口模块（/app-api）-->
+            <dependency>
+                <groupId>com.ruoyi</groupId>
+                <artifactId>ruoyi-app-api</artifactId>
+                <version>${ruoyi.version}</version>
+            </dependency>
+
         </dependencies>
     </dependencyManagement>
 
@@ -327,10 +341,12 @@
         <module>ruoyi-bid</module>
         <module>ruoyi-fin</module>
         <module>ruoyi-pdm</module>
+        <module>ruoyi-aps</module>
         <module>ruoyi-bi</module>
         <module>ruoyi-integration</module>
         <module>ruoyi-kingdee</module>
         <module>ruoyi-oa</module>
+        <module>ruoyi-app-api</module>
     </modules>
     <packaging>pom</packaging>
 

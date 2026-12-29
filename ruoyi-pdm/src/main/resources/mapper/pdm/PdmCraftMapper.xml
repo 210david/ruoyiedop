@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.pdm.mapper.PdmCraftMapper">
+
+    <resultMap type="PdmCraft" id="PdmCraftResult">
+        <result property="craftId"     column="craft_id"/>
+        <result property="craftNo"     column="craft_no"/>
+        <result property="craftName"   column="craft_name"/>
+        <result property="craftType"   column="craft_type"/>
+        <result property="productId"   column="product_id"/>
+        <result property="productCode" column="product_code"/>
+        <result property="productName" column="product_name"/>
+        <result property="versionNo"   column="version_no"/>
+        <result property="craftStatus" column="craft_status"/>
+        <result property="fileUrl"     column="file_url"/>
+        <result property="publishTime" column="publish_time"/>
+        <result property="publishBy"   column="publish_by"/>
+        <result property="deptId"      column="dept_id"/>
+        <result property="delFlag"     column="del_flag"/>
+        <result property="createBy"    column="create_by"/>
+        <result property="createTime"  column="create_time"/>
+        <result property="updateBy"    column="update_by"/>
+        <result property="updateTime"  column="update_time"/>
+        <result property="remark"      column="remark"/>
+    </resultMap>
+
+    <resultMap type="PdmCraftParam" id="PdmCraftParamResult">
+        <result property="paramId"     column="param_id"/>
+        <result property="craftId"     column="craft_id"/>
+        <result property="processName" column="process_name"/>
+        <result property="paramKey"    column="param_key"/>
+        <result property="paramValue"  column="param_value"/>
+        <result property="unit"        column="unit"/>
+        <result property="tolerance"   column="tolerance"/>
+        <result property="orderNum"    column="order_num"/>
+        <result property="remark"      column="remark"/>
+    </resultMap>
+
+    <resultMap type="PdmCraftSpec" id="PdmCraftSpecResult">
+        <result property="specId"      column="spec_id"/>
+        <result property="craftId"     column="craft_id"/>
+        <result property="processName" column="process_name"/>
+        <result property="specContent" column="spec_content"/>
+        <result property="orderNum"    column="order_num"/>
+        <result property="remark"      column="remark"/>
+    </resultMap>
+
+    <sql id="selectCraftVo">
+        SELECT craft_id, craft_no, craft_name, craft_type, product_id, product_code, product_name,
+               version_no, craft_status, file_url, publish_time, publish_by,
+               dept_id, del_flag, create_by, create_time, update_by, update_time, remark
+        FROM pdm_craft
+    </sql>
+
+    <select id="selectCraftList" parameterType="PdmCraft" resultMap="PdmCraftResult">
+        <include refid="selectCraftVo"/>
+        <where>
+            del_flag = '0'
+            <if test="craftNo != null and craftNo != ''"> AND craft_no LIKE CONCAT('%', #{craftNo}, '%')</if>
+            <if test="craftName != null and craftName != ''"> AND craft_name LIKE CONCAT('%', #{craftName}, '%')</if>
+            <if test="craftType != null and craftType != ''"> AND craft_type = #{craftType}</if>
+            <if test="productId != null"> AND product_id = #{productId}</if>
+            <if test="productCode != null and productCode != ''"> AND product_code LIKE CONCAT('%', #{productCode}, '%')</if>
+            <if test="productName != null and productName != ''"> AND product_name LIKE CONCAT('%', #{productName}, '%')</if>
+            <if test="craftStatus != null and craftStatus != ''"> AND craft_status = #{craftStatus}</if>
+            <if test="params.beginTime != null and params.beginTime != ''"> AND create_time &gt;= #{params.beginTime}</if>
+            <if test="params.endTime != null and params.endTime != ''"> AND create_time &lt;= #{params.endTime}</if>
+            <if test="params.dataScope != null and params.dataScope != ''">${params.dataScope}</if>
+        </where>
+        ORDER BY craft_id DESC
+    </select>
+
+    <select id="selectCraftById" parameterType="Long" resultMap="PdmCraftResult">
+        <include refid="selectCraftVo"/> WHERE craft_id = #{craftId} AND del_flag = '0'
+    </select>
+
+    <!-- 按产品编码查询生效工艺：已发布 + 最新生效版本（工单引用入口） -->
+    <select id="selectEffectiveCraftByProductCode" parameterType="String" resultMap="PdmCraftResult">
+        SELECT c.craft_id, c.craft_no, c.craft_name, c.craft_type, c.product_id, c.product_code, c.product_name,
+               c.version_no, c.craft_status, c.file_url, c.publish_time, c.publish_by,
+               c.dept_id, c.del_flag, c.create_by, c.create_time, c.update_by, c.update_time, c.remark
+        FROM pdm_craft c
+        INNER JOIN pdm_doc_version v
+            ON v.biz_type = '4' AND v.biz_id = c.craft_id AND v.effective_flag = '1'
+        WHERE c.product_code = #{productCode}
+          AND c.craft_status = '1'
+          AND c.del_flag = '0'
+        ORDER BY c.publish_time DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectParamByCraftId" parameterType="Long" resultMap="PdmCraftParamResult">
+        SELECT param_id, craft_id, process_name, param_key, param_value, unit, tolerance, order_num, remark
+        FROM pdm_craft_param WHERE craft_id = #{craftId} ORDER BY order_num ASC, param_id ASC
+    </select>
+
+    <select id="selectSpecByCraftId" parameterType="Long" resultMap="PdmCraftSpecResult">
+        SELECT spec_id, craft_id, process_name, spec_content, order_num, remark
+        FROM pdm_craft_spec WHERE craft_id = #{craftId} ORDER BY order_num ASC, spec_id ASC
+    </select>
+
+    <insert id="insertCraft" parameterType="PdmCraft" useGeneratedKeys="true" keyProperty="craftId">
+        INSERT INTO pdm_craft (craft_no, craft_name, craft_type, product_id, product_code, product_name,
+            version_no, craft_status, file_url, create_by, create_time, remark)
+        VALUES (#{craftNo}, #{craftName}, #{craftType}, #{productId}, #{productCode}, #{productName},
+            #{versionNo}, #{craftStatus}, #{fileUrl}, #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <insert id="batchInsertParam" parameterType="java.util.List">
+        INSERT INTO pdm_craft_param (craft_id, process_name, param_key, param_value, unit, tolerance, order_num, remark)
+        VALUES
+        <foreach item="item" collection="list" separator=",">
+            (#{item.craftId}, #{item.processName}, #{item.paramKey}, #{item.paramValue}, #{item.unit}, #{item.tolerance}, #{item.orderNum}, #{item.remark})
+        </foreach>
+    </insert>
+
+    <insert id="batchInsertSpec" parameterType="java.util.List">
+        INSERT INTO pdm_craft_spec (craft_id, process_name, spec_content, order_num, remark)
+        VALUES
+        <foreach item="item" collection="list" separator=",">
+            (#{item.craftId}, #{item.processName}, #{item.specContent}, #{item.orderNum}, #{item.remark})
+        </foreach>
+    </insert>
+
+    <update id="updateCraft" parameterType="PdmCraft">
+        UPDATE pdm_craft
+        <set>
+            <if test="craftName != null and craftName != ''">craft_name = #{craftName},</if>
+            <if test="craftType != null and craftType != ''">craft_type = #{craftType},</if>
+            <if test="productId != null">product_id = #{productId},</if>
+            <if test="productCode != null and productCode != ''">product_code = #{productCode},</if>
+            <if test="productName != null and productName != ''">product_name = #{productName},</if>
+            <if test="versionNo != null and versionNo != ''">version_no = #{versionNo},</if>
+            <if test="craftStatus != null and craftStatus != ''">craft_status = #{craftStatus},</if>
+            <if test="fileUrl != null">file_url = #{fileUrl},</if>
+            <if test="publishTime != null">publish_time = #{publishTime},</if>
+            <if test="publishBy != null and publishBy != ''">publish_by = #{publishBy},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        WHERE craft_id = #{craftId}
+    </update>
+
+    <delete id="deleteCraftByIds" parameterType="Long">
+        UPDATE pdm_craft SET del_flag = '2' WHERE craft_id IN
+        <foreach item="craftId" collection="array" open="(" separator="," close=")">#{craftId}</foreach>
+    </delete>
+
+    <delete id="deleteParamByCraftId" parameterType="Long">
+        DELETE FROM pdm_craft_param WHERE craft_id = #{craftId}
+    </delete>
+
+    <delete id="deleteSpecByCraftId" parameterType="Long">
+        DELETE FROM pdm_craft_spec WHERE craft_id = #{craftId}
+    </delete>
+
+</mapper>

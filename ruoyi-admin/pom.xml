@@ -132,6 +132,12 @@
             <artifactId>ruoyi-pdm</artifactId>
         </dependency>
 
+        <!-- APS计划排程模块 -->
+        <dependency>
+            <groupId>com.ruoyi</groupId>
+            <artifactId>ruoyi-aps</artifactId>
+        </dependency>
+
         <!-- BI决策支持模块 -->
         <dependency>
             <groupId>com.ruoyi</groupId>
@@ -154,6 +160,12 @@
         <dependency>
             <groupId>com.ruoyi</groupId>
             <artifactId>ruoyi-oa</artifactId>
+        </dependency>
+
+        <!-- 移动端专属接口模块（/app-api） -->
+        <dependency>
+            <groupId>com.ruoyi</groupId>
+            <artifactId>ruoyi-app-api</artifactId>
         </dependency>
 
     </dependencies>
