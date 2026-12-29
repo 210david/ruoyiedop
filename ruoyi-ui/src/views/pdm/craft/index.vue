@@ -61,7 +61,7 @@
             <span class="dot"></span><span>{{ d.label }}</span><span class="count">{{ statusCounts[d.value] || 0 }}</span>
           </button>
         </div>
-        <button class="tip-pill" @click="showStatusHelp = true"><el-icon><WarningFilled /></el-icon><span>业务操作说明</span></button>
+        <button class="tip-pill" @click="showStatusHelp = true"><el-icon><QuestionFilled /></el-icon><span>业务操作说明</span></button>
       </div>
       <div class="toolbar">
         <div class="left">
@@ -82,13 +82,16 @@
       <div class="table-wrap">
         <el-table ref="tableRef" v-loading="loading" :data="craftList" border @selection-change="handleSelectionChange" @header-dragend="onHeaderDragEnd" @sort-change="handleSortChange" class="app-table">
           <el-table-column type="selection" width="55" align="center" />
-          <el-table-column type="index" label="序号" key="序号" :width="colWidth('序号', 70)" resizable align="center" />
+          <el-table-column type="index" label="序号" key="序号" :width="colWidth('序号', 85)" resizable align="center" />
           <el-table-column label="工艺编号" prop="craftNo" key="craftNo" :width="colWidth('craftNo', 170)" resizable sortable="custom" v-if="columns.craftNo.visible">
             <template #default="scope"><span class="col-mono">{{ scope.row.craftNo }}</span></template>
           </el-table-column>
           <el-table-column label="工艺名称" prop="craftName" key="craftName" :min-width="colWidth('craftName', 200)" resizable show-overflow-tooltip sortable="custom" v-if="columns.craftName.visible" />
           <el-table-column label="工艺类型" prop="craftType" key="craftType" :width="colWidth('craftType', 100)" resizable align="center" v-if="columns.craftType.visible">
-            <template #default="scope"><dict-tag :options="pdm_craft_type" :value="scope.row.craftType" /></template>
+            <template #default="scope">
+              <span v-if="scope.row.craftType" class="badge" :class="craftTypeBadgeClass(scope.row.craftType)"><span class="dot"></span>{{ craftTypeLabel(scope.row.craftType) }}</span>
+              <span v-else class="text-muted">-</span>
+            </template>
           </el-table-column>
           <el-table-column label="产品编码" prop="productCode" key="productCode" :width="colWidth('productCode', 150)" resizable v-if="columns.productCode.visible">
             <template #default="scope"><span class="col-mono">{{ scope.row.productCode }}</span></template>
@@ -374,70 +377,137 @@
     <!-- 文件预览 -->
     <file-preview ref="filePreviewRef" />
     <!-- ===== 业务操作说明对话框 ===== -->
-    <el-dialog v-model="showStatusHelp" title="工艺档案业务操作说明" width="720px" append-to-body>
+    <el-dialog v-model="showStatusHelp" title="工艺档案业务操作说明" width="820px" append-to-body>
       <div class="status-help-content">
-        <h4>一、状态流转图</h4>
+        <!-- 一、业务释义 -->
+        <h4>一、业务释义</h4>
+        <div class="highlight-card highlight-primary">
+          <div class="highlight-card-title">什么是工艺档案？</div>
+          <div class="highlight-card-body">
+            <strong>工艺档案（Craft Archive）</strong>是研发管理中工艺知识的核心载体：按产品维护工艺方案附件、<strong>结构化加工参数</strong>（工序-参数-值-单位-允差）与<strong>分步操作规范</strong>，经发布评审后受控生效，供生产工单按产品编码引用执行。<br/><br/>
+            工艺编号按 <strong>GY + 日期 + 流水号</strong> 规则自动生成；版本管理复用平台 pdm_doc_version 机制（业务类型=工艺档案）：新增自动创建 V1.0 版本，发布后版本生效并纳入版本时间轴全程留痕——替代纸质工艺卡与分散电子文档，沉淀典型工艺参数支撑快速复用。
+          </div>
+        </div>
+
+        <!-- 二、状态流转图 -->
+        <h4>二、状态流转图</h4>
         <div class="status-flow">
           <div class="flow-item">
             <el-tag type="primary">编制中</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag size="small" type="primary">点击「发布」</el-tag>
             <el-icon class="flow-arrow"><ArrowRight /></el-icon>
           </div>
           <div class="flow-item">
             <el-tag type="success">已发布</el-tag>
             <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag size="small" type="primary">点击「停用」</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
           </div>
           <div class="flow-item">
-            <el-tag type="info">已停用</el-tag>
+            <el-tag type="danger">已停用</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag size="small" type="primary">点击「恢复」</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag type="success">已发布</el-tag>
+          </div>
+        </div>
+        <div class="status-flow" style="margin-top: 8px;">
+          <div class="flow-item">
+            <el-tag type="success">已发布</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag size="small" type="primary">点击「修改」自动升版</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag type="primary">编制中（新版本）</el-tag>
+          </div>
+        </div>
+        <div class="status-flow" style="margin-top: 8px;">
+          <div class="flow-item">
+            <el-tag type="primary">编制中</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag size="small" type="primary">点击「删除」</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag type="danger">已删除</el-tag>
+            <el-tag size="small" type="info">异常终止</el-tag>
           </div>
         </div>
 
-        <h4>二、各状态说明</h4>
+        <!-- 三、各状态说明 -->
+        <h4>三、各状态说明</h4>
         <el-descriptions :column="1" border>
-          <el-descriptions-item label="编制中">工艺创建后的初始状态，可维护工艺方案、加工参数、操作规范与工艺文件，支持发布</el-descriptions-item>
-          <el-descriptions-item label="已发布">工艺经发布评审后受控生效，生成正式版本并纳入版本管理；生产工单可按产品编码引用本工艺；后续修订自动升版回编制中，原生效版本保持有效</el-descriptions-item>
-          <el-descriptions-item label="已停用">工艺不再适用（如产品停产、被新工艺替代）时在列表行点「停用」进入此状态；保留用于历史追溯，误停用可在列表行点「恢复」回到已发布</el-descriptions-item>
+          <el-descriptions-item label="编制中">工艺创建后的初始状态，可维护工艺方案、加工参数、操作规范与工艺文件，支持发布。删除仅允许在此状态</el-descriptions-item>
+          <el-descriptions-item label="已发布">工艺经发布评审后受控生效，生成正式版本并纳入版本管理；生产工单可按产品编码引用本工艺。修订自动升版回「编制中」，原生效版本保持有效（车间仍可引用）；不可删除</el-descriptions-item>
+          <el-descriptions-item label="已停用">工艺不再适用（产品停产、被新工艺替代）时点「停用」进入此状态，工单不再引用；保留用于历史追溯，误停用可点「恢复」回到已发布</el-descriptions-item>
         </el-descriptions>
 
-        <h4>三、重点业务规则</h4>
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <div class="highlight-card highlight-primary">
-              <div class="highlight-card-title">结构化工艺内容</div>
-              <div class="highlight-card-body">加工参数按<strong>工序-参数-值-单位-允差</strong>字段级维护，操作规范按工序分步维护，线上直接可读，不依赖附件下载</div>
-            </div>
-          </el-col>
-          <el-col :span="12">
-            <div class="highlight-card highlight-warning">
-              <div class="highlight-card-title">发布后受控</div>
-              <div class="highlight-card-body">发布校验工艺内容完整性（至少一条参数或规范）；已发布工艺<strong>修订自动升版</strong>，车间始终调取最新生效版本</div>
-            </div>
-          </el-col>
-        </el-row>
-        <el-row :gutter="16" style="margin-top: 12px;">
-          <el-col :span="12">
-            <div class="highlight-card highlight-success">
-              <div class="highlight-card-title">版本全程留痕</div>
-              <div class="highlight-card-body">发布升版自动记录<strong>版本号、生效依据、生效时间</strong>，版本记录弹窗可查看完整历史轨迹</div>
-            </div>
-          </el-col>
-          <el-col :span="12">
-            <div class="highlight-card highlight-danger">
-              <div class="highlight-card-title">工单引用联动</div>
-              <div class="highlight-card-body">生产工单按产品编码自动引用<strong>最新生效版工艺</strong>，车间执行时在线调取工艺标准</div>
-            </div>
-          </el-col>
-        </el-row>
+        <!-- 四、新增/修改表单填写指南 -->
+        <h4>四、新增/修改表单填写指南</h4>
+        <div class="highlight-card highlight-warning">
+          <div class="highlight-card-title">基本信息区</div>
+          <div class="highlight-card-body">
+            <p>• <strong>工艺名称：</strong>工艺的显示名称，建议含产品与工序特征<span style="color: #f56c6c;">*必填</span></p>
+            <p>• <strong>工艺类型：</strong>量产工艺/试制工艺，试制工艺转量产时建议升版调整</p>
+            <p>• <strong>产品档案：</strong>通过放大镜从产品库选择，自动带出产品编码与名称；编号与关联产品保存后不可修改<span style="color: #f56c6c;">*必填</span></p>
+            <p>• <strong>工艺文件：</strong>上传 Word/PDF 工艺方案附件，发布时同步到当前版本记录</p>
+          </div>
+        </div>
+        <div class="highlight-card highlight-warning" style="margin-top: 12px;">
+          <div class="highlight-card-title">明细维护区</div>
+          <div class="highlight-card-body">
+            <p>• <strong>加工参数明细：</strong>按工序逐行维护参数名称/参数值/单位/允差范围（如 烘干-温度-65-℃-±2），线上直接可读；工序名称与参数名称为必填<span style="color: #f56c6c;">*必填</span></p>
+            <p>• <strong>操作规范明细：</strong>按工序维护分步操作说明（多行文本），工序名称与规范内容为必填<span style="color: #f56c6c;">*必填</span></p>
+          </div>
+        </div>
+        <div class="highlight-card highlight-warning" style="margin-top: 12px;">
+          <div class="highlight-card-title">发布弹窗</div>
+          <div class="highlight-card-body">
+            <p>• <strong>发布说明：</strong>填写审批依据（评审结论等），作为版本生效依据留痕<span style="color: #f56c6c;">*必填</span></p>
+          </div>
+        </div>
 
-        <h4>四、业务操作流程</h4>
+        <!-- 五、核心业务规则 -->
+        <h4>五、核心业务规则</h4>
+        <div class="highlight-card highlight-primary">
+          <div class="highlight-card-title">发布与版本规则</div>
+          <div class="highlight-card-body">
+            <p>• <strong>发布校验：</strong>至少维护一条加工参数或操作规范才允许发布，防止空工艺生效</p>
+            <p>• <strong>版本生效：</strong>发布将当前版本置生效（依据=工艺发布），旧版本自动转历史；生效版本号回填档案</p>
+            <p>• <strong>修订升版：</strong>已发布工艺修改时自动创建新小版本并回到「编制中」，原生效版本保持有效</p>
+            <p>• <strong>工单引用：</strong>计划下发时按产品编码取「已发布」工艺的最新生效版本快照到工单</p>
+          </div>
+        </div>
+        <div class="highlight-card highlight-danger" style="margin-top: 12px;">
+          <div class="highlight-card-title">重要提醒</div>
+          <div class="highlight-card-body">
+            <p>产品编码是工单引用工艺的<strong>唯一匹配键</strong>：同一产品编码同一时间只有一个生效版本；停用前请确认无在制工单依赖本工艺。</p>
+          </div>
+        </div>
+
+        <!-- 六、管控说明 -->
+        <h4>六、管控说明</h4>
+        <div class="highlight-card highlight-success">
+          <div class="highlight-card-title">权限与追溯管控</div>
+          <div class="highlight-card-body">
+            <p>• 工艺列表按<strong>部门数据权限</strong>过滤；新增/修改/发布/停用/恢复/删除/导出按钮按菜单权限（pdm:craft:*）控制显隐</p>
+            <p>• 已发布/已停用工艺不允许删除，保障历史工单与质量追溯的完整性</p>
+            <p>• 版本时间轴记录版本号、生效依据、依据单号、生效时间与操作人，全程可追溯</p>
+          </div>
+        </div>
+
+        <!-- 七、业务操作流程 -->
+        <h4>七、业务操作流程</h4>
         <el-timeline>
           <el-timeline-item type="primary" :hollow="true">
-            <strong>创建工艺：</strong>点击「新增」，通过放大镜选择产品档案，填写工艺名称与类型，上传工艺文件
+            <strong>创建工艺：</strong>点击「新增」，放大镜选择产品档案，填写工艺名称与类型，上传工艺文件；编号自动生成并创建 V1.0 版本
           </el-timeline-item>
           <el-timeline-item type="warning" :hollow="true">
-            <strong>维护内容：</strong>在加工参数明细中按工序添加参数行，在操作规范明细中按工序维护分步说明
+            <strong>维护内容：</strong>在加工参数明细按工序添加参数行，在操作规范明细按工序维护分步说明
           </el-timeline-item>
           <el-timeline-item type="success" :hollow="true">
-            <strong>发布受控：</strong>工艺评审通过后点击「发布」生成正式版本；生产工单即可引用本工艺
+            <strong>发布受控：</strong>工艺评审通过后点「发布」填写发布说明，生成正式生效版本；生产工单即可按产品编码引用
+          </el-timeline-item>
+          <el-timeline-item type="info" :hollow="true">
+            <strong>持续升版：</strong>工艺优化时点「修改」自动升版，重新发布后新版本生效、旧版本转历史，全程版本时间轴可查
           </el-timeline-item>
         </el-timeline>
       </div>
@@ -455,7 +525,7 @@ import { fetchAllPages, downloadXlsx } from '@/utils/csvExport'
 import { useColumnResize } from '@/composables/useColumnResize'
 import PdmProductPicker from '@/components/PdmProductPicker/index.vue'
 import FilePreview from '@/components/FilePreview/index.vue'
-import { ArrowDown, ArrowRight, CircleClose, Delete, Download, RefreshLeft, Search, Filter, WarningFilled } from '@element-plus/icons-vue'
+import { ArrowDown, ArrowRight, CircleClose, Delete, Download, QuestionFilled, RefreshLeft, Search, Filter } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()
 const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('pdm_craft_index')
@@ -556,6 +626,8 @@ function handleSortChange(column) {
 
 function statusLabel(status) { const item = pdm_craft_status.value.find(d => d.value == status); return item ? item.label : '-' }
 function statusBadgeClass(status) { const item = pdm_craft_status.value.find(d => d.value == status); const map = { 'info': 'gray', 'success': 'green', 'danger': 'red', 'warning': 'amber', 'primary': 'blue' }; return map[item ? item.listClass : ''] || 'gray' }
+function craftTypeLabel(craftType) { const item = pdm_craft_type.value.find(d => d.value == craftType); return item ? item.label : '-' }
+function craftTypeBadgeClass(craftType) { const item = pdm_craft_type.value.find(d => d.value == craftType); const map = { 'info': 'gray', 'success': 'green', 'danger': 'red', 'warning': 'amber', 'primary': 'blue' }; return map[item ? item.listClass : ''] || 'gray' }
 function statusTabClass(value) { return value === '0' ? 'tab-draft' : (value === '1' ? 'tab-final' : 'tab-stopped') }
 
 function handleQuery() {

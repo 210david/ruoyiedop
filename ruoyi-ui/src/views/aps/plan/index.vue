@@ -55,7 +55,7 @@
             <span class="dot"></span><span>{{ d.label }}</span><span class="count">{{ statusCounts[d.value] || 0 }}</span>
           </button>
         </div>
-        <button class="tip-pill" @click="showStatusHelp = true"><el-icon><WarningFilled /></el-icon><span>业务操作说明</span></button>
+        <button class="tip-pill" @click="showStatusHelp = true"><el-icon><QuestionFilled /></el-icon><span>业务操作说明</span></button>
       </div>
       <div class="toolbar">
         <div class="left">
@@ -77,7 +77,7 @@
       <div class="table-wrap">
         <el-table ref="tableRef" v-loading="loading" :data="planList" border @selection-change="handleSelectionChange" @header-dragend="onHeaderDragEnd" class="app-table">
           <el-table-column type="selection" width="55" align="center" />
-          <el-table-column type="index" label="序号" :width="colWidth('序号', 70)" resizable align="center" />
+          <el-table-column type="index" label="序号" :width="colWidth('序号', 85)" resizable align="center" />
           <el-table-column label="计划编号" prop="planNo" :width="colWidth('planNo', 170)" resizable v-if="columns.planNo.visible">
             <template #default="scope"><span class="col-mono">{{ scope.row.planNo }}</span></template>
           </el-table-column>
@@ -94,7 +94,10 @@
             <template #default="scope">{{ (scope.row.planFinish || '-').substring(0, 10) }}</template>
           </el-table-column>
           <el-table-column label="优先级" prop="priority" :width="colWidth('优先级', 80)" resizable align="center" v-if="columns.priority.visible">
-            <template #default="scope"><dict-tag :options="aps_priority" :value="scope.row.priority" /></template>
+            <template #default="scope">
+              <span v-if="scope.row.priority" class="badge" :class="priorityBadgeClass(scope.row.priority)"><span class="dot"></span>{{ priorityLabel(scope.row.priority) }}</span>
+              <span v-else class="text-muted">-</span>
+            </template>
           </el-table-column>
           <el-table-column label="计划状态" prop="planStatus" :width="colWidth('planStatus', 100)" resizable align="center" v-if="columns.planStatus.visible">
             <template #default="scope">
@@ -202,21 +205,130 @@
     </el-dialog>
 
     <!-- ===== 业务操作说明对话框 ===== -->
-    <el-dialog v-model="showStatusHelp" title="生产计划业务操作说明" width="720px" append-to-body>
+    <el-dialog v-model="showStatusHelp" title="生产计划业务操作说明" width="820px" append-to-body>
       <div class="status-help-content">
-        <h4>一、状态流转图</h4>
-        <div class="status-flow">
-          <div class="flow-item"><el-tag type="primary">编制中</el-tag><el-icon class="flow-arrow"><ArrowRight /></el-icon></div>
-          <div class="flow-item"><el-tag type="warning">已下发</el-tag><el-icon class="flow-arrow"><ArrowRight /></el-icon></div>
-          <div class="flow-item"><el-tag>执行中</el-tag><el-icon class="flow-arrow"><ArrowRight /></el-icon></div>
-          <div class="flow-item"><el-tag type="success">已完成</el-tag></div>
+        <!-- 一、业务释义 -->
+        <h4>一、业务释义</h4>
+        <div class="highlight-card highlight-primary">
+          <div class="highlight-card-title">什么是生产计划？</div>
+          <div class="highlight-card-body">
+            <strong>生产计划（Production Plan）</strong>是衔接「待排产需求」与「生产工单」的中间单据：明确生产什么产品、生产多少、什么时间开始与完工，经评审确认后一键「下发」生成 APS 生产工单（AP 前缀）。<br/><br/>
+            计划编号由系统按 <strong>JH + 日期 + 流水号</strong> 规则自动生成；下发时按产品编码自动引用最新生效工艺并快照版本号，保障车间执行与工艺受控版本一致。
+          </div>
         </div>
-        <h4>二、业务规则</h4>
+
+        <!-- 二、状态流转图 -->
+        <h4>二、状态流转图</h4>
+        <div class="status-flow">
+          <div class="flow-item">
+            <el-tag type="info">编制中</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag size="small" type="primary">点击「下发」</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+          </div>
+          <div class="flow-item">
+            <el-tag type="primary">已下发</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag size="small" type="primary">首单报工</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+          </div>
+          <div class="flow-item">
+            <el-tag type="warning">执行中</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag size="small" type="primary">完工联动</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+          </div>
+          <div class="flow-item">
+            <el-tag type="success">已完成</el-tag>
+          </div>
+        </div>
+        <div class="status-flow" style="margin-top: 8px;">
+          <div class="flow-item">
+            <el-tag type="info">编制中</el-tag>
+            <el-tag size="small" type="info">或</el-tag>
+            <el-tag type="primary">已下发</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag size="small" type="primary">点击「取消」</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag type="danger">已取消</el-tag>
+            <el-tag size="small" type="info">异常终止</el-tag>
+          </div>
+        </div>
+
+        <!-- 三、各状态说明 -->
+        <h4>三、各状态说明</h4>
         <el-descriptions :column="1" border>
-          <el-descriptions-item label="来源">待排产需求「转计划」生成或手工新增；数量来源需求时自动累计已转数量</el-descriptions-item>
-          <el-descriptions-item label="下发">一键生成生产工单，按产品编码自动引用最新生效工艺并快照版本号；下发后计划不可修改</el-descriptions-item>
-          <el-descriptions-item label="修改/取消">编制中/已下发可修改（变更留痕）；取消时联动关闭未开工工单；完工日期必须晚于开始日期</el-descriptions-item>
+          <el-descriptions-item label="编制中">计划创建后的初始状态。可修改、取消、删除；确认无误后点击「下发」生成生产工单</el-descriptions-item>
+          <el-descriptions-item label="已下发">已生成生产工单（AP 前缀），工单按产品编码自动引用最新生效工艺并快照版本号。计划仍可修改（变更留痕）；取消时联动关闭未开工工单</el-descriptions-item>
+          <el-descriptions-item label="执行中">工单已开工报工，系统自动联动置此状态。计划不可再修改数量与工艺口径，进度在「生产进度看板」跟踪</el-descriptions-item>
+          <el-descriptions-item label="已完成">工单累计完成量达到工单数量自动完工，计划联动置此状态，闭环结束</el-descriptions-item>
+          <el-descriptions-item label="已取消">计划被取消的终态；已下发的联动关闭未开工工单，执行中/已完成工单不受影响</el-descriptions-item>
         </el-descriptions>
+
+        <!-- 四、新增/修改表单填写指南 -->
+        <h4>四、新增/修改表单填写指南</h4>
+        <div class="highlight-card highlight-warning">
+          <div class="highlight-card-title">新增/修改表单</div>
+          <div class="highlight-card-body">
+            <p>• <strong>计划编号：</strong>保存后由系统按 JH 规则自动生成，不可修改</p>
+            <p>• <strong>产品编码：</strong>须与工艺档案的产品编码一致，下发时按此引用生效工艺<span style="color: #f56c6c;">*必填</span></p>
+            <p>• <strong>产品名称：</strong>来源需求时自动带出；手工新增时必填<span style="color: #f56c6c;">*必填</span></p>
+            <p>• <strong>计划数量：</strong>本计划的生产总量，必须大于 0；来源需求时不能超过剩余未转数量<span style="color: #f56c6c;">*必填</span></p>
+            <p>• <strong>计划开始/完工：</strong>计划起止日期，完工日期必须晚于开始日期<span style="color: #f56c6c;">*必填</span></p>
+            <p>• <strong>优先级：</strong>普通/加急/特急，影响执行排序</p>
+          </div>
+        </div>
+        <div class="highlight-card highlight-warning" style="margin-top: 12px;">
+          <div class="highlight-card-title">下发与取消弹窗</div>
+          <div class="highlight-card-body">
+            <p>• <strong>下发：</strong>一键生成 APS 生产工单，工单数量取计划数量；下发后计划不可再修改（如需调整先修改计划再下发）</p>
+            <p>• <strong>取消原因：</strong>取消已下发计划时必填，将留痕到变更记录并联动关闭未开工工单</p>
+          </div>
+        </div>
+
+        <!-- 五、核心业务规则 -->
+        <h4>五、核心业务规则</h4>
+        <div class="highlight-card highlight-primary">
+          <div class="highlight-card-title">下发与联动规则</div>
+          <div class="highlight-card-body">
+            <p>• <strong>工艺快照：</strong>下发时按产品编码取「已发布」工艺的最新生效版本，写入工单工艺编号与版本号；未配置工艺不阻断下发，工单工艺留空并提示</p>
+            <p>• <strong>变更留痕：</strong>计划的新增、修改、下发、取消均自动写入「变更记录」，生产、仓储、采购岗位可追溯</p>
+            <p>• <strong>状态联动：</strong>工单首次报工 → 计划「执行中」；工单全部完工 → 计划「已完成」；取消计划 → 联动关闭未开工工单</p>
+          </div>
+        </div>
+        <div class="highlight-card highlight-danger" style="margin-top: 12px;">
+          <div class="highlight-card-title">重要提醒</div>
+          <div class="highlight-card-body">
+            <p>下发动作<strong>不可逆生成工单</strong>：下发前请核对产品编码（决定工艺引用）、计划数量与起止日期；工单工艺为快照版本，后续工艺升版不影响已下发工单。</p>
+          </div>
+        </div>
+
+        <!-- 六、管控说明 -->
+        <h4>六、管控说明</h4>
+        <div class="highlight-card highlight-success">
+          <div class="highlight-card-title">数据权限与流程衔接</div>
+          <div class="highlight-card-body">
+            <p>• 计划列表按<strong>部门数据权限</strong>过滤；「新增/修改/下发/取消/删除/导出」按钮按菜单权限（aps:plan:*）控制显隐</p>
+            <p>• 计划来源于「待排产需求」转计划或手工新增；下发后的工单在「生产工单」页面维护执行</p>
+          </div>
+        </div>
+
+        <!-- 七、业务操作流程 -->
+        <h4>七、业务操作流程</h4>
+        <el-timeline>
+          <el-timeline-item type="primary" :hollow="true">
+            <strong>编制计划：</strong>从「待排产需求」点「转计划」生成，或本页「手工新增」；编号自动生成，核对产品编码与起止日期
+          </el-timeline-item>
+          <el-timeline-item type="warning" :hollow="true">
+            <strong>评审调整：</strong>编制中/已下发状态可修改计划内容（自动留痕）；确认无误后准备下发
+          </el-timeline-item>
+          <el-timeline-item type="success" :hollow="true">
+            <strong>下发工单：</strong>点击「下发」一键生成 APS 生产工单并快照生效工艺版本；计划转「已下发」
+          </el-timeline-item>
+          <el-timeline-item type="info" :hollow="true">
+            <strong>进度跟踪：</strong>工单报工自动联动计划状态；执行偏差时可「取消」计划并联动关闭未开工工单
+          </el-timeline-item>
+        </el-timeline>
       </div>
       <template #footer><el-button type="primary" @click="showStatusHelp = false">我知道了</el-button></template>
     </el-dialog>
@@ -227,7 +339,7 @@
 import { listPlan, getPlan, addPlan, updatePlan, delPlan, issuePlan, cancelPlan } from '@/api/aps/index'
 import { fetchAllPages, downloadXlsx } from '@/utils/csvExport'
 import { useColumnResize } from '@/composables/useColumnResize'
-import { ArrowDown, ArrowRight, Delete, Download, RefreshLeft, Search, Filter, WarningFilled } from '@element-plus/icons-vue'
+import { ArrowDown, ArrowRight, Delete, Download, QuestionFilled, RefreshLeft, Search, Filter } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()
 const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('aps_plan_index')
@@ -302,9 +414,11 @@ function getList() {
 
 function statusLabel(status) { const item = aps_plan_status.value.find(d => d.value == status); return item ? item.label : '-' }
 function statusBadgeClass(status) { const item = aps_plan_status.value.find(d => d.value == status); const map = { 'info': 'gray', 'success': 'green', 'danger': 'red', 'warning': 'amber', 'primary': 'blue' }; return map[item ? item.listClass : ''] || 'gray' }
+function priorityLabel(priority) { const item = aps_priority.value.find(d => d.value == priority); return item ? item.label : '-' }
+function priorityBadgeClass(priority) { const item = aps_priority.value.find(d => d.value == priority); const map = { 'info': 'gray', 'success': 'green', 'danger': 'red', 'warning': 'amber', 'primary': 'blue' }; return map[item ? item.listClass : ''] || 'gray' }
 function statusTabClass(value) { return { '0': 'tab-draft', '1': 'tab-final', '2': '', '3': 'tab-final', '4': 'tab-stopped' }[value] || '' }
 
-function handleQuery() { queryParams.value.pageNum = 1; getList(); loadStatusCounts() }
+function handleQuery() { showAdvanced.value = false; queryParams.value.pageNum = 1; getList(); loadStatusCounts() }
 
 function resetQuery() {
   queryParams.value.planNo = undefined

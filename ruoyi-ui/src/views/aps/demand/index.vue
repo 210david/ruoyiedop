@@ -57,7 +57,7 @@
             <span class="dot"></span><span>{{ d.label }}</span><span class="count">{{ statusCounts[d.value] || 0 }}</span>
           </button>
         </div>
-        <button class="tip-pill" @click="showStatusHelp = true"><el-icon><WarningFilled /></el-icon><span>业务操作说明</span></button>
+        <button class="tip-pill" @click="showStatusHelp = true"><el-icon><QuestionFilled /></el-icon><span>业务操作说明</span></button>
       </div>
       <div class="toolbar">
         <div class="left">
@@ -80,7 +80,7 @@
       <div class="table-wrap">
         <el-table ref="tableRef" v-loading="loading" :data="demandList" border @selection-change="handleSelectionChange" @header-dragend="onHeaderDragEnd" class="app-table">
           <el-table-column type="selection" width="55" align="center" />
-          <el-table-column type="index" label="序号" key="序号" :width="colWidth('序号', 70)" resizable align="center" />
+          <el-table-column type="index" label="序号" key="序号" :width="colWidth('序号', 85)" resizable align="center" />
           <el-table-column label="需求单号" prop="demandNo" key="demandNo" :width="colWidth('demandNo', 170)" resizable v-if="columns.demandNo.visible">
             <template #default="scope"><span class="col-mono">{{ scope.row.demandNo }}</span></template>
           </el-table-column>
@@ -189,28 +189,115 @@
     </el-dialog>
 
     <!-- ===== 业务操作说明对话框 ===== -->
-    <el-dialog v-model="showStatusHelp" title="待排产需求业务操作说明" width="720px" append-to-body>
+    <el-dialog v-model="showStatusHelp" title="待排产需求业务操作说明" width="820px" append-to-body>
       <div class="status-help-content">
-        <h4>一、状态流转图</h4>
+        <!-- 一、业务释义 -->
+        <h4>一、业务释义</h4>
+        <div class="highlight-card highlight-primary">
+          <div class="highlight-card-title">什么是待排产需求？</div>
+          <div class="highlight-card-body">
+            <strong>待排产需求</strong>是计划排程的入口单据：营销模块销售订单发货/完成后，系统按订单明细自动生成待排产需求；线下急单也可手工录入。每条需求记录客户、产品、订单数量、交货日期与出口标记，经「转生产计划」进入排产流程。<br/><br/>
+            需求以<strong>订单明细行</strong>为粒度、以 order_item_id 幂等去重，同一明细不会重复生成；这是制造业「以销定产」的第一环，保障排产数量与销售承诺一致。
+          </div>
+        </div>
+
+        <!-- 二、状态流转图 -->
+        <h4>二、状态流转图</h4>
         <div class="status-flow">
           <div class="flow-item">
             <el-tag type="warning">待排产</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag size="small" type="primary">点击「转计划」</el-tag>
             <el-icon class="flow-arrow"><ArrowRight /></el-icon>
           </div>
           <div class="flow-item">
             <el-tag type="success">已转计划</el-tag>
           </div>
         </div>
-        <h4>二、业务规则</h4>
+        <div class="status-flow" style="margin-top: 8px;">
+          <div class="flow-item">
+            <el-tag type="warning">待排产</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag size="small" type="primary">点击「删除」</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag type="danger">已删除</el-tag>
+            <el-tag size="small" type="info">异常终止</el-tag>
+          </div>
+        </div>
+
+        <!-- 三、各状态说明 -->
+        <h4>三、各状态说明</h4>
         <el-descriptions :column="1" border>
-          <el-descriptions-item label="同步销售订单">点击「同步销售订单」，系统从营销模块拉取已发货/已完成订单明细，自动生成待排产需求；同一订单明细不重复生成</el-descriptions-item>
-          <el-descriptions-item label="转生产计划">选择需求行点击「转生产计划」，填写计划数量（不超过剩余未转数量）、计划起止日期后生成生产计划；数量转满后需求自动置「已转计划」</el-descriptions-item>
-          <el-descriptions-item label="手工新增">线下急单可通过「手工新增」直接录入待排产需求</el-descriptions-item>
+          <el-descriptions-item label="待排产">需求创建后的初始状态（含销售订单同步与手工新增）。可修改、删除；剩余未转数量大于 0 时可点「转计划」分批生成生产计划</el-descriptions-item>
+          <el-descriptions-item label="已转计划">累计转计划数量已达订单数量，系统自动置为此状态。单据保留用于追溯，不允许再转计划，也不允许删除</el-descriptions-item>
         </el-descriptions>
-        <h4>三、后续流程</h4>
+
+        <!-- 四、新增/修改表单填写指南 -->
+        <h4>四、新增/修改表单填写指南</h4>
+        <div class="highlight-card highlight-warning">
+          <div class="highlight-card-title">手工新增/修改表单</div>
+          <div class="highlight-card-body">
+            <p>• <strong>产品名称：</strong>线下急单的产品名称，用于工单与工艺匹配<span style="color: #f56c6c;">*必填</span></p>
+            <p>• <strong>产品编码：</strong>须与工艺档案的产品编码一致，下发工单时按此引用生效工艺</p>
+            <p>• <strong>客户名称：</strong>需求来源客户，便于按客户跟踪交付</p>
+            <p>• <strong>订单数量：</strong>本需求的生产总量，转计划数量不能超过它<span style="color: #f56c6c;">*必填</span></p>
+            <p>• <strong>交货日期：</strong>客户要求的交付日期，作为排产与逾期预警依据</p>
+            <p>• <strong>出口订单：</strong>开关打开后需求标记为出口单，看板可按订单类型筛选</p>
+          </div>
+        </div>
+        <div class="highlight-card highlight-warning" style="margin-top: 12px;">
+          <div class="highlight-card-title">转生产计划弹窗</div>
+          <div class="highlight-card-body">
+            <p>• <strong>计划数量：</strong>默认带出剩余未转数量，可改小实现分批转计划，不能超过剩余量<span style="color: #f56c6c;">*必填</span></p>
+            <p>• <strong>优先级：</strong>普通/加急/特急，影响下发与执行顺序</p>
+            <p>• <strong>计划开始/计划完工：</strong>计划起止日期，默认完工日期带出需求交货日期</p>
+          </div>
+        </div>
+
+        <!-- 五、核心业务规则 -->
+        <h4>五、核心业务规则</h4>
+        <div class="highlight-card highlight-primary">
+          <div class="highlight-card-title">同步与转计划规则</div>
+          <div class="highlight-card-body">
+            <p>• <strong>同步口径：</strong>仅拉取营销模块「已发货/已完成」的审核通过订单明细；同一订单明细以明细行ID幂等去重，已同步的自动跳过</p>
+            <p>• <strong>剩余量校验：</strong>转计划数量不得超过「订单数量 − 已转计划」；后端再次校验，防止超转</p>
+            <p>• <strong>自动累计：</strong>转计划成功后自动累计已转数量，转满自动置「已转计划」</p>
+            <p>• <strong>删除保护：</strong>已转计划的需求不允许删除，保障计划源头可追溯</p>
+          </div>
+        </div>
+        <div class="highlight-card highlight-danger" style="margin-top: 12px;">
+          <div class="highlight-card-title">重要提醒</div>
+          <div class="highlight-card-body">
+            <p>产品编码是工单引用工艺的唯一纽带：编码填写错误会导致下发工单时<strong>引用不到生效工艺</strong>，请与工艺档案保持一致。</p>
+          </div>
+        </div>
+
+        <!-- 六、管控说明 -->
+        <h4>六、管控说明</h4>
+        <div class="highlight-card highlight-success">
+          <div class="highlight-card-title">数据权限与流程衔接</div>
+          <div class="highlight-card-body">
+            <p>• 需求列表按<strong>部门数据权限</strong>过滤，仅可见本部门（含授权范围）的需求</p>
+            <p>• 「同步销售订单」「手工新增」「转计划」「删除」「导出」按钮均按菜单权限（aps:demand:*）控制显隐</p>
+            <p>• 需求转出的计划在「生产计划」页面维护；计划下发后生成生产工单并自动引用生效工艺</p>
+          </div>
+        </div>
+
+        <!-- 七、业务操作流程 -->
+        <h4>七、业务操作流程</h4>
         <el-timeline>
-          <el-timeline-item type="primary" :hollow="true"><strong>生产计划：</strong>转出的计划在「生产计划」页面维护，评审后点击「下发」生成生产工单</el-timeline-item>
-          <el-timeline-item type="success" :hollow="true"><strong>生产工单：</strong>工单自动引用该产品的生效工艺，执行进度在生产进度看板可视化</el-timeline-item>
+          <el-timeline-item type="primary" :hollow="true">
+            <strong>同步/录入需求：</strong>点击「同步销售订单」批量拉取已发货订单明细，或「手工新增」录入线下急单，需求单号自动生成
+          </el-timeline-item>
+          <el-timeline-item type="warning" :hollow="true">
+            <strong>核对需求：</strong>检查产品编码与交货日期，必要时修改或删除错误需求
+          </el-timeline-item>
+          <el-timeline-item type="success" :hollow="true">
+            <strong>转生产计划：</strong>选择需求行点「转计划」，确认计划数量与起止日期后生成计划；数量转满自动置「已转计划」
+          </el-timeline-item>
+          <el-timeline-item type="info" :hollow="true">
+            <strong>后续跟踪：</strong>到「生产计划」页面评审下发；工单执行进度在「生产进度看板」可视化跟踪
+          </el-timeline-item>
         </el-timeline>
       </div>
       <template #footer><el-button type="primary" @click="showStatusHelp = false">我知道了</el-button></template>
@@ -222,7 +309,7 @@
 import { listDemand, getDemand, syncDemand, addDemand, updateDemand, delDemand, addPlan } from '@/api/aps/index'
 import { fetchAllPages, downloadXlsx } from '@/utils/csvExport'
 import { useColumnResize } from '@/composables/useColumnResize'
-import { ArrowDown, ArrowRight, Delete, Download, RefreshLeft, Search, Filter, WarningFilled } from '@element-plus/icons-vue'
+import { ArrowDown, ArrowRight, Delete, Download, QuestionFilled, RefreshLeft, Search, Filter } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()
 const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('aps_demand_index')
@@ -305,7 +392,7 @@ function statusLabel(status) { const item = aps_demand_status.value.find(d => d.
 function statusBadgeClass(status) { const item = aps_demand_status.value.find(d => d.value == status); const map = { 'info': 'gray', 'success': 'green', 'danger': 'red', 'warning': 'amber', 'primary': 'blue' }; return map[item ? item.listClass : ''] || 'gray' }
 function statusTabClass(value) { return value === '0' ? 'tab-draft' : (value === '1' ? 'tab-final' : 'tab-stopped') }
 
-function handleQuery() { queryParams.value.pageNum = 1; getList(); loadStatusCounts() }
+function handleQuery() { showAdvanced.value = false; queryParams.value.pageNum = 1; getList(); loadStatusCounts() }
 
 function resetQuery() {
   queryParams.value.demandNo = undefined

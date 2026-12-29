@@ -55,7 +55,7 @@
             <span class="dot"></span><span>{{ d.label }}</span><span class="count">{{ statusCounts[d.value] || 0 }}</span>
           </button>
         </div>
-        <button class="tip-pill" @click="showStatusHelp = true"><el-icon><WarningFilled /></el-icon><span>业务操作说明</span></button>
+        <button class="tip-pill" @click="showStatusHelp = true"><el-icon><QuestionFilled /></el-icon><span>业务操作说明</span></button>
       </div>
       <div class="toolbar">
         <div class="left">
@@ -68,7 +68,7 @@
 
       <div class="table-wrap">
         <el-table ref="tableRef" v-loading="loading" :data="woList" border @header-dragend="onHeaderDragEnd" class="app-table">
-          <el-table-column type="index" label="序号" :width="colWidth('序号', 70)" resizable align="center" />
+          <el-table-column type="index" label="序号" :width="colWidth('序号', 85)" resizable align="center" />
           <el-table-column label="工单号" prop="woNo" :width="colWidth('woNo', 170)" resizable v-if="columns.woNo.visible">
             <template #default="scope"><span class="col-mono">{{ scope.row.woNo }}</span></template>
           </el-table-column>
@@ -268,21 +268,137 @@
     </el-dialog>
 
     <!-- ===== 业务操作说明对话框 ===== -->
-    <el-dialog v-model="showStatusHelp" title="生产工单业务操作说明" width="720px" append-to-body>
+    <el-dialog v-model="showStatusHelp" title="生产工单业务操作说明" width="820px" append-to-body>
       <div class="status-help-content">
-        <h4>一、状态流转图</h4>
-        <div class="status-flow">
-          <div class="flow-item"><el-tag type="primary">已下发</el-tag><el-icon class="flow-arrow"><ArrowRight /></el-icon></div>
-          <div class="flow-item"><el-tag type="warning">执行中</el-tag><el-icon class="flow-arrow"><ArrowRight /></el-icon></div>
-          <div class="flow-item"><el-tag type="success">已完成</el-tag></div>
+        <!-- 一、业务释义 -->
+        <h4>一、业务释义</h4>
+        <div class="highlight-card highlight-primary">
+          <div class="highlight-card-title">什么是生产工单？</div>
+          <div class="highlight-card-body">
+            <strong>生产工单（Work Order）</strong>是生产执行的最小管控单元：由「生产计划」下发自动生成（AP 前缀，与生产管控 mms 工单区分），携带工单数量、计划起止日期与<strong>生效工艺快照</strong>（工艺编号 + 版本号），车间按工单调取该工艺组织生产并逐次报工。<br/><br/>
+            工单进度同时支撑两条链路：页面内「报工」手工维护；外部执行侧经 <strong>/openapi/aps 开放接口</strong>（X-API-Key 鉴权）回传进度，实现与 MES 终端/采集网关的数据打通。
+          </div>
         </div>
-        <h4>二、业务规则</h4>
+
+        <!-- 二、状态流转图 -->
+        <h4>二、状态流转图</h4>
+        <div class="status-flow">
+          <div class="flow-item">
+            <el-tag type="primary">已下发</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag size="small" type="primary">首次报工</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+          </div>
+          <div class="flow-item">
+            <el-tag type="warning">执行中</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag size="small" type="primary">累计达标</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+          </div>
+          <div class="flow-item">
+            <el-tag type="success">已完成</el-tag>
+          </div>
+        </div>
+        <div class="status-flow" style="margin-top: 8px;">
+          <div class="flow-item">
+            <el-tag type="primary">已下发</el-tag>
+            <el-tag size="small" type="info">或</el-tag>
+            <el-tag type="warning">执行中</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag size="small" type="primary">点击「关闭」</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+          </div>
+          <div class="flow-item">
+            <el-tag type="info">已关闭</el-tag>
+            <el-tag size="small" type="info">异常终止</el-tag>
+          </div>
+        </div>
+        <div class="status-flow" style="margin-top: 8px;">
+          <div class="flow-item">
+            <el-tag type="primary">已下发</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag size="small" type="primary">作废（未开工）</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag type="danger">已作废</el-tag>
+          </div>
+        </div>
+
+        <!-- 三、各状态说明 -->
+        <h4>三、各状态说明</h4>
         <el-descriptions :column="1" border>
-          <el-descriptions-item label="工单生成">工单由「生产计划」下发自动生成（AP 前缀），不提供手工建单入口</el-descriptions-item>
-          <el-descriptions-item label="工艺引用">下发时按产品编码自动引用最新生效工艺并快照版本号；车间按工单调取该工艺执行</el-descriptions-item>
-          <el-descriptions-item label="进度回传">报工累计完成量；首次报工写实际开工；累计数量达到工单数量自动完工并联动计划状态；累计报工不得超过工单数量</el-descriptions-item>
-          <el-descriptions-item label="开放接口">生产执行侧可经 POST /open/aps/progress 回传进度（无需登录会话，按 API 鉴权）</el-descriptions-item>
+          <el-descriptions-item label="已下发">工单由计划下发自动生成后的初始状态，不提供手工建单入口。可修改、报工、关闭、作废、删除</el-descriptions-item>
+          <el-descriptions-item label="执行中">首次报工自动写入实际开工时间并置此状态。可继续报工、修改、关闭；不可删除</el-descriptions-item>
+          <el-descriptions-item label="已完成">累计合格+不合格数量达到工单数量时自动完工并写实际完工时间，同时联动计划状态。单据保留用于追溯</el-descriptions-item>
+          <el-descriptions-item label="已关闭">因计划取消、返工终止等原因关闭的工单（关闭原因必填留痕）。不允许再报工</el-descriptions-item>
+          <el-descriptions-item label="已作废">仅「已下发」未开工工单允许作废；作废原因留痕，不再执行</el-descriptions-item>
         </el-descriptions>
+
+        <!-- 四、修改/报工表单填写指南 -->
+        <h4>四、修改/报工表单填写指南</h4>
+        <div class="highlight-card highlight-warning">
+          <div class="highlight-card-title">修改工单表单</div>
+          <div class="highlight-card-body">
+            <p>• <strong>工单号：</strong>系统生成（AP 前缀），不可修改</p>
+            <p>• <strong>工单数量：</strong>必须大于 0；已完工/已关闭/已作废工单不可修改<span style="color: #f56c6c;">*必填</span></p>
+            <p>• <strong>计划开始/完工：</strong>调整执行窗口，逾期未完工工单在看板标红</p>
+            <p>• <strong>备注：</strong>填写修改原因，自动留痕到变更记录</p>
+          </div>
+        </div>
+        <div class="highlight-card highlight-warning" style="margin-top: 12px;">
+          <div class="highlight-card-title">报工表单</div>
+          <div class="highlight-card-body">
+            <p>• <strong>工序名称：</strong>本次报工对应工序（如烘干/包装），用于工序进度汇总<span style="color: #f56c6c;">*必填</span></p>
+            <p>• <strong>合格数量：</strong>本次报工合格数量，必须大于 0<span style="color: #f56c6c;">*必填</span></p>
+            <p>• <strong>不合格数量：</strong>本次不合格数量，默认 0</p>
+            <p>• <strong>报工人：</strong>默认当前登录用户，开放接口回传时可传执行端人员</p>
+          </div>
+        </div>
+
+        <!-- 五、核心业务规则 -->
+        <h4>五、核心业务规则</h4>
+        <div class="highlight-card highlight-primary">
+          <div class="highlight-card-title">报工与完工联动规则</div>
+          <div class="highlight-card-body">
+            <p>• <strong>累计更新：</strong>每次报工累加工单完成量与不合格量；首次报工写实际开工时间</p>
+            <p>• <strong>超量阻断：</strong>累计报工（合格+不合格）不得超过工单数量，超出时后端阻断并提示核对</p>
+            <p>• <strong>自动完工：</strong>累计数量达到工单数量时自动完工（写实际完工时间）并联动计划「已完成」</p>
+            <p>• <strong>工艺快照：</strong>工单引用的工艺编号+版本号为下发时快照，工艺后续升版不影响在制工单</p>
+          </div>
+        </div>
+        <div class="highlight-card highlight-danger" style="margin-top: 12px;">
+          <div class="highlight-card-title">重要提醒</div>
+          <div class="highlight-card-body">
+            <p>工单关闭/作废为<strong>异常终止动作</strong>，需填写原因并留痕；已关闭/已作废工单不允许再报工，请谨慎操作。</p>
+          </div>
+        </div>
+
+        <!-- 六、开放接口与管控说明 -->
+        <h4>六、开放接口与管控说明</h4>
+        <div class="highlight-card highlight-success">
+          <div class="highlight-card-title">开放接口与权限管控</div>
+          <div class="highlight-card-body">
+            <p>• <strong>开放接口：</strong>生产执行侧经 POST /openapi/aps/progress 回传进度（按工单号先查 GET /openapi/aps/wo/{woNo} 获取工单ID），X-API-Key 鉴权，无需登录会话</p>
+            <p>• <strong>数据权限：</strong>工单列表按部门数据权限过滤；报工/修改/关闭/作废/删除按钮按菜单权限（aps:wo:*）控制显隐</p>
+            <p>• <strong>进度留痕：</strong>每次进度回传（手工与接口）均写入变更记录，可按工单号追溯完整报工历史</p>
+          </div>
+        </div>
+
+        <!-- 七、业务操作流程 -->
+        <h4>七、业务操作流程</h4>
+        <el-timeline>
+          <el-timeline-item type="primary" :hollow="true">
+            <strong>工单生成：</strong>「生产计划」评审后点「下发」自动生成工单，无需手工建单；可点「详情」核对工艺引用与版本
+          </el-timeline-item>
+          <el-timeline-item type="warning" :hollow="true">
+            <strong>车间报工：</strong>执行中逐工序点「报工」录入合格/不合格数量；外部设备经开放接口同步回传
+          </el-timeline-item>
+          <el-timeline-item type="success" :hollow="true">
+            <strong>自动完工：</strong>累计数量达到工单数量自动完工并联动计划；看板实时展示完成进度与逾期预警
+          </el-timeline-item>
+          <el-timeline-item type="danger" :hollow="true">
+            <strong>异常处理：</strong>无法继续执行时点「关闭」并填写原因；未开工工单可「作废」；全部动作留痕可追溯
+          </el-timeline-item>
+        </el-timeline>
       </div>
       <template #footer><el-button type="primary" @click="showStatusHelp = false">我知道了</el-button></template>
     </el-dialog>
@@ -292,7 +408,7 @@
 <script setup name="ApsWorkOrder">
 import { listWo, getWo, updateWo, delWo, closeWo, reportProgress, listProgress, processProgress } from '@/api/aps/index'
 import { useColumnResize } from '@/composables/useColumnResize'
-import { ArrowDown, Delete, RefreshLeft, Search, Filter, WarningFilled } from '@element-plus/icons-vue'
+import { ArrowDown, Delete, QuestionFilled, RefreshLeft, Search, Filter } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()
 const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('aps_wo_index')
@@ -380,7 +496,7 @@ function statusLabel(status) { const item = aps_wo_status.value.find(d => d.valu
 function statusBadgeClass(status) { const item = aps_wo_status.value.find(d => d.value == status); const map = { 'info': 'gray', 'success': 'green', 'danger': 'red', 'warning': 'amber', 'primary': 'blue' }; return map[item ? item.listClass : ''] || 'gray' }
 function statusTabClass(value) { return { '0': 'tab-draft', '1': '', '2': 'tab-final', '3': 'tab-stopped', '4': 'tab-stopped' }[value] || '' }
 
-function handleQuery() { queryParams.value.pageNum = 1; getList(); loadStatusCounts() }
+function handleQuery() { showAdvanced.value = false; queryParams.value.pageNum = 1; getList(); loadStatusCounts() }
 
 function resetQuery() {
   queryParams.value.woNo = undefined
