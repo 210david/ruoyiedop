@@ -11,6 +11,32 @@
       <AppState v-else-if="failed" type="error" :text="errorText" @retry="load" />
 
       <template v-else>
+        <!-- 概览卡：标题 + 紧急程度 + 流程编号 + 发起人 + 当前节点（对齐 flow-detail-v1.html .ov） -->
+        <section class="ov-card edop-panel">
+          <div class="ov-top">
+            <h2 class="ov-title">{{ detailTitle }}</h2>
+            <span
+              v-if="ovUrgency.label"
+              class="wms-tag"
+              :style="tagStyle({ tone: ovUrgency.tone })"
+            >
+              {{ ovUrgency.label }}
+            </span>
+          </div>
+          <p class="ov-meta">
+            {{ processName || '未知流程' }}
+            <template v-if="ovProcessNo"> · 编号 <b class="ov-mono">{{ ovProcessNo }}</b></template>
+          </p>
+          <p class="ov-meta">
+            {{ ovStarter }}<template v-if="ovStartTime"> · 提交于 {{ formatFullTime(ovStartTime) }}</template>
+          </p>
+          <div v-if="ovCurrent" class="ov-cur">
+            <span class="ov-cur-label">当前节点</span>
+            <span class="ov-cur-value">{{ ovCurrent }}</span>
+            <span v-if="isTask && !resubmitMode" class="ov-cur-flag"><i class="ov-pulse" />待我处理</span>
+          </div>
+        </section>
+
         <section class="flow-card edop-panel">
           <div class="card-head">
             <h3 class="card-title">{{ formGroups.length === 1 ? formGroups[0].title : '表单信息' }}</h3>
@@ -704,6 +730,31 @@ function tagStyle(meta: { tone: Tone }) {
   return { color: tonePalette[meta.tone].color, background: tonePalette[meta.tone].bg }
 }
 
+/* ===== 概览卡（呈现层）：状态/紧急度/编号/发起人/当前节点（与 PC 详情同口径） ===== */
+const ovUrgency = computed<{ label: string; tone: Tone }>(() => {
+  const raw = String(flowInstance.value?.urgency || variables.value.urgency || '')
+  if (raw === '2') return { label: '紧急', tone: 'danger' }
+  if (raw === '3') return { label: '特急', tone: 'danger' }
+  return { label: '', tone: 'neutral' }
+})
+
+const ovProcessNo = computed(() => String(flowInstance.value?.processNo || variables.value.processNo || ''))
+
+const ovStarter = computed(() => {
+  const row = flowInstance.value
+  if (!row?.startUserName && !taskForm.value) return ''
+  return row?.startUserName || ''
+})
+
+const ovStartTime = computed(() => flowInstance.value?.startTime || '')
+
+const ovCurrent = computed(() => {
+  const row = flowInstance.value
+  if (row?.status === 'completed') return '流程已结束'
+  if (row?.status === 'canceled') return '流程已中断'
+  return row?.currentActivityName || ''
+})
+
 function tagColor(tone: Tone) {
   return tonePalette[tone].color
 }
@@ -1381,9 +1432,9 @@ onMounted(load)
   padding: 10px var(--edop-space-12);
   font-size: 11px;
   line-height: 1.5;
-  color: var(--edop-color-warning);
-  background: rgba(230, 162, 60, 0.1);
-  border: 1px solid rgba(230, 162, 60, 0.24);
+  color: var(--edop-text-2);
+  background: rgba(110, 159, 232, 0.08);
+  border: 1px solid rgba(110, 159, 232, 0.14);
   border-radius: var(--edop-radius-8);
 }
 
@@ -1609,7 +1660,7 @@ onMounted(load)
 .tl-receiver {
   margin-top: 4px;
   font-size: 11px;
-  color: var(--edop-color-primary, #4f8bff);
+  color: var(--edop-color-primary-lift);
   overflow-wrap: anywhere;
 }
 
@@ -1617,7 +1668,7 @@ onMounted(load)
   margin-top: 4px;
   padding: 0;
   font-size: 11px;
-  color: var(--edop-color-primary, #4f8bff);
+  color: var(--edop-color-primary-lift);
   background: none;
   border: none;
 }
@@ -1647,7 +1698,7 @@ onMounted(load)
   padding: 0;
   font-family: inherit;
   font-size: var(--edop-font-size-12);
-  color: #bfe0ff;
+  color: var(--edop-color-primary-lift);
   background: none;
   border: none;
 }
@@ -1741,7 +1792,7 @@ onMounted(load)
   justify-content: flex-end;
   gap: 8px;
   padding: 8px var(--edop-space-12) calc(var(--edop-safe-area-bottom) + 8px);
-  background: rgba(9, 16, 32, 0.94);
+  background: rgba(15, 20, 28, 0.94);
   border-top: 1px solid var(--edop-dark-border-weak);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
@@ -1864,10 +1915,15 @@ onMounted(load)
   padding: 9px var(--edop-space-12);
   font-size: 11px;
   line-height: 1.5;
-  color: var(--edop-color-warning);
-  background: rgba(230, 162, 60, 0.1);
-  border: 1px solid rgba(230, 162, 60, 0.24);
+  color: var(--edop-text-2);
+  background: rgba(110, 159, 232, 0.08);
+  border: 1px solid rgba(110, 159, 232, 0.14);
   border-radius: var(--edop-radius-8);
+}
+
+.flow-tip-sheet :deep(.van-icon) {
+  flex: none;
+  color: var(--edop-color-primary-lift);
 }
 
 .next-row {
@@ -1910,6 +1966,115 @@ onMounted(load)
   opacity: 0.6;
 }
 /* ========== 设计基线 V1 对齐（design-preview/flow-detail-v1.html） ========== */
+
+/* 概览卡：左侧主色渐变竖条 + 当前节点条（对齐 .ov/.ov-cur） */
+.ov-card {
+  position: relative;
+  padding: 10px var(--edop-card-pad) 0;
+  overflow: hidden;
+}
+
+.ov-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--edop-color-primary), rgba(110, 159, 232, 0.1));
+}
+
+.ov-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.ov-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--edop-font-lg);
+  font-weight: 600;
+  line-height: 1.34;
+  letter-spacing: 0.1px;
+  color: var(--edop-text-1);
+}
+
+.ov-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 5px 0 0;
+  font-size: var(--edop-font-sm);
+  line-height: 1.45;
+  color: var(--edop-text-3);
+}
+
+.ov-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 500;
+  color: var(--edop-text-2);
+  letter-spacing: 0.2px;
+}
+
+.ov-cur {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px calc(var(--edop-card-pad) * -1) 0;
+  padding: 8px var(--edop-card-pad);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(110, 159, 232, 0.05);
+}
+
+.ov-cur-label {
+  flex: none;
+  font-size: var(--edop-font-sm);
+  color: var(--edop-text-3);
+}
+
+.ov-cur-value {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--edop-text-1);
+}
+
+.ov-cur-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  font-size: var(--edop-font-sm);
+  color: var(--edop-color-primary-lift);
+}
+
+.ov-pulse {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--edop-color-primary);
+  box-shadow: 0 0 0 0 rgba(110, 159, 232, 0.385);
+  animation: ov-pulse 2s infinite;
+}
+
+@keyframes ov-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(110, 159, 232, 0.35);
+  }
+
+  70% {
+    box-shadow: 0 0 0 5px rgba(110, 159, 232, 0);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(110, 159, 232, 0);
+  }
+}
+
 .flow-detail .edop-panel {
   background: var(--edop-surface-1);
   border: 1px solid var(--edop-border);
@@ -2016,7 +2181,7 @@ onMounted(load)
 
 /* 底栏：渐变遮罩背景 */
 .flow-action-bar {
-  background: linear-gradient(180deg, rgba(9, 16, 32, 0.86), rgba(9, 16, 32, 0.97));
+  background: linear-gradient(180deg, rgba(15, 20, 28, 0.86), rgba(15, 20, 28, 0.97));
   border-top: 1px solid var(--edop-dark-border);
   backdrop-filter: blur(14px);
 }

@@ -8,18 +8,26 @@
 
       <template v-else>
         <section class="edop-panel hero">
-          <div class="hero-head">
+          <div class="hero-top">
             <h2 class="hero-title">{{ processName || '未命名流程' }}</h2>
             <span v-if="version" class="wms-tag" :style="tagStyle({ tone: 'primary' })">v{{ version }}</span>
+            <span class="wms-tag draft-tag">待提交</span>
           </div>
-          <p v-if="noRulePreview" class="hero-sub wms-mono">编号：{{ noRulePreview }}</p>
+          <p v-if="noRulePreview" class="hero-no">
+            编号 <b class="wms-mono">{{ noRulePreview }}</b>
+          </p>
           <p class="hero-sub">提交后进入下一环节审批，可先保存草稿</p>
         </section>
 
         <section class="edop-panel form-card">
-          <div class="card-head">
+          <div class="panel-head">
+            <span class="g-bar" />
             <h3 class="card-title">流程表单</h3>
-            <span class="card-hint">带 * 为必填</span>
+            <span class="card-hint">{{ requiredTotal }} 项必填</span>
+            <span v-if="needFill > 0" class="need-pill">待填 {{ needFill }} 项</span>
+          </div>
+          <div class="form-progress">
+            <i :style="{ width: `${formProgress}%` }" />
           </div>
           <DynForm v-if="mainGroups.length" :groups="mainGroups" :values="values" :perms="permMap" />
           <p v-else class="card-empty">该流程未绑定表单</p>
@@ -210,6 +218,26 @@ const formId = ref<number | null>(null)
 
 const fields = ref<DynField[]>([])
 const mainGroups = ref<DynGroup[]>([])
+
+/* 表单完成度（对齐 flow-launch-form-v1：必填项数 / 待填数 / 进度条） */
+const requiredFields = computed(() =>
+  mainGroups.value
+    .flatMap((group) => group.fields)
+    .filter((field) => field.required && permMap[field.field] === 'edit')
+)
+
+const requiredTotal = computed(() => requiredFields.value.length)
+
+const filledRequired = computed(
+  () => requiredFields.value.filter((field) => !isBlank(values[field.field])).length
+)
+
+const needFill = computed(() => Math.max(0, requiredTotal.value - filledRequired.value))
+
+const formProgress = computed(() => {
+  if (!requiredTotal.value) return 100
+  return Math.round((filledRequired.value / requiredTotal.value) * 100)
+})
 const detailTables = ref<DetailTable[]>([])
 const detailRows = ref<Record<string, Record<string, any>[]>>({})
 
@@ -629,11 +657,89 @@ watch(
   padding: var(--edop-card-pad);
 }
 
-.hero-head {
+.hero-head,
+.hero-top {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--edop-card-gap);
+  gap: 6px;
+}
+
+.hero-top {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.hero-top .wms-tag {
+  flex: none;
+  height: 18px;
+  padding: 0 6px;
+  font-size: 10px;
+  line-height: 18px;
+  border-radius: 5px;
+}
+
+.draft-tag {
+  color: var(--edop-text-3);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.hero-no {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--edop-text-on-dark-3);
+}
+
+.hero-no b {
+  font-weight: 500;
+  color: var(--edop-text-on-dark);
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.g-bar {
+  flex: none;
+  width: 3px;
+  height: 11px;
+  background: var(--edop-color-primary);
+  border-radius: 2px;
+}
+
+.panel-head .card-title {
+  font-size: var(--edop-font-size-13);
+}
+
+.panel-head .card-hint {
+  margin-left: auto;
+}
+
+.need-pill {
+  flex: none;
+  padding: 1px 6px;
+  font-size: 10px;
+  color: #e4b174;
+  background: rgba(221, 166, 92, 0.14);
+  border-radius: 5px;
+}
+
+.form-progress {
+  height: 3px;
+  margin: 7px 0 4px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 2px;
+}
+
+.form-progress i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--edop-color-primary), var(--edop-color-primary-lift));
+  border-radius: 2px;
+  transition: width 0.2s ease;
 }
 
 .hero-title {
@@ -696,7 +802,7 @@ watch(
   padding: 0;
   font-family: inherit;
   font-size: var(--edop-font-size-12);
-  color: #bfe0ff;
+  color: var(--edop-color-primary-lift);
   background: none;
   border: none;
 }
@@ -795,7 +901,7 @@ watch(
   justify-content: flex-end;
   gap: 8px;
   padding: 8px var(--edop-space-12) calc(var(--edop-safe-area-bottom) + 8px);
-  background: rgba(9, 16, 32, 0.94);
+  background: rgba(15, 20, 28, 0.94);
   border-top: 1px solid var(--edop-dark-border-weak);
   backdrop-filter: blur(18px);
 }

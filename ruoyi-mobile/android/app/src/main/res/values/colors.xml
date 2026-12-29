@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 应用窗口底色，与移动端深色页面背景一致（edop-dark-bg #091020） -->
+    <color name="edop_window_bg">#091020</color>
+</resources>

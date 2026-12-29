@@ -551,6 +551,8 @@ public class DmsInspectionTaskServiceImpl implements IDmsInspectionTaskService
     {
         java.util.Map<String, Object> result = new java.util.HashMap<>();
         result.put("all", dmsInspectionTaskMapper.countAllTasks());
+        // 已逾期未完成任务数（移动端 KPI 已逾期）
+        result.put("overdue", dmsInspectionTaskMapper.countOverdueTasks());
         List<java.util.Map<String, Object>> statusCounts = dmsInspectionTaskMapper.countTaskByStatus();
         if (statusCounts != null)
         {

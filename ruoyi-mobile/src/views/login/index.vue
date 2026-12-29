@@ -389,7 +389,7 @@ onBeforeUnmount(() => {
   min-height: var(--edop-app-height, 100vh);
   overflow-x: hidden;
   background:
-    radial-gradient(120% 60% at 85% -12%, rgba(64, 158, 255, 0.18) 0%, transparent 55%),
+    radial-gradient(120% 60% at 85% -12%, rgba(110, 159, 232, 0.18) 0%, transparent 55%),
     linear-gradient(168deg, var(--login-bg) 0%, var(--login-bg-2) 52%, var(--login-bg) 100%);
 }
 
@@ -411,7 +411,7 @@ onBeforeUnmount(() => {
   right: -80px;
   width: 280px;
   height: 280px;
-  background: radial-gradient(circle, rgba(64, 158, 255, 0.22) 0%, transparent 68%);
+  background: radial-gradient(circle, rgba(110, 159, 232, 0.22) 0%, transparent 68%);
   pointer-events: none;
 }
 
@@ -443,9 +443,9 @@ onBeforeUnmount(() => {
   height: 36px;
   font-size: var(--edop-font-size-16);
   font-weight: 700;
-  color: #bbdcff;
-  background: linear-gradient(150deg, rgba(64, 158, 255, 0.3) 0%, rgba(64, 158, 255, 0.08) 100%);
-  border: 1px solid rgba(64, 158, 255, 0.38);
+  color: #c9dcf6;
+  background: linear-gradient(150deg, rgba(110, 159, 232, 0.3) 0%, rgba(110, 159, 232, 0.08) 100%);
+  border: 1px solid rgba(110, 159, 232, 0.38);
   border-radius: 10px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
@@ -539,9 +539,9 @@ onBeforeUnmount(() => {
 }
 
 .field-shell:focus-within {
-  background: rgba(64, 158, 255, 0.06);
-  border-color: rgba(64, 158, 255, 0.6);
-  box-shadow: 0 0 0 3px rgba(64, 158, 255, 0.12);
+  background: rgba(110, 159, 232, 0.06);
+  border-color: rgba(110, 159, 232, 0.6);
+  box-shadow: 0 0 0 3px rgba(110, 159, 232, 0.12);
 }
 
 .field-shell.is-error {
@@ -659,16 +659,16 @@ onBeforeUnmount(() => {
   font-weight: 600;
   letter-spacing: 0.12em;
   color: var(--edop-text-color-inverse);
-  background: linear-gradient(180deg, #4aa2ff 0%, #2f7ce0 100%);
+  background: linear-gradient(180deg, var(--edop-color-primary-lift) 0%, var(--edop-color-primary) 100%);
   border: none;
   border-radius: 10px;
   box-shadow:
-    0 12px 28px rgba(47, 124, 224, 0.28),
+    0 12px 28px rgba(88, 127, 186, 0.3),
     inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .submit-btn:active {
-  background: linear-gradient(180deg, #4298f5 0%, #2a70cf 100%);
+  background: linear-gradient(180deg, var(--edop-color-primary) 0%, var(--edop-color-primary-dark-2) 100%);
 }
 
 .panel-foot {
@@ -738,14 +738,14 @@ onBeforeUnmount(() => {
 
 .server-save {
   margin-top: 10px;
-  color: #bbdcff;
-  background: rgba(64, 158, 255, 0.14);
-  border: 1px solid rgba(64, 158, 255, 0.38);
+  color: #c9dcf6;
+  background: rgba(110, 159, 232, 0.14);
+  border: 1px solid rgba(110, 159, 232, 0.38);
   border-radius: var(--edop-radius-8);
 }
 
 .server-save:active {
-  background: rgba(64, 158, 255, 0.24);
+  background: rgba(110, 159, 232, 0.24);
 }
 
 .copyright {

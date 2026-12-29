@@ -21,6 +21,9 @@ public interface DmsInspectionTaskMapper
     /** 统计全部点检任务数 */
     public int countAllTasks();
 
+    /** 统计已逾期未完成点检任务数（移动端 KPI 已逾期） */
+    public int countOverdueTasks();
+
     /** 按状态统计点检任务数 */
     public List<Map<String, Object>> countTaskByStatus();
 }

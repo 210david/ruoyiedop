@@ -2,7 +2,7 @@
   <div class="wms-page edop-dark-page">
     <PageHeader
       title="出库单"
-      :subtitle="total ? `共 ${total} 张出库单` : '拣货与复核进度'"
+      :subtitle="`共 ${total} 张出库单`"
       fallback="/wms"
     >
       <template #extra>
@@ -29,7 +29,8 @@
           v-model="orderNo"
           type="search"
           placeholder="搜索出库单号"
-          @keyup.enter="reload"
+          @keyup.enter="applySearch"
+          @search="applySearch"
         />
         <button v-if="orderNo" type="button" class="wms-search-clear" @click="clearSearch">
           <van-icon name="clear" size="14" />
@@ -159,12 +160,20 @@ import {
 } from '@/api/wms'
 import { dictOf, outboundStatusMap, outboundTypeMap, type DictMeta, type SheetOption } from '../dict'
 import { usePagedList } from '@/composables/usePagedList'
+import { useKeywordSearch } from '@/composables/useKeywordSearch'
 import { tonePalette } from '@/utils/tone'
 
 const router = useRouter()
 const route = useRoute()
 
-const orderNo = ref('')
+const { keyword: orderNo, search, sync: syncSearch, clear: clearSearch } = useKeywordSearch({
+  onSearch: () => reload()
+})
+
+function applySearch() {
+  search()
+}
+
 const showFilter = ref(false)
 const orderType = ref('')
 const filterWarehouse = ref<WmsWarehouseInfo | null>(null)
@@ -189,7 +198,6 @@ const statusChips = [
   { label: '全部', value: '' },
   { label: '草稿', value: '0' },
   { label: '待拣货', value: '1' },
-  { label: '复核中', value: '2' },
   { label: '已完成', value: '3' },
   { label: '已作废', value: '4' }
 ]
@@ -236,8 +244,18 @@ function typeMeta(code: string) {
   return dictOf(outboundTypeMap, code)
 }
 
+// 曜石语义标签色（与设计稿 tag 底 14% 口径一致）
+const obsidianTagPalette: Record<string, { color: string; background: string }> = {
+  danger: { color: '#E48375', background: 'rgba(228, 131, 117, 0.14)' },
+  warning: { color: '#DDA65C', background: 'rgba(221, 166, 92, 0.14)' },
+  success: { color: '#5DBB8A', background: 'rgba(93, 187, 138, 0.14)' },
+  primary: { color: '#8CB6F0', background: 'rgba(110, 159, 232, 0.14)' },
+  neutral: { color: 'rgba(255, 255, 255, 0.62)', background: 'rgba(255, 255, 255, 0.08)' }
+}
+
 function tagStyle(meta: DictMeta) {
-  return { color: tonePalette[meta.tone].color, background: tonePalette[meta.tone].bg }
+  const hit = obsidianTagPalette[meta.tone] || tonePalette[meta.tone] || tonePalette.neutral
+  return { color: hit.color, background: hit.background }
 }
 
 function formatQty(value?: number | string) {
@@ -249,12 +267,14 @@ function formatQty(value?: number | string) {
 function changeStatus(value: string) {
   if (status.value === value) return
   status.value = value
+  syncSearch()
   reload()
 }
 
 function changeOrderType(value: string) {
   if (orderType.value === value) return
   orderType.value = value
+  syncSearch()
   reload()
 }
 
@@ -278,16 +298,13 @@ function toggleFilter() {
 function onWarehouseSelect(option: SheetOption) {
   filterWarehouse.value =
     warehouses.value.find((item) => item.warehouseId === Number(option.id)) || null
-  reload()
-}
-
-function clearSearch() {
-  orderNo.value = ''
+  syncSearch()
   reload()
 }
 
 function applyFilter() {
   showFilter.value = false
+  syncSearch()
   reload()
 }
 
@@ -296,6 +313,7 @@ function resetFilter() {
   status.value = ''
   orderType.value = ''
   filterWarehouse.value = null
+  syncSearch()
   reload()
 }
 

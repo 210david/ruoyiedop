@@ -225,8 +225,8 @@ onMounted(load)
 
 .flow-tab.active {
   color: var(--edop-text-on-dark);
-  border-color: var(--edop-color-primary, #4d7cfe);
-  background: rgba(77, 124, 254, 0.14);
+  border-color: var(--edop-color-primary);
+  background: rgba(110, 159, 232, 0.14);
 }
 
 .tab-dot {
@@ -335,8 +335,8 @@ onMounted(load)
 }
 
 .tpl-search:focus-within {
-  border-color: rgba(64, 158, 255, 0.42);
-  background: rgba(64, 158, 255, 0.08);
+  border-color: rgba(110, 159, 232, 0.42);
+  background: rgba(110, 159, 232, 0.08);
 }
 
 .tpl-search-ico {
@@ -380,7 +380,7 @@ onMounted(load)
   height: 30px;
   place-items: center;
   color: var(--edop-color-primary-lift);
-  background: rgba(64, 158, 255, 0.14);
+  background: rgba(110, 159, 232, 0.14);
   border-radius: 9px;
 }
 
@@ -415,8 +415,8 @@ onMounted(load)
   font-family: inherit;
   font-size: var(--edop-font-sm);
   color: var(--edop-color-primary-lift);
-  background: rgba(64, 158, 255, 0.14);
-  border: 1px solid rgba(64, 158, 255, 0.26);
+  background: rgba(110, 159, 232, 0.14);
+  border: 1px solid rgba(110, 159, 232, 0.26);
   border-radius: 8px;
   transition: transform var(--edop-duration) var(--edop-ease);
 }
@@ -518,7 +518,7 @@ onMounted(load)
 
 .flow-tab.active {
   color: #fff;
-  background: rgba(64, 158, 255, 0.16);
-  border-color: rgba(64, 158, 255, 0.34);
+  background: rgba(110, 159, 232, 0.16);
+  border-color: rgba(110, 159, 232, 0.34);
 }
 </style>

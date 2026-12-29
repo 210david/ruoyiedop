@@ -21,4 +21,7 @@ public interface DmsWorkOrderMapper
 
     /** 按状态统计工单数量 */
     public List<Map<String, Object>> countByStatus();
+
+    /** 统计处理超时工单数量 */
+    public int countTimeoutWorkOrders();
 }

@@ -49,7 +49,7 @@ function handleBack() {
   align-items: center;
   gap: var(--edop-card-gap);
   padding: calc(var(--edop-safe-area-top) + 4px) var(--edop-page-x) 6px;
-  background: rgba(9, 16, 32, 0.86);
+  background: rgba(15, 20, 28, 0.86);
   border-bottom: 1px solid var(--edop-dark-border-weak);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);

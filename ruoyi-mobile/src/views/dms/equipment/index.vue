@@ -23,6 +23,23 @@
     </PageHeader>
 
     <div class="wms-content">
+      <!-- 状态分布（设计稿 dms-equipment-v1：5 格数字可点筛选） -->
+      <section class="edop-panel dist-card">
+        <div class="dist">
+          <button
+            v-for="item in distItems"
+            :key="item.value"
+            type="button"
+            class="dist-item"
+            :class="{ on: equipmentStatus === item.value }"
+            @click="changeEquipmentStatus(item.value)"
+          >
+            <span class="dist-num" :class="item.tone">{{ item.count }}</span>
+            <span class="dist-label">{{ item.label }}</span>
+          </button>
+        </div>
+      </section>
+
       <div class="wms-search">
         <van-icon name="search" size="16" />
         <input
@@ -30,6 +47,7 @@
           type="search"
           :placeholder="mode === 'code' ? '搜索设备编号' : '搜索设备名称'"
           @keyup.enter="applySearch"
+          @search="applySearch"
         />
         <button v-if="keyword" type="button" class="wms-search-clear" @click="clearSearch">
           <van-icon name="clear" size="14" />
@@ -136,6 +154,30 @@
               <span class="eq-foot">
                 <span>{{ row.deptName || '未分配部门' }} · {{ row.responsibleName || '-' }}</span>
                 <span class="sp"></span>
+                <span v-if="hintOf(row.equipmentId).repairOpenDays > 0" class="eq-alert">
+                  <van-icon name="warning-o" size="10" />
+                  报修 {{ hintOf(row.equipmentId).repairOpenDays }} 天未闭环
+                </span>
+                <span
+                  v-else-if="
+                    (row.equipmentStatus === '3' || row.equipmentStatus === '5') &&
+                    hintOf(row.equipmentId).stoppedDays > 0
+                  "
+                  class="eq-hint"
+                >
+                  停用 {{ hintOf(row.equipmentId).stoppedDays }} 天 · 待报废评估
+                </span>
+                <span
+                  v-else-if="hintOf(row.equipmentId).lastInspectionDate"
+                  class="eq-hint"
+                  :class="{ bad: hintOf(row.equipmentId).lastInspectionAbnormal }"
+                >
+                  点检 {{ hintOf(row.equipmentId).lastInspectionDate }}
+                  {{ hintOf(row.equipmentId).lastInspectionAbnormal ? '异常' : '正常' }}
+                </span>
+                <span v-else-if="hintOf(row.equipmentId).monthInspectionCount > 0" class="eq-hint">
+                  本月点检 {{ hintOf(row.equipmentId).monthInspectionCount }} 次
+                </span>
               </span>
             </button>
           </div>
@@ -159,19 +201,41 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHeader from '@/components/base/PageHeader.vue'
 import AppState from '@/components/base/AppState.vue'
-import { listEquipment, type DmsEquipment } from '@/api/dms'
+import {
+  getEquipmentCardHints,
+  getEquipmentStatusSummary,
+  listEquipment,
+  type DmsEquipment,
+  type EquipmentCardHint
+} from '@/api/dms'
 import { usePagedList } from '@/composables/usePagedList'
-import { tonePalette } from '@/utils/tone'
+import { useKeywordSearch } from '@/composables/useKeywordSearch'
 import type { Tone } from '@/mock/workbench'
 import { dictOf, equipmentLevelMap, equipmentStatusMap } from '../dict'
 
+/* 设计稿 dms-equipment-v1 状态标签配色（danger #E48375 / warning #DDA65C / success #5DBB8A / primary-lift #8CB6F0，底 14%） */
+const TAG_TONE_STYLE: Record<Tone, { color: string; background: string }> = {
+  primary: { color: 'var(--edop-color-primary-lift)', background: 'rgba(110, 159, 232, 0.14)' },
+  success: { color: 'var(--edop-color-success)', background: 'rgba(93, 187, 138, 0.14)' },
+  warning: { color: 'var(--edop-color-warning)', background: 'rgba(221, 166, 92, 0.14)' },
+  danger: { color: 'var(--edop-color-danger)', background: 'rgba(228, 131, 117, 0.14)' },
+  neutral: { color: 'var(--edop-text-2)', background: 'rgba(255, 255, 255, 0.08)' }
+}
+
 const router = useRouter()
 
-const keyword = ref('')
+const { keyword, search, sync: syncSearch, clear: clearSearch } = useKeywordSearch({
+  onSearch: () => reload()
+})
+
+function applySearch() {
+  search()
+}
+
 const mode = ref<'code' | 'name'>('code')
 const searchModes = [
   { label: '按编号', value: 'code' as const },
@@ -181,6 +245,45 @@ const searchModes = [
 const showFilter = ref(false)
 const equipmentStatus = ref('')
 const equipmentLevel = ref('')
+
+/* 状态分布（设计稿 dms-equipment-v1：顶部可点筛选） */
+const distCounts = ref<Record<string, number>>({})
+
+const distItems = computed(() => {
+  const total = Object.values(distCounts.value).reduce((sum, count) => sum + Number(count) || 0, 0)
+  return [
+    { value: '', label: '全部', tone: '', count: total },
+    ...Object.entries(equipmentStatusMap).map(([value, meta]) => ({
+      value,
+      label: meta.label,
+      tone: meta.tone === 'danger' ? 'd' : meta.tone === 'warning' ? 'w' : '',
+      count: Number(distCounts.value[value]) || 0
+    }))
+  ]
+})
+
+function loadStatusSummary() {
+  getEquipmentStatusSummary()
+    .then((res) => {
+      distCounts.value = res.data || {}
+    })
+    .catch(() => {
+      // 分布统计失败不影响列表
+    })
+}
+
+/* 台账卡底提示（报修未闭环/本月点检/最近点检结论），随当前页设备变化刷新 */
+const hints = ref<Record<string, EquipmentCardHint>>({})
+
+function hintOf(equipmentId?: number): EquipmentCardHint {
+  const key = equipmentId == null ? '' : String(equipmentId)
+  return hints.value[key] || {
+    repairOpenDays: 0,
+    monthInspectionCount: 0,
+    lastInspectionDate: null,
+    lastInspectionAbnormal: null
+  }
+}
 
 const statusChips = [
   { label: '全部', value: '' },
@@ -208,34 +311,46 @@ const { rows, total, loading, finished, refreshing, error, errorText, loaded, lo
     }
   })
 
+/* 卡底提示随当前页设备变化刷新（rows 声明后注册，避免 TDZ） */
+watch(
+  () => rows.value.map((row) => row.equipmentId).join(','),
+  (ids) => {
+    if (!ids) {
+      hints.value = {}
+      return
+    }
+    getEquipmentCardHints(ids)
+      .then((res) => {
+        hints.value = res.data || {}
+      })
+      .catch(() => {
+        // 提示失败不影响列表
+      })
+  }
+)
+
 function tagStyle(meta: { tone: Tone }) {
-  return { color: tonePalette[meta.tone].color, background: tonePalette[meta.tone].bg }
+  return TAG_TONE_STYLE[meta.tone]
 }
 
 function changeMode(value: 'code' | 'name') {
   if (mode.value === value) return
   mode.value = value
+  syncSearch()
   reload()
 }
 
 function changeEquipmentStatus(value: string) {
   if (equipmentStatus.value === value) return
   equipmentStatus.value = value
+  syncSearch()
   reload()
 }
 
 function changeEquipmentLevel(value: string) {
   if (equipmentLevel.value === value) return
   equipmentLevel.value = value
-  reload()
-}
-
-function applySearch() {
-  reload()
-}
-
-function clearSearch() {
-  keyword.value = ''
+  syncSearch()
   reload()
 }
 
@@ -243,7 +358,10 @@ function openDetail(row: DmsEquipment) {
   router.push(`/dms/equipment/${row.equipmentId}`)
 }
 
-onMounted(reload)
+onMounted(() => {
+  reload()
+  loadStatusSummary()
+})
 </script>
 
 <style scoped lang="scss">
@@ -326,11 +444,11 @@ onMounted(reload)
 }
 
 .equipment-card.is-bad {
-  border-color: rgba(245, 108, 108, 0.24);
+  border-color: rgba(228, 131, 117, 0.24);
 }
 
 .equipment-card.is-warn {
-  border-color: rgba(230, 162, 60, 0.2);
+  border-color: rgba(221, 166, 92, 0.2);
 }
 
 .equipment-card::after {
@@ -421,5 +539,99 @@ onMounted(reload)
 
 .eq-foot .sp {
   flex: 1;
+}
+
+/* 状态分布卡（设计稿 .dist：5 格数字可点筛选） */
+.dist-card {
+  overflow: hidden;
+  margin-top: var(--edop-section-gap);
+  background: var(--edop-surface-1);
+  border: 1px solid var(--edop-border);
+  border-radius: var(--edop-radius-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.dist {
+  display: flex;
+  padding: 9px 0;
+}
+
+.dist-item {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 0;
+  background: none;
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.dist-item + .dist-item::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 1px;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateY(-50%);
+}
+
+.dist-item.on .dist-label {
+  color: var(--edop-color-primary-lift);
+}
+
+.dist-item:active {
+  opacity: 0.7;
+}
+
+.dist-num {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--edop-text-on-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.dist-num.w {
+  color: var(--edop-color-warning);
+}
+
+.dist-num.d {
+  color: var(--edop-color-danger);
+}
+
+.dist-label {
+  font-size: 10px;
+  color: var(--edop-text-3);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* 卡底提示（报修未闭环/点检结论） */
+.eq-hint {
+  flex: none;
+  overflow: hidden;
+  font-size: 10px;
+  color: var(--edop-text-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.eq-hint.bad {
+  color: #f3b8ad;
+}
+
+.eq-alert {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  color: #f3b8ad;
 }
 </style>

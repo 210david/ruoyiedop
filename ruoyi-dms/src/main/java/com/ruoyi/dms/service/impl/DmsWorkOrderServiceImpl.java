@@ -160,6 +160,8 @@ public class DmsWorkOrderServiceImpl implements IDmsWorkOrderService
         Map<String, Object> result = new HashMap<>();
         // 统计全部
         result.put("all", dmsWorkOrderMapper.countAllWorkOrders());
+        // 处理超时工单数（移动端 stat4 超时格）
+        result.put("timeout", dmsWorkOrderMapper.countTimeoutWorkOrders());
         // 按状态统计
         List<Map<String, Object>> statusCounts = dmsWorkOrderMapper.countByStatus();
         if (statusCounts != null) {

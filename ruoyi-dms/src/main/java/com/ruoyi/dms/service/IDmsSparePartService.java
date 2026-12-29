@@ -1,6 +1,7 @@
 package com.ruoyi.dms.service;
 
 import java.util.List;
+import java.util.Map;
 import com.ruoyi.dms.domain.DmsSparePart;
 import com.ruoyi.dms.domain.DmsSparePartRecord;
 
@@ -39,4 +40,10 @@ public interface IDmsSparePartService
 
     /** 库存预警查询 */
     public List<DmsSparePart> selectStockAlertList(DmsSparePart sparePart);
+
+    /** 出库记录按类型计数（移动端 stat3，2026-12-21） */
+    public Map<String, Object> countRecordByMoveType();
+
+    /** 备件按类型计数（移动端 chips 计数，2026-12-21） */
+    public Map<String, Object> countByPartType();
 }

@@ -114,11 +114,17 @@ function choose(item: SheetOption) {
 </script>
 
 <style scoped lang="scss">
+/* 曜石对齐：surface 卡面 + --edop-border 边框 + 14px 圆角 + 选中态 primary-lift */
 .option-sheet {
   display: flex;
   flex-direction: column;
   max-height: 82vh;
   color: var(--edop-text-on-dark);
+}
+
+/* 弹层底：纯色 --edop-dark-bg（覆盖全局 .wms-sheet-popup 旧底色） */
+.wms-sheet-popup {
+  background: var(--edop-dark-bg) !important;
 }
 
 .sheet-head {
@@ -127,35 +133,43 @@ function choose(item: SheetOption) {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--edop-space-12);
-  padding: 8px var(--edop-page-x) 10px;
+  padding: 10px var(--edop-space-12) 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .sheet-title {
   margin: 0;
-  font-size: var(--edop-font-size-16);
-  font-weight: 600;
+  font-size: var(--edop-font-md);
+  font-weight: 500;
+  color: var(--edop-text-1);
 }
 
 .sheet-sub {
-  margin: 3px 0 0;
-  font-size: 10px;
-  color: var(--edop-text-on-dark-3);
+  margin: 2px 0 0;
+  font-size: var(--edop-font-xs);
+  color: var(--edop-text-3);
 }
 
 /* 关闭按钮样式由公共类 edop-icon-btn--sm 提供 */
 
+/* 搜索行：白 .04 底 + --edop-border + 10px 圆角，聚焦 --edop-color-primary-line */
 .sheet-search {
   display: flex;
   flex: none;
   align-items: center;
   gap: var(--edop-card-gap);
-  margin: 0 var(--edop-space-16) 8px;
-  height: 38px;
+  margin: 8px var(--edop-space-12) 4px;
+  height: 36px;
   padding: 0 var(--edop-space-12);
-  color: var(--edop-text-on-dark-3);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--edop-dark-border-weak);
-  border-radius: var(--edop-radius-8);
+  color: var(--edop-text-3);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--edop-border);
+  border-radius: 10px;
+  transition: border-color var(--edop-duration) var(--edop-ease);
+}
+
+.sheet-search:focus-within {
+  border-color: var(--edop-color-primary-line);
 }
 
 .sheet-search input {
@@ -164,15 +178,15 @@ function choose(item: SheetOption) {
   height: 100%;
   padding: 0;
   font-family: inherit;
-  font-size: var(--edop-font-size-12);
-  color: var(--edop-text-on-dark);
+  font-size: var(--edop-font-sm);
+  color: var(--edop-text-1);
   background: transparent;
   border: none;
   outline: none;
 }
 
 .sheet-search input::placeholder {
-  color: var(--edop-text-on-dark-4);
+  color: var(--edop-text-4);
 }
 
 .search-clear {
@@ -180,14 +194,14 @@ function choose(item: SheetOption) {
   flex: none;
   align-items: center;
   padding: 0;
-  color: var(--edop-text-on-dark-3);
+  color: var(--edop-text-3);
   background: none;
   border: none;
 }
 
 .sheet-body {
   flex: 1;
-  padding: 0 var(--edop-page-x) calc(var(--edop-safe-area-bottom) + 12px);
+  padding: 0 var(--edop-space-12) calc(var(--edop-safe-area-bottom) + 12px);
   overflow-y: auto;
 }
 
@@ -204,8 +218,12 @@ function choose(item: SheetOption) {
   border-bottom: 1px solid var(--edop-dark-border-weak);
 }
 
+.option-row:active {
+  background: rgba(255, 255, 255, 0.035);
+}
+
 .option-row.active {
-  color: var(--edop-color-primary-light-3);
+  color: var(--edop-color-primary-lift);
 }
 
 .option-main {
@@ -218,21 +236,21 @@ function choose(item: SheetOption) {
 
 .option-title {
   overflow: hidden;
-  font-size: var(--edop-font-size-13);
+  font-size: 13px;
   font-weight: 500;
-  color: var(--edop-text-on-dark);
+  color: var(--edop-text-1);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .option-row.active .option-title {
-  color: var(--edop-color-primary-light-3);
+  color: var(--edop-color-primary-lift);
 }
 
 .option-sub {
   overflow: hidden;
   font-size: 10px;
-  color: var(--edop-text-on-dark-3);
+  color: var(--edop-text-3);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -242,18 +260,18 @@ function choose(item: SheetOption) {
   flex: none;
   align-items: center;
   gap: 6px;
-  color: var(--edop-color-primary-light-3);
+  color: var(--edop-color-primary-lift);
 }
 
 .option-extra {
   font-size: 10px;
-  color: var(--edop-text-on-dark-3);
+  color: var(--edop-text-3);
 }
 
 .option-empty {
   margin: 30px 0;
-  font-size: var(--edop-font-size-12);
-  color: var(--edop-text-on-dark-3);
+  font-size: var(--edop-font-sm);
+  color: var(--edop-text-3);
   text-align: center;
 }
 </style>

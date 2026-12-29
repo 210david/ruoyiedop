@@ -26,6 +26,24 @@ public class MessageHelper
     @Autowired
     private ISysMessageService messageService;
 
+    @Autowired
+    private com.ruoyi.system.service.ISysPushService pushService;
+
+    /** 推送指定接收人消息 */
+    private void pushToUser(Long recipientId, String title, String content, String redirectUrl)
+    {
+        if (recipientId != null)
+        {
+            pushService.pushToUserAsync(recipientId, title, content, redirectUrl);
+        }
+    }
+
+    /** 推送角色可见消息（recipientRoleKey 为空 = 全员消息，推给全部已订阅用户） */
+    private void pushToRole(String recipientRoleKey, String title, String content, String redirectUrl)
+    {
+        pushService.pushToRoleAsync(recipientRoleKey, title, content, redirectUrl);
+    }
+
     /**
      * 发送消息提醒（按角色权限分发）
      *
@@ -101,6 +119,8 @@ public class MessageHelper
             messageService.insertMessage(message);
             log.info("消息已发送：[{}] bizSource={}, bizId={}, entry={}",
                     title, bizSource, bizId, bizEntryName);
+            // 落库成功后推送 Web Push（全员消息/角色消息）
+            pushToRole(recipientRoleKey, title, content, redirectUrl);
         }
         catch (Exception e)
         {
@@ -144,6 +164,8 @@ public class MessageHelper
             messageService.insertMessage(message);
             log.info("消息已发送（指定接收人）：[{}] bizSource={}, recipientId={}, entry={}",
                     title, bizSource, recipientId, bizEntryName);
+            // 落库成功后推送 Web Push（指定接收人）
+            pushToUser(recipientId, title, content, redirectUrl);
         }
         catch (Exception e)
         {

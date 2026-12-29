@@ -1,6 +1,15 @@
 <template>
   <div class="wms-page edop-dark-page has-action">
-    <PageHeader title="新增出库" subtitle="备件出库登记" fallback="/dms/part" />
+    <header class="nav-bar">
+      <button type="button" class="nav-back" aria-label="返回" @click="goBack">
+        <TileIcon name="i-back" />
+      </button>
+      <h1 class="nav-title">新增出库</h1>
+      <button type="button" class="nav-scan" @click="goScan">
+        <TileIcon name="i-scan-line" />
+        扫码
+      </button>
+    </header>
 
     <div class="wms-content">
       <!-- 出库类型 -->
@@ -59,6 +68,13 @@
             <span class="sp" />
             <span v-if="form.warehouseName">{{ form.warehouseName }}</span>
           </div>
+          <div class="stock-bar">
+            <i :style="{ width: stockPercent + '%' }" />
+          </div>
+          <p class="stock-note">
+            可用 {{ form.currentStock }} {{ unitLabel(form.unit) }} · 已被其他单据占用 0
+            {{ unitLabel(form.unit) }}
+          </p>
         </div>
         <div class="qty-row">
           <span class="qty-label">出库数量<em>*</em></span>
@@ -72,7 +88,11 @@
             placeholder="0.00"
           />
           <span v-if="form.unit" class="qty-unit">{{ unitLabel(form.unit) }}</span>
+          <button type="button" class="qty-all" @click="fillAllQty">全部</button>
         </div>
+        <p v-if="form.stockId" class="qty-after">
+          出库后剩余 {{ afterQty }} {{ unitLabel(form.unit) }}
+        </p>
       </section>
 
       <!-- 领用信息 -->
@@ -114,20 +134,15 @@
         </div>
       </section>
 
-      <p class="page-note">提交后立即扣减库存并生成出库单号，可在出库列表中查看</p>
+      <p class="note">提交后立即扣减库存并生成出库单号，可在出库列表中查看</p>
     </div>
 
     <div class="action-bar">
       <div class="action-info">
-        <span class="action-label">提交后立即扣减库存</span>
+        <span class="action-label">{{ stockFlowText }}</span>
         <span class="action-sub">提交后不可修改，请核对数量</span>
       </div>
-      <button
-        type="button"
-        class="action-btn edop-btn edop-btn--lg edop-btn--success"
-        :disabled="submitting"
-        @click="submit"
-      >
+      <button type="button" class="submit-btn" :disabled="submitting" @click="submit">
         {{ submitting ? '提交中...' : '提交出库' }}
       </button>
     </div>
@@ -150,7 +165,7 @@
 import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { showToast } from 'vant'
-import PageHeader from '@/components/base/PageHeader.vue'
+import TileIcon from '@/components/base/TileIcon.vue'
 import OptionSheet from '@/views/wms/components/OptionSheet.vue'
 import { addPartOut, listPartStocks, type PartOutRecord, type PartStockRow } from '@/api/dms'
 import { listFlowUsers, type FlowPickerUser } from '@/api/flow'
@@ -202,6 +217,45 @@ const form = reactive<Partial<PartOutRecord>>({
 const submitting = ref(false)
 
 const maxQty = computed(() => (form.currentStock != null ? Number(form.currentStock) : undefined))
+
+/** 出库后剩余（不足 0 按 0 展示） */
+const afterQty = computed(() => {
+  const stock = Number(form.currentStock) || 0
+  const qty = Number(form.quantity)
+  const used = Number.isFinite(qty) && qty > 0 ? qty : 0
+  return Math.max(0, Number((stock - used).toFixed(2)))
+})
+
+/** 余量条视觉比例：接口无安全库存字段，以当前库存为基数，满格展示（避免除 0） */
+const stockPercent = computed(() => {
+  const stock = Number(form.currentStock) || 0
+  return stock > 0 ? 100 : 0
+})
+
+/** 底栏库存流向文案 */
+const stockFlowText = computed(() => {
+  if (!form.stockId) return '提交后立即扣减库存'
+  const unit = unitLabel(form.unit)
+  const head = `库存 ${form.currentStock ?? 0} → ${afterQty.value}`
+  return unit ? `${head} ${unit}` : head
+})
+
+function goBack() {
+  const state = window.history.state as { back?: string } | null
+  if (state?.back) {
+    router.back()
+  } else {
+    router.replace('/dms/part')
+  }
+}
+
+function goScan() {
+  router.push('/dms/scan')
+}
+
+function fillAllQty() {
+  form.quantity = maxQty.value ?? (Number(form.currentStock) || 0)
+}
 
 const pickerOpen = ref(false)
 const pickerKind = ref<PickerKind>('')
@@ -397,20 +451,101 @@ function submit() {
   padding-bottom: calc(var(--edop-safe-area-bottom) + 88px);
 }
 
+/* 页头：返回 + 居中标题 + 扫码（对齐设计稿 .navbar） */
+.nav-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: calc(var(--edop-safe-area-top) + 5px) var(--edop-page-x) 5px;
+  background: rgba(15, 20, 28, 0.94);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.nav-back {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-left: -4px;
+  color: #ffffff;
+  background: none;
+  border: none;
+  border-radius: 10px;
+  transition:
+    background var(--edop-duration) var(--edop-ease),
+    transform var(--edop-duration) var(--edop-ease);
+}
+
+.nav-back :deep(svg) {
+  width: 20px;
+  height: 20px;
+}
+
+.nav-back:active {
+  background: rgba(255, 255, 255, 0.07);
+  transform: scale(0.94);
+}
+
+.nav-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 34px;
+  color: #ffffff;
+  text-align: center;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.nav-scan {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  margin-right: -2px;
+  padding: 0 8px 0 6px;
+  font-family: inherit;
+  font-size: var(--edop-font-sm);
+  color: var(--edop-color-primary-lift);
+  background: rgba(110, 159, 232, 0.1);
+  border: 1px solid rgba(110, 159, 232, 0.2);
+  border-radius: 9px;
+}
+
+.nav-scan :deep(svg) {
+  width: 13px;
+  height: 13px;
+}
+
+.nav-scan:active {
+  opacity: 0.7;
+}
+
 /* 卡片（对齐 dms-part-create-v1 的 .blk） */
 .card {
   overflow: hidden;
   background: var(--edop-surface-1);
   border: 1px solid var(--edop-border);
   border-radius: var(--edop-radius-card);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
+/* 对齐 dms-part-create-v1 的 .blk-head：gap 5px / padding 7px / 标题 font-sm */
 .panel-head {
   display: flex;
   align-items: center;
-  gap: var(--edop-card-gap);
-  padding: 8px var(--edop-card-pad);
+  gap: 5px;
+  padding: 7px var(--edop-card-pad);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
@@ -424,7 +559,7 @@ function submit() {
 
 .panel-head h2 {
   margin: 0;
-  font-size: var(--edop-font-md);
+  font-size: var(--edop-font-sm);
   font-weight: 500;
   line-height: 1.2;
   color: #fff;
@@ -505,7 +640,7 @@ function submit() {
   width: 30px;
   height: 30px;
   color: var(--edop-color-primary-lift);
-  background: var(--edop-color-primary-soft);
+  background: rgba(110, 159, 232, 0.1);
   border-radius: var(--edop-radius-8);
 }
 
@@ -566,11 +701,32 @@ function submit() {
   flex: 1;
 }
 
+.stock-bar {
+  height: 4px;
+  margin-top: 5px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+}
+
+.stock-bar i {
+  display: block;
+  height: 100%;
+  background: var(--edop-color-success);
+  border-radius: 2px;
+}
+
+.stock-note {
+  margin: 3px 0 0;
+  font-size: 9.5px;
+  color: var(--edop-text-on-dark-4);
+}
+
 /* 数量行 */
 .qty-row {
   display: flex;
   align-items: center;
-  gap: var(--edop-card-gap);
+  gap: 6px;
   padding: 8px var(--edop-card-pad);
   border-top: 1px solid var(--edop-dark-border-weak);
 }
@@ -610,11 +766,34 @@ function submit() {
   color: var(--edop-text-3);
 }
 
+.qty-all {
+  flex: none;
+  height: 26px;
+  padding: 0 8px;
+  font-family: inherit;
+  font-size: var(--edop-font-xs);
+  color: var(--edop-color-primary-lift);
+  background: rgba(110, 159, 232, 0.1);
+  border: 1px solid rgba(110, 159, 232, 0.2);
+  border-radius: 7px;
+}
+
+.qty-all:active {
+  opacity: 0.7;
+}
+
+.qty-after {
+  margin: 0;
+  padding: 0 var(--edop-card-pad) 8px;
+  font-size: 10px;
+  color: var(--edop-text-on-dark-4);
+}
+
 /* 字段行（label 左 + 值右，内缩式分隔线） */
 .field {
   position: relative;
   width: 100%;
-  padding: 9px var(--edop-card-pad);
+  padding: 8px var(--edop-card-pad);
   font-family: inherit;
   text-align: left;
   background: none;
@@ -712,8 +891,8 @@ function submit() {
   color: var(--edop-text-on-dark-4);
 }
 
-.page-note {
-  margin: 2px 2px 0;
+.note {
+  margin: 8px 2px 0;
   font-size: 10px;
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.34);
@@ -727,9 +906,9 @@ function submit() {
   z-index: 30;
   display: flex;
   align-items: center;
-  gap: var(--edop-space-12);
+  gap: 8px;
   padding: 9px var(--edop-page-x) calc(var(--edop-safe-area-bottom) + 22px);
-  background: rgba(9, 16, 32, 0.94);
+  background: rgba(15, 20, 28, 0.94);
   border-top: 1px solid rgba(255, 255, 255, 0.07);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
@@ -757,5 +936,31 @@ function submit() {
   color: rgba(255, 255, 255, 0.38);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.submit-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0 16px;
+  font-family: inherit;
+  font-size: var(--edop-font-md);
+  font-weight: 500;
+  color: #ffffff;
+  background: linear-gradient(180deg, #84cfa8, #5dbb8a);
+  border: none;
+  border-radius: 11px;
+  box-shadow: 0 6px 16px rgba(93, 187, 138, 0.24);
+  transition: transform var(--edop-duration) var(--edop-ease);
+}
+
+.submit-btn:active {
+  transform: scale(0.97);
+}
+
+.submit-btn:disabled {
+  opacity: 0.5;
 }
 </style>

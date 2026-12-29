@@ -1,5 +1,8 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
+import { showToast } from 'vant'
 import { getToken } from '@/utils/auth'
+import { getAppTitle } from '@/config/runtime'
+import { useAppModulesStore } from '@/store/modules/appModules'
 import AppLayout from '@/layouts/AppLayout.vue'
 
 const routes: RouteRecordRaw[] = [
@@ -31,6 +34,12 @@ const routes: RouteRecordRaw[] = [
         name: 'Workflow',
         component: () => import('@/views/flow/index.vue'),
         meta: { title: '工作流' }
+      },
+      {
+        path: 'ai',
+        name: 'AiAssistant',
+        component: () => import('@/views/ai/index.vue'),
+        meta: { title: 'AI 助手' }
       },
       {
         path: 'messages',
@@ -127,6 +136,12 @@ const routes: RouteRecordRaw[] = [
     name: 'WmsMove',
     component: () => import('@/views/wms/move/index.vue'),
     meta: { title: '调拨 / 移库' }
+  },
+  {
+    path: '/wms/move/:moveId',
+    name: 'WmsMoveDetail',
+    component: () => import('@/views/wms/move/detail.vue'),
+    meta: { title: '调拨详情' }
   },
   {
     path: '/wms/stocktake',
@@ -285,7 +300,7 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 })
 })
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   const token = getToken()
   if (!token && !to.meta.public) {
     return { path: '/login', query: { redirect: to.fullPath } }
@@ -293,11 +308,22 @@ router.beforeEach((to) => {
   if (token && to.path === '/login') {
     return { path: '/home' }
   }
+  // 模块级拦截：未启用模块（客户差异）的业务页面不允许进入
+  // 登录后首次导航会等待模块清单加载（一次请求，之后有缓存）
+  if (token) {
+    const appModulesStore = useAppModulesStore()
+    await appModulesStore.ensureLoaded()
+    const moduleKey = appModulesStore.moduleKeyOfPath(to.path)
+    if (moduleKey && !appModulesStore.isGroupEnabled(moduleKey)) {
+      showToast({ message: '该功能未开放', duration: 1500 })
+      return { path: '/home' }
+    }
+  }
   return true
 })
 
 router.afterEach((to) => {
-  const appTitle = import.meta.env.VITE_APP_TITLE
+  const appTitle = getAppTitle()
   const pageTitle = to.meta.title as string | undefined
   document.title = pageTitle ? `${pageTitle} - ${appTitle}` : appTitle
 })

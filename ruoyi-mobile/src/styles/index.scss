@@ -91,7 +91,6 @@ textarea {
   padding-bottom: calc(var(--edop-safe-area-bottom) + 80px);
   color: var(--edop-text-on-dark);
   background:
-    radial-gradient(120% 50% at 88% -8%, rgba(64, 158, 255, 0.14) 0%, transparent 55%),
     linear-gradient(170deg, var(--edop-dark-bg) 0%, var(--edop-dark-bg-2) 55%, var(--edop-dark-bg) 100%);
 }
 
@@ -182,16 +181,16 @@ textarea {
 /* 深色主题视觉变体 */
 .edop-btn--primary {
   color: #fff;
-  background: linear-gradient(180deg, #57a6ff 0%, var(--edop-color-primary) 100%);
-  border-color: rgba(140, 197, 255, 0.55);
+  background: linear-gradient(180deg, var(--edop-color-primary-lift) 0%, var(--edop-color-primary) 100%);
+  border-color: rgba(140, 182, 240, 0.55);
   box-shadow:
-    0 4px 12px rgba(64, 158, 255, 0.32),
+    0 4px 12px rgba(110, 159, 232, 0.32),
     inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
 .edop-btn--primary:active:not(:disabled) {
   box-shadow:
-    0 2px 6px rgba(64, 158, 255, 0.28),
+    0 2px 6px rgba(110, 159, 232, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
@@ -211,9 +210,9 @@ textarea {
 }
 
 .edop-btn--tonal {
-  color: #bfe0ff;
-  background: rgba(64, 158, 255, 0.16);
-  border-color: rgba(64, 158, 255, 0.4);
+  color: var(--edop-color-primary-lift);
+  background: rgba(110, 159, 232, 0.16);
+  border-color: rgba(110, 159, 232, 0.4);
 }
 
 .edop-btn--ghost {
@@ -223,15 +222,15 @@ textarea {
 }
 
 .edop-btn--reject {
-  color: #ffb4b4;
-  background: rgba(245, 108, 108, 0.14);
-  border-color: rgba(245, 108, 108, 0.42);
+  color: #f3b8ad;
+  background: rgba(228, 131, 117, 0.14);
+  border-color: rgba(228, 131, 117, 0.42);
 }
 
 .edop-btn--success-ghost {
   color: #b3e19d;
-  background: rgba(103, 194, 58, 0.14);
-  border-color: rgba(103, 194, 58, 0.42);
+  background: rgba(93, 187, 138, 0.14);
+  border-color: rgba(93, 187, 138, 0.42);
 }
 
 /* 图标按钮（正方形三档） */
@@ -334,6 +333,15 @@ textarea {
   color: var(--edop-text-on-dark-4);
 }
 
+/* 隐藏浏览器原生搜索清除按钮，统一使用页面自定义清除按钮 */
+.wms-search input::-webkit-search-cancel-button,
+.wms-search input::-webkit-search-decoration,
+.sheet-search input::-webkit-search-cancel-button,
+.sheet-search input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 .wms-search-clear {
   display: flex;
   flex: none;
@@ -359,9 +367,9 @@ textarea {
 }
 
 .wms-filter-btn.active {
-  color: #bfe0ff;
-  background: rgba(64, 158, 255, 0.16);
-  border-color: rgba(64, 158, 255, 0.4);
+  color: var(--edop-color-primary-lift);
+  background: rgba(110, 159, 232, 0.16);
+  border-color: rgba(110, 159, 232, 0.4);
 }
 
 /* WMS 列表页统一「新建」入口：轻量比例按钮 32px，热区扩展 */
@@ -379,8 +387,8 @@ textarea {
   line-height: 1;
   color: #fff;
   white-space: nowrap;
-  background: linear-gradient(180deg, #57a6ff 0%, var(--edop-color-primary) 100%);
-  border: 1px solid rgba(140, 197, 255, 0.55);
+  background: linear-gradient(180deg, var(--edop-color-primary-lift) 0%, var(--edop-color-primary) 100%);
+  border: 1px solid rgba(140, 182, 240, 0.55);
   border-radius: var(--edop-radius-8);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
@@ -395,7 +403,7 @@ textarea {
 .wms-create-btn:active {
   transform: translateY(1px);
   box-shadow:
-    0 2px 6px rgba(64, 158, 255, 0.28),
+    0 2px 6px rgba(110, 159, 232, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
@@ -444,6 +452,13 @@ textarea {
   color: var(--edop-text-on-dark-4);
 }
 
+/* 筛选字段统一隐藏浏览器原生清除按钮 */
+.wms-field input::-webkit-search-cancel-button,
+.wms-field input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 .wms-filter-actions {
   display: flex;
   gap: var(--edop-space-8);
@@ -462,9 +477,9 @@ textarea {
 }
 
 .wms-btn.primary {
-  color: #bfe0ff;
-  background: rgba(64, 158, 255, 0.16);
-  border-color: rgba(64, 158, 255, 0.4);
+  color: var(--edop-color-primary-lift);
+  background: rgba(110, 159, 232, 0.16);
+  border-color: rgba(110, 159, 232, 0.4);
 }
 
 .wms-chips {
@@ -496,9 +511,9 @@ textarea {
 }
 
 .wms-chip.active {
-  color: #bfe0ff;
-  background: rgba(64, 158, 255, 0.16);
-  border-color: rgba(64, 158, 255, 0.4);
+  color: var(--edop-color-primary-lift);
+  background: rgba(110, 159, 232, 0.16);
+  border-color: rgba(110, 159, 232, 0.4);
 }
 
 .wms-list {

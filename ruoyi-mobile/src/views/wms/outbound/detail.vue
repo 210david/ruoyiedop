@@ -13,29 +13,46 @@
       <template v-else-if="order">
         <section class="hero edop-panel">
           <div class="hero-top">
-            <div class="hero-text">
-              <p class="hero-no wms-mono">{{ order.orderNo }}</p>
-              <p class="hero-desc">
-                <span class="wms-tag type-tag" :style="tagStyle(typeMeta(order.orderType))">
-                  {{ typeMeta(order.orderType).label }}
-                </span>
-                <span class="hero-hint">出库单</span>
-              </p>
-            </div>
+            <span class="wms-tag type-tag" :style="tagStyle(typeMeta(order.orderType))">
+              {{ typeMeta(order.orderType).label }}
+            </span>
             <span class="wms-tag" :style="tagStyle(statusMeta(order.status))">
               {{ statusMeta(order.status).label }}
             </span>
           </div>
-          <div class="hero-qty">
-            <span>总数量</span>
-            <b>{{ formatQty(order.totalQty) }}</b>
+          <h2 class="hero-no wms-mono">{{ order.orderNo }}</h2>
+          <p class="hero-meta">
+            <van-icon name="logistics" size="12" />
+            <span>{{ order.warehouseName || '-' }}</span>
+            <i class="mdot" />
+            <span>{{ order.waveNo || '无波次' }}</span>
+          </p>
+          <div class="kpis">
+            <div class="kpi">
+              <span>总数量</span>
+              <b>{{ formatQty(order.totalQty) }}</b>
+            </div>
+            <div class="kpi">
+              <span>已拣货</span>
+              <b :class="{ 't-accent': pickedTotal > 0 }">{{ formatQty(pickedTotal) }}</b>
+            </div>
+            <div class="kpi">
+              <span>待拣货</span>
+              <b :class="{ 't-danger': pendingTotal > 0 }">{{ formatQty(pendingTotal) }}</b>
+            </div>
+          </div>
+          <div class="steps">
+            <span v-for="step in steps" :key="step.label" class="step-i" :class="step.cls">
+              <i class="step-dot" />
+              <span class="step-lb">{{ step.label }}</span>
+            </span>
           </div>
         </section>
 
-        <section v-if="order.status === '2'" class="notice edop-panel">
-          <van-icon name="info-o" size="15" />
-          <span>当前出库流程为拣货完成即出库，PC 端无复核环节。</span>
-        </section>
+        <p v-if="noticeText" class="notice" :class="{ warn: noticeWarn }">
+          <van-icon name="info-o" size="13" />
+          <span>{{ noticeText }}</span>
+        </p>
 
         <section class="section edop-panel">
           <h2 class="sec-title">单据信息</h2>
@@ -69,6 +86,7 @@
             <div v-for="item in details" :key="item.detailId" class="detail-item">
               <div class="detail-head">
                 <span class="detail-name">{{ item.materialName }}</span>
+                <span v-if="pendingText(item)" class="detail-rem">{{ pendingText(item) }}</span>
                 <span class="detail-qty">
                   {{ formatQty(item.planQty) }}
                   <small v-if="item.unit">{{ unitLabel(item.unit) }}</small>
@@ -241,6 +259,52 @@ const actionType = computed(() =>
 
 const actionCount = computed(() => pendingLines.value.length)
 
+const pickedTotal = computed(() =>
+  details.value.reduce((sum, item) => sum + (Number(item.pickQty) || 0), 0)
+)
+
+const pendingTotal = computed(() =>
+  details.value.reduce(
+    (sum, item) => sum + Math.max(0, Number(item.planQty || 0) - Number(item.pickQty || 0)),
+    0
+  )
+)
+
+/* 三段进度：已创建 → 拣货 → 已出库 */
+const steps = computed(() => {
+  const status = String(order.value?.status ?? '')
+  const labels = ['已创建', '拣货', '已出库']
+  let current = 0
+  if (status === '1') current = 1
+  else if (status === '2') current = 2
+  else if (status === '3') current = 3
+  else if (status === '4') current = -1
+  return labels.map((label, idx) => {
+    if (status === '3' || (current >= 0 && idx < current)) return { label, cls: 'done' }
+    if (status === '4' && idx === 1) return { label, cls: 'rej' }
+    if (current >= 0 && idx === current) return { label, cls: 'cur' }
+    return { label, cls: '' }
+  })
+})
+
+const noticeWarn = computed(() => String(order.value?.status) === '4')
+
+const noticeText = computed(() => {
+  const status = String(order.value?.status ?? '')
+  if (status === '0') return '草稿单据 · 提交后进入待拣货并锁定库存；修改单据内容请在 PC 端操作。'
+  if (status === '1' || status === '2')
+    return '待拣货 · 按库位和批次拣货；全部明细拣完后自动完成并扣减库存（无复核环节）。'
+  if (status === '3') return '已完成 · 明细已全部拣货并扣减库存。'
+  if (status === '4') return '已作废 · 该单据不再参与拣货与出库。'
+  return ''
+})
+
+function pendingText(item: WmsOutboundOrderDetail) {
+  if (String(order.value?.status) !== '1') return ''
+  const remain = Number(item.planQty || 0) - Number(item.pickQty || 0)
+  return remain > 0 ? `待拣 ${formatQty(remain)}` : ''
+}
+
 function statusMeta(code: string) {
   return dictOf(outboundStatusMap, code)
 }
@@ -249,8 +313,18 @@ function typeMeta(code: string) {
   return dictOf(outboundTypeMap, code)
 }
 
+// 曜石语义标签色（与设计稿 tag 底 14% 口径一致）
+const obsidianTagPalette: Record<string, { color: string; background: string }> = {
+  danger: { color: '#E48375', background: 'rgba(228, 131, 117, 0.14)' },
+  warning: { color: '#DDA65C', background: 'rgba(221, 166, 92, 0.14)' },
+  success: { color: '#5DBB8A', background: 'rgba(93, 187, 138, 0.14)' },
+  primary: { color: '#8CB6F0', background: 'rgba(110, 159, 232, 0.14)' },
+  neutral: { color: 'rgba(255, 255, 255, 0.62)', background: 'rgba(255, 255, 255, 0.08)' }
+}
+
 function tagStyle(meta: DictMeta) {
-  return { color: tonePalette[meta.tone].color, background: tonePalette[meta.tone].bg }
+  const hit = obsidianTagPalette[meta.tone] || tonePalette[meta.tone] || tonePalette.neutral
+  return { color: hit.color, background: hit.background }
 }
 
 function formatQty(value?: number | string) {
@@ -449,6 +523,200 @@ onMounted(async () => {
   font-variant-numeric: tabular-nums;
 }
 
+.hero-top .wms-tag {
+  height: 18px;
+  padding: 0 6px;
+  font-size: 10px;
+  line-height: 18px;
+  border-radius: 5px;
+}
+
+.hero-no {
+  margin-top: 6px;
+}
+
+.hero-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 4px 0 0;
+  font-size: 10px;
+  color: var(--edop-text-on-dark-3);
+}
+
+.hero-meta .mdot {
+  width: 2px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.24);
+  border-radius: 50%;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--edop-dark-border-weak);
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.kpi span {
+  font-size: 10px;
+  color: var(--edop-text-on-dark-4);
+}
+
+.kpi b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--edop-text-on-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi b.t-accent {
+  color: #e4b174;
+}
+
+.kpi b.t-danger {
+  color: var(--edop-color-danger);
+}
+
+.steps {
+  display: flex;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--edop-dark-border-weak);
+}
+
+.step-i {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.step-i::before,
+.step-i::after {
+  position: absolute;
+  top: 4px;
+  height: 1px;
+  content: '';
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.step-i::before {
+  right: 50%;
+  left: 0;
+}
+
+.step-i::after {
+  right: 0;
+  left: 50%;
+}
+
+.step-i:first-child::before,
+.step-i:last-child::after {
+  display: none;
+}
+
+.step-dot {
+  position: relative;
+  z-index: 1;
+  width: 9px;
+  height: 9px;
+  background: var(--edop-surface-2);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+}
+
+.step-lb {
+  font-size: 10px;
+  line-height: 1.2;
+  color: var(--edop-text-on-dark-4);
+  white-space: nowrap;
+}
+
+.step-i.done .step-dot {
+  background: #e4b174;
+  border-color: #e4b174;
+}
+
+.step-i.done::before,
+.step-i.done::after {
+  background: rgba(221, 166, 92, 0.45);
+}
+
+.step-i.done .step-lb {
+  color: var(--edop-text-on-dark-3);
+}
+
+.step-i.cur .step-dot {
+  background: #fff;
+  border-color: #e4b174;
+  box-shadow: 0 0 0 3px rgba(221, 166, 92, 0.18);
+}
+
+.step-i.cur .step-lb {
+  font-weight: 600;
+  color: var(--edop-text-on-dark);
+}
+
+.step-i.cur::before {
+  background: rgba(221, 166, 92, 0.45);
+}
+
+.step-i.rej .step-dot {
+  background: var(--edop-color-danger);
+  border-color: var(--edop-color-danger);
+}
+
+.step-i.rej .step-lb {
+  font-weight: 600;
+  color: var(--edop-color-danger);
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0;
+  padding: 7px 9px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #e4b174;
+  background: rgba(221, 166, 92, 0.07);
+  border: 1px solid rgba(221, 166, 92, 0.2);
+  border-radius: 10px;
+}
+
+.notice :deep(.van-icon) {
+  flex: none;
+  margin-top: 1px;
+}
+
+.notice.warn {
+  color: #f3b8ad;
+  background: rgba(228, 131, 117, 0.08);
+  border-color: rgba(228, 131, 117, 0.2);
+}
+
+.detail-rem {
+  flex: none;
+  padding: 1px 5px;
+  font-size: 9.5px;
+  color: var(--edop-color-warning);
+  background: rgba(221, 166, 92, 0.14);
+  border-radius: 4px;
+}
+
 .notice {
   display: flex;
   align-items: flex-start;
@@ -634,7 +902,7 @@ onMounted(async () => {
   align-items: center;
   gap: var(--edop-space-12);
   padding: 10px var(--edop-space-16) calc(var(--edop-safe-area-bottom) + 10px);
-  background: rgba(9, 16, 32, 0.94);
+  background: rgba(15, 20, 28, 0.94);
   border-top: 1px solid var(--edop-dark-border);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
@@ -714,9 +982,9 @@ onMounted(async () => {
   padding: 8px 10px;
   font-size: 10px;
   line-height: 1.5;
-  color: var(--edop-color-primary-light-3);
-  background: rgba(64, 158, 255, 0.1);
-  border: 1px solid rgba(64, 158, 255, 0.22);
+  color: var(--edop-color-primary-lift);
+  background: var(--edop-color-primary-soft);
+  border: 1px solid var(--edop-color-primary-line);
   border-radius: var(--edop-radius-8);
 }
 
@@ -832,9 +1100,9 @@ onMounted(async () => {
   padding: 5px 10px;
   font-family: inherit;
   font-size: 11px;
-  color: #bfe0ff;
-  background: rgba(64, 158, 255, 0.14);
-  border: 1px solid rgba(64, 158, 255, 0.32);
+  color: var(--edop-color-primary-lift);
+  background: var(--edop-color-primary-soft);
+  border: 1px solid var(--edop-color-primary-line);
   border-radius: var(--edop-radius-circle);
 }
 
@@ -844,7 +1112,7 @@ onMounted(async () => {
   justify-content: center;
   gap: var(--edop-space-12);
   padding: 10px var(--edop-space-16) calc(var(--edop-safe-area-bottom) + 10px);
-  background: rgba(9, 16, 32, 0.96);
+  background: rgba(15, 20, 28, 0.96);
   border-top: 1px solid var(--edop-dark-border-weak);
 }
 

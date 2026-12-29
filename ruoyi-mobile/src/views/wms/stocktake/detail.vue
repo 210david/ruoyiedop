@@ -34,6 +34,22 @@
               {{ statusMeta(take.status).label }}
             </span>
           </div>
+          <!-- 盘点进度 + 差异摘要（随录入实时重算） -->
+          <div class="tk-progress">
+            <div class="tk-bar">
+              <i :style="{ width: `${progressPercent}%` }" />
+            </div>
+            <div class="tk-progress-meta">
+              <span>已盘 <b>{{ countedCount }}</b> / {{ lines.length }} 项</span>
+              <span class="tk-pct">{{ progressPercent }}%</span>
+            </div>
+          </div>
+          <div class="tk-diff">
+            <span class="loss">盘亏 <b>{{ lossCount }}</b> 项</span>
+            <i class="mdot" />
+            <span class="gain">盘盈 <b>{{ gainCount }}</b> 项</span>
+          </div>
+
           <div class="info-grid">
             <div class="info-cell">
               <span>库区</span>
@@ -127,7 +143,7 @@
                 </div>
               </div>
 
-              <label v-if="editable" class="reason-row">
+              <label v-if="editable" class="reason-row" :class="{ 'has-diff': diffQty(line) !== 0 }">
                 <span>差异原因<i v-if="diffQty(line) !== 0" class="req">*</i></span>
                 <input v-model="line.diffReason" type="text" placeholder="无差异可不填" />
               </label>
@@ -255,8 +271,18 @@ function typeMeta(code?: string) {
   return takeTypeMap[String(code)] || { label: '-', tone: 'neutral' as const }
 }
 
+// 曜石语义标签色（与设计稿 tag 底 14% 口径一致）
+const obsidianTagPalette: Record<string, { color: string; background: string }> = {
+  danger: { color: '#E48375', background: 'rgba(228, 131, 117, 0.14)' },
+  warning: { color: '#DDA65C', background: 'rgba(221, 166, 92, 0.14)' },
+  success: { color: '#5DBB8A', background: 'rgba(93, 187, 138, 0.14)' },
+  primary: { color: '#8CB6F0', background: 'rgba(110, 159, 232, 0.14)' },
+  neutral: { color: 'rgba(255, 255, 255, 0.62)', background: 'rgba(255, 255, 255, 0.08)' }
+}
+
 function tagStyle(meta: DictMeta) {
-  return { color: tonePalette[meta.tone].color, background: tonePalette[meta.tone].bg }
+  const hit = obsidianTagPalette[meta.tone] || tonePalette[meta.tone] || tonePalette.neutral
+  return { color: hit.color, background: hit.background }
 }
 
 function formatQty(value?: number | string | null) {
@@ -285,6 +311,23 @@ function diffClass(line: DetailLine) {
   if (diff < 0) return 'loss'
   return 'even'
 }
+
+/* 盘点进度与盘亏/盘盈摘要（随实盘输入实时重算） */
+const countedCount = computed(
+  () =>
+    lines.value.filter(
+      (line) => line.actualQty !== '' && line.actualQty !== null && line.actualQty !== undefined
+    ).length
+)
+
+const progressPercent = computed(() => {
+  const total = lines.value.length
+  if (!total) return 0
+  return Math.round((countedCount.value / total) * 100)
+})
+
+const gainCount = computed(() => lines.value.filter((line) => diffQty(line) > 0).length)
+const lossCount = computed(() => lines.value.filter((line) => diffQty(line) < 0).length)
 
 function syncLines() {
   lines.value = (take.value?.detailList || []).map((item) => ({
@@ -428,7 +471,7 @@ onMounted(loadData)
 
 .delete-btn {
   color: var(--edop-color-danger);
-  border-color: rgba(245, 108, 108, 0.4);
+  border-color: rgba(228, 131, 117, 0.4);
 }
 
 .hero-top {
@@ -442,8 +485,16 @@ onMounted(loadData)
   min-width: 0;
 }
 
+.hero-top .wms-tag {
+  height: 18px;
+  padding: 0 6px;
+  font-size: 10px;
+  line-height: 18px;
+  border-radius: 5px;
+}
+
 .hero-no {
-  margin: 0;
+  margin: 6px 0 0;
   font-size: 18px;
   font-weight: 600;
   color: var(--edop-text-on-dark);
@@ -468,11 +519,84 @@ onMounted(loadData)
   text-overflow: ellipsis;
 }
 
+/* 盘点进度条 + 差异摘要 */
+.tk-progress {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--edop-dark-border-weak);
+}
+
+.tk-bar {
+  height: 5px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+}
+
+.tk-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--edop-color-primary), var(--edop-color-primary-lift));
+  border-radius: 3px;
+  transition: width 0.2s ease;
+}
+
+.tk-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 5px;
+  font-size: 10px;
+  color: var(--edop-text-on-dark-3);
+}
+
+.tk-progress-meta b {
+  font-weight: 600;
+  color: var(--edop-text-on-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.tk-pct {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--edop-color-primary-lift);
+  font-variant-numeric: tabular-nums;
+}
+
+.tk-diff {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 10px;
+  color: var(--edop-text-on-dark-3);
+}
+
+.tk-diff b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tk-diff .loss b {
+  color: var(--edop-color-danger);
+}
+
+.tk-diff .gain b {
+  color: var(--edop-color-success);
+}
+
+.tk-diff .mdot {
+  width: 2px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.24);
+  border-radius: 50%;
+}
+
 .info-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--edop-space-12);
-  margin-top: var(--edop-section-gap);
+  margin-top: 8px;
   padding-top: var(--edop-space-12);
   border-top: 1px solid var(--edop-dark-border-weak);
 }
@@ -730,6 +854,15 @@ onMounted(loadData)
   outline: none;
 }
 
+.reason-row.has-diff > span {
+  color: var(--edop-color-danger);
+}
+
+.reason-row.has-diff input {
+  border-color: rgba(228, 131, 117, 0.5);
+  box-shadow: 0 0 0 2px rgba(228, 131, 117, 0.1);
+}
+
 .reason-text {
   margin: 8px 0 0;
   font-size: 10px;
@@ -756,7 +889,7 @@ onMounted(loadData)
   justify-content: flex-end;
   gap: var(--edop-card-gap);
   padding: 8px var(--edop-space-12) calc(var(--edop-safe-area-bottom) + 8px);
-  background: rgba(9, 16, 32, 0.94);
+  background: rgba(15, 20, 28, 0.94);
   border-top: 1px solid var(--edop-dark-border);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);

@@ -383,8 +383,18 @@ function typeMeta(code?: string) {
   return takeTypeMap[String(code)] || { label: '-', tone: 'neutral' as const }
 }
 
+// 曜石语义标签色（与设计稿 tag 底 14% 口径一致）
+const obsidianTagPalette: Record<string, { color: string; background: string }> = {
+  danger: { color: '#E48375', background: 'rgba(228, 131, 117, 0.14)' },
+  warning: { color: '#DDA65C', background: 'rgba(221, 166, 92, 0.14)' },
+  success: { color: '#5DBB8A', background: 'rgba(93, 187, 138, 0.14)' },
+  primary: { color: '#8CB6F0', background: 'rgba(110, 159, 232, 0.14)' },
+  neutral: { color: 'rgba(255, 255, 255, 0.62)', background: 'rgba(255, 255, 255, 0.08)' }
+}
+
 function tagStyle(meta: DictMeta) {
-  return { color: tonePalette[meta.tone].color, background: tonePalette[meta.tone].bg }
+  const hit = obsidianTagPalette[meta.tone] || tonePalette[meta.tone] || tonePalette.neutral
+  return { color: hit.color, background: hit.background }
 }
 
 function changeStatus(value: string) {
@@ -784,7 +794,7 @@ onMounted(reload)
   justify-content: center;
   gap: var(--edop-space-12);
   padding: 10px var(--edop-space-16) calc(var(--edop-safe-area-bottom) + 10px);
-  background: rgba(9, 16, 32, 0.96);
+  background: rgba(15, 20, 28, 0.96);
   border-top: 1px solid var(--edop-dark-border-weak);
 }
 

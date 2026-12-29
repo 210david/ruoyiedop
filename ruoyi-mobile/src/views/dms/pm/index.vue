@@ -25,7 +25,8 @@
           v-model="planName"
           type="search"
           placeholder="搜索保养计划名称"
-          @keyup.enter="reload"
+          @keyup.enter="applySearch"
+          @search="applySearch"
         />
         <button v-if="planName" type="button" class="wms-search-clear" @click="clearSearch">
           <van-icon name="clear" size="14" />
@@ -174,13 +175,21 @@ import PageHeader from '@/components/base/PageHeader.vue'
 import AppState from '@/components/base/AppState.vue'
 import { generatePmWorkOrder, listPmPlans, type DmsPmPlan } from '@/api/dms'
 import { usePagedList } from '@/composables/usePagedList'
+import { useKeywordSearch } from '@/composables/useKeywordSearch'
 import { tonePalette } from '@/utils/tone'
 import type { Tone } from '@/mock/workbench'
 import { dictOf, pmTriggerMap } from '../dict'
 
 const dueMode = ref(true)
 const generatingId = ref<number | null>(null)
-const planName = ref('')
+const { keyword: planName, search, sync: syncSearch, clear: clearSearch } = useKeywordSearch({
+  onSearch: () => reload()
+})
+
+function applySearch() {
+  search()
+}
+
 const equipmentName = ref('')
 const showFilter = ref(false)
 
@@ -241,22 +250,20 @@ const { rows, loading, finished, refreshing, error, errorText, loaded, load, ref
 function changeMode(value: boolean) {
   if (dueMode.value === value) return
   dueMode.value = value
+  syncSearch()
   reload()
 }
 
 function applyFilter() {
   showFilter.value = false
+  syncSearch()
   reload()
 }
 
 function resetFilter() {
   planName.value = ''
   equipmentName.value = ''
-  reload()
-}
-
-function clearSearch() {
-  planName.value = ''
+  syncSearch()
   reload()
 }
 
@@ -361,12 +368,12 @@ onMounted(reload)
   background: var(--edop-surface-1);
   border: 1px solid var(--edop-border);
   border-radius: var(--edop-radius-card);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   overflow: hidden;
 }
 
 .pm.is-od {
-  border-color: rgba(245, 108, 108, 0.24);
+  border-color: rgba(228, 131, 117, 0.24);
 }
 
 .pm::after {
@@ -477,7 +484,7 @@ onMounted(reload)
 }
 
 .pm-next-v.d {
-  color: #ffb4b4;
+  color: #f3b8ad;
 }
 
 /* 生成按钮：对齐 dms-pm-v1 的 .pm-gen（28px 紧凑） */

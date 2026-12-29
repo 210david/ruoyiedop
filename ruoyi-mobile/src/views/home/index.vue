@@ -1,40 +1,49 @@
 ﻿<template>
   <div class="workbench edop-dark-page">
-    <header class="wb-head">
-      <div class="wb-user">
-        <div class="avatar">
-          <img v-if="userStore.avatar" :src="userStore.avatar" alt="用户头像" />
-          <span v-else>{{ avatarText }}</span>
+    <!-- Hero 卡片：问候头部 + 数据概览一体化（对齐参考稿顶部渐变卡片版式） -->
+    <section class="hero-card">
+      <span class="hero-glow" aria-hidden="true"></span>
+      <header class="wb-head">
+        <div class="wb-user">
+          <div class="avatar">
+            <img v-if="userStore.avatar" :src="userStore.avatar" alt="用户头像" />
+            <span v-else>{{ avatarText }}</span>
+          </div>
+          <div class="wb-user-text">
+            <p class="wb-greeting">{{ greeting }}</p>
+            <h1 class="wb-name">{{ displayName }}</h1>
+            <p class="wb-date">{{ dateText }}</p>
+          </div>
         </div>
-        <div class="wb-user-text">
-          <p class="wb-greeting">{{ greeting }}</p>
-          <h1 class="wb-name">{{ displayName }}</h1>
-          <p class="wb-date">{{ dateText }}</p>
-        </div>
-      </div>
-      <button type="button" class="bell-btn edop-icon-btn edop-icon-btn--lg" aria-label="消息中心" @click="router.push('/messages')">
-        <van-icon name="bell" size="20" />
-        <span v-if="notice.unreadCount" class="bell-badge">
-          {{ notice.unreadCount > 99 ? '99+' : notice.unreadCount }}
-        </span>
-      </button>
-    </header>
+        <button type="button" class="bell-btn edop-icon-btn edop-icon-btn--lg" aria-label="消息中心" @click="router.push('/messages')">
+          <van-icon name="bell" size="20" />
+          <span v-if="notice.unreadCount" class="bell-badge">
+            {{ notice.unreadCount > 99 ? '99+' : notice.unreadCount }}
+          </span>
+        </button>
+      </header>
 
-    <section class="overview edop-panel">
-      <AppState v-if="statsLoading" type="loading" text="加载统计数据" />
-      <AppState v-else-if="statsFailed" type="error" :text="statsErrorText" @retry="loadOverview" />
-      <template v-else>
-        <div
-          v-for="(stat, index) in overviewStats"
-          :key="stat.key"
-          class="stat-item"
-          :class="{ divided: index > 0, 'is-alert': stat.key === 'alarm' }"
-        >
-          <span class="stat-value">{{ stat.value }}</span>
-          <span class="stat-label">{{ stat.label }}</span>
-        </div>
-        <p v-if="statsPartial" class="stats-partial">部分统计加载失败</p>
-      </template>
+      <div class="hero-divider" aria-hidden="true"></div>
+
+      <section class="overview">
+        <AppState v-if="statsLoading" type="loading" text="加载统计数据" />
+        <AppState v-else-if="statsFailed" type="error" :text="statsErrorText" @retry="loadOverview" />
+        <template v-else>
+          <!-- 四项指标一行均分（卡片渐变底保留） -->
+          <div class="hero-stats">
+            <div
+              v-for="(stat, index) in overviewStats"
+              :key="stat.key"
+              class="stat-item"
+              :class="{ divided: index > 0, 'is-alert': stat.key === 'alarm' }"
+            >
+              <span class="stat-value">{{ stat.value }}</span>
+              <span class="stat-label">{{ stat.label }}</span>
+            </div>
+          </div>
+          <p v-if="statsPartial" class="stats-partial">部分统计加载失败</p>
+        </template>
+      </section>
     </section>
 
     <!-- 双页签：待办提醒 / 常用应用（页签与内容一体化单卡） -->
@@ -92,7 +101,7 @@
               @click="router.push(card.target)"
             >
               <span class="tile-ico">
-                <van-icon :name="card.icon" size="24" />
+                <TileIcon :name="card.icon" />
                 <span v-if="card.count" class="alert-badge">
                   {{ card.count > 99 ? '99+' : card.count }}
                 </span>
@@ -112,7 +121,7 @@
             @click="visitApp(app)"
           >
             <span class="tile-ico">
-              <van-icon :name="app.icon" size="24" />
+              <TileIcon :name="app.icon" />
             </span>
             <span class="alert-name">{{ app.name }}</span>
           </button>
@@ -127,8 +136,8 @@
       </div>
     </section>
 
-    <!-- 待办流程预览（标题与操作入卡） -->
-    <section class="section">
+    <!-- 待办流程预览（标题与操作入卡；流程模块未启用时整块隐藏） -->
+    <section v-if="appModulesStore.isGroupEnabled('flow')" class="section">
       <div class="todo-panel edop-panel">
         <header class="edop-panel-head">
           <h2 class="section-title">待办流程</h2>
@@ -242,10 +251,12 @@ import { useRouter } from 'vue-router'
 import { showToast } from 'vant'
 import type Sortable from 'sortablejs'
 import AppState from '@/components/base/AppState.vue'
+import TileIcon from '@/components/base/TileIcon.vue'
 import useUserStore from '@/store/modules/user'
 import useNoticeStore from '@/store/modules/notice'
 import useFlowStore from '@/store/modules/flow'
 import useFavoritesStore from '@/store/modules/favorites'
+import useAppModulesStore from '@/store/modules/appModules'
 import type { Tone } from '@/mock/workbench'
 import { tonePalette } from '@/utils/tone'
 import { findApp, type AppConfig } from '@/config/apps'
@@ -273,6 +284,7 @@ const userStore = useUserStore()
 const notice = useNoticeStore()
 const flowStore = useFlowStore()
 const favoritesStore = useFavoritesStore()
+const appModulesStore = useAppModulesStore()
 
 const statsLoading = ref(true)
 const statsFailed = ref(false)
@@ -284,11 +296,12 @@ const statValues = ref<Record<string, number>>({})
 
 const homeTab = ref<'alerts' | 'apps'>('alerts')
 
-/** 常用应用：按收藏 + 频次排序 */
+/** 常用应用：按收藏 + 频次排序；未启用模块（客户差异）不展示 */
 const favoriteApps = computed<AppConfig[]>(() =>
   favoritesStore.sortedFavoriteKeys
     .map((key) => findApp(key))
     .filter((app): app is AppConfig => !!app)
+    .filter((app) => appModulesStore.isAppEnabled(app.key))
 )
 
 function visitApp(app: AppConfig) {
@@ -321,7 +334,10 @@ const ALERT_CANDIDATES: AlertCandidate[] = [
   { id: 'flow', label: '待审批', icon: 'guide-o', tone: 'success', stat: 'flow', target: '/workflow' }
 ]
 
-const DEFAULT_ALERT_IDS = ['receive', 'pick', 'stocktake', 'repair', 'flow']
+// 默认展示全部待办入口，按每排 5 个排成两排
+const DEFAULT_ALERT_IDS = ['receive', 'shelf', 'pick', 'stocktake', 'move', 'check', 'pm', 'repair', 'flow']
+// 旧版默认仅 5 项（单排），用于老配置自动升级为两排默认
+const LEGACY_DEFAULT_ALERT_IDS = ['receive', 'pick', 'stocktake', 'repair', 'flow']
 const ALERT_CONFIG_KEY = 'edop-home-alert-cards'
 
 interface AlertConfig {
@@ -333,6 +349,18 @@ interface AlertConfig {
 
 const ALL_ALERT_IDS = ALERT_CANDIDATES.map((item) => item.id)
 
+function normalizeSelected(selected: string[]): string[] {
+  if (!selected.length) return [...DEFAULT_ALERT_IDS]
+  // 未自定义过的旧版默认 5 项自动升级为全部 9 项（两排）
+  if (
+    selected.length === LEGACY_DEFAULT_ALERT_IDS.length &&
+    LEGACY_DEFAULT_ALERT_IDS.every((id) => selected.includes(id))
+  ) {
+    return [...DEFAULT_ALERT_IDS]
+  }
+  return selected
+}
+
 function loadAlertConfig(): AlertConfig {
   const defaultOrder = [...ALL_ALERT_IDS]
   try {
@@ -341,22 +369,24 @@ function loadAlertConfig(): AlertConfig {
     const parsed = JSON.parse(raw)
     // 旧版格式：仅存勾选列表
     if (Array.isArray(parsed)) {
-      const selected = [...new Set(parsed.filter((id) => ALL_ALERT_IDS.includes(id)))]
+      const selected = normalizeSelected([
+        ...new Set(parsed.filter((id) => ALL_ALERT_IDS.includes(id)))
+      ])
       return {
         order: defaultOrder,
-        selected: selected.length ? selected : [...DEFAULT_ALERT_IDS]
+        selected
       }
     }
     const order: string[] = (parsed?.order || []).filter((id: string) =>
       ALL_ALERT_IDS.includes(id)
     )
-    const selected: string[] = (parsed?.selected || []).filter((id: string) =>
-      ALL_ALERT_IDS.includes(id)
+    const selected: string[] = normalizeSelected(
+      (parsed?.selected || []).filter((id: string) => ALL_ALERT_IDS.includes(id))
     )
     return {
       // 新增候选兜底补齐
       order: [...order, ...defaultOrder.filter((id) => !order.includes(id))],
-      selected: selected.length ? selected : [...DEFAULT_ALERT_IDS]
+      selected
     }
   } catch {
     return { order: defaultOrder, selected: [...DEFAULT_ALERT_IDS] }
@@ -378,6 +408,7 @@ const draftCandidates = computed(() =>
   draftOrder.value
     .map((id) => ALERT_CANDIDATES.find((item) => item.id === id))
     .filter((item): item is AlertCandidate => !!item)
+    .filter((item) => isCandidateEnabled(item.target))
 )
 
 const editGridRef = ref<HTMLElement | null>(null)
@@ -466,8 +497,15 @@ const alertCards = computed(() =>
   selectedIds.value
     .map((id) => ALERT_CANDIDATES.find((item) => item.id === id))
     .filter((item): item is AlertCandidate => !!item)
+    .filter((item) => isCandidateEnabled(item.target))
     .map((item) => ({ ...item, count: statValues.value[item.stat] ?? 0 }))
 )
+
+/** 待办入口按所属模块开关过滤（未启用模块的入口不展示） */
+function isCandidateEnabled(target: string): boolean {
+  const moduleKey = appModulesStore.moduleKeyOfPath(target)
+  return !moduleKey || appModulesStore.isGroupEnabled(moduleKey)
+}
 
 /* ==================== 用户信息 ==================== */
 
@@ -513,81 +551,146 @@ function today() {
   return `${now.getFullYear()}-${month}-${day}`
 }
 
-/** 数据概览 + 待办提醒统计：对接各模块统计/分页接口 */
+/** 数据概览 + 待办提醒统计：对接各模块统计/分页接口（未启用模块的请求直接跳过） */
 async function loadOverview() {
   statsLoading.value = true
   statsFailed.value = false
   statsPartial.value = false
-  flowStore.refreshTodoCount()
+  // 先确保模块清单就绪（有缓存，通常瞬时返回）
+  await appModulesStore.ensureLoaded()
 
   // 统计类接口失败静默降级：不弹全局错误，卡片显示占位值 + 局部提示
   const QUIET = { suppressError: true } as const
-  const results = await Promise.allSettled([
-    listInbound({ pageNum: 1, pageSize: 1, status: '1' }, QUIET),
-    listOutbound({ pageNum: 1, pageSize: 1, status: '1' }, QUIET),
-    countInspectionStatus(QUIET),
-    listPmPlans(
-      {
-        pageNum: 1,
-        pageSize: 1,
-        status: '0',
-        params: { endNextExecuteTime: today() }
-      },
-      QUIET
-    ),
-    countWorkOrderStatus(QUIET),
-    getStockAlertSummary(QUIET),
-    listInbound({ pageNum: 1, pageSize: 1, status: '2' }, QUIET),
-    listStockTakes({ pageNum: 1, pageSize: 1, status: '0' }, QUIET),
-    listMoveOrders({ pageNum: 1, pageSize: 1, status: '0' }, QUIET)
-  ])
+  const wmsOn = appModulesStore.isGroupEnabled('wms')
+  const dmsOn = appModulesStore.isGroupEnabled('dms')
+  const flowOn = appModulesStore.isGroupEnabled('flow')
+  if (flowOn) flowStore.refreshTodoCount()
+
+  interface StatTask {
+    keys: string[]
+    promise: Promise<unknown> | null
+    apply(value: unknown, values: Record<string, number>): void
+  }
+  const tasks: StatTask[] = [
+    {
+      keys: ['receive'],
+      promise: wmsOn ? listInbound({ pageNum: 1, pageSize: 1, status: '1' }, QUIET) : null,
+      apply: (res, values) => {
+        const r = res as PromiseSettledResult<{ total?: number }>
+        if (r.status === 'fulfilled') values.receive = num(r.value.total)
+      }
+    },
+    {
+      keys: ['pick'],
+      promise: wmsOn ? listOutbound({ pageNum: 1, pageSize: 1, status: '1' }, QUIET) : null,
+      apply: (res, values) => {
+        const r = res as PromiseSettledResult<{ total?: number }>
+        if (r.status === 'fulfilled') values.pick = num(r.value.total)
+      }
+    },
+    {
+      keys: ['inspect'],
+      promise: dmsOn ? countInspectionStatus(QUIET) : null,
+      apply: (res, values) => {
+        const r = res as PromiseSettledResult<{ data?: Record<string, unknown> }>
+        if (r.status === 'fulfilled') {
+          const map = r.value.data || {}
+          values.inspect = num(map['0']) + num(map['1'])
+        }
+      }
+    },
+    {
+      keys: ['pm'],
+      promise: dmsOn
+        ? listPmPlans(
+            {
+              pageNum: 1,
+              pageSize: 1,
+              status: '0',
+              params: { endNextExecuteTime: today() }
+            },
+            QUIET
+          )
+        : null,
+      apply: (res, values) => {
+        const r = res as PromiseSettledResult<{ total?: number }>
+        if (r.status === 'fulfilled') values.pm = num(r.value.total)
+      }
+    },
+    {
+      keys: ['repairNew', 'doing', 'done'],
+      promise: dmsOn ? countWorkOrderStatus(QUIET) : null,
+      apply: (res, values) => {
+        const r = res as PromiseSettledResult<{ data?: Record<string, unknown> }>
+        if (r.status === 'fulfilled') {
+          const map = r.value.data || {}
+          values.repairNew = num(map['0'])
+          values.doing = num(map['1']) + num(map['2']) + num(map['3']) + num(map['7'])
+          values.done = num(map['4']) + num(map['5'])
+        }
+      }
+    },
+    {
+      keys: ['alarm'],
+      promise: wmsOn ? getStockAlertSummary(QUIET) : null,
+      apply: (res, values) => {
+        const r = res as PromiseSettledResult<{ data?: { alertType: string; count: number }[] }>
+        if (r.status === 'fulfilled') {
+          const summary = (r.value.data || []) as { alertType: string; count: number }[]
+          values.alarm = (Array.isArray(summary) ? summary : []).reduce(
+            (sum, item) => sum + num(item.count),
+            0
+          )
+        }
+      }
+    },
+    {
+      keys: ['shelf'],
+      promise: wmsOn ? listInbound({ pageNum: 1, pageSize: 1, status: '2' }, QUIET) : null,
+      apply: (res, values) => {
+        const r = res as PromiseSettledResult<{ total?: number }>
+        if (r.status === 'fulfilled') values.shelf = num(r.value.total)
+      }
+    },
+    {
+      keys: ['stocktake'],
+      promise: wmsOn ? listStockTakes({ pageNum: 1, pageSize: 1, status: '0' }, QUIET) : null,
+      apply: (res, values) => {
+        const r = res as PromiseSettledResult<{ total?: number }>
+        if (r.status === 'fulfilled') values.stocktake = num(r.value.total)
+      }
+    },
+    {
+      keys: ['move'],
+      promise: wmsOn ? listMoveOrders({ pageNum: 1, pageSize: 1, status: '0' }, QUIET) : null,
+      apply: (res, values) => {
+        const r = res as PromiseSettledResult<{ total?: number }>
+        if (r.status === 'fulfilled') values.move = num(r.value.total)
+      }
+    }
+  ]
+
+  const executed = tasks.filter((task) => task.promise !== null)
+  const results = await Promise.allSettled(executed.map((task) => task.promise as Promise<unknown>))
 
   const values: Record<string, number> = {}
   let failed = 0
 
-  if (results[0].status === 'fulfilled') values.receive = num(results[0].value.total)
-  else failed += 1
+  executed.forEach((task, index) => {
+    const result = results[index]
+    if (result.status === 'fulfilled') {
+      task.apply(result, values)
+    } else {
+      failed += 1
+    }
+  })
 
-  if (results[1].status === 'fulfilled') values.pick = num(results[1].value.total)
-  else failed += 1
-
-  if (results[2].status === 'fulfilled') {
-    const map = results[2].value.data || {}
-    values.inspect = num(map['0']) + num(map['1'])
-  } else failed += 1
-
-  if (results[3].status === 'fulfilled') values.pm = num(results[3].value.total)
-  else failed += 1
-
-  if (results[4].status === 'fulfilled') {
-    const map = results[4].value.data || {}
-    values.repairNew = num(map['0'])
-    values.doing = num(map['1']) + num(map['2']) + num(map['3']) + num(map['7'])
-    values.done = num(map['4']) + num(map['5'])
-  } else failed += 1
-
-  if (results[5].status === 'fulfilled') {
-    const summary = (results[5].value.data || []) as { alertType: string; count: number }[]
-    values.alarm = (Array.isArray(summary) ? summary : []).reduce(
-      (sum, item) => sum + num(item.count),
-      0
-    )
-  } else failed += 1
-
-  if (results[6].status === 'fulfilled') values.shelf = num(results[6].value.total)
-  else failed += 1
-
-  if (results[7].status === 'fulfilled') values.stocktake = num(results[7].value.total)
-  else failed += 1
-
-  if (results[8].status === 'fulfilled') values.move = num(results[8].value.total)
-  else failed += 1
-
-  values.pending = (values.receive || 0) + (values.pick || 0) + (values.inspect || 0) + (values.pm || 0) + (values.repairNew || 0)
-  values.flow = flowStore.todoCount
+  values.pending =
+    (values.receive || 0) + (values.pick || 0) + (values.inspect || 0) + (values.pm || 0) + (values.repairNew || 0)
+  values.flow = flowOn ? flowStore.todoCount : 0
 
   statValues.value = values
-  if (failed === results.length) {
+  if (executed.length > 0 && failed === executed.length) {
     statsFailed.value = true
     statsErrorText.value = describeRequestError(
       results.find((item) => item.status === 'rejected')?.reason,
@@ -619,6 +722,11 @@ function openTask(row: FlowTaskRow) {
 }
 
 async function loadTodoPreview() {
+  // 流程模块未启用时不请求待办列表
+  if (!appModulesStore.isGroupEnabled('flow')) {
+    todoRows.value = []
+    return
+  }
   todoFailed.value = false
   try {
     const result = await listTodoTasks({ pageNum: 1, pageSize: TODO_PREVIEW_COUNT })
@@ -628,7 +736,9 @@ async function loadTodoPreview() {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
+  // 先取模块清单（缓存后瞬时），再按开关加载各区块
+  await appModulesStore.ensureLoaded()
   loadOverview()
   loadTodoPreview()
   notice.refreshUnread()
@@ -637,11 +747,46 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .workbench {
-  padding: calc(var(--edop-safe-area-top) + var(--edop-space-10)) var(--edop-page-x)
+  padding: calc(var(--edop-safe-area-top) + 4px) var(--edop-page-x)
     calc(var(--edop-safe-area-bottom) + 64px);
 }
 
+/* ==================== Hero 卡片（问候 + 数据概览一体化） ==================== */
+
+.hero-card {
+  position: relative;
+  margin-top: 0;
+  padding: var(--edop-space-10) var(--edop-space-12) var(--edop-space-6);
+  overflow: hidden;
+  /* 整卡柔光：品牌色径向光晕 + 表面实色（对齐曜石设计稿 .hero-card） */
+  background:
+    radial-gradient(130% 120% at 6% -8%, rgba(110, 159, 232, 0.2) 0%, rgba(110, 159, 232, 0) 58%),
+    var(--edop-surface-1);
+  border: 1px solid rgba(110, 159, 232, 0.22);
+  border-radius: var(--edop-radius-card);
+  box-shadow: 0 10px 28px rgba(4, 10, 24, 0.45);
+}
+
+/* 右上角品牌光晕（对齐参考稿渐变卡片的氛围光） */
+.hero-glow {
+  position: absolute;
+  top: -60px;
+  right: -48px;
+  width: 190px;
+  height: 190px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(110, 159, 232, 0.28) 0%, rgba(110, 159, 232, 0) 70%);
+  border-radius: 50%;
+}
+
+.hero-divider {
+  height: 1px;
+  margin: var(--edop-space-10) calc(-1 * var(--edop-space-12)) var(--edop-space-8);
+  background: linear-gradient(90deg, rgba(110, 159, 232, 0.05) 0%, rgba(110, 159, 232, 0.28) 50%, rgba(110, 159, 232, 0.05) 100%);
+}
+
 .wb-head {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -666,7 +811,7 @@ onMounted(() => {
   font-size: 16px;
   font-weight: 600;
   color: var(--edop-color-primary-lift);
-  background: linear-gradient(145deg, #5e9be0 0%, #2a5490 100%);
+  background: linear-gradient(145deg, var(--edop-color-primary-lift) 0%, var(--edop-color-primary-dark-2) 100%);
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: var(--edop-radius-circle);
 }
@@ -732,10 +877,12 @@ onMounted(() => {
 
 .overview {
   position: relative;
+}
+
+/* 指标行：四格均分 + 细分隔线 */
+.hero-stats {
   display: flex;
-  flex-wrap: wrap;
-  margin-top: var(--edop-section-gap);
-  padding: var(--edop-space-6) 0;
+  padding: var(--edop-space-4) 0 var(--edop-space-2);
 }
 
 .stat-item {
@@ -772,7 +919,7 @@ onMounted(() => {
 }
 
 .stat-item.is-alert .stat-label {
-  color: rgba(245, 108, 108, 0.82);
+  color: rgba(228, 131, 117, 0.82);
 }
 
 .stats-partial {
@@ -867,12 +1014,13 @@ onMounted(() => {
   padding: 6px 0 6px 8px;
 }
 
-/* 待办提醒 / 常用应用：一行 5 格左对齐，不满一行靠左不留洞（对齐设计稿 .grid/.tile） */
+/* 待办提醒 / 常用应用：每排 5 格，两排展示，不满一行靠左不留洞（对齐设计稿 .grid/.tile） */
 .alert-grid {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-start;
-  padding: 6px var(--edop-page-x) 2px;
+  padding: 8px var(--edop-page-x) 6px;
+  row-gap: 10px;
 }
 
 .alert-tile {
@@ -880,7 +1028,7 @@ onMounted(() => {
   width: 19.8%;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
   padding: 2px 0;
   font-family: inherit;
@@ -897,7 +1045,20 @@ onMounted(() => {
   transform: scale(0.94);
 }
 
-/* 图标槽统一主色软底（对齐设计稿 .tile-ico） */
+/* 彩色图标宫格（对齐设计稿 home-v1 .tile-ico：9 组专属配色 + inset 高光） */
+.alert-grid {
+  --ti1: #7fb0f0; --ti1-bg: rgba(127, 176, 240, 0.13); --ti1-bd: rgba(127, 176, 240, 0.26);
+  --ti2: #63bdb4; --ti2-bg: rgba(99, 189, 180, 0.13); --ti2-bd: rgba(99, 189, 180, 0.26);
+  --ti3: #b09be0; --ti3-bg: rgba(176, 155, 224, 0.13); --ti3-bd: rgba(176, 155, 224, 0.26);
+  --ti4: #e3b06a; --ti4-bg: rgba(227, 176, 106, 0.13); --ti4-bd: rgba(227, 176, 106, 0.26);
+  --ti5: #8aa6ec; --ti5-bg: rgba(138, 166, 236, 0.13); --ti5-bd: rgba(138, 166, 236, 0.26);
+  --ti6: #69be92; --ti6-bg: rgba(105, 190, 146, 0.13); --ti6-bd: rgba(105, 190, 146, 0.26);
+  --ti7: #de9a66; --ti7-bg: rgba(222, 154, 102, 0.13); --ti7-bd: rgba(222, 154, 102, 0.26);
+  --ti8: #e58c80; --ti8-bg: rgba(229, 140, 128, 0.13); --ti8-bd: rgba(229, 140, 128, 0.26);
+  --ti9: #9aaee8; --ti9-bg: rgba(154, 174, 232, 0.13); --ti9-bd: rgba(154, 174, 232, 0.26);
+}
+
+/* 图标槽：按位取专属配色，超出 9 格回退主色软底（对齐设计稿 .tile-ico） */
 .tile-ico {
   position: relative;
   display: grid;
@@ -907,22 +1068,44 @@ onMounted(() => {
   color: var(--edop-color-primary-lift);
   background: var(--edop-color-primary-soft);
   border: 1px solid var(--edop-color-primary-line);
-  border-radius: 14px;
+  border-radius: var(--edop-radius-inner);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.alert-grid .alert-tile:nth-child(1) .tile-ico { color: var(--ti1); background: var(--ti1-bg); border-color: var(--ti1-bd); }
+.alert-grid .alert-tile:nth-child(2) .tile-ico { color: var(--ti2); background: var(--ti2-bg); border-color: var(--ti2-bd); }
+.alert-grid .alert-tile:nth-child(3) .tile-ico { color: var(--ti3); background: var(--ti3-bg); border-color: var(--ti3-bd); }
+.alert-grid .alert-tile:nth-child(4) .tile-ico { color: var(--ti4); background: var(--ti4-bg); border-color: var(--ti4-bd); }
+.alert-grid .alert-tile:nth-child(5) .tile-ico { color: var(--ti5); background: var(--ti5-bg); border-color: var(--ti5-bd); }
+.alert-grid .alert-tile:nth-child(6) .tile-ico { color: var(--ti6); background: var(--ti6-bg); border-color: var(--ti6-bd); }
+.alert-grid .alert-tile:nth-child(7) .tile-ico { color: var(--ti7); background: var(--ti7-bg); border-color: var(--ti7-bd); }
+.alert-grid .alert-tile:nth-child(8) .tile-ico { color: var(--ti8); background: var(--ti8-bg); border-color: var(--ti8-bd); }
+.alert-grid .alert-tile:nth-child(9) .tile-ico { color: var(--ti9); background: var(--ti9-bg); border-color: var(--ti9-bd); }
+
+/* 定制线性图标：30px，比原 Vant 24px 更饱满 */
+.tile-ico > svg {
+  width: 30px;
+  height: 30px;
+}
+
+/* 未收录名称回退 Vant 图标 */
+.tile-ico :deep(.van-icon) {
+  font-size: 28px;
 }
 
 .alert-badge {
   position: absolute;
   top: -5px;
   right: -6px;
-  min-width: 18px;
-  height: 18px;
+  min-width: 17px;
+  height: 17px;
   padding: 0 4px;
   display: grid;
   place-items: center;
-  font-size: var(--edop-font-xs);
-  font-weight: 600;
+  font-size: 10px;
+  font-weight: 700;
   line-height: 1;
-  color: var(--edop-text-1);
+  color: #fff;
   background: var(--edop-color-danger);
   border: 2px solid var(--edop-surface-1);
   border-radius: 9px;
@@ -1116,6 +1299,13 @@ onMounted(() => {
 }
 
 /* 待办提醒编辑弹层 */
+.wms-sheet {
+  display: flex;
+  flex-direction: column;
+  padding: 16px var(--edop-space-16) calc(var(--edop-safe-area-bottom) + 16px);
+  color: var(--edop-text-on-dark);
+}
+
 /* 弹层内图标槽沿用格子软底风格 */
 .alert-icon {
   position: relative;
@@ -1177,8 +1367,8 @@ onMounted(() => {
 
 .edit-cell.checked {
   opacity: 1;
-  background: rgba(64, 158, 255, 0.1);
-  border-color: rgba(64, 158, 255, 0.45);
+  background: rgba(110, 159, 232, 0.1);
+  border-color: rgba(110, 159, 232, 0.45);
 }
 
 /* 拖拽排序反馈 */
@@ -1199,16 +1389,16 @@ onMounted(() => {
   opacity: 0.95 !important;
   pointer-events: none;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
-  border-color: rgba(64, 158, 255, 0.65) !important;
+  border-color: rgba(110, 159, 232, 0.65) !important;
   transform: scale(1.08);
 }
 
 /* 原位置占位提示（落位位置） */
 .edit-cell.drag-ghost {
   opacity: 0.4;
-  background: rgba(64, 158, 255, 0.06);
+  background: rgba(110, 159, 232, 0.06);
   border-style: dashed;
-  border-color: rgba(64, 158, 255, 0.55) !important;
+  border-color: rgba(110, 159, 232, 0.55) !important;
   transform: scale(0.96);
 }
 
@@ -1232,8 +1422,15 @@ onMounted(() => {
 
 .edit-actions {
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   gap: var(--edop-space-12);
   margin-top: var(--edop-section-gap);
+}
+
+.edit-btn {
+  width: 96px;
+  min-width: 96px;
+  padding: 0;
+  white-space: nowrap;
 }
 </style>

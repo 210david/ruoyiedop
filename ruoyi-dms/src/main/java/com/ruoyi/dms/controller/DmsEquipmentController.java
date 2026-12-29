@@ -1,5 +1,6 @@
 package com.ruoyi.dms.controller;
 
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -209,5 +210,46 @@ public class DmsEquipmentController extends BaseController
         query.setEquipmentId(equipmentId);
         List<DmsWorkOrder> orders = dmsWorkOrderMapper.selectWorkOrderList(query);
         return getDataTable(orders);
+    }
+
+    /* ==================== 移动端统计接口（2026-12-21） ==================== */
+
+    /** 设备状态分布计数（台账页可点筛选） */
+    @PreAuthorize("@ss.hasPermi('dms:equipment:list')")
+    @GetMapping("/countByStatus")
+    public AjaxResult countByStatus()
+    {
+        return AjaxResult.success(dmsEquipmentService.countByStatus());
+    }
+
+    /** 台账卡底提示（报修未闭环天数/本月点检次数/最近点检结论），equipmentIds 逗号分隔 */
+    @PreAuthorize("@ss.hasPermi('dms:equipment:list')")
+    @GetMapping("/cardHints")
+    public AjaxResult cardHints(@RequestParam("equipmentIds") String equipmentIds)
+    {
+        List<Long> ids = new ArrayList<>();
+        if (equipmentIds != null && !equipmentIds.trim().isEmpty())
+        {
+            for (String part : equipmentIds.split(","))
+            {
+                try
+                {
+                    ids.add(Long.valueOf(part.trim()));
+                }
+                catch (NumberFormatException ignore)
+                {
+                    // 跳过非法 ID
+                }
+            }
+        }
+        return AjaxResult.success(dmsEquipmentService.selectCardHints(ids));
+    }
+
+    /** 设备详情履历计数（点检/保养/维修） */
+    @PreAuthorize("@ss.hasPermi('dms:equipment:query')")
+    @GetMapping("/histCounts/{equipmentId}")
+    public AjaxResult histCounts(@PathVariable("equipmentId") Long equipmentId)
+    {
+        return AjaxResult.success(dmsEquipmentService.selectHistCounts(equipmentId));
     }
 }

@@ -1,0 +1,25 @@
+{
+  "name": "EDOP 移动端",
+  "short_name": "EDOP",
+  "description": "EDOP 企业数字化运营平台移动端",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0c1430",
+  "theme_color": "#409EFF",
+  "icons": [
+    {
+      "src": "./push-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./push-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -11,6 +11,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
     "@types/sortablejs": "^1.15.9",
     "axios": "^1.13.2",
     "docx-preview": "^0.4.1",

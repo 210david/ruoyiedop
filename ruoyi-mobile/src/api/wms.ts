@@ -380,6 +380,8 @@ export interface WmsMoveOrder {
   moveQty?: number | string
   /** 0=待审批 1=已批准 2=已完成 3=已作废 4=已驳回 */
   status?: string
+  createBy?: string
+  approveBy?: string
   approverName?: string
   approveOpinion?: string
   approveTime?: string
@@ -390,6 +392,11 @@ export interface WmsMoveOrder {
 
 export function listMoveOrders(params: PageQuery, opts?: ReqOpts) {
   return page<WmsMoveOrder>('/wms/move/list', params, opts)
+}
+
+/** 调拨单详情（2026-12-21 新增详情页接线） */
+export function getMoveOrder(moveId: number | string, opts?: ReqOpts) {
+  return get<WmsMoveOrder>(`/wms/move/${moveId}`, undefined, opts)
 }
 
 export interface MoveCreatePayload {

@@ -1078,8 +1078,8 @@ onMounted(loadDetail)
   padding: 9px var(--edop-space-12);
   font-size: 11px;
   color: var(--edop-color-warning);
-  background: rgba(230, 162, 60, 0.1);
-  border: 1px solid rgba(230, 162, 60, 0.24);
+  background: rgba(221, 166, 92, 0.1);
+  border: 1px solid rgba(221, 166, 92, 0.24);
   border-radius: var(--edop-radius-8);
 }
 
@@ -1088,7 +1088,7 @@ onMounted(loadDetail)
   padding: 0;
   font-family: inherit;
   font-size: 11px;
-  color: #bfe0ff;
+  color: var(--edop-color-primary-lift);
   background: none;
   border: none;
 }
@@ -1101,7 +1101,7 @@ onMounted(loadDetail)
 
 .delete-btn {
   color: var(--edop-color-danger);
-  border-color: rgba(245, 108, 108, 0.4);
+  border-color: rgba(228, 131, 117, 0.4);
 }
 
 .hero-top {
@@ -1182,7 +1182,7 @@ onMounted(loadDetail)
 .step-i.done::before,
 .step-i.done::after,
 .step-i.cur::before {
-  background: rgba(64, 158, 255, 0.45);
+  background: rgba(110, 159, 232, 0.45);
 }
 
 .step-dot {
@@ -1204,7 +1204,7 @@ onMounted(loadDetail)
 .step-i.cur .step-dot {
   background: #fff;
   border-color: var(--edop-color-primary);
-  box-shadow: 0 0 0 3px rgba(64, 158, 255, 0.22);
+  box-shadow: 0 0 0 3px rgba(110, 159, 232, 0.22);
 }
 
 .step-lb {
@@ -1231,9 +1231,9 @@ onMounted(loadDetail)
   padding: 5px 7px;
   font-size: var(--edop-font-xs);
   line-height: 1.4;
-  color: #ffb4b4;
-  background: rgba(245, 108, 108, 0.1);
-  border: 1px solid rgba(245, 108, 108, 0.22);
+  color: #f3b8ad;
+  background: rgba(228, 131, 117, 0.1);
+  border: 1px solid rgba(228, 131, 117, 0.22);
   border-radius: 7px;
 }
 
@@ -1265,7 +1265,7 @@ onMounted(loadDetail)
   width: 26px;
   height: 26px;
   color: var(--edop-color-primary-lift);
-  background: rgba(64, 158, 255, 0.1);
+  background: rgba(110, 159, 232, 0.1);
   border-radius: 7px;
 }
 
@@ -1304,14 +1304,14 @@ onMounted(loadDetail)
   background: var(--edop-surface-1);
   border: 1px solid var(--edop-border);
   border-radius: var(--edop-radius-card);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .panel-head {
   display: flex;
   align-items: center;
-  gap: var(--edop-card-gap);
-  padding: 8px var(--edop-card-pad);
+  gap: 5px;
+  padding: 7px var(--edop-card-pad);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
@@ -1337,7 +1337,7 @@ onMounted(loadDetail)
 
 .panel-head h2 {
   margin: 0;
-  font-size: var(--edop-font-md);
+  font-size: var(--edop-font-sm);
   font-weight: 500;
   line-height: 1.2;
   color: #fff;
@@ -1466,8 +1466,8 @@ onMounted(loadDetail)
 }
 
 .cl-row.undone .cl-box {
-  background: rgba(245, 108, 108, 0.16);
-  border-color: rgba(245, 108, 108, 0.34);
+  background: rgba(228, 131, 117, 0.16);
+  border-color: rgba(228, 131, 117, 0.34);
 }
 
 .cl-txt {
@@ -1599,7 +1599,7 @@ onMounted(loadDetail)
   align-items: center;
   gap: var(--edop-card-gap);
   padding: 10px var(--edop-space-16) calc(var(--edop-safe-area-bottom) + 10px);
-  background: rgba(9, 16, 32, 0.94);
+  background: rgba(15, 20, 28, 0.94);
   border-top: 1px solid var(--edop-dark-border);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
@@ -1751,7 +1751,7 @@ onMounted(loadDetail)
 
 .sheet-textarea:focus,
 .sheet-input:focus {
-  border-color: rgba(64, 158, 255, 0.5);
+  border-color: rgba(110, 159, 232, 0.5);
 }
 
 .sheet-grid {
@@ -1806,15 +1806,15 @@ onMounted(loadDetail)
 }
 
 .mini-btn.active {
-  color: #b7f0c4;
-  background: rgba(103, 194, 58, 0.16);
-  border-color: rgba(103, 194, 58, 0.42);
+  color: #a9dfb7;
+  background: rgba(93, 187, 138, 0.16);
+  border-color: rgba(93, 187, 138, 0.42);
 }
 
 .mini-btn.danger.active {
   color: #ffd7d7;
-  background: rgba(245, 108, 108, 0.16);
-  border-color: rgba(245, 108, 108, 0.42);
+  background: rgba(228, 131, 117, 0.16);
+  border-color: rgba(228, 131, 117, 0.42);
 }
 
 .sheet-foot {

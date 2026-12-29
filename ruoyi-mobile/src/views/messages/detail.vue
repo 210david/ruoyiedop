@@ -280,25 +280,40 @@ onMounted(() => {
 
 .detail-card {
   margin-bottom: 12px;
-  background: var(--edop-dark-surface);
-  border: 1px solid var(--edop-dark-border-weak);
-  border-radius: var(--edop-radius-12);
+  background: var(--edop-surface-1);
+  border: 1px solid var(--edop-border);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   overflow: hidden;
 }
 
+/* 卡头：3×14 主色竖条 + 标题（对齐设计稿 .panel-head） */
 .card-head {
-  padding: var(--edop-card-gap) var(--edop-page-x) 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px var(--edop-card-pad);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.card-head::before {
+  content: '';
+  flex: none;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--edop-color-primary);
 }
 
 .card-title {
   margin: 0;
-  font-size: var(--edop-font-size-13);
-  font-weight: 600;
-  color: var(--edop-text-on-dark-2);
+  font-size: var(--edop-font-md);
+  font-weight: 500;
+  color: var(--edop-text-on-dark);
 }
 
 .card-body {
-  padding: 10px 14px 14px;
+  padding: 10px var(--edop-card-pad) 10px;
 }
 
 .field {
@@ -360,12 +375,12 @@ onMounted(() => {
 
 .type-tag.level-2 {
   color: var(--edop-color-warning);
-  background: rgba(230, 162, 60, 0.14);
+  background: rgba(221, 166, 92, 0.14);
 }
 
 .type-tag.level-3 {
   color: var(--edop-color-danger);
-  background: rgba(245, 108, 108, 0.14);
+  background: rgba(228, 131, 117, 0.14);
 }
 
 .type-tag.handled {
@@ -379,8 +394,8 @@ onMounted(() => {
 }
 
 .type-tag.unread {
-  color: var(--edop-color-primary-light-3);
-  background: rgba(64, 158, 255, 0.14);
+  color: var(--edop-color-primary-lift);
+  background: rgba(110, 159, 232, 0.14);
 }
 
 /* 消息内容：富文本样式（PC msg-content 同口径深色适配） */
@@ -443,7 +458,7 @@ onMounted(() => {
   display: flex;
   justify-content: center;
   padding: 8px 16px calc(var(--edop-safe-area-bottom) + 8px);
-  background: rgba(9, 16, 32, 0.92);
+  background: rgba(15, 20, 28, 0.94);
   border-top: 1px solid var(--edop-dark-border-weak);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);

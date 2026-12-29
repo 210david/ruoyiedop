@@ -107,5 +107,12 @@
         </set>
         WHERE record_id = #{recordId}
     </update>
+    <!-- 出库记录按类型分组计数 -->
+    <select id="countByMoveType" resultType="java.util.Map">
+        SELECT move_type AS moveType, COUNT(*) AS cnt
+        FROM dms_spare_part_record
+        WHERE move_type != '0'
+        GROUP BY move_type
+    </select>
 
 </mapper>

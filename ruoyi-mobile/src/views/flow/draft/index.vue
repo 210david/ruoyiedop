@@ -352,8 +352,8 @@ onMounted(load)
   font-size: 11px;
   line-height: 1.5;
   color: var(--edop-color-warning);
-  background: rgba(230, 162, 60, 0.1);
-  border: 1px solid rgba(230, 162, 60, 0.24);
+  background: rgba(221, 166, 92, 0.1);
+  border: 1px solid rgba(221, 166, 92, 0.24);
   border-radius: var(--edop-radius-8);
 }
 
@@ -528,8 +528,8 @@ onMounted(load)
   font-size: var(--edop-font-xs);
   line-height: 1.4;
   color: rgba(255, 255, 255, 0.58);
-  background: rgba(64, 158, 255, 0.07);
-  border: 1px solid rgba(64, 158, 255, 0.14);
+  background: rgba(110, 159, 232, 0.07);
+  border: 1px solid rgba(110, 159, 232, 0.14);
   border-radius: var(--edop-radius-inner);
 }
 

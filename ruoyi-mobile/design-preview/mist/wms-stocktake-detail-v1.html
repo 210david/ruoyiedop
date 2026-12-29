@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDOP 移动端 · 盘点单详情 · 云雾</title>
+<style>
+:root{
+    --edop-color-primary:#3E6EA8;
+    --edop-color-primary-soft:rgba(62,110,168,0.12);
+    --edop-color-primary-line:rgba(62,110,168,0.2);
+    --edop-color-primary-lift:#335E90;
+    --edop-color-danger:#BE574D;
+    --edop-color-success:#2F8A63;
+    --edop-color-warning:#B57A32;
+    --edop-dark-bg:#EBEFF3;
+    --edop-dark-bg-2:#E3E9EF;
+    --edop-surface-1:#FFFFFF;
+    --edop-surface-2:#F7F9FB;
+    --edop-border:rgba(33,58,89,0.092);
+    --edop-border-weak:rgba(33,58,89,0.069);
+    --edop-text-1:#223247;
+    --edop-text-2:#566779;
+    --edop-text-3:#7E8EA0;
+    --edop-text-4:#9EABBA;
+    --edop-font-xs:11px;
+    --edop-font-sm:12px;
+    --edop-font-base:14px;
+    --edop-font-md:15px;
+    --edop-page-x:8px;
+    --edop-card-pad:8px;
+    --edop-card-gap:6px;
+    --edop-radius-card: 14px;
+    --edop-radius-inner: 11px;
+    --edop-duration:160ms;
+    --edop-ease:cubic-bezier(.4,0,.2,1);
+    --page-bg:#EBEFF3;
+    --top-bg:rgba(235,239,243,.95);
+    --chip-bg:rgba(33,58,89,.05);
+    --search-bg:rgba(33,58,89,.05);
+    --on-color:#335E90;
+    --card-shine:inset 0 1px 0 rgba(255,255,255,.7);
+    --card-shadow:0 2px 8px rgba(38,60,90,.05);
+    --btn-1:#4B7FBE;--btn-2:#345F96;--btn-glow:rgba(52,95,150,.25);
+    --tag-success-bg:rgba(47,138,99,.12);
+    --tag-warning-bg:rgba(181,122,50,.12);
+    --tag-danger-bg:rgba(190,87,77,.12);
+    --tag-primary-bg:rgba(62,110,168,.10);
+    --tag-neutral-bg:rgba(33,58,89,.07);
+    --tag-neutral-color:#566779;
+    --mask:rgba(33,50,75,.42);
+    --sheet-bg:#FFFFFF;
+    --sheet-shadow:0 -12px 32px rgba(31,41,51,.18);
+    --toast-bg:rgba(30,42,58,.94);
+    --statusbar-color:#223247;
+    --navbtn-active:rgba(33,58,89,.08);
+    --phone-shadow:0 28px 60px rgba(31,41,51,.20),0 0 0 1px rgba(31,41,51,.08);
+    --homebar:#CFD8E2;
+    --stage-h:#1F2430;
+    --stage-p:#5B6875;
+    --stage-b:#3E6EA8;
+    --notes-c:#5B6875;
+    --notes-b:#223247;
+  }
+  :root{
+    --hero-1:#EEF4FC;--hero-2:#FFFFFF;--hero-glow:rgba(62,110,168,.13);--hero-glow-o:rgba(181,122,50,.15);
+    --step-line:rgba(33,58,89,.14);--step-line-on:rgba(62,110,168,.42);
+    --notice-c:#3E6EA8;--notice-bg:rgba(62,110,168,.07);--notice-bd:rgba(62,110,168,.18);
+    --btnw-1:#D29844;--btnw-2:#B97D2C;--btnw-glow:rgba(185,125,44,.26);
+    --btns-1:#3FA079;--btns-2:#2E8461;--btns-glow:rgba(46,132,97,.26);
+    --bar-bg:rgba(255,255,255,.94);
+  
+  }
+
+  [hidden]{display:none!important}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;padding:40px 20px 56px;
+    display:flex;flex-direction:column;align-items:center;gap:22px;
+    background:#E8EBF1;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:var(--stage-h);
+  }
+  .stage-head{text-align:center}
+  .stage-head h1{margin:0;font-size:17px;font-weight:600;letter-spacing:.2px}
+  .stage-head p{margin:6px 0 0;font-size:12px;color:var(--stage-p)}
+  .stage-head p b{color:var(--stage-b);font-weight:500}
+  .phone{
+    position:relative;width:375px;height:812px;flex:none;
+    border-radius:44px;background:var(--page-bg);
+    box-shadow:var(--phone-shadow);
+    overflow:hidden;
+    display:flex;flex-direction:column;
+  }
+  .statusbar{
+    height:44px;flex:none;padding:0 20px 0 24px;position:relative;z-index:5;
+    display:flex;align-items:center;justify-content:space-between;
+    color:var(--statusbar-color);font-size:13px;font-weight:600;letter-spacing:.2px;
+    font-variant-numeric:tabular-nums;
+  }
+  .statusbar-right{display:flex;align-items:center;gap:5px}
+  .ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+  .topzone{
+    position:relative;z-index:4;flex:none;
+    padding:2px var(--edop-page-x) 8px;
+    background:var(--top-bg);
+    border-bottom:1px solid var(--edop-border-weak);
+    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  }
+  .lbar{display:flex;align-items:center;gap:6px;height:44px}
+  .nav-btn{
+    flex:none;width:32px;height:32px;margin-left:-4px;display:grid;place-items:center;
+    color:var(--edop-text-1);background:none;border:none;border-radius:10px;cursor:pointer;
+    transition:background var(--edop-duration) var(--edop-ease),transform var(--edop-duration) var(--edop-ease);
+  }
+  .nav-btn:active{background:var(--navbtn-active);transform:scale(.94)}
+  .lbar-t{flex:1;min-width:0;line-height:1.2}
+  .lbar-t h1{margin:0;font-size:16px;font-weight:600;color:var(--edop-text-1);letter-spacing:.3px}
+  .lbar-t p{margin:1px 0 0;font-size:11px;color:var(--edop-text-3);letter-spacing:.2px;font-variant-numeric:tabular-nums}
+  .lbar-act{
+    flex:none;display:inline-flex;align-items:center;gap:3px;height:28px;padding:0 9px;
+    font-family:inherit;font-size:var(--edop-font-sm);font-weight:500;
+    color:var(--edop-text-2);background:var(--chip-bg);border:1px solid var(--edop-border);border-radius:8px;cursor:pointer;
+    transition:transform var(--edop-duration) var(--edop-ease);
+  }
+  .lbar-act .ico{width:12px;height:12px}
+  .lbar-act.danger{color:var(--edop-color-danger);background:var(--tag-danger-bg);border-color:transparent}
+  .lbar-act:active{transform:scale(.96)}
+
+  .screen{
+    position:relative;z-index:1;flex:1;min-height:0;
+    overflow-y:auto;overflow-x:hidden;
+    padding:8px var(--edop-page-x) 26px;
+    scrollbar-width:none;overscroll-behavior:contain;
+  }
+  .screen::-webkit-scrollbar{display:none}
+  .screen.has-bar{padding-bottom:98px}
+
+  /* ---- hero ---- */
+  .hero{
+    position:relative;padding:10px var(--edop-card-pad) 9px;
+    background:linear-gradient(156deg,var(--hero-1) 0%,var(--hero-2) 62%,var(--hero-1) 100%);
+    border:1px solid var(--edop-border);
+    border-radius:var(--edop-radius-card);
+    box-shadow:var(--card-shine),var(--card-shadow);
+    overflow:hidden;
+  }
+  .hero::after{
+    content:'';position:absolute;right:-48px;top:-62px;width:196px;height:156px;border-radius:50%;
+    background:radial-gradient(closest-side,var(--hero-glow),transparent);
+    pointer-events:none;
+  }
+  .hero.out::after{background:radial-gradient(closest-side,var(--hero-glow-o),transparent)}
+  .hero-top{position:relative;z-index:1;display:flex;align-items:center;gap:5px}
+  .hero-no{
+    position:relative;z-index:1;margin:5px 0 0;
+    font-size:20px;font-weight:600;line-height:1.15;letter-spacing:.4px;
+    color:var(--edop-text-1);font-variant-numeric:tabular-nums;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .hero-meta{
+    position:relative;z-index:1;display:flex;align-items:center;gap:5px;min-width:0;
+    margin:4px 0 0;font-size:11px;line-height:1.3;color:var(--edop-text-2);
+  }
+  .hero-meta .ico{flex:none;width:11px;height:11px;opacity:.8}
+  .hero-meta>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .hero-meta>span:only-child{flex:1}
+  .mdot{flex:none;width:2px;height:2px;border-radius:50%;background:currentColor;opacity:.55}
+  .kpis{
+    position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+    margin-top:8px;padding-top:8px;border-top:1px solid var(--edop-border-weak);
+  }
+  .kpi{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .kpi span{font-size:10px;line-height:1.2;color:var(--edop-text-3)}
+  .kpi b{font-size:17px;font-weight:600;line-height:1.2;color:var(--edop-text-1);font-variant-numeric:tabular-nums}
+  .kpi b.t-primary{color:var(--edop-color-primary-lift)}
+  .kpi b.t-warn{color:var(--edop-color-warning)}
+  .kpi b.t-succ{color:var(--edop-color-success)}
+
+  .steps{position:relative;z-index:1;display:flex;margin-top:9px;padding-top:8px;border-top:1px solid var(--edop-border-weak)}
+  .step-i{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .step-i::before,.step-i::after{content:'';position:absolute;top:4px;height:1px;background:var(--step-line)}
+  .step-i::before{left:0;right:50%}
+  .step-i::after{left:50%;right:0}
+  .step-i:first-child::before,.step-i:last-child::after{display:none}
+  .step-dot{position:relative;z-index:1;width:9px;height:9px;border-radius:50%;background:var(--edop-surface-2);border:1px solid var(--step-line)}
+  .step-lb{font-size:10px;line-height:1.2;color:var(--edop-text-4);white-space:nowrap}
+  .step-i.done .step-dot{background:var(--edop-color-primary);border-color:var(--edop-color-primary)}
+  .step-i.done::before,.step-i.done::after{background:var(--step-line-on)}
+  .step-i.done .step-lb{color:var(--edop-text-3)}
+  .step-i.cur .step-dot{background:var(--edop-text-1);border-color:var(--edop-color-primary);box-shadow:0 0 0 3px var(--edop-color-primary-soft)}
+  .step-i.cur .step-lb{color:var(--edop-text-1);font-weight:600}
+  .step-i.cur::before{background:var(--step-line-on)}
+  .step-i.rej .step-dot{background:var(--edop-color-danger);border-color:var(--edop-color-danger)}
+  .step-i.rej .step-lb{color:var(--edop-color-danger);font-weight:600}
+  .step-i.rej::before{background:var(--step-line-on)}
+
+  /* ---- notice ---- */
+  .notice{
+    display:flex;align-items:flex-start;gap:5px;margin:8px 0 0;padding:7px 9px;
+    font-size:11px;line-height:1.45;color:var(--notice-c);
+    background:var(--notice-bg);border:1px solid var(--notice-bd);border-radius:10px;
+  }
+  .notice .ico{flex:none;width:12px;height:12px;margin-top:1px}
+  .notice.warn{color:var(--edop-color-warning);background:var(--tag-warning-bg);border-color:transparent}
+  .notice.ok{color:var(--edop-color-success);background:var(--tag-success-bg);border-color:transparent}
+
+  /* ---- card ---- */
+  .card{
+    position:relative;margin-top:8px;overflow:hidden;
+    background:var(--edop-surface-1);
+    border:1px solid var(--edop-border);
+    border-radius:var(--edop-radius-card);
+    box-shadow:var(--card-shine),var(--card-shadow);
+  }
+  .panel-head{display:flex;align-items:center;gap:6px;padding:8px var(--edop-card-pad);border-bottom:1px solid var(--edop-border-weak)}
+  .g-bar{flex:none;width:3px;height:13px;border-radius:2px;background:var(--edop-color-primary)}
+  .panel-head h2{margin:0;font-size:var(--edop-font-md);font-weight:600;line-height:1.2;color:var(--edop-text-1)}
+  .panel-sub{margin:0;font-size:11px;line-height:1.2;color:var(--edop-text-3);font-variant-numeric:tabular-nums}
+  .head-spacer{flex:1}
+
+  .tag{
+    flex:none;display:inline-flex;align-items:center;height:19px;padding:0 6px;border-radius:5px;
+    font-size:11px;font-weight:600;line-height:1;white-space:nowrap;
+  }
+  .tag-primary{color:var(--edop-color-primary-lift);background:var(--tag-primary-bg)}
+  .tag-success{color:var(--edop-color-success);background:var(--tag-success-bg)}
+  .tag-warning{color:var(--edop-color-warning);background:var(--tag-warning-bg)}
+  .tag-danger{color:var(--edop-color-danger);background:var(--tag-danger-bg)}
+  .tag-neutral{color:var(--tag-neutral-color);background:var(--tag-neutral-bg)}
+
+  .info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;padding:8px var(--edop-card-pad) 9px}
+  .info-cell{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .info-cell.wide{grid-column:1/-1}
+  .info-cell span{font-size:10px;line-height:1.25;color:var(--edop-text-4)}
+  .info-cell b{font-size:var(--edop-font-sm);font-weight:500;line-height:1.35;color:var(--edop-text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .txt-row{margin:0 var(--edop-card-pad) 8px;padding:6px 8px;background:var(--edop-surface-2);border:1px solid var(--edop-border-weak);border-radius:9px}
+  .txt-row span{display:block;font-size:10px;line-height:1.3;color:var(--edop-text-4)}
+  .txt-row p{margin:2px 0 0;font-size:12px;line-height:1.5;color:var(--edop-text-2);word-break:break-word}
+
+  /* ---- detail lines ---- */
+  .dlist{display:flex;flex-direction:column;gap:6px;padding:8px var(--edop-card-pad)}
+  .dline{padding:8px 9px;background:var(--edop-surface-2);border:1px solid var(--edop-border-weak);border-radius:var(--edop-radius-inner)}
+  .dl-head{display:flex;align-items:flex-start;gap:6px;min-width:0}
+  .dl-name{flex:1;min-width:0;font-size:13px;font-weight:500;line-height:1.35;color:var(--edop-text-1)}
+  .dl-qty{flex:none;font-size:13px;font-weight:600;line-height:1.35;color:var(--edop-color-primary-lift);font-variant-numeric:tabular-nums}
+  .dl-qty small{margin-left:2px;font-size:10px;font-weight:400;color:var(--edop-text-3)}
+  .dl-code{margin:2px 0 0;font-size:10px;line-height:1.35;color:var(--edop-text-3);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dl-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:7px;padding:6px 0;border-top:1px solid var(--edop-border-weak);border-bottom:1px solid var(--edop-border-weak)}
+  .dl-metrics div{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .dl-metrics span{font-size:10px;line-height:1.2;color:var(--edop-text-4)}
+  .dl-metrics b{font-size:12px;font-weight:600;line-height:1.25;color:var(--edop-text-1);font-variant-numeric:tabular-nums}
+  .dl-metrics b.on{color:var(--edop-color-primary-lift)}
+  .dl-foot{display:flex;align-items:center;gap:5px;min-width:0;margin-top:6px;font-size:10px;line-height:1.25;color:var(--edop-text-3)}
+  .dl-foot .ico{flex:none;width:11px;height:11px;opacity:.8}
+  .dl-foot>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dl-foot .sp{flex:1;min-width:2px}
+  .dl-foot .rem{flex:none;font-weight:600;color:var(--edop-color-warning);font-variant-numeric:tabular-nums}
+  .dl-loc{display:flex;align-items:center;gap:4px;margin:4px 0 0;font-size:10px;line-height:1.3;color:var(--edop-color-primary-lift);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dl-loc .ico{flex:none;width:10px;height:10px}
+
+  /* ---- stocktake ---- */
+  .sk-prog{position:relative;z-index:1;margin-top:8px;padding-top:8px;border-top:1px solid var(--edop-border-weak)}
+  .sk-prog-top{display:flex;align-items:baseline;gap:5px}
+  .sk-prog-top span{font-size:10px;color:var(--edop-text-3)}
+  .sk-prog-top b{margin-left:auto;font-size:12px;font-weight:600;color:var(--edop-text-1);font-variant-numeric:tabular-nums}
+  .sk-prog-top em{font-style:normal;min-width:34px;text-align:right;font-size:11px;font-weight:600;color:var(--edop-color-primary-lift);font-variant-numeric:tabular-nums}
+  .pbar{display:block;height:5px;margin-top:5px;border-radius:3px;background:var(--chip-bg);overflow:hidden}
+  .pbar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--btn-1),var(--btn-2));transition:width .2s ease}
+  .pbar i.done{background:linear-gradient(90deg,var(--btns-1),var(--btns-2))}
+  .sk-diff{display:flex;align-items:center;gap:4px;margin-top:7px}
+  .dtag{flex:none;display:inline-flex;align-items:center;height:18px;padding:0 5px;border-radius:5px;font-size:10px;font-weight:600;line-height:1;white-space:nowrap}
+  .dtag.loss{color:var(--edop-color-danger);background:var(--tag-danger-bg)}
+  .dtag.gain{color:var(--edop-color-success);background:var(--tag-success-bg)}
+  .dtag.flat{color:var(--edop-text-3);background:var(--tag-neutral-bg);font-weight:500}
+  .dfee{margin-left:auto;font-size:11px;font-weight:600;color:var(--edop-text-3);font-variant-numeric:tabular-nums}
+  .dfee.neg{color:var(--edop-color-danger)}
+  .dfee.pos{color:var(--edop-color-success)}
+  .sk-qty{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:7px;padding-top:7px;border-top:1px solid var(--edop-border-weak)}
+  .sk-c{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .sk-c span{font-size:10px;line-height:1.2;color:var(--edop-text-4)}
+  .sk-c b{font-size:14px;font-weight:600;line-height:1.25;color:var(--edop-text-1);font-variant-numeric:tabular-nums}
+  .sk-in{
+    width:100%;height:32px;padding:0 8px;font-family:inherit;font-size:14px;font-weight:600;color:var(--edop-text-1);
+    text-align:right;font-variant-numeric:tabular-nums;background:var(--chip-bg);
+    border:1px solid var(--edop-border);border-radius:8px;outline:none;
+    -moz-appearance:textfield;appearance:textfield;
+  }
+  .sk-in::-webkit-outer-spin-button,.sk-in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .sk-in::placeholder{font-size:11px;font-weight:400;color:var(--edop-text-4)}
+  .sk-in:focus{border-color:var(--edop-color-primary-line);background:var(--edop-color-primary-soft)}
+  .sk-reason{display:flex;align-items:center;gap:6px;margin-top:6px}
+  .sk-reason>span{flex:none;font-size:10px;line-height:1.3;color:var(--edop-text-3)}
+  .req{margin-left:1px;font-style:normal;color:var(--edop-color-danger)}
+  .sk-reason input{
+    flex:1;min-width:0;height:30px;padding:0 8px;font-family:inherit;font-size:12px;color:var(--edop-text-1);
+    background:var(--chip-bg);border:1px solid var(--edop-border);border-radius:8px;outline:none;
+  }
+  .sk-reason input::placeholder{color:var(--edop-text-4)}
+  .sk-reason.need input{border-color:rgba(228,131,117,.55);background:var(--tag-danger-bg)}
+  .sk-rtxt{margin:7px 0 0;padding:5px 8px;font-size:11px;line-height:1.45;color:var(--edop-text-2);background:var(--chip-bg);border-radius:8px}
+  .alog{padding:6px var(--edop-card-pad) 8px;display:flex;flex-direction:column;gap:6px}
+  .alog-i{padding:7px 8px;background:var(--edop-surface-2);border:1px solid var(--edop-border-weak);border-radius:var(--edop-radius-inner)}
+  .alog-top{display:flex;align-items:center;gap:6px}
+  .alog-act{font-size:12px;font-weight:600;line-height:1.3}
+  .alog-act.pass{color:var(--edop-color-success)}
+  .alog-act.reject{color:var(--edop-color-danger)}
+  .alog-time{margin-left:auto;font-size:10px;color:var(--edop-text-4);font-variant-numeric:tabular-nums}
+  .alog-txt{margin:3px 0 0;font-size:11px;line-height:1.45;color:var(--edop-text-2);word-break:break-word}
+
+  /* ---- move ---- */
+  .mv-route{
+    position:relative;z-index:1;display:flex;align-items:stretch;gap:4px;
+    margin-top:8px;padding:8px 9px;background:var(--chip-bg);
+    border:1px solid var(--edop-border-weak);border-radius:var(--edop-radius-inner);
+  }
+  .rt-side{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .rt-side.right{align-items:flex-end;text-align:right}
+  .rt-cap{font-size:10px;line-height:1.2;color:var(--edop-text-4)}
+  .rt-wh{max-width:100%;font-size:12px;font-weight:600;line-height:1.35;color:var(--edop-text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rt-loc{font-size:10px;line-height:1.3;color:var(--edop-text-3);font-variant-numeric:tabular-nums}
+  .rt-mid{flex:none;width:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--edop-color-primary-lift)}
+  .rt-mid svg{width:44px;height:10px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round}
+  .rt-qty{font-size:11px;font-weight:600;line-height:1.2;color:var(--edop-color-warning);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .tl{padding:3px var(--edop-card-pad) 8px}
+  .tl-row{position:relative;display:flex;gap:7px;padding:5px 0}
+  .tl-axis{position:relative;flex:none;width:5px;display:flex;justify-content:center}
+  .tl-dot{flex:none;width:5px;height:5px;margin-top:4px;border-radius:50%;background:var(--edop-text-4)}
+  .tl-dot.on{background:var(--edop-color-primary)}
+  .tl-line{position:absolute;top:11px;bottom:-11px;width:1px;background:var(--edop-border)}
+  .tl-row:last-child .tl-line{display:none}
+  .tl-main{flex:1;min-width:0}
+  .tl-t{font-size:12px;line-height:1.35;color:var(--edop-text-2)}
+  .tl-t b{font-weight:500;color:var(--edop-text-1)}
+  .tl-m{margin:2px 0 0;font-size:10px;line-height:1.45;color:var(--edop-text-3);word-break:break-word}
+  .tl-time{flex:none;font-size:10px;line-height:1.6;color:var(--edop-text-4);font-variant-numeric:tabular-nums}
+
+  /* ---- masks / sheets / dialog ---- */
+  .mask{position:absolute;inset:0;z-index:30;background:var(--mask);opacity:0;pointer-events:none;transition:opacity .18s ease}
+  .mask.on{opacity:1;pointer-events:auto}
+  .mask.top{z-index:40}
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;z-index:31;max-height:80%;
+    display:flex;flex-direction:column;
+    background:var(--sheet-bg);border-top:1px solid var(--edop-border);
+    border-radius:20px 20px 0 0;box-shadow:var(--sheet-shadow);
+    transform:translateY(103%);transition:transform .22s cubic-bezier(.4,0,.2,1);
+  }
+  .sheet.on{transform:translateY(0)}
+  .sheet-grab{flex:none;width:36px;height:4px;border-radius:2px;margin:7px auto 0;background:var(--edop-text-4);opacity:.55}
+  .sheet-head{flex:none;display:flex;align-items:flex-start;gap:8px;padding:6px 12px 8px}
+  .sheet-head h3{margin:0;font-size:15px;font-weight:600;line-height:1.3;color:var(--edop-text-1)}
+  .sheet-sub{margin:2px 0 0;font-size:11px;color:var(--edop-text-3);font-variant-numeric:tabular-nums}
+  .sheet-close{flex:none;width:26px;height:26px;margin-left:auto;display:grid;place-items:center;padding:0;color:var(--edop-text-2);background:var(--chip-bg);border:none;border-radius:8px;cursor:pointer}
+  .sheet-close .ico{width:13px;height:13px}
+  .sheet-body{flex:1;overflow-y:auto;padding:0 12px 6px;scrollbar-width:none}
+  .sheet-body::-webkit-scrollbar{display:none}
+  .sheet-tip{margin:0 0 8px;padding:7px 9px;font-size:11px;line-height:1.45;color:var(--notice-c);background:var(--notice-bg);border:1px solid var(--notice-bd);border-radius:9px}
+  .sline{padding:8px 9px;background:var(--edop-surface-2);border:1px solid var(--edop-border-weak);border-radius:var(--edop-radius-inner)}
+  .sline+.sline{margin-top:6px}
+  .sl-top{display:flex;align-items:flex-start;gap:5px}
+  .sl-name{flex:1;min-width:0;font-size:12px;font-weight:500;line-height:1.35;color:var(--edop-text-1)}
+  .sl-batch{flex:none;font-size:10px;line-height:1.5;color:var(--edop-text-3);font-variant-numeric:tabular-nums}
+  .sl-code{margin:2px 0 0;font-size:10px;line-height:1.3;color:var(--edop-text-3)}
+  .sl-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:5px;font-size:10px;line-height:1.3;color:var(--edop-text-3);font-variant-numeric:tabular-nums}
+  .sl-rem{font-weight:600;color:var(--edop-color-warning)}
+  .sl-input{display:flex;align-items:center;gap:6px;margin-top:7px;padding-top:7px;border-top:1px solid var(--edop-border-weak)}
+  .sl-input label{flex:none;font-size:11px;color:var(--edop-text-3)}
+  .sl-input input{
+    flex:1;min-width:0;height:32px;padding:0 8px;font-family:inherit;font-size:14px;font-weight:600;
+    color:var(--edop-text-1);text-align:right;font-variant-numeric:tabular-nums;
+    background:var(--chip-bg);border:1px solid var(--edop-border);border-radius:8px;outline:none;
+    -moz-appearance:textfield;appearance:textfield;
+  }
+  .sl-input input::-webkit-outer-spin-button,.sl-input input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .sl-input input:focus{border-color:var(--edop-color-primary-line);background:var(--edop-color-primary-soft)}
+  .sl-input .u{flex:none;width:18px;font-size:10px;color:var(--edop-text-3)}
+  .all-btn{flex:none;height:26px;padding:0 9px;font-family:inherit;font-size:11px;font-weight:500;color:var(--edop-color-primary-lift);background:var(--edop-color-primary-soft);border:1px solid var(--edop-color-primary-line);border-radius:8px;cursor:pointer}
+  .sheet-foot{flex:none;display:flex;gap:8px;padding:9px 12px 20px;border-top:1px solid var(--edop-border-weak)}
+  .sheet-foot .btn{flex:1;height:40px}
+  .sheet-foot .btn-ghost{flex:.7}
+  .f-lbl{margin:0 0 5px;font-size:11px;color:var(--edop-text-3)}
+  .loc-opts{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+  .loc-btn{height:28px;padding:0 10px;font-family:inherit;font-size:11px;color:var(--edop-text-2);background:var(--chip-bg);border:1px solid transparent;border-radius:8px;cursor:pointer;font-variant-numeric:tabular-nums}
+  .loc-btn.on{color:var(--on-color);font-weight:600;background:var(--edop-color-primary-soft);border-color:var(--edop-color-primary-line)}
+  .seg2{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;padding:3px;margin-bottom:8px;background:var(--chip-bg);border-radius:10px}
+  .seg-btn{height:30px;font-family:inherit;font-size:12px;color:var(--edop-text-2);background:none;border:none;border-radius:8px;cursor:pointer}
+  .seg-btn.on{color:var(--on-color);font-weight:600;background:var(--edop-color-primary-soft);box-shadow:inset 0 0 0 1px var(--edop-color-primary-line)}
+  .seg-btn.on[data-v="reject"]{color:var(--edop-color-danger);background:var(--tag-danger-bg);box-shadow:inset 0 0 0 1px rgba(228,131,117,.3)}
+  .ta{display:block;width:100%;min-height:66px;padding:7px 9px;font-family:inherit;font-size:12px;line-height:1.5;color:var(--edop-text-1);background:var(--chip-bg);border:1px solid var(--edop-border);border-radius:10px;outline:none;resize:none}
+  .ta::placeholder{color:var(--edop-text-4)}
+  .ta:focus{border-color:var(--edop-color-primary-line);background:var(--edop-color-primary-soft)}
+
+  .btn{
+    flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;
+    height:38px;padding:0 16px;font-family:inherit;font-size:var(--edop-font-base);font-weight:600;
+    border-radius:11px;border:none;cursor:pointer;white-space:nowrap;
+    transition:transform var(--edop-duration) var(--edop-ease),opacity var(--edop-duration) var(--edop-ease);
+  }
+  .btn:active{transform:scale(.97)}
+  .btn.fill{flex:1}
+  .btn-main{color:#FFFFFF;background:linear-gradient(158deg,var(--btn-1),var(--btn-2));box-shadow:0 6px 14px var(--btn-glow)}
+  .btn-succ{color:#FFFFFF;background:linear-gradient(158deg,var(--btns-1),var(--btns-2));box-shadow:0 6px 14px var(--btns-glow)}
+  .btn-warn{color:#FFFFFF;background:linear-gradient(158deg,var(--btnw-1),var(--btnw-2));box-shadow:0 6px 14px var(--btnw-glow)}
+  .btn-danger{color:#FFFFFF;background:var(--edop-color-danger)}
+  .btn-ghost{color:var(--edop-text-2);background:var(--chip-bg);border:1px solid var(--edop-border);font-weight:500}
+  .btn-rej{color:var(--edop-color-danger);background:var(--tag-danger-bg);font-weight:500}
+
+  .action-bar{
+    position:absolute;left:0;right:0;bottom:0;z-index:20;
+    display:flex;align-items:center;gap:7px;
+    padding:9px var(--edop-page-x) 20px;
+    background:var(--bar-bg);border-top:1px solid var(--edop-border-weak);
+    -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  }
+  .action-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .action-info b{font-size:12px;font-weight:600;line-height:1.3;color:var(--edop-text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .action-info span{font-size:10px;line-height:1.3;color:var(--edop-text-3);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .dialog{
+    position:absolute;left:50%;top:50%;z-index:41;width:272px;padding:14px 14px 12px;
+    background:var(--sheet-bg);border:1px solid var(--edop-border);border-radius:16px;box-shadow:var(--sheet-shadow);
+    transform:translate(-50%,-50%) scale(.96);opacity:0;pointer-events:none;
+    transition:opacity .16s ease,transform .16s ease;
+  }
+  .dialog.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+  .dialog h3{margin:0;font-size:15px;font-weight:600;line-height:1.35;color:var(--edop-text-1)}
+  .dialog p{margin:6px 0 0;font-size:12px;line-height:1.55;color:var(--edop-text-2);word-break:break-word}
+  .dialog-ops{display:flex;gap:8px;margin-top:12px}
+  .dialog-ops .btn{flex:1;height:36px;font-size:13px;padding:0 8px}
+
+  .toast{
+    position:absolute;left:50%;bottom:88px;z-index:45;max-width:300px;padding:8px 14px;
+    border-radius:10px;background:var(--toast-bg);color:#FFFFFF;font-size:12px;line-height:1.4;text-align:center;
+    opacity:0;pointer-events:none;transform:translate(-50%,8px);transition:opacity .18s ease,transform .18s ease;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .home-bar{position:absolute;left:50%;bottom:8px;z-index:25;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:var(--homebar)}
+
+  .notes{max-width:620px;padding:14px 16px;border-radius:12px;background:#FFFFFF;border:1px solid #DCE1EA;font-size:12px;line-height:1.8;color:var(--notes-c)}
+  .notes b{color:var(--notes-b)}
+
+
+/* ===== theme pack base ===== */
+body{background:#D9DEE5}
+.statusbar{background:var(--edop-dark-bg-2)}
+.phone{box-shadow:var(--phone-shadow)}
+
+</style>
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.6 5.4 8 12l6.6 6.6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.4 6.4 17.6 17.6M17.6 6.4 6.4 17.6"/></symbol>
+  <symbol id="i-ware" viewBox="0 0 24 24"><path d="M3.6 9.6 12 4.6l8.4 5v9.2a1 1 0 0 1-1 1H4.6a1 1 0 0 1-1-1z"/><path d="M8 19.8v-5.4h8v5.4"/></symbol>
+  <symbol id="i-loc" viewBox="0 0 24 24"><path d="M12 21c4-4.4 6-7.5 6-10a6 6 0 1 0-12 0c0 2.5 2 5.6 6 10z"/><circle cx="12" cy="10.6" r="2.2"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 11v5.4M12 7.8v.2"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4.6 20.8 19.4H3.2z"/><path d="M12 10v4.2M12 17.4v.2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5.4 7.4h13.2M9.4 7.4V5.2h5.2v2.2M6.8 7.4l.8 11.4h8.8l.8-11.4M10.2 11v5M13.8 11v5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.6"/><path d="M5.2 20c0-3.4 3-5.6 6.8-5.6s6.8 2.2 6.8 5.6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.4V12l3.2 2.1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.6 9.8 17.4 19 6.6"/></symbol>
+</svg>
+
+<div class="stage-head">
+  <h1>EDOP 移动端 · 仓库管理</h1>
+  <p>设计基线 V2　<b>375 × 812</b>　盘点单详情 · 实盘录入</p>
+</div>
+
+<div class="phone">
+  <div class="statusbar">
+    <span>9:41</span>
+    <div class="statusbar-right">
+      <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor" aria-hidden="true">
+        <rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/>
+        <rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".35"/>
+      </svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M1 4.2a10 10 0 0 1 14 0"/><path d="M3.6 6.8a6.3 6.3 0 0 1 8.8 0"/><path d="M6.3 9.2a2.5 2.5 0 0 1 3.4 0"/>
+      </svg>
+      <svg width="25" height="12" viewBox="0 0 25 12" fill="none" aria-hidden="true">
+        <rect x="0.5" y="0.5" width="21" height="11" rx="3.2" stroke="currentColor" opacity=".45"/>
+        <rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor"/>
+        <path d="M23 4.2v3.6a2 2 0 0 0 0-3.6z" fill="currentColor" opacity=".45"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="topzone">
+    <header class="lbar">
+      <button type="button" class="nav-btn" aria-label="返回">
+        <svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>
+      </button>
+      <div class="lbar-t">
+        <h1>盘点单</h1>
+        <p id="subNo">PD20261214-001</p>
+      </div>
+      <button type="button" class="lbar-act danger" id="delBtn">
+        <svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg>删除
+      </button>
+    </header>
+  </div>
+
+  <div class="screen has-bar">
+    <section class="hero">
+      <div class="hero-top">
+        <span class="tag tag-primary" id="hType">全盘</span>
+        <span class="tag tag-primary" id="hSt" style="margin-left:auto">盘点中</span>
+      </div>
+      <h2 class="hero-no" id="hNo">PD20261214-001</h2>
+      <p class="hero-meta">
+        <svg class="ico" aria-hidden="true"><use href="#i-ware"/></svg>
+        <span id="hWh">一号原料仓</span>
+        <i class="mdot"></i>
+        <span id="hArea">原料 A 区</span>
+      </p>
+      <div class="sk-prog">
+        <div class="sk-prog-top">
+          <span>盘点进度</span>
+          <b id="progTxt">已盘 6/8</b>
+          <em id="progPct">75%</em>
+        </div>
+        <span class="pbar"><i id="pbarFill" style="width:75%"></i></span>
+        <div class="sk-diff" id="skDiff"></div>
+      </div>
+    </section>
+
+    <p class="notice" id="notice">
+      <svg class="ico" aria-hidden="true"><use href="#i-info"/></svg>
+      <span id="noticeTxt"></span>
+    </p>
+
+    <section class="card">
+      <div class="panel-head"><span class="g-bar"></span><h2>盘点信息</h2></div>
+      <div class="info-grid">
+        <div class="info-cell"><span>库区</span><b id="fArea"></b></div>
+        <div class="info-cell"><span>计划日期</span><b id="fDate"></b></div>
+        <div class="info-cell"><span>明细数量</span><b id="fCount"></b></div>
+        <div class="info-cell"><span>开始时间</span><b id="fStart"></b></div>
+      </div>
+    </section>
+
+    <section class="card" id="logCard" hidden>
+      <div class="panel-head">
+        <span class="g-bar"></span><h2>审批记录</h2>
+        <span class="head-spacer"></span>
+        <span class="panel-sub" id="logCount"></span>
+      </div>
+      <div class="alog" id="alog"></div>
+    </section>
+
+    <section class="card">
+      <div class="panel-head">
+        <span class="g-bar"></span><h2>盘点明细</h2>
+        <span class="head-spacer"></span>
+        <span class="panel-sub" id="lineCount">8 项</span>
+      </div>
+      <div class="dlist" id="skList"></div>
+    </section>
+  </div>
+
+  <div class="action-bar" id="bar"></div>
+
+  <div class="mask" id="mask"></div>
+  <div class="sheet" id="apprSheet" role="dialog" aria-modal="true" aria-label="盘点审批">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <div>
+        <h3>盘点审批</h3>
+        <p class="sheet-sub" id="apprSub">PD20261214-001 · 一号原料仓</p>
+      </div>
+      <button type="button" class="sheet-close js-close" aria-label="关闭">
+        <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <p class="sheet-tip">审批通过后按差异自动调平库存；驳回则退回盘点中，可修改后重新提交。</p>
+      <div class="seg2" id="apprSeg">
+        <button type="button" class="seg-btn on" data-v="pass">通过</button>
+        <button type="button" class="seg-btn" data-v="reject">驳回</button>
+      </div>
+      <p class="f-lbl">审批意见</p>
+      <textarea class="ta" id="apprOpinion" rows="3" placeholder="选填，如：账实一致，同意调平"></textarea>
+    </div>
+    <div class="sheet-foot">
+      <button type="button" class="btn btn-ghost js-close">取消</button>
+      <button type="button" class="btn btn-main" id="apprOk">提交审批</button>
+    </div>
+  </div>
+
+  <div class="mask top" id="dlgMask"></div>
+  <div class="dialog" id="dlg" role="dialog" aria-modal="true">
+    <h3 id="dlgT"></h3>
+    <p id="dlgP"></p>
+    <div class="dialog-ops">
+      <button type="button" class="btn btn-ghost" id="dlgCancel">取消</button>
+      <button type="button" class="btn btn-main" id="dlgOk">确定</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="home-bar" aria-hidden="true"></div>
+</div>
+
+<div class="notes">
+<b>盘点单详情（/wms/stocktake/detail）</b><br>1. 头图卡改为<b>进度驱动</b>：盘点进度条 + 已盘/应盘 + 百分比，下方直接给 盘亏 / 盘盈 项数与差异金额（盘亏红、盘盈绿），和列表卡同一套口径。<br>2. 明细项每条补上 <b>账面 vs 实盘 双列对照</b>与差异标签；盘点中（可编辑）实盘数量直接内联输入，差异原因在录入时实时判断是否需要必填（有差异才出现红色 * 与警示描边），顶部进度、差异摘要随输入实时重算。<br>3. 底部动作条按状态切换：待盘点 = 开始盘点；盘点中 = 保存录入 + 提交审批（两按钮）；待审批 = 审批；已完成无动作条。<br>4. 审批用底部弹层（通过 / 驳回 + 意见）；通过后写入审批记录并落为已完成，驳回则退回盘点中继续改数。<br>5. 顶栏保留「删除」轻量危险按钮（与 PC 列表同口径）；校验规则与源码一致：实盘不能为空、不能为负、有差异必须填原因。
+</div>
+
+<script>
+(function(){
+  var mask = document.getElementById('mask');
+  var toastEl = document.getElementById('toast'), toastTimer = null;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('on'); }, 1900);
+  }
+  function openSheet(id){
+    closeSheets();
+    var s = document.getElementById(id);
+    if (!s) return;
+    s.classList.add('on');
+    mask.classList.add('on');
+  }
+  function closeSheets(){
+    Array.prototype.forEach.call(document.querySelectorAll('.sheet.on'), function(s){ s.classList.remove('on'); });
+    mask.classList.remove('on');
+  }
+  mask.addEventListener('click', closeSheets);
+  Array.prototype.forEach.call(document.querySelectorAll('.js-close'), function(b){ b.addEventListener('click', closeSheets); });
+
+  var dlg = document.getElementById('dlg'), dlgMask = document.getElementById('dlgMask'), dlgCb = null;
+  function confirmDialog(title, text, okLabel, okCls, cb){
+    document.getElementById('dlgT').textContent = title;
+    document.getElementById('dlgP').textContent = text;
+    var ok = document.getElementById('dlgOk');
+    ok.textContent = okLabel;
+    ok.className = 'btn ' + (okCls || 'btn-main');
+    dlgCb = cb;
+    dlg.classList.add('on');
+    dlgMask.classList.add('on');
+  }
+  function closeDlg(){ dlg.classList.remove('on'); dlgMask.classList.remove('on'); dlgCb = null; }
+  document.getElementById('dlgCancel').addEventListener('click', closeDlg);
+  dlgMask.addEventListener('click', closeDlg);
+  document.getElementById('dlgOk').addEventListener('click', function(){ var cb = dlgCb; closeDlg(); if (cb) cb(); });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[aria-label="返回"]'), function(el){
+    el.addEventListener('click', function(){
+      var start = location.href, fb = 'wms-stocktake-v1.html';
+      if (history.length > 1){
+        history.back();
+        setTimeout(function(){ if (location.href === start) location.href = fb; }, 260);
+      } else {
+        location.href = fb;
+      }
+    });
+  });
+
+  var DATA = {"todo":{"k":"todo","no":"PD20261214-002","type":"全盘","st":"待盘点","sc":"warning","wh":"成品仓","area":"全仓","date":"2026-12-15","start":"","tip":"尚未开始 · 点击「开始盘点」后进入盘点中，可逐行录入实盘数量。","logs":[],"lines":[{"name":"磷酸铁锂电芯 3.2V 100Ah","code":"MAT-EL-0012","batch":"B20261218","area":"原料 A 区","loc":"A-01-02","book":120,"actual":"","reason":"","price":86},{"name":"方形铝壳电芯 3.2V 280Ah","code":"MAT-EL-0027","batch":"B20261218","area":"原料 A 区","loc":"A-01-03","book":60,"actual":"","reason":"","price":172},{"name":"冷轧钢板 SPCC 1.0mm","code":"MAT-RM-0021","batch":"B20261205","area":"原料 A 区","loc":"A-03-02","book":500,"actual":"","reason":"","price":430},{"name":"绝缘麦拉片 0.2mm","code":"MAT-AX-0108","batch":"B20261211","area":"原料 A 区","loc":"A-01-05","book":2000,"actual":"","reason":"","price":1},{"name":"六角螺栓 M6×20","code":"MAT-FA-0488","batch":"B20261209","area":"原料 B 区","loc":"A-02-01","book":1200,"actual":"","reason":"","price":1},{"name":"包装膜 PE 1200mm","code":"MAT-PK-0512","batch":"—","area":"原料 B 区","loc":"A-02-04","book":40,"actual":"","reason":"","price":32}]},"doing":{"k":"doing","no":"PD20261214-001","type":"全盘","st":"盘点中","sc":"primary","wh":"一号原料仓","area":"原料 A 区","date":"2026-12-15","start":"2026-12-14 09:20","tip":"实盘数量与账面不一致时必须填写差异原因，全部录入后可提交审批。","logs":[],"lines":[{"name":"磷酸铁锂电芯 3.2V 100Ah","code":"MAT-EL-0012","batch":"B20261218","area":"原料 A 区","loc":"A-01-02","book":120,"actual":118,"reason":"拣货出库未及时回冲","price":86},{"name":"方形铝壳电芯 3.2V 280Ah","code":"MAT-EL-0027","batch":"B20261218","area":"原料 A 区","loc":"A-01-03","book":60,"actual":61,"reason":"上架时多计 1 个","price":172},{"name":"冷轧钢板 SPCC 1.0mm","code":"MAT-RM-0021","batch":"B20261205","area":"原料 A 区","loc":"A-03-02","book":500,"actual":498,"reason":"切割取样未登记","price":430},{"name":"绝缘麦拉片 0.2mm","code":"MAT-AX-0108","batch":"B20261211","area":"原料 A 区","loc":"A-01-05","book":2000,"actual":2000,"reason":"","price":1},{"name":"六角螺栓 M6×20","code":"MAT-FA-0488","batch":"B20261209","area":"原料 B 区","loc":"A-02-01","book":1200,"actual":1200,"reason":"","price":1},{"name":"包装膜 PE 1200mm","code":"MAT-PK-0512","batch":"—","area":"原料 B 区","loc":"A-02-04","book":40,"actual":40,"reason":"","price":32},{"name":"不锈钢管 304 φ32","code":"MAT-RM-0196","batch":"B20261201","area":"原料 B 区","loc":"A-05-03","book":200,"actual":"","reason":"","price":48},{"name":"铝合金型材 6063","code":"MAT-RM-0208","batch":"B20261202","area":"原料 B 区","loc":"A-05-04","book":150,"actual":"","reason":"","price":36}]},"wait":{"k":"wait","no":"PD20261214-001","type":"全盘","st":"待审批","sc":"warning","wh":"一号原料仓","area":"原料 A 区","date":"2026-12-15","start":"2026-12-14 09:20","tip":"已提交审批 · 等待审批人处理；通过后按差异自动调平库存，驳回则退回盘点中。","logs":[],"lines":[{"name":"磷酸铁锂电芯 3.2V 100Ah","code":"MAT-EL-0012","batch":"B20261218","area":"原料 A 区","loc":"A-01-02","book":120,"actual":118,"reason":"拣货出库未及时回冲","price":86},{"name":"方形铝壳电芯 3.2V 280Ah","code":"MAT-EL-0027","batch":"B20261218","area":"原料 A 区","loc":"A-01-03","book":60,"actual":61,"reason":"上架时多计 1 个","price":172},{"name":"冷轧钢板 SPCC 1.0mm","code":"MAT-RM-0021","batch":"B20261205","area":"原料 A 区","loc":"A-03-02","book":500,"actual":498,"reason":"切割取样未登记","price":430},{"name":"绝缘麦拉片 0.2mm","code":"MAT-AX-0108","batch":"B20261211","area":"原料 A 区","loc":"A-01-05","book":2000,"actual":2000,"reason":"","price":1},{"name":"六角螺栓 M6×20","code":"MAT-FA-0488","batch":"B20261209","area":"原料 B 区","loc":"A-02-01","book":1200,"actual":1200,"reason":"","price":1},{"name":"包装膜 PE 1200mm","code":"MAT-PK-0512","batch":"—","area":"原料 B 区","loc":"A-02-04","book":40,"actual":40,"reason":"","price":32},{"name":"不锈钢管 304 φ32","code":"MAT-RM-0196","batch":"B20261201","area":"原料 B 区","loc":"A-05-03","book":200,"actual":200,"reason":"","price":48},{"name":"铝合金型材 6063","code":"MAT-RM-0208","batch":"B20261202","area":"原料 B 区","loc":"A-05-04","book":150,"actual":150,"reason":"","price":36}]},"done":{"k":"done","no":"PD20261212-007","type":"循环盘 第 2 轮","st":"已完成","sc":"success","wh":"一号原料仓","area":"原料 A 区","date":"2026-12-12","start":"2026-12-12 16:10","tip":"已完成 · 审批通过后库存已按差异调平。","tipCls":"ok","logs":[{"act":"pass","by":"李静","time":"2026-12-12 18:05","opinion":"账实一致，同意调平"}],"lines":[{"name":"磷酸铁锂电芯 3.2V 100Ah","code":"MAT-EL-0012","batch":"B20261218","area":"原料 A 区","loc":"A-01-02","book":120,"actual":120,"reason":"","price":86},{"name":"方形铝壳电芯 3.2V 280Ah","code":"MAT-EL-0027","batch":"B20261218","area":"原料 A 区","loc":"A-01-03","book":60,"actual":60,"reason":"","price":172},{"name":"冷轧钢板 SPCC 1.0mm","code":"MAT-RM-0021","batch":"B20261205","area":"原料 A 区","loc":"A-03-02","book":500,"actual":500,"reason":"","price":430},{"name":"绝缘麦拉片 0.2mm","code":"MAT-AX-0108","batch":"B20261211","area":"原料 A 区","loc":"A-01-05","book":2000,"actual":2000,"reason":"","price":1},{"name":"六角螺栓 M6×20","code":"MAT-FA-0488","batch":"B20261209","area":"原料 B 区","loc":"A-02-01","book":1200,"actual":1200,"reason":"","price":1}]}};
+  var ST_CLS = { primary: 'tag-primary', warning: 'tag-warning', success: 'tag-success', neutral: 'tag-neutral', danger: 'tag-danger' };
+  var KEYS = ['todo', 'doing', 'wait', 'done'];
+  var sp = new URLSearchParams(location.search);
+  var paramNo = sp.get('no') || '';
+  var keepNo = '';
+  var cur = null;
+  var apprAction = 'pass';
+
+  function $(id){ return document.getElementById(id); }
+  function clone(o){ return JSON.parse(JSON.stringify(o)); }
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function fmt(v){ var n = Number(v); if (!isFinite(n)) return '0'; return n.toLocaleString('zh-CN', { maximumFractionDigits: 2 }); }
+  function curNo(){ return keepNo || paramNo || cur.no; }
+  function isBlank(v){ return v === '' || v === null || v === undefined || !isFinite(Number(v)); }
+
+  function diffOf(l){
+    if (isBlank(l.actual)) return { t: '待录', c: 'flat', d: 0 };
+    var d = Number(l.actual) - Number(l.book);
+    if (d > 0) return { t: '盘盈 ' + fmt(d), c: 'gain', d: d };
+    if (d < 0) return { t: '盘亏 ' + fmt(-d), c: 'loss', d: d };
+    return { t: '无差异', c: 'flat', d: 0 };
+  }
+
+  function calc(){
+    var rec = 0, loss = 0, gain = 0, fee = 0;
+    cur.lines.forEach(function(l){
+      if (isBlank(l.actual)) return;
+      rec++;
+      var d = Number(l.actual) - Number(l.book);
+      if (d < 0){ loss++; fee += d * (Number(l.price) || 0); }
+      else if (d > 0){ gain++; fee += d * (Number(l.price) || 0); }
+    });
+    var total = cur.lines.length;
+    return { total: total, rec: rec, loss: loss, gain: gain, fee: Math.round(fee), pct: total ? Math.round(rec / total * 100) : 0 };
+  }
+  function feeText(fee){
+    if (fee === 0) return '±¥0';
+    return (fee > 0 ? '+' : '-') + '¥' + fmt(Math.abs(fee));
+  }
+
+  function lineRowsHtml(){
+    var editable = cur.k === 'doing';
+    return cur.lines.map(function(l, i){
+      var df = diffOf(l);
+      var isDiff = df.c === 'gain' || df.c === 'loss';
+      var qty;
+      if (editable){
+        qty = '<div class="sk-c"><span>账面数量</span><b>' + fmt(l.book) + '</b></div>'
+          + '<div class="sk-c"><span>实盘数量</span><input class="sk-in" data-i="' + i + '" data-k="actual" type="number" inputmode="decimal" min="0" value="' + (isBlank(l.actual) ? '' : l.actual) + '" placeholder="待录入" aria-label="实盘数量"></div>';
+      } else {
+        qty = '<div class="sk-c"><span>账面数量</span><b>' + fmt(l.book) + '</b></div>'
+          + '<div class="sk-c"><span>实盘数量</span><b>' + (isBlank(l.actual) ? '—' : fmt(l.actual)) + '</b></div>';
+      }
+      var reason;
+      if (editable){
+        reason = '<div class="sk-reason' + (isDiff && !String(l.reason || '').trim() ? ' need' : '') + '">'
+          + '<span>差异原因<i class="req"' + (isDiff ? '' : ' hidden') + '>*</i></span>'
+          + '<input data-i="' + i + '" data-k="reason" type="text" value="' + esc(l.reason || '') + '" placeholder="无差异可不填" aria-label="差异原因">'
+          + '</div>';
+      } else {
+        reason = l.reason ? '<p class="sk-rtxt">差异原因：' + esc(l.reason) + '</p>' : '';
+      }
+      return '<div class="dline sk-line" data-i="' + i + '">'
+        + '<div class="dl-head"><span class="dl-name">' + esc(l.name) + '</span><span class="dtag ' + df.c + '">' + df.t + '</span></div>'
+        + '<p class="dl-code">' + esc(l.code) + (l.batch && l.batch !== '—' ? ' · 批次 ' + esc(l.batch) : '') + '</p>'
+        + '<p class="dl-loc"><svg class="ico" aria-hidden="true"><use href="#i-loc"/></svg>' + esc(l.area) + ' / ' + esc(l.loc) + '</p>'
+        + '<div class="sk-qty">' + qty + '</div>'
+        + reason
+        + '</div>';
+    }).join('');
+  }
+
+  function renderProg(){
+    var c = calc();
+    $('progTxt').textContent = c.rec ? ('已盘 ' + c.rec + '/' + c.total) : ('应盘 ' + c.total + ' 项');
+    $('progPct').textContent = c.pct + '%';
+    $('pbarFill').style.width = c.pct + '%';
+    $('pbarFill').className = c.pct >= 100 ? 'done' : '';
+    var html = '';
+    if (cur.k === 'todo'){
+      html = '<span class="dtag flat">尚未开始</span>';
+    } else {
+      if (c.loss) html += '<span class="dtag loss">盘亏 ' + c.loss + ' 项</span>';
+      if (c.gain) html += '<span class="dtag gain">盘盈 ' + c.gain + ' 项</span>';
+      if (!c.loss && !c.gain) html += '<span class="dtag flat">无差异</span>';
+      html += '<span class="dfee ' + (c.fee < 0 ? 'neg' : c.fee > 0 ? 'pos' : '') + '">' + feeText(c.fee) + '</span>';
+    }
+    $('skDiff').innerHTML = html;
+  }
+
+  function syncBar(){
+    var bar = $('bar'), screen = document.querySelector('.screen');
+    if (cur.k === 'done'){
+      bar.hidden = true; screen.classList.remove('has-bar');
+      return;
+    }
+    bar.hidden = false; screen.classList.add('has-bar');
+    if (cur.k === 'todo'){
+      bar.innerHTML = '<button type="button" class="btn btn-main fill" data-act="start">开始盘点</button>';
+    } else if (cur.k === 'doing'){
+      bar.innerHTML = '<button type="button" class="btn btn-ghost fill" data-act="save">保存录入</button><button type="button" class="btn btn-main" style="flex:1.25" data-act="submit">提交审批</button>';
+    } else {
+      bar.innerHTML = '<button type="button" class="btn btn-main fill" data-act="approve">审批</button>';
+    }
+  }
+
+  function apply(){
+    $('subNo').textContent = curNo();
+    $('hType').textContent = cur.type;
+    $('hSt').textContent = cur.st;
+    $('hSt').className = 'tag ' + ST_CLS[cur.sc];
+    $('hNo').textContent = curNo();
+    $('hWh').textContent = cur.wh;
+    $('hArea').textContent = cur.area;
+    $('notice').className = 'notice' + (cur.tipCls ? ' ' + cur.tipCls : '');
+    $('noticeTxt').textContent = cur.tip;
+    $('fArea').textContent = cur.area;
+    $('fDate').textContent = cur.date;
+    $('fCount').textContent = cur.lines.length + ' 项';
+    $('fStart').textContent = cur.start || '—';
+    if (cur.logs && cur.logs.length){
+      $('logCard').hidden = false;
+      $('logCount').textContent = cur.logs.length + ' 条';
+      $('alog').innerHTML = cur.logs.map(function(x){
+        return '<div class="alog-i">'
+          + '<div class="alog-top"><span class="alog-act ' + (x.act === 'pass' ? 'pass' : 'reject') + '">' + (x.act === 'pass' ? '审批通过' : '审批驳回') + '</span><span class="alog-time">' + esc(x.time) + '</span></div>'
+          + '<p class="alog-txt">审批人：' + esc(x.by) + (x.opinion ? '　意见：' + esc(x.opinion) : '') + '</p>'
+          + '</div>';
+      }).join('');
+    } else {
+      $('logCard').hidden = true;
+    }
+    $('lineCount').textContent = cur.lines.length + ' 项';
+    $('skList').innerHTML = lineRowsHtml();
+    renderProg();
+    syncBar();
+  }
+
+  function load(){
+    var k = KEYS.indexOf(sp.get('st')) >= 0 ? sp.get('st') : 'doing';
+    cur = clone(DATA[k]);
+    apply();
+  }
+
+  function refreshLive(){
+    cur.lines.forEach(function(l, i){
+      var row = $('skList').querySelector('.sk-line[data-i="' + i + '"]');
+      if (!row) return;
+      var df = diffOf(l);
+      var isDiff = df.c === 'gain' || df.c === 'loss';
+      var tag = row.querySelector('.dl-head .dtag');
+      if (tag){ tag.className = 'dtag ' + df.c; tag.textContent = df.t; }
+      var box = row.querySelector('.sk-reason');
+      if (box){
+        var req = box.querySelector('.req');
+        if (req) req.hidden = !isDiff;
+        box.classList.toggle('need', isDiff && !String(l.reason || '').trim());
+      }
+    });
+    renderProg();
+  }
+
+  function syncInputs(){
+    Array.prototype.forEach.call($('skList').querySelectorAll('[data-k]'), function(inp){
+      var l = cur.lines[+inp.getAttribute('data-i')];
+      if (inp.getAttribute('data-k') === 'actual') l.actual = inp.value === '' ? '' : Number(inp.value);
+      else l.reason = inp.value;
+    });
+  }
+
+  function validate(){
+    for (var i = 0; i < cur.lines.length; i++){
+      var l = cur.lines[i];
+      if (isBlank(l.actual)) return '第 ' + (i + 1) + ' 行：请录入实盘数量';
+      if (Number(l.actual) < 0) return '第 ' + (i + 1) + ' 行：实盘数量不能为负数';
+      if (Number(l.actual) !== Number(l.book) && !String(l.reason || '').trim()) return '第 ' + (i + 1) + ' 行：有差异，请填写差异原因';
+    }
+    return '';
+  }
+
+  $('skList').addEventListener('input', function(e){
+    var t = e.target;
+    if (!t || !t.getAttribute) return;
+    var k = t.getAttribute('data-k');
+    if (!k) return;
+    var l = cur.lines[+t.getAttribute('data-i')];
+    if (k === 'actual') l.actual = t.value === '' ? '' : Number(t.value);
+    else l.reason = t.value;
+    refreshLive();
+  });
+
+  $('bar').addEventListener('click', function(e){
+    var t = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!t) return;
+    var act = t.getAttribute('data-act');
+    if (act === 'start'){
+      confirmDialog('确认开始盘点？', '开始后进入盘点中，可逐行录入实盘数量。', '开始盘点', 'btn-main', function(){
+        cur.k = 'doing'; cur.st = '盘点中'; cur.sc = 'primary';
+        if (!cur.start) cur.start = '2026-12-14 09:20';
+        cur.tip = '实盘数量与账面不一致时必须填写差异原因，全部录入后可提交审批。';
+        apply();
+        toast('已开始盘点，可逐行录入实盘数量');
+      });
+    } else if (act === 'save' || act === 'submit'){
+      syncInputs();
+      var err = validate();
+      if (err){ refreshLive(); toast(err); return; }
+      if (act === 'save'){ refreshLive(); toast('录入已保存'); return; }
+      confirmDialog('确认提交盘点审批？', '提交后等待审批，审批通过后系统按差异自动调整库存。', '提交审批', 'btn-main', function(){
+        cur.k = 'wait'; cur.st = '待审批'; cur.sc = 'warning'; cur.logs = [];
+        cur.tip = '已提交审批 · 等待审批人处理；通过后按差异自动调平库存，驳回则退回盘点中。';
+        apply();
+        toast('已提交审批');
+      });
+    } else if (act === 'approve'){
+      openApprove();
+    }
+  });
+
+  function openApprove(){
+    apprAction = 'pass';
+    $('apprSub').textContent = curNo() + ' · ' + cur.wh;
+    Array.prototype.forEach.call($('apprSeg').querySelectorAll('.seg-btn'), function(b){ b.classList.toggle('on', b.getAttribute('data-v') === 'pass'); });
+    $('apprOpinion').value = '';
+    openSheet('apprSheet');
+  }
+
+  $('apprSeg').addEventListener('click', function(e){
+    var t = e.target && e.target.closest ? e.target.closest('.seg-btn') : null;
+    if (!t) return;
+    apprAction = t.getAttribute('data-v');
+    Array.prototype.forEach.call($('apprSeg').querySelectorAll('.seg-btn'), function(b){ b.classList.toggle('on', b === t); });
+  });
+
+  $('apprOk').addEventListener('click', function(){
+    var op = $('apprOpinion').value.trim();
+    closeSheets();
+    if (apprAction === 'pass'){
+      cur.k = 'done'; cur.st = '已完成'; cur.sc = 'success';
+      cur.tip = '已完成 · 审批通过后库存已按差异调平。'; cur.tipCls = 'ok';
+      cur.logs = [{ act: 'pass', by: '李静', time: '2026-12-14 17:20', opinion: op || '账实相符，同意调平' }];
+      apply();
+      toast('审批通过，库存已调平');
+    } else {
+      cur.k = 'doing'; cur.st = '盘点中'; cur.sc = 'primary';
+      cur.tip = '实盘数量与账面不一致时必须填写差异原因，全部录入后可提交审批。'; cur.tipCls = '';
+      apply();
+      toast('已驳回，退回盘点中');
+    }
+  });
+
+  $('delBtn').addEventListener('click', function(){
+    confirmDialog('确认删除', '确认删除盘点单「' + curNo() + '」？删除后不可恢复。', '删除', 'btn-danger', function(){
+      toast('已删除');
+    });
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

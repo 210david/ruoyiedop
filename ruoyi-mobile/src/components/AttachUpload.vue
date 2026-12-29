@@ -295,9 +295,9 @@ function openFile(url: string) {
   padding: 0 12px;
   font-family: inherit;
   font-size: 12px;
-  color: #bfe0ff;
-  background: rgba(64, 158, 255, 0.12);
-  border: 1px dashed rgba(64, 158, 255, 0.4);
+  color: var(--edop-color-primary-lift);
+  background: rgba(110, 159, 232, 0.12);
+  border: 1px dashed rgba(110, 159, 232, 0.4);
   border-radius: 8px;
 }
 

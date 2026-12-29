@@ -186,4 +186,9 @@
         GROUP BY order_status
     </select>
 
+    <select id="countTimeoutWorkOrders" resultType="int">
+        SELECT COUNT(*) FROM dms_work_order
+        WHERE del_flag = '0' AND sla_timeout_status = '2'
+    </select>
+
 </mapper>

@@ -58,11 +58,26 @@
           @load="load"
         >
           <div class="wms-list">
+            <!-- 待阅分组标签（设计稿 flow-cc-v1 .glabel：计数为当前页口径） -->
+            <template v-if="ccGlabels">
+              <div v-if="ccGlabels.unreadCount" class="flow-glabel">
+                <span class="dot"></span>
+                <span>未读 <b>{{ ccGlabels.unreadCount }}</b> 条</span>
+                <span class="ln"></span>
+                <span class="gl-note">点开即标记已读</span>
+              </div>
+              <div v-if="ccGlabels.readCount" class="flow-glabel">
+                <span class="dot dot--muted"></span>
+                <span>已读 <b>{{ ccGlabels.readCount }}</b> 条</span>
+                <span class="ln"></span>
+              </div>
+            </template>
             <button
               v-for="row in rows"
               :key="rowKey(row)"
               type="button"
               class="flow-card edop-panel"
+              :class="{ 'is-unread': isCcUnread(row) }"
               @click="openDetail(row)"
             >
               <span class="wms-card-head">
@@ -290,8 +305,19 @@ function nodeName(row: FlowRow) {
   return taskRow(row).currentTaskName || taskRow(row).taskName || ''
 }
 
-function headTag(row: FlowRow): { label: string; tone: Tone } {
-  if (mode.value === 'todo') {
+/* 待阅分组：未读/已读计数（当前页口径，2026-12-21 对齐 flow-cc-v1） */
+const ccGlabels = computed(() => {
+  if (mode.value !== 'todo' || tabState.value !== 'cc') return null
+  const unread = rows.value.filter((row) => taskRow(row).readFlag !== '1').length
+  const read = rows.value.length - unread
+  return rows.value.length ? { unreadCount: unread, readCount: read } : null
+})
+
+function isCcUnread(row: FlowRow) {
+  return rowBizType(row) === 'cc' && taskRow(row).readFlag !== '1'
+}
+
+function headTag(row: FlowRow): { label: string; tone: Tone } {  if (mode.value === 'todo') {
     const biz = rowBizType(row)
     if (biz === 'draft') return { label: '草稿', tone: 'neutral' }
     if (biz === 'cc') {
@@ -479,15 +505,15 @@ onMounted(() => {
 }
 
 .flow-tab.active {
-  color: var(--edop-color-primary-light-3);
-  background: rgba(64, 158, 255, 0.16);
-  border-color: rgba(64, 158, 255, 0.35);
+  color: #fff;
+  background: rgba(110, 159, 232, 0.16);
+  border-color: rgba(110, 159, 232, 0.35);
 }
 
 .flow-tab.tab-danger.active {
   color: var(--edop-color-danger);
-  background: rgba(245, 108, 108, 0.14);
-  border-color: rgba(245, 108, 108, 0.35);
+  background: rgba(228, 131, 117, 0.14);
+  border-color: rgba(228, 131, 117, 0.35);
 }
 
 .filter-label {
@@ -506,7 +532,7 @@ onMounted(() => {
   line-height: 1.4;
   color: var(--edop-text-2);
   background: var(--edop-color-primary-soft);
-  border: 1px solid rgba(64, 158, 255, 0.14);
+  border: 1px solid rgba(110, 159, 232, 0.14);
   border-radius: var(--edop-radius-inner);
 }
 
@@ -520,7 +546,7 @@ onMounted(() => {
   padding: 0;
   font-family: inherit;
   font-size: 10px;
-  color: #bfe0ff;
+  color: var(--edop-color-primary-lift);
   background: none;
   border: none;
 }
@@ -643,13 +669,71 @@ onMounted(() => {
 
 .flow-tab.active {
   color: #fff;
-  background: rgba(64, 158, 255, 0.16);
-  border-color: rgba(64, 158, 255, 0.34);
+  background: rgba(110, 159, 232, 0.16);
+  border-color: rgba(110, 159, 232, 0.34);
 }
 
 .flow-tab.tab-danger.active {
   color: #fff;
-  background: rgba(245, 108, 108, 0.14);
-  border-color: rgba(245, 108, 108, 0.35);
+  background: rgba(228, 131, 117, 0.14);
+  border-color: rgba(228, 131, 117, 0.35);
+}
+
+/* 待阅分组标签（设计稿 flow-cc-v1 .glabel） */
+.flow-glabel {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 10px 2px 0;
+  font-size: var(--edop-font-xs);
+  color: var(--edop-text-3);
+  line-height: 1.2;
+}
+
+.flow-glabel b {
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.66);
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-glabel .ln {
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.flow-glabel .dot {
+  flex: none;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--edop-color-warning);
+}
+
+.flow-glabel .dot--muted {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.flow-glabel .gl-note {
+  flex: none;
+  font-size: 9.5px;
+  color: rgba(255, 255, 255, 0.34);
+  letter-spacing: 0.2px;
+}
+
+/* 未读待阅卡：左侧警示竖条（对齐设计稿 .card.unread::before） */
+.flow-card.is-unread {
+  position: relative;
+}
+
+.flow-card.is-unread::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 2.5px;
+  border-radius: 0 2px 2px 0;
+  background: var(--edop-color-warning);
 }
 </style>

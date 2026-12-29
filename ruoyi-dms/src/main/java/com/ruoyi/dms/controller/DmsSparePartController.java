@@ -235,4 +235,22 @@ public class DmsSparePartController extends BaseController
     {
         return toAjax(dmsSparePartService.clearSparePartAlert(partId));
     }
+
+    /* ==================== 移动端统计接口（2026-12-21） ==================== */
+
+    /** 出库记录按类型计数（工单领用/调拨/报废/盘点调整） */
+    @PreAuthorize("@ss.hasPermi('dms:sparepart:list')")
+    @GetMapping("/record/countByType")
+    public AjaxResult recordCountByType()
+    {
+        return AjaxResult.success(dmsSparePartService.countRecordByMoveType());
+    }
+
+    /** 备件台账按类型计数（chips 计数） */
+    @PreAuthorize("@ss.hasPermi('dms:sparepart:list')")
+    @GetMapping("/countByType")
+    public AjaxResult countByType()
+    {
+        return AjaxResult.success(dmsSparePartService.countByPartType());
+    }
 }

@@ -90,9 +90,17 @@ import PageHeader from '@/components/base/PageHeader.vue'
 import AppState from '@/components/base/AppState.vue'
 import { delPartOut, getPartOut, type PartOutRecord } from '@/api/dms'
 import { describeRequestError } from '@/utils/request'
-import { tonePalette } from '@/utils/tone'
 import type { Tone } from '@/mock/workbench'
 import { dictOf, partOutTypeMap } from '../dict'
+
+/* 设计稿 dms-part-v1 状态标签配色（与 part/index.vue 一致：danger #E48375 / warning #DDA65C / success #5DBB8A / primary-lift #8CB6F0，底 14%） */
+const TAG_TONE_STYLE: Record<Tone, { color: string; background: string }> = {
+  primary: { color: 'var(--edop-color-primary-lift)', background: 'rgba(110, 159, 232, 0.14)' },
+  success: { color: 'var(--edop-color-success)', background: 'rgba(93, 187, 138, 0.14)' },
+  warning: { color: 'var(--edop-color-warning)', background: 'rgba(221, 166, 92, 0.14)' },
+  danger: { color: 'var(--edop-color-danger)', background: 'rgba(228, 131, 117, 0.14)' },
+  neutral: { color: 'var(--edop-text-2)', background: 'rgba(255, 255, 255, 0.08)' }
+}
 
 const route = useRoute()
 const router = useRouter()
@@ -104,7 +112,7 @@ const errorText = ref('出库详情加载失败，请稍后重试')
 const deleting = ref(false)
 
 function tagStyle(meta: { tone: Tone }) {
-  return { color: tonePalette[meta.tone].color, background: tonePalette[meta.tone].bg }
+  return TAG_TONE_STYLE[meta.tone]
 }
 
 async function load() {
@@ -153,7 +161,7 @@ onMounted(load)
   background: var(--edop-surface-1);
   border: 1px solid var(--edop-border);
   border-radius: var(--edop-radius-card);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .panel-head {
@@ -327,7 +335,7 @@ onMounted(load)
   display: flex;
   gap: var(--edop-card-gap);
   padding: 9px var(--edop-page-x) calc(var(--edop-safe-area-bottom) + 22px);
-  background: rgba(9, 16, 32, 0.94);
+  background: rgba(15, 20, 28, 0.94);
   border-top: 1px solid rgba(255, 255, 255, 0.07);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);

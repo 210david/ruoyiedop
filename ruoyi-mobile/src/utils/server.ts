@@ -4,6 +4,8 @@
  * 保存在 localStorage，网络层统一从这里取 API 基地址。
  */
 
+import { getDeployApiBase } from '@/config/runtime'
+
 const SERVER_BASE_KEY = 'edop-mobile:server-base'
 
 /** 用户配置的服务器地址（origin + 可选子路径，末尾无斜杠），未配置时返回空串 */
@@ -51,11 +53,13 @@ export function isValidServerUrl(input: string): boolean {
 }
 
 /**
- * API 基地址：优先取登录页配置的服务器地址，
- * 未配置时回退到环境变量（dev 走 Vite 代理 / 生产走 nginx 前缀）。
+ * API 基地址优先级（高 → 低）：
+ * 1. 登录页用户配置的服务器地址（localStorage）
+ * 2. 部署侧 config.js 的 apiBase
+ * 3. 构建时环境变量（dev 走 Vite 代理 / 生产走 nginx 前缀）
  */
 export function getApiBase(): string {
-  return getServerBase() || import.meta.env.VITE_APP_BASE_API
+  return getServerBase() || getDeployApiBase() || import.meta.env.VITE_APP_BASE_API
 }
 
 /** 默认连接地址的说明文案（未配置服务器时登录页展示） */

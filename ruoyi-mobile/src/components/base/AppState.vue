@@ -51,8 +51,8 @@ const emit = defineEmits<{ (e: 'retry'): void }>()
 
 .state-icon.error {
   color: var(--edop-color-warning);
-  background: rgba(230, 162, 60, 0.12);
-  border-color: rgba(230, 162, 60, 0.24);
+  background: rgba(221, 166, 92, 0.12);
+  border-color: rgba(221, 166, 92, 0.24);
 }
 
 .state-text {

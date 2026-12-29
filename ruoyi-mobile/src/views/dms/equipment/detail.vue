@@ -37,6 +37,21 @@
             {{ equipment.installLocation || '未设置安装位置' }}
             <span v-if="equipment.deptName"> · {{ equipment.deptName }}</span>
           </p>
+          <!-- 履历计数（设计稿 dms-equipment-detail-v1：点检/保养/维修） -->
+          <div class="hist">
+            <span class="hist-i">
+              <span class="hist-n">{{ histCounts.inspectionCount }}</span>
+              <span class="hist-l">点检</span>
+            </span>
+            <span class="hist-i">
+              <span class="hist-n">{{ histCounts.pmCount }}</span>
+              <span class="hist-l">保养</span>
+            </span>
+            <span class="hist-i">
+              <span class="hist-n">{{ histCounts.repairCount }}</span>
+              <span class="hist-l">维修</span>
+            </span>
+          </div>
           <div class="hero-actions">
             <button type="button" class="hero-btn edop-btn edop-btn--md edop-btn--reject" @click="goReport">
               <van-icon name="warning-o" size="15" />
@@ -176,11 +191,10 @@
           <div v-if="equipmentLogs.length" class="record-panel edop-panel">
             <div v-for="log in equipmentLogs" :key="log.logId" class="log-row">
               <span class="record-main">
-                <span class="record-title">{{ log.title || log.changeType || '变更记录' }}</span>
-                <span v-if="log.content" class="record-meta">{{ log.content }}</span>
+                <span class="record-title">{{ logTitle(log) }}</span>
+                <span v-if="log.operatorName" class="record-meta">{{ log.operatorName }}</span>
               </span>
               <span class="record-side">
-                <span v-if="log.operatorName" class="record-time">{{ log.operatorName }}</span>
                 <span class="record-time">{{ formatTime(log.createTime) }}</span>
               </span>
             </div>
@@ -200,6 +214,7 @@ import AppState from '@/components/base/AppState.vue'
 import AttachUpload from '@/components/AttachUpload.vue'
 import {
   getEquipment,
+  getEquipmentHistCounts,
   getEquipmentHistory,
   listEquipmentLogs,
   listInspectionRoutes,
@@ -210,7 +225,6 @@ import {
   type DmsWorkOrder
 } from '@/api/dms'
 import { describeRequestError } from '@/utils/request'
-import { tonePalette } from '@/utils/tone'
 import type { Tone } from '@/mock/workbench'
 import {
   dictOf,
@@ -222,6 +236,15 @@ import {
 } from '../dict'
 import { cleanFaultDescription } from '../taskChecklist'
 
+/* 设计稿 dms-equipment-detail-v1 状态标签配色（danger #E48375 / warning #DDA65C / success #5DBB8A / primary-lift #8CB6F0，底 14%） */
+const TAG_TONE_STYLE: Record<Tone, { color: string; background: string }> = {
+  primary: { color: 'var(--edop-color-primary-lift)', background: 'rgba(110, 159, 232, 0.14)' },
+  success: { color: 'var(--edop-color-success)', background: 'rgba(93, 187, 138, 0.14)' },
+  warning: { color: 'var(--edop-color-warning)', background: 'rgba(221, 166, 92, 0.14)' },
+  danger: { color: 'var(--edop-color-danger)', background: 'rgba(228, 131, 117, 0.14)' },
+  neutral: { color: 'var(--edop-text-2)', background: 'rgba(255, 255, 255, 0.08)' }
+}
+
 const route = useRoute()
 const router = useRouter()
 
@@ -231,12 +254,15 @@ const errorText = ref('设备详情加载失败，请稍后重试')
 const partialError = ref(false)
 
 const equipment = ref<DmsEquipment | null>(null)
+
+/* 履历计数（点检/保养/维修） */
+const histCounts = ref({ inspectionCount: 0, pmCount: 0, repairCount: 0 })
 const workOrders = ref<DmsWorkOrder[]>([])
 const inspectionTasks = ref<DmsInspectionTask[]>([])
 const equipmentLogs = ref<DmsEquipmentLog[]>([])
 
 function tagStyle(meta: { tone: Tone }) {
-  return { color: tonePalette[meta.tone].color, background: tonePalette[meta.tone].bg }
+  return TAG_TONE_STYLE[meta.tone]
 }
 
 function formatTime(value?: string) {
@@ -247,6 +273,26 @@ function formatTime(value?: string) {
 function display(value?: string | number | null) {
   if (value === undefined || value === null || value === '') return '-'
   return String(value)
+}
+
+const EQUIPMENT_CHANGE_TYPE: Record<string, string> = {
+  '0': '状态变更',
+  '1': '位置变更',
+  '2': '部门变更',
+  '3': '责任人变更',
+  '4': '调拨',
+  '5': '信息变更'
+}
+
+/** 变更日志标题（与 PC 台账详情「变更日志」字段同口径：fieldLabel/oldValue/newValue） */
+function logTitle(log: DmsEquipmentLog) {
+  const label = log.fieldLabel || EQUIPMENT_CHANGE_TYPE[log.changeType || ''] || '变更记录'
+  const oldVal = (log.oldValue || '').trim()
+  const newVal = (log.newValue || '').trim()
+  if (oldVal && newVal) return `${label}由 ${oldVal} 变更为 ${newVal}`
+  if (newVal) return `${label}变更为 ${newVal}`
+  if (oldVal) return `${label}（原值 ${oldVal}）`
+  return label
 }
 
 const infoItems = computed(() => {
@@ -345,11 +391,15 @@ async function loadDetail() {
       errorText.value = '设备不存在或已删除'
       return
     }
-    const [historyResult, inspectionResult, logResult] = await Promise.allSettled([
+    const [historyResult, inspectionResult, logResult, histResult] = await Promise.allSettled([
       getEquipmentHistory(equipmentId, { pageNum: 1, pageSize: 50 }),
       loadInspections(equipmentId),
-      listEquipmentLogs({ pageNum: 1, pageSize: 20, equipmentId })
+      listEquipmentLogs({ pageNum: 1, pageSize: 20, equipmentId }),
+      getEquipmentHistCounts(equipmentId)
     ])
+    if (histResult.status === 'fulfilled' && histResult.value.data) {
+      histCounts.value = histResult.value.data
+    }
     if (historyResult.status === 'fulfilled') {
       workOrders.value = historyResult.value.rows || []
     } else {
@@ -384,8 +434,8 @@ onMounted(loadDetail)
   padding: 9px var(--edop-space-12);
   font-size: 11px;
   color: var(--edop-color-warning);
-  background: rgba(230, 162, 60, 0.1);
-  border: 1px solid rgba(230, 162, 60, 0.24);
+  background: rgba(221, 166, 92, 0.1);
+  border: 1px solid rgba(221, 166, 92, 0.24);
   border-radius: var(--edop-radius-8);
 }
 
@@ -394,7 +444,7 @@ onMounted(loadDetail)
   padding: 0;
   font-family: inherit;
   font-size: 11px;
-  color: #bfe0ff;
+  color: var(--edop-color-primary-lift);
   background: none;
   border: none;
 }
@@ -476,6 +526,13 @@ onMounted(loadDetail)
   flex: 1;
   height: 34px;
   font-size: var(--edop-font-sm);
+}
+
+/* 故障报修按钮：设计稿 btn-danger-tonal（#F3B8AD 文本 + 危险色 14% 底 26% 边框） */
+.hero-actions .edop-btn--reject {
+  color: #f3b8ad;
+  background: rgba(228, 131, 117, 0.14);
+  border: 1px solid rgba(228, 131, 117, 0.26);
 }
 
 .section {
@@ -685,5 +742,47 @@ onMounted(loadDetail)
   background: var(--edop-surface-1);
   border: 1px solid var(--edop-border);
   border-radius: var(--edop-radius-card);
+}
+
+/* 履历计数（设计稿 .hist：点检/保养/维修 三格） */
+.hist {
+  display: flex;
+  margin-top: var(--edop-section-gap);
+  padding: 8px 0;
+  border-top: 1px solid var(--edop-dark-border-weak);
+}
+
+.hist-i {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.hist-i + .hist-i::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 1px;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateY(-50%);
+}
+
+.hist-n {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--edop-text-on-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.hist-l {
+  font-size: 10px;
+  color: var(--edop-text-3);
+  line-height: 1.2;
 }
 </style>

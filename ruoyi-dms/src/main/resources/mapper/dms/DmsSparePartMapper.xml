@@ -115,4 +115,12 @@
         UPDATE dms_spare_part SET stock_min = NULL, stock_max = NULL
         WHERE part_id = #{partId}
     </update>
+
+    <!-- 备件按类型分组计数（移动端台账 chips 计数，2026-12-21） -->
+    <select id="countByPartType" resultType="java.util.Map">
+        SELECT part_type AS partType, COUNT(*) AS cnt
+        FROM dms_spare_part
+        WHERE del_flag = '0'
+        GROUP BY part_type
+    </select>
 </mapper>

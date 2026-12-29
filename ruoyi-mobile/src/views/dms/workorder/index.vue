@@ -23,13 +23,36 @@
     </PageHeader>
 
     <div class="wms-content">
+      <!-- 状态四格（对齐 dms-workorder-v1 stat4） -->
+      <section class="stat4-card edop-panel">
+        <div class="stat4">
+          <div class="stat4-i">
+            <span class="stat4-n w">{{ statCounts['0'] || 0 }}</span>
+            <span class="stat4-l">待派工</span>
+          </div>
+          <div class="stat4-i">
+            <span class="stat4-n p">{{ processingCount }}</span>
+            <span class="stat4-l">处理中</span>
+          </div>
+          <div class="stat4-i">
+            <span class="stat4-n">{{ statCounts['4'] || 0 }}</span>
+            <span class="stat4-l">待验收</span>
+          </div>
+          <div class="stat4-i">
+            <span class="stat4-n d">{{ statCounts.timeout || 0 }}</span>
+            <span class="stat4-l">超时</span>
+          </div>
+        </div>
+      </section>
+
       <div class="wms-search">
         <van-icon name="search" size="16" />
         <input
           v-model="orderNo"
           type="search"
           placeholder="搜索工单号"
-          @keyup.enter="reload"
+          @keyup.enter="applySearch"
+          @search="applySearch"
         />
         <button v-if="orderNo" type="button" class="wms-search-clear" @click="clearSearch">
           <van-icon name="clear" size="14" />
@@ -37,6 +60,19 @@
       </div>
 
       <div v-if="showFilter" class="wms-filter-panel">
+        <div class="filter-label">工单状态</div>
+        <div class="wms-chips">
+          <button
+            v-for="chip in allStatusChips"
+            :key="chip.value"
+            type="button"
+            class="wms-chip"
+            :class="{ active: status === chip.value }"
+            @click="changeStatus(chip.value)"
+          >
+            {{ chip.label }}
+          </button>
+        </div>
         <div class="filter-label">工单类型</div>
         <div class="wms-chips">
           <button
@@ -87,6 +123,7 @@
           @click="changeStatus(chip.value)"
         >
           {{ chip.label }}
+          <span class="chip-num">{{ chipCount(chip.value) }}</span>
         </button>
       </div>
 
@@ -165,12 +202,13 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/base/PageHeader.vue'
 import AppState from '@/components/base/AppState.vue'
-import { listWorkOrders, type DmsWorkOrder } from '@/api/dms'
+import { countWorkOrderStatus, listWorkOrders, type DmsWorkOrder } from '@/api/dms'
 import { usePagedList } from '@/composables/usePagedList'
+import { useKeywordSearch } from '@/composables/useKeywordSearch'
 import { tonePalette } from '@/utils/tone'
 import type { Tone } from '@/mock/workbench'
 import {
@@ -188,17 +226,46 @@ import {
 const route = useRoute()
 const router = useRouter()
 
+/* 顶部状态 chips 收敛为 6 个常用态（其余状态进「筛选」） */
 const statusChips = [
   { label: '全部', value: '' },
   { label: '待派工', value: '0' },
-  { label: '已派工', value: '1' },
-  { label: '已接单', value: '2' },
   { label: '处理中', value: '3' },
-  { label: '已完成', value: '4' },
+  { label: '待验收', value: '4' },
   { label: '已验收', value: '5' },
-  { label: '已撤销', value: '6' },
-  { label: '驳回', value: '7' }
+  { label: '已撤销', value: '6' }
 ]
+
+const allStatusChips = [
+  { label: '全部', value: '' },
+  ...Object.entries(workOrderStatusMap).map(([value, meta]) => ({ label: meta.label, value }))
+]
+
+const statCounts = ref<Record<string, number>>({})
+
+const processingCount = computed(
+  () => (statCounts.value['1'] || 0) + (statCounts.value['2'] || 0) + (statCounts.value['3'] || 0)
+)
+
+async function loadCounts() {
+  try {
+    const res = await countWorkOrderStatus()
+    const raw = (res.data || {}) as Record<string, number | string>
+    const next: Record<string, number> = {}
+    Object.entries(raw).forEach(([key, value]) => {
+      next[key] = Number(value) || 0
+    })
+    statCounts.value = next
+  } catch {
+    statCounts.value = {}
+  }
+}
+
+function chipCount(value: string) {
+  if (!value) return statCounts.value.all || statCounts.value.total || 0
+  if (value === '3') return processingCount.value
+  return statCounts.value[value] || 0
+}
 
 const typeOptions = [
   { label: '全部类型', value: '' },
@@ -211,9 +278,16 @@ const typeOptions = [
 
 const queryStatus = String(route.query.status || '')
 const queryType = String(route.query.type || '')
-const status = ref(statusChips.some((item) => item.value === queryStatus) ? queryStatus : '')
+const status = ref(allStatusChips.some((item) => item.value === queryStatus) ? queryStatus : '')
 const orderType = ref(typeOptions.some((item) => item.value === queryType) ? queryType : '')
-const orderNo = ref('')
+const { keyword: orderNo, search, sync: syncSearch, clear: clearSearch } = useKeywordSearch({
+  onSearch: () => reload()
+})
+
+function applySearch() {
+  search()
+}
+
 const priority = ref('')
 const reporterName = ref('')
 const assigneeName = ref('')
@@ -250,23 +324,27 @@ function taskSummary(row: DmsWorkOrder) {
 function changeStatus(value: string) {
   if (status.value === value) return
   status.value = value
+  syncSearch()
   reload()
 }
 
 function changeType(value: string) {
   if (orderType.value === value) return
   orderType.value = value
+  syncSearch()
   reload()
 }
 
 function changePriority(value: string) {
   if (priority.value === value) return
   priority.value = value
+  syncSearch()
   reload()
 }
 
 function applyFilter() {
   showFilter.value = false
+  syncSearch()
   reload()
 }
 
@@ -277,11 +355,7 @@ function resetFilter() {
   priority.value = ''
   reporterName.value = ''
   assigneeName.value = ''
-  reload()
-}
-
-function clearSearch() {
-  orderNo.value = ''
+  syncSearch()
   reload()
 }
 
@@ -289,13 +363,76 @@ function openDetail(row: DmsWorkOrder) {
   router.push(`/dms/workorder/${row.orderId}`)
 }
 
-onMounted(reload)
+onMounted(() => {
+  reload()
+  loadCounts()
+})
 </script>
 
 <style scoped lang="scss">
 .filter-label {
   font-size: 10px;
   color: var(--edop-text-on-dark-4);
+}
+
+/* 状态四格（对齐 dms-workorder-v1 .card .stat4） */
+.stat4-card {
+  padding: var(--edop-card-pad);
+  background: var(--edop-surface-1);
+  border: 1px solid var(--edop-border);
+  border-radius: var(--edop-radius-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.stat4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.stat4-i {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 0;
+}
+
+.stat4-n {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--edop-text-on-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat4-n.w {
+  color: #e4b174;
+}
+
+.stat4-n.p {
+  color: var(--edop-color-primary-lift);
+}
+
+.stat4-n.d {
+  color: var(--edop-color-danger);
+}
+
+.stat4-l {
+  font-size: 10px;
+  color: var(--edop-text-on-dark-3);
+}
+
+.chip-num {
+  margin-left: 3px;
+  font-size: 10px;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+.wms-chip.active .chip-num {
+  opacity: 1;
+  color: var(--edop-color-primary-lift);
 }
 
 /* 工单卡（对齐 dms-workorder-v1：surface-1 + 超时左竖条） */
@@ -319,7 +456,7 @@ onMounted(reload)
 }
 
 .order-card.is-sla {
-  border-color: rgba(245, 108, 108, 0.24);
+  border-color: rgba(228, 131, 117, 0.24);
 }
 
 .order-card::after {
@@ -359,8 +496,8 @@ onMounted(reload)
 }
 
 .order-tags .sla {
-  color: #ffd7d7;
-  background: rgba(245, 108, 108, 0.18);
+  color: var(--edop-color-danger);
+  background: rgba(228, 131, 117, 0.14);
 }
 
 .order-equipment {
@@ -393,8 +530,8 @@ onMounted(reload)
   padding: 3px 6px;
   font-size: 10px;
   line-height: 1.4;
-  color: #bfe0ff;
-  background: rgba(64, 158, 255, 0.1);
+  color: #c6daf5;
+  background: rgba(110, 159, 232, 0.1);
   border-radius: 6px;
 }
 

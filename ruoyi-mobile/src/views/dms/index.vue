@@ -29,7 +29,10 @@
             :class="{ divided: index > 0 }"
             @click="router.push(stat.route)"
           >
-            <span class="stat-value" :class="{ 't-warning': stat.tone === 'warning', 't-danger': stat.tone === 'danger' }">
+            <span
+              class="stat-value"
+              :class="{ 't-warning': stat.tone === 'warning', 't-danger': stat.tone === 'danger', 'is-zero': !stat.count }"
+            >
               {{ stat.count }}
             </span>
             <span class="stat-label">{{ stat.label }}</span>
@@ -52,12 +55,11 @@
             >
               <span
                 class="action-icon"
-                :style="{ color: tonePalette[action.tone].color, background: tonePalette[action.tone].bg }"
+                :style="{ color: action.color, background: action.bg, borderColor: action.bd }"
               >
-                <van-icon :name="action.icon" size="22" />
+                <TileIcon :name="action.icon" />
               </span>
               <span class="action-title">{{ action.title }}</span>
-              <span class="action-desc">{{ action.desc }}</span>
             </button>
           </div>
         </section>
@@ -116,6 +118,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHeader from '@/components/base/PageHeader.vue'
 import AppState from '@/components/base/AppState.vue'
+import TileIcon from '@/components/base/TileIcon.vue'
 import {
   countInspectionStatus,
   countWorkOrderStatus,
@@ -123,11 +126,19 @@ import {
   listWorkOrders,
   type DmsWorkOrder
 } from '@/api/dms'
-import { tonePalette } from '@/utils/tone'
 import { describeRequestError } from '@/utils/request'
 import type { Tone } from '@/mock/workbench'
 import { dictOf, workOrderStatusMap, workOrderTypeMap } from './dict'
 import { cleanFaultDescription } from './taskChecklist'
+
+/* 设计稿 dms-v1 状态标签配色（danger #E48375 / warning #DDA65C / success #5DBB8A / primary-lift #8CB6F0，底 14%） */
+const TAG_TONE_STYLE: Record<Tone, { color: string; background: string }> = {
+  primary: { color: 'var(--edop-color-primary-lift)', background: 'rgba(110, 159, 232, 0.14)' },
+  success: { color: 'var(--edop-color-success)', background: 'rgba(93, 187, 138, 0.14)' },
+  warning: { color: 'var(--edop-color-warning)', background: 'rgba(221, 166, 92, 0.14)' },
+  danger: { color: 'var(--edop-color-danger)', background: 'rgba(228, 131, 117, 0.14)' },
+  neutral: { color: 'var(--edop-text-2)', background: 'rgba(255, 255, 255, 0.08)' }
+}
 
 interface StatItem {
   key: string
@@ -141,9 +152,10 @@ interface StatItem {
 interface QuickAction {
   key: string
   title: string
-  desc: string
   icon: string
-  tone: Tone
+  color: string
+  bg: string
+  bd: string
   path: string
 }
 
@@ -176,7 +188,7 @@ function formatTime(value?: string) {
 }
 
 function tagStyle(meta: { tone: Tone }) {
-  return { color: tonePalette[meta.tone].color, background: tonePalette[meta.tone].bg }
+  return TAG_TONE_STYLE[meta.tone]
 }
 
 const stats = computed<StatItem[]>(() => [
@@ -212,13 +224,14 @@ const stats = computed<StatItem[]>(() => [
   }
 ])
 
+/* 快捷操作图标底色：低饱和彩色系（对齐 dms-v1 --i1~--i9：颜色 13% 底、26% 边框） */
 const quickActions: QuickAction[] = [
-  { key: 'equipment', title: '设备查询', desc: '台账与履历', icon: 'search', tone: 'primary', path: '/dms/equipment' },
-  { key: 'inspection', title: '点检任务', desc: '按模板点检', icon: 'records', tone: 'warning', path: '/dms/inspection' },
-  { key: 'report', title: '故障报修', desc: '发起维修工单', icon: 'warning-o', tone: 'danger', path: '/dms/workorder/create' },
-  { key: 'workorder', title: '维修工单', desc: '接单与完工', icon: 'setting-o', tone: 'primary', path: '/dms/workorder' },
-  { key: 'pm', title: '保养计划', desc: '到期计划', icon: 'clock-o', tone: 'success', path: '/dms/pm' },
-  { key: 'part', title: '备件出库', desc: '领用与记录', icon: 'gift-o', tone: 'neutral', path: '/dms/part' }
+  { key: 'equipment', title: '设备查询', icon: 'i-search', color: '#7FB0F0', bg: 'rgba(127,176,240,.13)', bd: 'rgba(127,176,240,.26)', path: '/dms/equipment' },
+  { key: 'inspection', title: '点检任务', icon: 'i-check-list', color: '#E3B06A', bg: 'rgba(227,176,106,.13)', bd: 'rgba(227,176,106,.26)', path: '/dms/inspection' },
+  { key: 'report', title: '故障报修', icon: 'i-warn', color: '#E58C80', bg: 'rgba(229,140,128,.13)', bd: 'rgba(229,140,128,.26)', path: '/dms/workorder/create' },
+  { key: 'workorder', title: '维修工单', icon: 'i-gear', color: '#8AA6EC', bg: 'rgba(138,166,236,.13)', bd: 'rgba(138,166,236,.26)', path: '/dms/workorder' },
+  { key: 'pm', title: '保养计划', icon: 'i-clock', color: '#69BE92', bg: 'rgba(105,190,146,.13)', bd: 'rgba(105,190,146,.26)', path: '/dms/pm' },
+  { key: 'part', title: '备件出库', icon: 'i-gift', color: '#63BDB4', bg: 'rgba(99,189,180,.13)', bd: 'rgba(99,189,180,.26)', path: '/dms/part' }
 ]
 
 async function loadHome() {
@@ -298,8 +311,8 @@ onMounted(loadHome)
   padding: 9px var(--edop-space-12);
   font-size: 11px;
   color: var(--edop-color-warning);
-  background: rgba(230, 162, 60, 0.1);
-  border: 1px solid rgba(230, 162, 60, 0.24);
+  background: rgba(221, 166, 92, 0.1);
+  border: 1px solid rgba(221, 166, 92, 0.24);
   border-radius: var(--edop-radius-8);
 }
 
@@ -308,7 +321,7 @@ onMounted(loadHome)
   padding: 0;
   font-family: inherit;
   font-size: 11px;
-  color: #bfe0ff;
+  color: var(--edop-color-primary-lift);
   background: none;
   border: none;
 }
@@ -363,6 +376,10 @@ onMounted(loadHome)
 
 .stat-value.t-danger {
   color: var(--edop-color-danger);
+}
+
+.stat-value.is-zero {
+  opacity: 0.36;
 }
 
 .stat-label {
@@ -423,11 +440,11 @@ onMounted(loadHome)
   border: none;
 }
 
+/* v4 快捷操作：6 项一行（对齐 dms-v1 .grid3 覆盖段） */
 .action-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--edop-card-gap);
-  padding: 8px var(--edop-card-pad) 10px;
+  display: flex;
+  flex-wrap: wrap;
+  padding: 8px 4px 10px;
 }
 
 .action-tile {
@@ -435,41 +452,39 @@ onMounted(loadHome)
   flex-direction: column;
   align-items: center;
   gap: 5px;
+  width: 16.666%;
   min-width: 0;
-  padding: var(--edop-space-4) 0;
+  padding: 4px 0;
   font-family: inherit;
   background: none;
   border: none;
 }
 
 .action-tile:active {
-  transform: scale(0.96);
+  transform: scale(0.95);
 }
 
 .action-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: var(--edop-radius-inner);
+  border: 1px solid transparent;
+  border-radius: 11px;
+}
+
+.action-icon :deep(svg) {
+  width: 20px;
+  height: 20px;
 }
 
 .action-title {
-  font-size: var(--edop-font-sm);
-  line-height: 1.2;
-  color: #fff;
-  white-space: nowrap;
-}
-
-.action-desc {
   overflow: hidden;
   max-width: 100%;
-  font-size: var(--edop-font-xs);
+  font-size: 12px;
   line-height: 1.2;
-  color: var(--edop-text-3);
+  color: var(--edop-text-1);
   white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .recent-list {

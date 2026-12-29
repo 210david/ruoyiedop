@@ -26,6 +26,7 @@
           type="search"
           placeholder="搜索物料名称"
           @keyup.enter="applySearch"
+          @search="applySearch"
         />
         <button
           v-if="materialName"
@@ -34,6 +35,28 @@
           @click="clearSearch"
         >
           <van-icon name="clear" size="14" />
+        </button>
+      </div>
+
+      <!-- 仓库 chips：与搜索、筛选弹层叠加过滤（对齐 wms-stock-query-v1） -->
+      <div class="wms-chips inv-wh-chips">
+        <button
+          type="button"
+          class="wms-chip"
+          :class="{ active: warehouseId === '' }"
+          @click="changeWarehouse('')"
+        >
+          全部
+        </button>
+        <button
+          v-for="wh in warehouses"
+          :key="wh.warehouseId"
+          type="button"
+          class="wms-chip"
+          :class="{ active: warehouseId === wh.warehouseId }"
+          @click="changeWarehouse(wh.warehouseId)"
+        >
+          {{ wh.warehouseName }}
         </button>
       </div>
 
@@ -72,22 +95,29 @@
             <div v-for="row in rows" :key="row.inventoryId" class="inv-card edop-panel">
               <div class="wms-card-head">
                 <span class="wms-card-title">{{ row.materialName }}</span>
-                <span class="inv-qty">
-                  {{ formatQty(row.qty) }}
-                  <small v-if="row.unit">{{ unitLabel(row.unit) }}</small>
+                <span class="inv-st" :class="`is-${invStatus(row).kind}`">{{ invStatus(row).label }}</span>
+              </div>
+              <div class="inv-mid">
+                <span class="inv-code wms-mono">{{ row.materialCode }}</span>
+                <span class="inv-party">
+                  在库 {{ formatQty(row.qty) }}{{ unitLabel(row.unit) }} · 锁定
+                  {{ formatQty(row.lockQty) }}
                 </span>
               </div>
-              <p class="wms-card-meta wms-mono">
-                {{ row.materialCode }}
-                <template v-if="row.specModel"> · {{ row.specModel }}</template>
-              </p>
-              <p class="inv-location">
-                <van-icon name="location-o" size="12" />
-                {{ locationText(row) }}
-              </p>
-              <div class="wms-card-foot">
-                <span>{{ row.batchNo ? `批次 ${row.batchNo}` : '无批次' }}</span>
-                <span>锁定 {{ formatQty(row.lockQty) }}</span>
+              <div class="inv-foot">
+                <van-icon name="location-o" />
+                <span class="inv-wh">{{ row.warehouseName || '未分配库位' }}</span>
+                <template v-if="row.areaName || row.locationName">
+                  <span class="inv-dot"></span>
+                  <span class="inv-loc">{{ [row.areaName, row.locationName].filter(Boolean).join('-') }}</span>
+                </template>
+                <template v-if="row.batchNo">
+                  <span class="inv-dot"></span>
+                  <span class="inv-batch wms-mono">{{ row.batchNo }}</span>
+                </template>
+                <span class="inv-avail">
+                  可用<b>{{ formatQty(availableQty(row)) }}</b>{{ unitLabel(row.unit) }}
+                </span>
               </div>
             </div>
           </div>
@@ -115,16 +145,41 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PageHeader from '@/components/base/PageHeader.vue'
 import AppState from '@/components/base/AppState.vue'
-import { listInventory, type WmsInventory } from '@/api/wms'
+import {
+  listInventory,
+  listWarehouseOptions,
+  type WmsInventory,
+  type WmsWarehouseInfo
+} from '@/api/wms'
 import { usePagedList } from '@/composables/usePagedList'
 import { unitLabel } from '../dict'
 
 const materialName = ref('')
 const showFilter = ref(false)
+const warehouseId = ref<number | ''>('')
+const warehouses = ref<WmsWarehouseInfo[]>([])
+
+async function loadWarehouses() {
+  try {
+    const res = await listWarehouseOptions({ pageNum: 1, pageSize: 200 })
+    warehouses.value = (res.rows || []).filter((item) => !!item.warehouseId)
+  } catch {
+    warehouses.value = []
+  }
+}
+
+function changeWarehouse(id: number | '') {
+  if (warehouseId.value === id) return
+  warehouseId.value = id
+  window.clearTimeout(searchTimer)
+  lastKeyword = materialName.value.trim()
+  reload()
+}
+
 const filters = reactive({
   materialCode: '',
   specModel: '',
@@ -148,7 +203,8 @@ const activeFilterCount = computed(
 )
 
 function queryParams() {
-  const params: Record<string, string> = {}
+  const params: Record<string, string | number> = {}
+  if (warehouseId.value !== '') params.warehouseId = warehouseId.value
   if (materialName.value.trim()) params.materialName = materialName.value.trim()
   if (filters.materialCode.trim()) params.materialCode = filters.materialCode.trim()
   if (filters.specModel.trim()) params.specModel = filters.specModel.trim()
@@ -181,22 +237,49 @@ function formatQty(value?: number | string) {
   return num.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
 }
 
-function locationText(row: WmsInventory) {
-  const parts = [row.warehouseName, row.areaName, row.locationName].filter(Boolean)
-  return parts.length ? parts.join(' / ') : '未分配库位'
+// 以下均为展示层推导：库存状态标签与可用量，不影响接口与业务逻辑
+function availableQty(row: WmsInventory) {
+  const qty = Number(row.qty) || 0
+  const lock = Number(row.lockQty) || 0
+  return Math.max(qty - lock, 0)
 }
 
-function applySearch() {
+function invStatus(row: WmsInventory) {
+  const qty = Number(row.qty) || 0
+  if (qty < 0) return { kind: 'danger', label: '负库存' }
+  return { kind: 'success', label: '正常' }
+}
+
+/** 输入物料名称自动搜索（防抖 300ms），并记录已应用的关键词避免重复请求 */
+let searchTimer: number | undefined
+let lastKeyword = ''
+
+function runSearch() {
+  window.clearTimeout(searchTimer)
+  const keyword = materialName.value.trim()
+  if (keyword === lastKeyword) return
+  lastKeyword = keyword
   reload()
+}
+
+watch(materialName, () => {
+  window.clearTimeout(searchTimer)
+  searchTimer = window.setTimeout(runSearch, 300)
+})
+
+function applySearch() {
+  runSearch()
 }
 
 function clearSearch() {
   materialName.value = ''
-  reload()
+  runSearch()
 }
 
 function applyFilter() {
   showFilter.value = false
+  window.clearTimeout(searchTimer)
+  lastKeyword = materialName.value.trim()
   reload()
 }
 
@@ -206,46 +289,147 @@ function resetFilter() {
   filters.locationKeyword = ''
   filters.batchNo = ''
   materialName.value = ''
+  warehouseId.value = ''
+  window.clearTimeout(searchTimer)
+  lastKeyword = ''
   reload()
 }
 
-onMounted(reload)
+onMounted(() => {
+  void loadWarehouses()
+  reload()
+})
+onBeforeUnmount(() => window.clearTimeout(searchTimer))
 </script>
 
 <style scoped lang="scss">
-.inv-card {
-  padding: var(--edop-card-pad) var(--edop-page-x);
+/* 仓库 chips 行（对齐 wms-stock-query-v1：横向滑动） */
+.inv-wh-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin: 0;
+  padding: 8px var(--edop-page-x) 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.inv-qty {
+.inv-wh-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.inv-wh-chips .wms-chip {
   flex: none;
-  font-size: 16px;
+  white-space: nowrap;
+}
+
+.inv-card {
+  padding: 10px 10px 9px;
+}
+
+/* 状态标签：曜石语义色，底 14%、高 18px、11px、5px 圆角 */
+.inv-st {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  font-size: 11px;
   font-weight: 600;
-  color: var(--edop-color-primary-light-3);
-  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  border-radius: 5px;
 }
 
-.inv-qty small {
-  margin-left: 2px;
-  font-size: 10px;
-  font-weight: 400;
-  color: var(--edop-text-on-dark-3);
+.inv-st.is-success {
+  color: #5dbb8a;
+  background: rgba(93, 187, 138, 0.14);
 }
 
-.inv-location {
+.inv-st.is-danger {
+  color: #e48375;
+  background: rgba(228, 131, 117, 0.14);
+}
+
+.inv-mid {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin: 8px 0 0;
-  overflow: hidden;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 2px;
+}
+
+.inv-code {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
   font-size: 11px;
-  color: var(--edop-text-on-dark-2);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--edop-color-primary-lift);
+  background: var(--edop-color-primary-soft);
+  border-radius: 5px;
+}
+
+.inv-party {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--edop-font-sm);
+  color: var(--edop-text-2);
+  line-height: 1.3;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.inv-location .van-icon {
+.inv-foot {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 7px;
+  padding-top: 7px;
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--edop-text-3);
+  border-top: 1px solid var(--edop-dark-border-weak);
+}
+
+.inv-foot > .van-icon {
   flex: none;
-  color: var(--edop-color-primary-light-3);
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.inv-wh,
+.inv-loc,
+.inv-batch {
+  flex: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.inv-dot {
+  flex: none;
+  width: 2px;
+  height: 2px;
+  background: currentcolor;
+  border-radius: 50%;
+  opacity: 0.7;
+}
+
+.inv-avail {
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.inv-avail b {
+  margin: 0 1px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--edop-text-1);
+  font-variant-numeric: tabular-nums;
 }
 </style>

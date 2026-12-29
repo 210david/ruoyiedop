@@ -15,27 +15,29 @@
           </div>
 
           <!-- 提示文案：设计稿位置在页头正下方、三格概览上方（flow-v1.html .tip） -->
-          <p class="flow-tip">移动端支持查看与审批，发起流程请在 PC 端</p>
+          <!-- 发起申请入口见下方「其他入口」，移动端可直接发起流程 -->
 
-          <!-- 三格概览：贴页面背景，无卡片包裹（对齐 flow-v1.html .kpi3） -->
-          <section class="overview">
-            <button
-              v-for="(stat, index) in stats"
-              :key="stat.key"
-              type="button"
-              class="stat-item"
-              :class="{ divided: index > 0 }"
-              @click="router.push(stat.route)"
-            >
-              <span
-                class="stat-icon"
-                :style="{ color: tonePalette[stat.tone].color, background: tonePalette[stat.tone].bg }"
+          <!-- 三格概览：surface-1 卡片包裹（对齐 flow-v1.html .card > .kpi3） -->
+          <section class="overview-card edop-panel">
+            <div class="overview">
+              <button
+                v-for="(stat, index) in stats"
+                :key="stat.key"
+                type="button"
+                class="stat-item"
+                :class="{ divided: index > 0 }"
+                @click="router.push(stat.route)"
               >
-                <van-icon :name="stat.icon" size="18" />
-              </span>
-              <span class="stat-value">{{ stat.count }}</span>
-              <span class="stat-label">{{ stat.label }}</span>
-            </button>
+                <span
+                  class="stat-icon"
+                  :style="{ color: tonePalette[stat.tone].color, background: tonePalette[stat.tone].bg }"
+                >
+                  <van-icon :name="stat.icon" size="18" />
+                </span>
+                <span class="stat-value" :class="{ 't-warning': stat.tone === 'warning' }">{{ stat.count }}</span>
+                <span class="stat-label">{{ stat.label }}</span>
+              </button>
+            </div>
           </section>
 
           <section class="section">
@@ -359,8 +361,8 @@ onMounted(loadHome)
   padding: 9px var(--edop-space-12);
   font-size: 11px;
   color: var(--edop-color-warning);
-  background: rgba(230, 162, 60, 0.1);
-  border: 1px solid rgba(230, 162, 60, 0.24);
+  background: rgba(221, 166, 92, 0.1);
+  border: 1px solid rgba(221, 166, 92, 0.24);
   border-radius: var(--edop-radius-8);
 }
 
@@ -369,9 +371,23 @@ onMounted(loadHome)
   padding: 0;
   font-family: inherit;
   font-size: 11px;
-  color: #bfe0ff;
+  color: var(--edop-color-primary-lift);
   background: none;
   border: none;
+}
+
+/* 概览卡：surface-1 卡片包裹（对齐 flow-v1.html .card > .kpi3） */
+.overview-card {
+  margin-top: var(--edop-section-gap);
+}
+
+.overview .stat-icon {
+  display: none;
+}
+
+/* 待办数字用语义警示色（对齐 flow-v1.html .kpi-num.t-warning） */
+.overview .stat-value.t-warning {
+  color: var(--edop-color-warning);
 }
 
 .overview {
@@ -541,7 +557,7 @@ onMounted(loadHome)
   padding: 11px 0;
   font-family: inherit;
   font-size: var(--edop-font-size-12);
-  color: #bfe0ff;
+  color: var(--edop-color-primary-lift);
   background: none;
   border: none;
   border-top: 1px solid var(--edop-dark-border-weak);
@@ -636,13 +652,6 @@ onMounted(loadHome)
   color: var(--edop-text-on-dark-4);
 }
 
-.flow-tip {
-  margin: var(--edop-space-8) 2px 0;
-  font-size: var(--edop-font-xs);
-  line-height: 1.4;
-  color: var(--edop-text-3);
-}
-
 /* ========== 设计基线 V1 对齐（design-preview/flow-v1.html） ========== */
 .flow-home .edop-panel {
   background: var(--edop-surface-1);
@@ -650,11 +659,6 @@ onMounted(loadHome)
   border-radius: var(--edop-radius-card);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   overflow: hidden;
-}
-
-/* 三格概览：纯数字，无图标 */
-.overview .stat-icon {
-  display: none;
 }
 
 .stat-item {

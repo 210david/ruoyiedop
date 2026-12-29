@@ -69,7 +69,7 @@
           </button>
         </div>
         <button type="button" class="filter-toggle edop-btn edop-btn--xs edop-btn--ghost" :class="{ on: activeFilterCount > 0 }" @click="filterOpen = !filterOpen">
-          <van-icon name="filter-o" size="12" />
+          <TileIcon name="i-filter" class="filter-ico" />
           筛选<span v-if="activeFilterCount > 0"> {{ activeFilterCount }}</span>
         </button>
       </div>
@@ -81,26 +81,31 @@
           <span class="filter-value" :class="{ placeholder: !queryLevel }">
             {{ dictLabel(levelDict, queryLevel, '全部级别') }}
           </span>
-          <van-icon name="arrow-down" size="11" />
+          <TileIcon name="i-down" class="filter-caret" />
         </button>
         <button type="button" class="filter-field" @click="sourceSheet = true">
           <span class="filter-label">业务来源</span>
           <span class="filter-value" :class="{ placeholder: !querySource }">
             {{ dictLabel(sourceDict, querySource, '全部来源') }}
           </span>
-          <van-icon name="arrow-down" size="11" />
+          <TileIcon name="i-down" class="filter-caret" />
         </button>
         <button type="button" class="filter-field" @click="calendarShow = true">
           <span class="filter-label">通知时间</span>
           <span class="filter-value" :class="{ placeholder: !dateRangeText }">
             {{ dateRangeText || '全部时间' }}
           </span>
-          <van-icon name="arrow-down" size="11" />
+          <TileIcon name="i-down" class="filter-caret" />
         </button>
-        <button type="button" class="filter-reset" @click="resetFilter">
-          <van-icon name="replay" size="11" />
-          重置
-        </button>
+        <button type="button" class="filter-reset" @click="resetFilter">重置</button>
+      </div>
+
+      <!-- 列表组标签（对齐设计稿 .glabel：组名 + 当前条数 + 倒序说明） -->
+      <div class="glabel">
+        <span>消息列表</span>
+        <b>{{ list.rows.value.length }}</b>
+        <span class="glabel-ln" aria-hidden="true"></span>
+        <span class="glabel-note">按通知时间倒序</span>
       </div>
 
       <van-pull-refresh v-model="list.refreshing.value" @refresh="list.refresh">
@@ -128,14 +133,8 @@
               @click="openMessage(item)"
             >
               <span class="accent" />
-              <span
-                class="msg-icon"
-                :style="{
-                  color: tonePalette[kindToneOf(item)].color,
-                  background: tonePalette[kindToneOf(item)].bg
-                }"
-              >
-                <van-icon :name="kindIconOf(item)" size="19" />
+              <span class="msg-icon">
+                <TileIcon :name="kindIconOf(item)" class="msg-ico" />
               </span>
               <span class="msg-body">
                 <span class="msg-meta">
@@ -212,6 +211,25 @@
             <van-switch v-model="item.enabled" size="22px" :disabled="settingsSaving" />
           </div>
         </div>
+        <!-- 系统级推送（App 未打开也能收到）：支持浏览器展示开关，不支持则提示环境限制 -->
+        <div class="push-block">
+          <div class="push-head">系统通知推送</div>
+          <div v-if="pushSupported" class="setting-row">
+            <span class="setting-main">
+              <span class="setting-name">未打开 App 时推送</span>
+              <span class="setting-desc">{{ pushEnabled ? '已开启：新消息将推送到系统通知' : '关闭：仅在打开 App 时提醒' }}</span>
+            </span>
+            <van-switch
+              :model-value="pushEnabled"
+              size="22px"
+              :disabled="pushLoading"
+              @update:model-value="togglePush"
+            />
+          </div>
+          <div v-else class="push-unsupported">
+            当前浏览器不支持系统推送（微信/内置浏览器受限），请用手机浏览器打开并「添加到主屏幕」后使用
+          </div>
+        </div>
         <div class="sheet-foot">
           <button type="button" class="settings-cancel" @click="settingsOpen = false">取消</button>
           <button type="button" class="settings-save" :disabled="settingsSaving" @click="saveSettings">
@@ -228,6 +246,7 @@ import { computed, onMounted, ref } from 'vue'
 import { showToast } from 'vant'
 import PageHeader from '@/components/base/PageHeader.vue'
 import AppState from '@/components/base/AppState.vue'
+import TileIcon from '@/components/base/TileIcon.vue'
 import OptionSheet from '@/views/wms/components/OptionSheet.vue'
 import { usePagedList } from '@/composables/usePagedList'
 import useNoticeStore from '@/store/modules/notice'
@@ -239,11 +258,15 @@ import {
   type SysMessageItem
 } from '@/api/message'
 import { getDicts, dictLabel, type DictItem } from '@/api/dict'
-import { tonePalette } from '@/utils/tone'
-import type { Tone } from '@/mock/workbench'
 import type { PageQuery } from '@/api/wms'
 import type { SheetOption } from '@/views/wms/dict'
 import { useRouter } from 'vue-router'
+import {
+  isPushSupported,
+  notificationPermission,
+  subscribePush,
+  unsubscribePush
+} from '@/utils/webPush'
 
 const notice = useNoticeStore()
 const router = useRouter()
@@ -303,9 +326,11 @@ const activeFilterCount = computed(() => {
 const calendarMax = new Date()
 const calendarMin = new Date(calendarMax.getTime() - 365 * 86400000)
 
-const subtitle = computed(() =>
-  counts.value.total ? `${counts.value.total} 条未读消息` : '消息已全部阅读'
-)
+const subtitle = computed(() => {
+  if (!counts.value.total) return '消息已全部阅读'
+  // 对齐设计稿 pg-sub：未读/已读双计数
+  return `${counts.value.unread} 条未读 · ${counts.value.read} 条已读`
+})
 
 const markingAll = ref(false)
 
@@ -321,6 +346,7 @@ const settingItems = ref([
 
 async function openSettings() {
   settingsOpen.value = true
+  refreshPushState()
   try {
     const res = await getNotifySetting()
     const d = res.data || {}
@@ -361,6 +387,51 @@ async function saveSettings() {
   }
 }
 
+/* ===== 系统级推送（Web Push，App 未打开也能收到） ===== */
+const pushSupported = isPushSupported()
+const pushEnabled = ref(false)
+const pushLoading = ref(false)
+
+async function refreshPushState() {
+  if (!pushSupported) return
+  try {
+    const reg = await navigator.serviceWorker.getRegistration('/sw.js')
+    const sub = await reg?.pushManager.getSubscription()
+    pushEnabled.value = !!sub && notificationPermission() === 'granted'
+  } catch {
+    pushEnabled.value = false
+  }
+}
+
+/** 开：申请权限并订阅（用户手势内触发）；关：退订 */
+async function togglePush(enabled: boolean | string | number) {
+  if (pushLoading.value) return
+  pushLoading.value = true
+  try {
+    if (enabled === true) {
+      const result = await subscribePush()
+      if (result === 'denied') {
+        showToast('请在浏览器设置中允许通知后重试')
+        return
+      }
+      if (result === 'unsupported') {
+        showToast('当前环境不支持系统推送')
+        return
+      }
+      pushEnabled.value = true
+      showToast('系统推送已开启')
+    } else {
+      await unsubscribePush()
+      pushEnabled.value = false
+      showToast('系统推送已关闭')
+    }
+  } catch {
+    showToast('推送设置失败，请稍后重试')
+  } finally {
+    pushLoading.value = false
+  }
+}
+
 const list = usePagedList<SysMessageItem>({
   fetch: async (query: PageQuery) =>
     listMyMessages({
@@ -378,19 +449,17 @@ const list = usePagedList<SysMessageItem>({
   errorFallback: '消息加载失败，请稍后重试'
 })
 
-/* ===== 展示口径（对齐 PC kind/level 配色与文案） ===== */
-const kindMap: Record<string, { tone: Tone; icon: string }> = {
-  '1': { tone: 'success', icon: 'bell' },
-  '2': { tone: 'danger', icon: 'warning-o' },
-  '3': { tone: 'warning', icon: 'notes-o' },
-  '4': { tone: 'primary', icon: 'todo-list-o' }
+/* ===== 展示口径（对齐设计稿 k1-k4 分类图标映射） ===== */
+const kindMap: Record<string, { icon: string }> = {
+  // 系统通知 i-bell / 业务预警 i-alert / 审批消息 i-audit / 待办事项 i-todo（i-bell/i-alert/i-audit 待主控合并进 TileIcon）
+  '1': { icon: 'i-bell' },
+  '2': { icon: 'i-alert' },
+  '3': { icon: 'i-audit' },
+  '4': { icon: 'i-todo' }
 }
 
-function kindToneOf(item: SysMessageItem) {
-  return kindMap[item.messageType || '1']?.tone ?? 'neutral'
-}
 function kindIconOf(item: SysMessageItem) {
-  return kindMap[item.messageType || '1']?.icon ?? 'bell'
+  return kindMap[item.messageType || '1']?.icon ?? 'i-bell'
 }
 function kindClassOf(item: SysMessageItem) {
   return `kind-${item.messageType || '1'}`
@@ -580,6 +649,8 @@ onMounted(async () => {
 
 <style scoped lang="scss">
 .msgs-page {
+  /* 曜石主题包：页面底为纯色 --edop-dark-bg */
+  background: var(--edop-dark-bg);
   padding-bottom: calc(var(--edop-safe-area-bottom) + 64px);
 }
 
@@ -636,13 +707,33 @@ onMounted(async () => {
   color: var(--edop-text-on-dark-3);
 }
 
+/* ===== 系统级推送块 ===== */
+.push-block {
+  margin-top: 10px;
+  padding: 0 var(--edop-page-x) var(--edop-card-gap);
+}
+
+.push-head {
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--edop-text-on-dark-2);
+}
+
+.push-unsupported {
+  padding: 10px 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--edop-text-on-dark-3);
+}
+
 .sheet-foot {
   display: flex;
   flex: none;
   justify-content: center;
   gap: var(--edop-space-12);
   padding: 10px var(--edop-space-16) calc(var(--edop-safe-area-bottom) + 10px);
-  background: rgba(9, 16, 32, 0.96);
+  background: var(--edop-dark-bg-2);
   border-top: 1px solid var(--edop-dark-border-weak);
 }
 
@@ -689,14 +780,16 @@ onMounted(async () => {
 }
 
 .msg-search :deep(.van-search__content) {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--edop-dark-border-weak);
+  height: 32px;
+  background: var(--edop-surface-1);
+  border: 1px solid var(--edop-border);
+  border-radius: 10px;
 }
 
-/* 分类导航 */
+/* 分类导航（对齐设计稿 .chips/.chip） */
 .cat-scroll {
   display: flex;
-  gap: 8px;
+  gap: 5px;
   padding-bottom: 4px;
   overflow-x: auto;
   scrollbar-width: none;
@@ -711,54 +804,49 @@ onMounted(async () => {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
+  gap: 4px;
+  height: 26px;
+  padding: 0 9px;
   font-family: inherit;
-  font-size: var(--edop-font-size-12);
-  color: var(--edop-text-on-dark-2);
-  background: var(--edop-dark-surface);
-  border: 1px solid var(--edop-dark-border);
-  border-radius: 999px;
+  font-size: var(--edop-font-sm);
+  line-height: 1;
+  color: var(--edop-text-2);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 9px;
 }
 
 .cat-chip.active {
-  color: var(--edop-color-primary-light-3);
-  background: rgba(64, 158, 255, 0.12);
-  border-color: rgba(64, 158, 255, 0.45);
+  color: var(--edop-text-1);
+  background: rgba(110, 159, 232, 0.16);
+  border-color: rgba(110, 159, 232, 0.34);
 }
 
 .cat-dot {
   flex: none;
-  width: 6px;
-  height: 6px;
-  background: var(--edop-color-danger);
+  width: 4px;
+  height: 4px;
+  background: #e48375;
   border-radius: var(--edop-radius-circle);
 }
 
 .cat-count {
-  min-width: 18px;
-  padding: 0 5px;
-  font-size: 10px;
   font-weight: 600;
-  line-height: 16px;
-  text-align: center;
-  color: var(--edop-text-on-dark-3);
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 999px;
+  opacity: 0.58;
   font-variant-numeric: tabular-nums;
 }
 
 .cat-chip.active .cat-count {
-  color: var(--edop-color-primary-light-3);
-  background: rgba(64, 158, 255, 0.2);
+  opacity: 0.58;
 }
 
-/* 工具行：未读/已读页签 + 筛选 */
+/* 工具行：未读/已读页签 + 筛选（对齐设计稿 .seg/.filter-btn） */
 .toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  margin: 4px 2px 0;
   padding-bottom: 4px;
 }
 
@@ -766,27 +854,27 @@ onMounted(async () => {
   display: inline-flex;
   padding: 3px;
   background: rgba(255, 255, 255, 0.06);
-  border-radius: var(--edop-radius-8);
+  border-radius: 9px;
 }
 
 .seg-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 28px;
+  height: 26px;
   padding: 0 12px;
   font-family: inherit;
-  font-size: var(--edop-font-size-12);
-  color: var(--edop-text-on-dark-3);
+  font-size: var(--edop-font-sm);
+  color: var(--edop-text-3);
   background: transparent;
   border: none;
-  border-radius: 5px;
+  border-radius: 6px;
 }
 
 .seg-btn.active {
   font-weight: 600;
-  color: var(--edop-text-on-dark);
-  background: var(--edop-dark-surface-strong);
+  color: var(--edop-text-1);
+  background: var(--edop-surface-2);
 }
 
 .seg-count {
@@ -798,53 +886,76 @@ onMounted(async () => {
   color: var(--edop-color-danger);
 }
 
-.filter-toggle.on {
-  color: var(--edop-color-primary-light-3);
-  border-color: rgba(64, 158, 255, 0.45);
+.filter-toggle {
+  height: 28px;
+  padding: 0 9px;
+  font-size: var(--edop-font-sm);
+  color: var(--edop-text-2);
+  background: var(--edop-surface-1);
+  border: 1px solid var(--edop-border);
+  border-radius: 8px;
 }
 
-/* 筛选面板 */
+.filter-toggle .filter-ico {
+  width: 12px;
+  height: 12px;
+}
+
+.filter-toggle.on {
+  color: var(--edop-color-primary-lift);
+  border-color: rgba(110, 159, 232, 0.34);
+  background: var(--edop-color-primary-soft);
+}
+
+/* 筛选面板（对齐设计稿 .filter-panel） */
 .filter-panel {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 10px;
-  padding: 10px;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 8px;
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--edop-dark-border-weak);
-  border-radius: var(--edop-radius-10);
+  border: 1px solid var(--edop-border-weak);
+  border-radius: 12px;
 }
 
 .filter-field {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
-  height: 34px;
-  padding: 0 9px;
+  height: 32px;
+  padding: 0 8px;
   font-family: inherit;
-  background: var(--edop-dark-surface);
-  border: 1px solid var(--edop-dark-border);
-  border-radius: var(--edop-radius-8);
+  background: var(--edop-surface-1);
+  border: 1px solid var(--edop-border);
+  border-radius: 8px;
+}
+
+.filter-caret {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  color: var(--edop-text-4);
 }
 
 .filter-label {
   flex: none;
   font-size: 10px;
-  color: var(--edop-text-on-dark-4);
+  color: var(--edop-text-4);
 }
 
 .filter-value {
   overflow: hidden;
   flex: 1;
-  font-size: 11px;
-  color: var(--edop-text-on-dark-2);
+  font-size: var(--edop-font-xs);
+  color: var(--edop-text-2);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .filter-value.placeholder {
-  color: var(--edop-text-on-dark-4);
+  color: var(--edop-text-4);
 }
 
 .filter-reset {
@@ -852,19 +963,48 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  height: 34px;
+  height: 32px;
   padding: 0 9px;
   font-family: inherit;
-  font-size: 11px;
-  color: var(--edop-text-on-dark-3);
+  font-size: var(--edop-font-xs);
+  color: var(--edop-text-3);
   background: none;
-  border: 1px dashed var(--edop-dark-border);
-  border-radius: var(--edop-radius-8);
+  border: 1px dashed var(--edop-border);
+  border-radius: 8px;
 }
 
-/* 消息卡片（PC 卡片同口径：类型色 accent + 图标 + meta + 标题 + 描述 + 级别徽章） */
+/* 列表组标签（对齐设计稿 .glabel） */
+.glabel {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 4px 2px 0;
+  font-size: var(--edop-font-xs);
+  line-height: 1.2;
+  color: var(--edop-text-3);
+}
+
+.glabel b {
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.66);
+  font-variant-numeric: tabular-nums;
+}
+
+.glabel-ln {
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.glabel-note {
+  flex: none;
+  font-size: 9.5px;
+  color: rgba(255, 255, 255, 0.34);
+}
+
+/* 消息卡片（对齐设计稿 .msg：类型色 accent + 图标 + meta + 标题 + 描述 + 级别徽章） */
 .msg-list {
-  padding: 0 var(--edop-page-x);
+  margin-top: 6px;
 }
 
 .msg-card {
@@ -896,15 +1036,15 @@ onMounted(async () => {
 }
 
 .msg-card.kind-1 .accent {
-  background: var(--edop-color-success);
+  background: #5dbb8a;
 }
 
 .msg-card.kind-2 .accent {
-  background: var(--edop-color-danger);
+  background: #e48375;
 }
 
 .msg-card.kind-3 .accent {
-  background: var(--edop-color-warning);
+  background: #dda65c;
 }
 
 .msg-card.kind-4 .accent {
@@ -922,7 +1062,33 @@ onMounted(async () => {
   justify-content: center;
   width: 30px;
   height: 30px;
-  border-radius: var(--edop-radius-8);
+  border-radius: 9px;
+}
+
+.msg-ico {
+  width: 17px;
+  height: 17px;
+}
+
+/* 曜石语义色图标底（对齐设计稿 .k1-.k4 .mi） */
+.msg-card.kind-1 .msg-icon {
+  color: #5dbb8a;
+  background: rgba(93, 187, 138, 0.14);
+}
+
+.msg-card.kind-2 .msg-icon {
+  color: #e48375;
+  background: rgba(228, 131, 117, 0.14);
+}
+
+.msg-card.kind-3 .msg-icon {
+  color: #dda65c;
+  background: rgba(221, 166, 92, 0.14);
+}
+
+.msg-card.kind-4 .msg-icon {
+  color: var(--edop-color-primary-lift);
+  background: rgba(110, 159, 232, 0.14);
 }
 
 .msg-body {
@@ -951,23 +1117,23 @@ onMounted(async () => {
 }
 
 .msg-card.kind-1 .type-tag {
-  color: var(--edop-color-success);
-  background: rgba(103, 194, 58, 0.14);
+  color: #5dbb8a;
+  background: rgba(93, 187, 138, 0.14);
 }
 
 .msg-card.kind-2 .type-tag {
-  color: var(--edop-color-danger);
-  background: rgba(245, 108, 108, 0.14);
+  color: #e48375;
+  background: rgba(228, 131, 117, 0.14);
 }
 
 .msg-card.kind-3 .type-tag {
-  color: var(--edop-color-warning);
-  background: rgba(230, 162, 60, 0.14);
+  color: #dda65c;
+  background: rgba(221, 166, 92, 0.14);
 }
 
 .msg-card.kind-4 .type-tag {
-  color: var(--edop-color-primary);
-  background: rgba(64, 158, 255, 0.14);
+  color: var(--edop-color-primary-lift);
+  background: rgba(110, 159, 232, 0.14);
 }
 
 .biz-source {
@@ -989,14 +1155,15 @@ onMounted(async () => {
   overflow: hidden;
   font-size: 10px;
   font-weight: 500;
-  color: var(--edop-color-primary-light-3);
+  color: var(--edop-color-primary-lift);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .msg-title {
   overflow: hidden;
-  font-size: var(--edop-font-size-13);
+  font-size: var(--edop-font-base);
+  line-height: 1.32;
   color: var(--edop-text-on-dark-2);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -1053,12 +1220,12 @@ onMounted(async () => {
 
 .level-badge.level-important {
   color: var(--edop-color-warning);
-  background: rgba(230, 162, 60, 0.14);
+  background: rgba(221, 166, 92, 0.14);
 }
 
 .level-badge.level-urgent {
   color: var(--edop-color-danger);
-  background: rgba(245, 108, 108, 0.14);
+  background: rgba(228, 131, 117, 0.14);
 }
 
 .msg-side {
@@ -1078,8 +1245,8 @@ onMounted(async () => {
 
 .unread-dot {
   flex: none;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   background: var(--edop-color-primary);
   border-radius: var(--edop-radius-circle);
 }

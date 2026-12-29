@@ -49,6 +49,39 @@ export function getEquipment(equipmentId: number | string) {
   return get<DmsEquipment>(`/dms/equipment/${equipmentId}`)
 }
 
+/** 设备状态分布计数（台账页可点筛选，2026-12-21） */
+export function getEquipmentStatusSummary(opts?: ReqOpts) {
+  return get<Record<string, number>>('/dms/equipment/countByStatus', undefined, opts)
+}
+
+/** 设备卡底提示：报修未闭环天数/本月点检次数/最近点检结论 */
+export interface EquipmentCardHint {
+  repairOpenDays: number
+  stoppedDays: number
+  monthInspectionCount: number
+  lastInspectionDate: string | null
+  lastInspectionAbnormal: boolean | null
+}
+
+export function getEquipmentCardHints(equipmentIds: string, opts?: ReqOpts) {
+  return get<Record<string, EquipmentCardHint>>(
+    '/dms/equipment/cardHints',
+    { equipmentIds },
+    opts
+  )
+}
+
+/** 设备履历计数：点检/保养/维修（详情页 hero，2026-12-21） */
+export interface EquipmentHistCounts {
+  inspectionCount: number
+  pmCount: number
+  repairCount: number
+}
+
+export function getEquipmentHistCounts(equipmentId: number | string, opts?: ReqOpts) {
+  return get<EquipmentHistCounts>(`/dms/equipment/histCounts/${equipmentId}`, undefined, opts)
+}
+
 /** 设备维修履历（工单） */
 export function getEquipmentHistory(
   equipmentId: number | string,
@@ -141,6 +174,7 @@ export interface DmsWorkOrder {
   /** 字典 dms_order_type：0故障报修 1PM维护 2点检整改 3临时任务 4改造安装 */
   orderType?: string
   faultDescription?: string
+  photoUrls?: string
   reporterId?: number
   reporterName?: string
   reportTime?: string
@@ -289,10 +323,13 @@ export function generatePmWorkOrder(planId: number | string) {
 export interface DmsEquipmentLog {
   logId?: number
   equipmentId?: number
-  /** 变更字段/标题 */
-  title?: string
-  content?: string
+  equipmentCode?: string
+  equipmentName?: string
   changeType?: string
+  fieldLabel?: string
+  oldValue?: string
+  newValue?: string
+  changeReason?: string
   operatorName?: string
   createTime?: string
 }
@@ -322,6 +359,9 @@ export interface PartOutRecord {
   deptId?: number
   operatorName?: string
   remark?: string
+  refType?: string
+  refId?: number
+  refNo?: string
   createTime?: string
   /** 出库前库存快照（新建表单用） */
   currentStock?: number | string
@@ -329,6 +369,16 @@ export interface PartOutRecord {
 
 export function listPartOuts(params: PageQuery) {
   return page<PartOutRecord>('/dms/sparepart/record/list', { ...params, moveType: 'not0' })
+}
+
+/** 出库记录按类型计数：1工单领用/2调拨/3报废/4盘点调整（台账 stat3，2026-12-21） */
+export function getPartOutTypeSummary(opts?: ReqOpts) {
+  return get<Record<string, number>>('/dms/sparepart/record/countByType', undefined, opts)
+}
+
+/** 备件按类型计数（chips 计数，2026-12-21） */
+export function getPartTypeSummary(opts?: ReqOpts) {
+  return get<Record<string, number>>('/dms/sparepart/countByType', undefined, opts)
 }
 
 export function getPartOut(recordId: number | string) {

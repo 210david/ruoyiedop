@@ -23,6 +23,46 @@
             <artifactId>ruoyi-common</artifactId>
         </dependency>
 
+        <!-- 移动端 Web Push 推送（VAPID；加密用 BC，签名用 jose4j，HTTP 由 JDK HttpClient 发送） -->
+        <dependency>
+            <groupId>nl.martijndwars</groupId>
+            <artifactId>web-push</artifactId>
+            <version>5.1.1</version>
+            <exclusions>
+                <!-- CLI 演示用，不需要 -->
+                <exclusion>
+                    <groupId>com.beust</groupId>
+                    <artifactId>jcommander</artifactId>
+                </exclusion>
+                <!-- 传输层不用 netty/asynchttpclient，统一走 JDK HttpClient -->
+                <exclusion>
+                    <groupId>org.asynchttpclient</groupId>
+                    <artifactId>async-http-client</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.apache.httpcomponents</groupId>
+                    <artifactId>httpasyncclient</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <!-- web-push 5.x 编译期即依赖 BouncyCastle EC 类型（pom 未声明，需显式引入） -->
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
+            <version>1.78.1</version>
+        </dependency>
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcutil-jdk18on</artifactId>
+            <version>1.78.1</version>
+        </dependency>
+        <!-- preparePost 返回 Apache HttpPost（仅用于本地加密签名结果提取，传输用 JDK HttpClient） -->
+        <dependency>
+            <groupId>org.apache.httpcomponents</groupId>
+            <artifactId>httpclient</artifactId>
+            <version>4.5.14</version>
+        </dependency>
+
     </dependencies>
 
 </project>

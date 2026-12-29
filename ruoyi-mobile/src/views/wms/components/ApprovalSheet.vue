@@ -86,10 +86,16 @@ function submit(action: 'pass' | 'reject') {
 </script>
 
 <style scoped lang="scss">
+/* 曜石对齐：surface 卡面 + --edop-border 边框 + 14px 圆角 + 状态语义色底 14% */
 .approve-sheet {
   display: flex;
   flex-direction: column;
   color: var(--edop-text-on-dark);
+}
+
+/* 弹层底：纯色 --edop-dark-bg（覆盖全局 .wms-sheet-popup 旧底色） */
+.wms-sheet-popup {
+  background: var(--edop-dark-bg) !important;
 }
 
 .sheet-head {
@@ -98,7 +104,8 @@ function submit(action: 'pass' | 'reject') {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--edop-space-12);
-  padding: 8px var(--edop-page-x) 10px;
+  padding: 10px var(--edop-space-12) 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .sheet-titles {
@@ -107,67 +114,76 @@ function submit(action: 'pass' | 'reject') {
 
 .sheet-title {
   margin: 0;
-  font-size: var(--edop-font-size-16);
-  font-weight: 600;
+  font-size: var(--edop-font-md);
+  font-weight: 500;
+  color: var(--edop-text-1);
 }
 
 .sheet-sub {
-  margin: 3px 0 0;
-  font-size: 11px;
-  color: var(--edop-text-on-dark-3);
+  margin: 2px 0 0;
+  font-size: var(--edop-font-xs);
+  color: var(--edop-text-3);
 }
 
+/* 关闭按钮：26px、8px 圆角、白 .06 底无边框（同设计稿 sheet-close） */
 .sheet-close {
   display: flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
+  margin-left: auto;
   padding: 0;
-  color: var(--edop-text-on-dark-2);
-  background: var(--edop-dark-surface);
-  border: 1px solid var(--edop-dark-border);
-  border-radius: var(--edop-radius-circle);
+  color: var(--edop-text-2);
+  background: rgba(255, 255, 255, 0.06);
+  border: none;
+  border-radius: var(--edop-radius-8);
 }
 
 .sheet-body {
   flex: 1;
-  padding: 6px var(--edop-space-16) 4px;
+  padding: 4px var(--edop-space-12) 10px;
   overflow-y: auto;
 }
 
 .opinion-label {
   display: block;
   margin-bottom: 8px;
-  font-size: var(--edop-font-size-12);
-  color: var(--edop-text-on-dark-3);
+  font-size: var(--edop-font-sm);
+  color: var(--edop-text-3);
 }
 
 .opinion-label i {
-  margin-left: 2px;
+  margin-left: 1px;
   font-style: normal;
   color: var(--edop-color-danger);
 }
 
+/* 输入行：surface-2 底 + --edop-border + 11px 内圆角，聚焦 --edop-color-primary-line */
 .sheet-body textarea {
   width: 100%;
   padding: 10px 12px;
   font-family: inherit;
-  font-size: var(--edop-font-size-12);
+  font-size: var(--edop-font-sm);
   line-height: 1.5;
-  color: var(--edop-text-on-dark);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--edop-dark-border);
-  border-radius: var(--edop-radius-8);
+  color: var(--edop-text-1);
+  background: var(--edop-surface-2);
+  border: 1px solid var(--edop-border);
+  border-radius: var(--edop-radius-inner);
   outline: none;
   resize: none;
+  transition: border-color var(--edop-duration) var(--edop-ease);
+}
+
+.sheet-body textarea:focus {
+  border-color: var(--edop-color-primary-line);
 }
 
 .opinion-hint {
   margin: 6px 0 0;
-  font-size: 10px;
-  color: var(--edop-text-on-dark-4);
+  font-size: var(--edop-font-xs);
+  color: var(--edop-text-4);
 }
 
 .sheet-foot {
@@ -175,9 +191,14 @@ function submit(action: 'pass' | 'reject') {
   flex: none;
   justify-content: center;
   gap: var(--edop-space-12);
-  padding: 10px var(--edop-space-16) calc(var(--edop-safe-area-bottom) + 10px);
-  border-top: 1px solid var(--edop-dark-border-weak);
+  padding: 10px var(--edop-space-12) calc(var(--edop-safe-area-bottom) + 10px);
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
 }
 
-/* 弹层按钮由公共类 edop-btn--md/-ghost/-reject/-success 提供，成组居中 */
+/* 驳回按钮：全局 edop-btn--reject 为旧语义色，此处覆盖为曜石 danger 底 14% */
+.sheet-btn.edop-btn--reject {
+  color: var(--edop-color-danger);
+  background: rgba(228, 131, 117, 0.14);
+  border-color: rgba(228, 131, 117, 0.42);
+}
 </style>

@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SysPushSubscriptionMapper">
+
+    <resultMap type="SysPushSubscription" id="SysPushSubscriptionResult">
+        <id     property="id"           column="id"             />
+        <result property="userId"       column="user_id"        />
+        <result property="endpoint"     column="endpoint"       />
+        <result property="p256dh"       column="p256dh"         />
+        <result property="auth"         column="auth"           />
+        <result property="userAgent"    column="user_agent"     />
+        <result property="status"       column="status"         />
+        <result property="createTime"   column="create_time"    />
+        <result property="lastPushTime" column="last_push_time" />
+    </resultMap>
+
+    <sql id="selectPushSubscriptionVo">
+        select id, user_id, endpoint, p256dh, auth, user_agent, status, create_time, last_push_time
+        from sys_push_subscription
+    </sql>
+
+    <!-- 按端点精确查（幂等登记/失效判断用） -->
+    <select id="selectByEndpoint" parameterType="String" resultMap="SysPushSubscriptionResult">
+        <include refid="selectPushSubscriptionVo"/>
+        where endpoint = #{endpoint}
+    </select>
+
+    <!-- 查用户全部启用中的订阅（发送推送用） -->
+    <select id="selectEnabledByUserId" parameterType="Long" resultMap="SysPushSubscriptionResult">
+        <include refid="selectPushSubscriptionVo"/>
+        where user_id = #{userId} and status = '1'
+    </select>
+
+    <!-- 新增订阅（endpoint 已由唯一键兜底，调用方先查后插） -->
+    <insert id="insertSubscription" parameterType="SysPushSubscription" useGeneratedKeys="true" keyProperty="id">
+        insert into sys_push_subscription (
+            user_id, endpoint, p256dh, auth, user_agent, status, create_time
+        ) values (
+            #{userId}, #{endpoint}, #{p256dh}, #{auth}, #{userAgent}, '1', sysdate()
+        )
+    </insert>
+
+    <!-- 重新启用旧端点并刷新密钥（重新订阅同一 endpoint 时） -->
+    <update id="reactivateSubscription" parameterType="SysPushSubscription">
+        update sys_push_subscription
+        set p256dh = #{p256dh}, auth = #{auth}, user_agent = #{userAgent},
+            status = '1', create_time = sysdate()
+        where endpoint = #{endpoint}
+    </update>
+
+    <!-- 推送成功后更新最近推送时间 -->
+    <update id="updateLastPushTime">
+        update sys_push_subscription set last_push_time = sysdate()
+        where id = #{id}
+    </update>
+
+    <!-- 推送端点已失效（404/410）：停用，不再重试 -->
+    <update id="markDisabled">
+        update sys_push_subscription set status = '0'
+        where id = #{id}
+    </update>
+
+    <!-- 用户主动退订 / 设备清理 -->
+    <delete id="deleteByEndpoint">
+        delete from sys_push_subscription where endpoint = #{endpoint}
+    </delete>
+
+    <delete id="deleteByUserIdAndEndpoint">
+        delete from sys_push_subscription where user_id = #{userId} and endpoint = #{endpoint}
+    </delete>
+
+    <!-- 角色消息：拥有指定角色（角色消息可见范围与 sys_message recipient_role_key 同口径）且已订阅推送的用户 -->
+    <select id="selectEnabledUserIdsByRoleKey" resultType="Long">
+        select distinct p.user_id
+        from sys_push_subscription p
+        where p.status = '1'
+        and (
+            p.user_id = 1
+            or exists (
+                select 1 from sys_user_role ur
+                join sys_role r on r.role_id = ur.role_id and r.status = '0'
+                where ur.user_id = p.user_id and r.role_key = #{roleKey}
+            )
+        )
+    </select>
+
+    <!-- 全员消息：全部已订阅推送的用户 -->
+    <select id="selectEnabledUserIds" resultType="Long">
+        select distinct user_id from sys_push_subscription where status = '1'
+    </select>
+
+</mapper>

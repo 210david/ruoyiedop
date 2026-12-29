@@ -7,6 +7,24 @@
     />
 
     <div class="wms-content">
+      <!-- KPI 三格（对齐 dms-inspection-v1 .kpi3） -->
+      <section class="kpi3-card edop-panel">
+        <div class="kpi3">
+          <div class="kpi-item">
+            <span class="kpi-num t-warning">{{ numberOf(statusCounts['0']) }}</span>
+            <span class="kpi-label">待执行</span>
+          </div>
+          <div class="kpi-item">
+            <span class="kpi-num t-primary">{{ numberOf(statusCounts['1']) }}</span>
+            <span class="kpi-label">执行中</span>
+          </div>
+          <div class="kpi-item">
+            <span class="kpi-num t-danger">{{ numberOf(statusCounts.overdue) }}</span>
+            <span class="kpi-label">已逾期</span>
+          </div>
+        </div>
+      </section>
+
       <div class="wms-chips">
         <button
           v-for="chip in statusChips"
@@ -64,17 +82,9 @@
                 <span v-if="overdueDays(row) > 0" class="task-od-tip">
                   超计划 {{ overdueDays(row) }} 天，请优先处理
                 </span>
-                <span v-else class="task-note">
-                  {{
-                    row.completeTime
-                      ? `完成 ${formatTime(row.completeTime)}`
-                      : row.planDate === todayStr()
-                        ? '今日到期'
-                        : '待执行'
-                  }}
-                </span>
-                <span class="task-go">
-                  去点检
+                <span v-else class="task-note">{{ footText(row) }}</span>
+                <span class="task-go" :class="{ done: row.taskStatus === '2' }">
+                  {{ goText(row) }}
                   <van-icon name="arrow" size="10" />
                 </span>
               </span>
@@ -106,9 +116,17 @@ import PageHeader from '@/components/base/PageHeader.vue'
 import AppState from '@/components/base/AppState.vue'
 import { countInspectionStatus, listInspectionTasks, type DmsInspectionTask } from '@/api/dms'
 import { usePagedList } from '@/composables/usePagedList'
-import { tonePalette } from '@/utils/tone'
 import type { Tone } from '@/mock/workbench'
 import { dictOf, inspectionStatusMap } from '../dict'
+
+/* 设计稿 dms-inspection-v1 状态标签配色（danger #E48375 / warning #DDA65C / success #5DBB8A / primary-lift #8CB6F0，底 14%） */
+const TAG_TONE_STYLE: Record<Tone, { color: string; background: string }> = {
+  primary: { color: 'var(--edop-color-primary-lift)', background: 'rgba(110, 159, 232, 0.14)' },
+  success: { color: 'var(--edop-color-success)', background: 'rgba(93, 187, 138, 0.14)' },
+  warning: { color: 'var(--edop-color-warning)', background: 'rgba(221, 166, 92, 0.14)' },
+  danger: { color: 'var(--edop-color-danger)', background: 'rgba(228, 131, 117, 0.14)' },
+  neutral: { color: 'var(--edop-text-2)', background: 'rgba(255, 255, 255, 0.08)' }
+}
 
 const route = useRoute()
 const router = useRouter()
@@ -143,9 +161,13 @@ function numberOf(value: number | string | undefined) {
   return Number.isFinite(num) ? num : 0
 }
 
-const totalTaskCount = computed(() =>
-  Object.values(statusCounts.value).reduce<number>((sum, value) => sum + numberOf(value), 0)
-)
+const totalTaskCount = computed(() => {
+  if (statusCounts.value.all != null) return numberOf(statusCounts.value.all)
+  return ['0', '1', '2'].reduce<number>(
+    (sum, key) => sum + numberOf(statusCounts.value[key]),
+    0
+  )
+})
 
 function chipCount(value: string): number | null {
   if (!Object.keys(statusCounts.value).length) return null
@@ -182,12 +204,33 @@ function isOverdue(row: DmsInspectionTask) {
 }
 
 function tagStyle(meta: { tone: Tone }) {
-  return { color: tonePalette[meta.tone].color, background: tonePalette[meta.tone].bg }
+  return TAG_TONE_STYLE[meta.tone]
 }
 
 function formatTime(value?: string) {
   if (!value) return '-'
   return value.length >= 16 ? value.slice(5, 16) : value
+}
+
+/* 卡底说明与动作文案（对齐 dms-inspection-v1） */
+function footText(row: DmsInspectionTask) {
+  if (row.taskStatus === '2') {
+    const abnormal = Number(row.abnormalCount) || 0
+    return abnormal > 0
+      ? `异常 ${abnormal} 项 · 已生成整改工单`
+      : `全部正常${row.completeTime ? ` · 完成 ${formatTime(row.completeTime)}` : ''}`
+  }
+  if (row.taskStatus === '1') {
+    return row.startTime ? `已开始 ${formatTime(row.startTime)} · 继续填写` : '继续填写点检项'
+  }
+  if (row.planDate === todayStr()) return '今日到期'
+  return row.planDate ? `计划 ${String(row.planDate).slice(5, 10)}` : '待执行'
+}
+
+function goText(row: DmsInspectionTask) {
+  if (row.taskStatus === '2') return '查看'
+  if (row.taskStatus === '1') return '继续'
+  return '去点检'
 }
 
 function changeStatus(value: string) {
@@ -207,6 +250,60 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
+/* KPI 三格（对齐 dms-inspection-v1 .kpi3） */
+.kpi3-card {
+  padding: var(--edop-card-pad);
+  background: var(--edop-surface-1);
+  border: 1px solid var(--edop-border);
+  border-radius: var(--edop-radius-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.kpi3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.kpi-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 0;
+}
+
+.kpi-num {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--edop-text-on-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-num.t-warning {
+  color: #e4b174;
+}
+
+.kpi-num.t-primary {
+  color: var(--edop-color-primary-lift);
+}
+
+.kpi-num.t-danger {
+  color: var(--edop-color-danger);
+}
+
+.kpi-label {
+  font-size: 10px;
+  color: var(--edop-text-on-dark-3);
+}
+
+.task-go.done {
+  color: var(--edop-text-3);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: transparent;
+}
+
 /* 点检任务卡（对齐 dms-inspection-v1：surface-1 + 逾期左竖条） */
 .task-card {
   position: relative;
@@ -228,7 +325,7 @@ onMounted(() => {
 }
 
 .task-card.is-od {
-  border-color: rgba(245, 108, 108, 0.24);
+  border-color: rgba(228, 131, 117, 0.24);
 }
 
 .task-card::after {
@@ -287,24 +384,22 @@ onMounted(() => {
 .task-foot {
   display: flex;
   align-items: center;
-  gap: var(--edop-card-gap);
+  gap: 6px;
   margin-top: 6px;
   padding-top: 6px;
   border-top: 1px solid var(--edop-border-weak);
 }
 
+/* 逾期提示（对齐 dms-inspection-v1 的 .tk-note.d：浅红文字，无底色） */
 .task-od-tip {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  padding: 3px 6px;
-  font-size: 11px;
+  font-size: var(--edop-font-xs);
   line-height: 1.3;
-  color: var(--edop-color-danger);
+  color: #f3b8ad;
   text-overflow: ellipsis;
   white-space: nowrap;
-  background: rgba(245, 108, 108, 0.08);
-  border-radius: 5px;
 }
 
 .task-note {
@@ -318,12 +413,18 @@ onMounted(() => {
   text-overflow: ellipsis;
 }
 
+/* 去点检（对齐 dms-inspection-v1 的 .tk-go：tonal 小按钮） */
 .task-go {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: 2px;
+  height: 22px;
+  padding: 0 7px;
   font-size: var(--edop-font-xs);
   color: var(--edop-color-primary-lift);
+  background: var(--edop-color-primary-soft);
+  border: 1px solid var(--edop-color-primary-line);
+  border-radius: 7px;
 }
 </style>

@@ -185,15 +185,15 @@ onBeforeUnmount(stopCamera)
   height: 210px;
   overflow: hidden;
   background:
-    radial-gradient(circle at 50% 45%, rgba(64, 158, 255, 0.12), transparent 62%),
+    radial-gradient(circle at 50% 45%, rgba(110, 159, 232, 0.12), transparent 62%),
     rgba(255, 255, 255, 0.02);
-  border: 1px dashed rgba(64, 158, 255, 0.38);
+  border: 1px dashed rgba(110, 159, 232, 0.38);
   border-radius: var(--edop-radius-16);
 }
 
 .scan-frame.active {
   border-style: solid;
-  border-color: rgba(64, 158, 255, 0.6);
+  border-color: rgba(110, 159, 232, 0.6);
 }
 
 .scan-video {
@@ -211,8 +211,8 @@ onBeforeUnmount(stopCamera)
   width: 66px;
   height: 66px;
   color: var(--edop-color-primary-light-3);
-  background: rgba(64, 158, 255, 0.12);
-  border: 1px solid rgba(64, 158, 255, 0.26);
+  background: rgba(110, 159, 232, 0.12);
+  border: 1px solid rgba(110, 159, 232, 0.26);
   border-radius: var(--edop-radius-circle);
 }
 

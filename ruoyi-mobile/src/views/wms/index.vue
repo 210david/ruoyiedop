@@ -1,34 +1,32 @@
 ﻿<template>
   <div class="wms-page wms-home edop-dark-page">
     <header class="wms-hero">
-      <div class="hero-ambient" aria-hidden="true">
-        <span class="amb-glow amb-glow-a" />
-        <span class="amb-glow amb-glow-b" />
-        <span class="amb-grid" />
-      </div>
       <div class="hero-top">
-        <h1 class="hero-title">仓库管理</h1>
-        <button
-          type="button"
-          class="hero-back edop-icon-btn edop-icon-btn--md"
-          aria-label="返回"
-          @click="goBack"
-        >
-          <van-icon name="arrow-left" size="18" />
-        </button>
+        <div class="hero-title-row">
+          <button
+            type="button"
+            class="hero-back"
+            aria-label="返回应用中心"
+            @click="goBack"
+          >
+            <TileIcon name="i-back" />
+          </button>
+          <h1 class="hero-title">仓库管理</h1>
+        </div>
       </div>
       <div class="hero-sub">
         <p>
           <b>{{ alertTotal }}</b> 条预警
           <span class="hero-dot" />
-          <b>{{ todoTotal }}</b> 项今日待办
+          <b>{{ todoTotal }}</b> 项待办
         </p>
         <button type="button" class="hero-link" @click="router.push('/wms/inventory')">
           库存查询
-          <van-icon name="arrow" size="11" />
+          <TileIcon name="i-arrow" />
         </button>
       </div>
       <div class="hero-rule" aria-hidden="true" />
+      <p class="hero-tip">预警按物料分类汇总 · 数字为待处理单据数</p>
     </header>
 
     <div class="wms-content">
@@ -49,15 +47,13 @@
 
         <section class="panel edop-panel">
           <div class="panel-head">
-            <div class="panel-titles">
-              <h2 class="panel-title">库存预警</h2>
-              <p class="panel-sub">
-                {{ alertTotal ? `${alertTotal} 条预警待关注` : '当前无库存预警' }}
-              </p>
-            </div>
+            <h2 class="panel-title is-danger">库存预警</h2>
+            <p class="panel-sub">
+              {{ alertTotal ? `${alertTotal} 条待关注` : '当前无库存预警' }}
+            </p>
             <button type="button" class="link-btn" @click="goAlerts('')">
               全部
-              <van-icon name="arrow" size="11" />
+              <TileIcon name="i-arrow" />
             </button>
           </div>
           <div class="alert-grid">
@@ -69,7 +65,7 @@
               :class="{ zero: !tile.count }"
               @click="goAlerts(tile.key)"
             >
-              <span class="alert-count" :style="{ color: tonePalette[tile.tone].color }">
+              <span class="alert-count" :style="{ color: alertToneColor(tile.tone) }">
                 {{ tile.count }}
               </span>
               <span class="alert-label">
@@ -82,8 +78,8 @@
 
         <section class="panel edop-panel">
           <div class="panel-head">
-            <h2 class="panel-title">今日待办</h2>
-            <span class="panel-hint">共 {{ todoTotal }} 单</span>
+            <h2 class="panel-title">全部待办</h2>
+            <p class="panel-sub">共 {{ todoTotal }} 单</p>
           </div>
           <div class="todo-grid">
             <button
@@ -99,9 +95,9 @@
             </button>
           </div>
           <div class="done-strip">
-            <span>已完成入库 <b>{{ inboundDone }}</b></span>
+            <span>今日已完成入库<b>{{ inboundDone }}</b></span>
             <span class="done-divider" />
-            <span>已完成出库 <b>{{ outboundDone }}</b></span>
+            <span>今日已完成出库<b>{{ outboundDone }}</b></span>
           </div>
         </section>
 
@@ -121,11 +117,12 @@
               <span
                 class="action-icon"
                 :style="{
-                  color: tonePalette[action.tone].color,
-                  background: tonePalette[action.tone].bg
+                  color: action.color,
+                  background: action.bg,
+                  borderColor: action.bd
                 }"
               >
-                <van-icon :name="action.icon" size="22" />
+                <TileIcon :name="action.icon" />
               </span>
               <span class="action-title">{{ action.title }}</span>
               <span class="action-desc">{{ action.desc }}</span>
@@ -147,7 +144,7 @@
               @click="openRecent(item)"
             >
               <span class="recent-icon" :class="item.kind">
-                <van-icon :name="item.kind === 'inbound' ? 'down' : 'upgrade'" size="15" />
+                <TileIcon :name="item.kind === 'inbound' ? 'i-down' : 'i-up'" />
               </span>
               <span class="recent-body">
                 <span class="recent-line">
@@ -159,7 +156,7 @@
                   {{ item.warehouseName || '-' }} · {{ formatTime(item.completeDate) }}
                 </span>
               </span>
-              <van-icon class="recent-arrow" name="arrow" size="12" />
+              <TileIcon class="recent-arrow" name="i-arrow" />
             </button>
           </div>
           <div v-else class="recent-empty">暂无已处理单据</div>
@@ -174,10 +171,13 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { showToast } from 'vant'
 import AppState from '@/components/base/AppState.vue'
+import TileIcon from '@/components/base/TileIcon.vue'
 import {
   getStockAlertSummary,
   listInbound,
+  listMoveOrders,
   listOutbound,
+  listStockTakes,
   type WmsInboundOrder,
   type WmsOutboundOrder
 } from '@/api/wms'
@@ -204,7 +204,12 @@ interface QuickAction {
   title: string
   desc: string
   icon: string
-  tone: Tone
+  /** 图标色（对齐设计稿 --i4 系列低饱和彩色图标体系） */
+  color: string
+  /** 图标底色（13% 透明度） */
+  bg: string
+  /** 图标边框色（26% 透明度） */
+  bd: string
   path?: string
 }
 
@@ -229,7 +234,8 @@ const alertCounts = ref<Record<string, number>>({})
 const inboundReceive = ref(0)
 const inboundPutaway = ref(0)
 const outboundPick = ref(0)
-const outboundCheck = ref(0)
+const stocktakeTodo = ref(0)
+const moveTodo = ref(0)
 const inboundDone = ref(0)
 const outboundDone = ref(0)
 const inboundRecent = ref<WmsInboundOrder[]>([])
@@ -247,33 +253,99 @@ const alertTiles = computed<AlertTile[]>(() => [
     count: alertCounts.value.near_expiry || 0,
     tone: 'warning'
   },
-  { key: 'expired', label: '过期批次', count: alertCounts.value.expired || 0, tone: 'danger' },
+  { key: 'expired', label: '过期批次', count: alertCounts.value.expired || 0, tone: 'neutral' },
   {
     key: 'negative_stock',
     label: '负库存',
     count: alertCounts.value.negative_stock || 0,
     tone: 'danger'
   },
-  { key: 'overstock', label: '库存积压', count: alertCounts.value.overstock || 0, tone: 'warning' },
-  { key: '', label: '全部预警', count: alertTotal.value, tone: 'primary' }
+  { key: 'overstock', label: '库存积压', count: alertCounts.value.overstock || 0, tone: 'warning' }
 ])
 
+/** 预警数字语义色（设计稿：低库存/负库存红、临期/积压橙，过期等用白色默认态） */
+function alertToneColor(tone: Tone) {
+  return tone === 'neutral' ? 'var(--edop-text-1)' : tonePalette[tone].color
+}
+
+// 设计稿口径（wms-v1.html）：待办区为「全部待办」5 项单行等分；
+// 出库无复核环节去掉「待复核」，补「待盘点」（待执行盘点单）与「待调拨」（已批准待执行调拨单）
 const todoTiles = computed<TodoTile[]>(() => [
   { key: 'receive', label: '待收货', count: inboundReceive.value, route: '/wms/inbound?status=1' },
   { key: 'putaway', label: '待上架', count: inboundPutaway.value, route: '/wms/inbound?status=2' },
   { key: 'pick', label: '待拣货', count: outboundPick.value, route: '/wms/outbound?status=1' },
-  { key: 'check', label: '待复核', count: outboundCheck.value, route: '/wms/outbound?status=2' }
+  {
+    key: 'stocktake',
+    label: '待盘点',
+    count: stocktakeTodo.value,
+    route: '/wms/stocktake?status=0'
+  },
+  { key: 'move', label: '待调拨', count: moveTodo.value, route: '/wms/move?status=1' }
 ])
 
 const todoTotal = computed(() => todoTiles.value.reduce((sum, item) => sum + item.count, 0))
 
 const quickActions: QuickAction[] = [
-  { key: 'inbound-create', title: '新建入库', desc: '采购/生产', icon: 'down', tone: 'success', path: '/wms/inbound/create' },
-  { key: 'outbound-create', title: '新建出库', desc: '销售/领料', icon: 'upgrade', tone: 'warning', path: '/wms/outbound/create' },
-  { key: 'move', title: '调拨', desc: '仓库间移库', icon: 'exchange', tone: 'primary', path: '/wms/move' },
-  { key: 'stocktake', title: '盘点', desc: '实盘与差异', icon: 'records', tone: 'primary', path: '/wms/stocktake' },
-  { key: 'scan-in', title: '扫码收货', desc: '扫码定位单据', icon: 'scan', tone: 'success', path: '/wms/scan/inbound' },
-  { key: 'scan-out', title: '扫码发货', desc: '扫码定位单据', icon: 'qr', tone: 'warning', path: '/wms/scan/outbound' }
+  {
+    key: 'inbound-create',
+    title: '新建入库',
+    desc: '采购 / 生产',
+    icon: 'i-down',
+    color: '#69be92',
+    bg: 'rgba(105, 190, 146, 0.13)',
+    bd: 'rgba(105, 190, 146, 0.26)',
+    path: '/wms/inbound/create'
+  },
+  {
+    key: 'outbound-create',
+    title: '新建出库',
+    desc: '销售 / 领料',
+    icon: 'i-up',
+    color: '#e3b06a',
+    bg: 'rgba(227, 176, 106, 0.13)',
+    bd: 'rgba(227, 176, 106, 0.26)',
+    path: '/wms/outbound/create'
+  },
+  {
+    key: 'move',
+    title: '调拨',
+    desc: '仓库间移库',
+    icon: 'i-swap',
+    color: '#8aa6ec',
+    bg: 'rgba(138, 166, 236, 0.13)',
+    bd: 'rgba(138, 166, 236, 0.26)',
+    path: '/wms/move'
+  },
+  {
+    key: 'stocktake',
+    title: '盘点',
+    desc: '实盘与差异',
+    icon: 'i-scale-check',
+    color: '#b09be0',
+    bg: 'rgba(176, 155, 224, 0.13)',
+    bd: 'rgba(176, 155, 224, 0.26)',
+    path: '/wms/stocktake'
+  },
+  {
+    key: 'scan-in',
+    title: '扫码收货',
+    desc: '定位单据',
+    icon: 'i-scan',
+    color: '#63bdb4',
+    bg: 'rgba(99, 189, 180, 0.13)',
+    bd: 'rgba(99, 189, 180, 0.26)',
+    path: '/wms/scan/inbound'
+  },
+  {
+    key: 'scan-out',
+    title: '扫码发货',
+    desc: '定位单据',
+    icon: 'i-qr',
+    color: '#e58c80',
+    bg: 'rgba(229, 140, 128, 0.13)',
+    bd: 'rgba(229, 140, 128, 0.26)',
+    path: '/wms/scan/outbound'
+  }
 ]
 
 const recentOrders = computed<RecentOrder[]>(() => {
@@ -318,13 +390,13 @@ function goAlerts(type: string) {
   router.push(type ? `/wms/alerts?type=${type}` : '/wms/alerts')
 }
 
-/** 页头返回：有历史则后退，否则兜底回工作台 */
+/** 页头返回：有历史则后退，否则兜底回应用中心（设计稿：二级模块页返回应用中心） */
 function goBack() {
   const state = window.history.state as { back?: string } | null
   if (state?.back) {
     router.back()
   } else {
-    router.replace('/workbench')
+    router.replace('/apps')
   }
 }
 
@@ -350,7 +422,8 @@ async function loadHome() {
     listInbound({ pageNum: 1, pageSize: 1, status: '1' }),
     listInbound({ pageNum: 1, pageSize: 1, status: '2' }),
     listOutbound({ pageNum: 1, pageSize: 1, status: '1' }),
-    listOutbound({ pageNum: 1, pageSize: 1, status: '2' }),
+    listStockTakes({ pageNum: 1, pageSize: 1, status: '0' }),
+    listMoveOrders({ pageNum: 1, pageSize: 1, status: '1' }),
     listInbound({ pageNum: 1, pageSize: 3, status: '3' }),
     listOutbound({ pageNum: 1, pageSize: 3, status: '3' })
   ])
@@ -366,8 +439,16 @@ async function loadHome() {
     '仓库数据加载失败，请稍后重试'
   ).text
 
-  const [alertRes, receiveRes, putawayRes, pickRes, checkRes, inboundDoneRes, outboundDoneRes] =
-    results
+  const [
+    alertRes,
+    receiveRes,
+    putawayRes,
+    pickRes,
+    stocktakeRes,
+    moveRes,
+    inboundDoneRes,
+    outboundDoneRes
+  ] = results
 
   if (alertRes.status === 'fulfilled') {
     const counts: Record<string, number> = {}
@@ -379,7 +460,10 @@ async function loadHome() {
   if (receiveRes.status === 'fulfilled') inboundReceive.value = Number(receiveRes.value.total) || 0
   if (putawayRes.status === 'fulfilled') inboundPutaway.value = Number(putawayRes.value.total) || 0
   if (pickRes.status === 'fulfilled') outboundPick.value = Number(pickRes.value.total) || 0
-  if (checkRes.status === 'fulfilled') outboundCheck.value = Number(checkRes.value.total) || 0
+  if (stocktakeRes.status === 'fulfilled') {
+    stocktakeTodo.value = Number(stocktakeRes.value.total) || 0
+  }
+  if (moveRes.status === 'fulfilled') moveTodo.value = Number(moveRes.value.total) || 0
   if (inboundDoneRes.status === 'fulfilled') {
     inboundDone.value = Number(inboundDoneRes.value.total) || 0
     inboundRecent.value = inboundDoneRes.value.rows || []
@@ -402,13 +486,8 @@ onMounted(loadHome)
 
 .panel-head {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--edop-space-12);
-}
-
-.panel-titles {
-  min-width: 0;
+  align-items: center;
+  gap: 6px;
 }
 
 .panel-title {
@@ -419,7 +498,7 @@ onMounted(loadHome)
 }
 
 .panel-sub {
-  margin: 3px 0 0;
+  margin: 0;
   font-size: 11px;
   color: var(--edop-text-on-dark-3);
 }
@@ -435,6 +514,7 @@ onMounted(loadHome)
   flex: none;
   align-items: center;
   gap: 2px;
+  margin-left: auto;
   padding: 2px 0;
   font-family: inherit;
   font-size: 11px;
@@ -590,7 +670,7 @@ onMounted(loadHome)
 }
 
 .action-card:active {
-  transform: scale(0.96);
+  transform: scale(0.95);
 }
 
 .action-icon {
@@ -600,6 +680,12 @@ onMounted(loadHome)
   width: 34px;
   height: 34px;
   border-radius: var(--edop-radius-10);
+}
+
+/* 定制线性图标 20px（对齐设计稿 .op-ico .ico） */
+.action-icon :deep(svg) {
+  width: 20px;
+  height: 20px;
 }
 
 .action-title {
@@ -636,7 +722,6 @@ onMounted(loadHome)
 
 .recent-icon {
   display: flex;
-  flex: none;
   align-items: center;
   justify-content: center;
   width: 28px;
@@ -644,14 +729,20 @@ onMounted(loadHome)
   border-radius: var(--edop-radius-8);
 }
 
+/* 最近处理行内定制图标 16px（对齐设计稿 .row-ico .ico） */
+.recent-icon :deep(svg) {
+  width: 16px;
+  height: 16px;
+}
+
 .recent-icon.inbound {
   color: var(--edop-color-success);
-  background: rgba(103, 194, 58, 0.14);
+  background: rgba(93, 187, 138, 0.12);
 }
 
 .recent-icon.outbound {
   color: var(--edop-color-warning);
-  background: rgba(230, 162, 60, 0.14);
+  background: rgba(221, 166, 92, 0.12);
 }
 
 .recent-body {
@@ -712,8 +803,8 @@ onMounted(loadHome)
   padding: 8px var(--edop-space-12);
   font-size: 11px;
   color: var(--edop-color-warning);
-  background: rgba(230, 162, 60, 0.1);
-  border: 1px solid rgba(230, 162, 60, 0.22);
+  background: rgba(221, 166, 92, 0.1);
+  border: 1px solid rgba(221, 166, 92, 0.22);
   border-radius: var(--edop-radius-8);
 }
 
@@ -721,7 +812,7 @@ onMounted(loadHome)
   margin-left: auto;
   font-family: inherit;
   font-size: 11px;
-  color: #bfe0ff;
+  color: var(--edop-color-primary-lift);
   background: none;
   border: none;
 }
@@ -761,6 +852,10 @@ onMounted(loadHome)
   background: var(--edop-color-primary);
 }
 
+.panel-title.is-danger::before {
+  background: var(--edop-color-danger);
+}
+
 .panel-sub,
 .panel-hint {
   font-size: var(--edop-font-sm);
@@ -771,6 +866,11 @@ onMounted(loadHome)
 .link-btn {
   font-size: var(--edop-font-sm);
   color: var(--edop-color-primary-lift);
+}
+
+.link-btn :deep(svg) {
+  width: 10px;
+  height: 10px;
 }
 
 /* 库存预警：5 类、数字在上 */
@@ -795,10 +895,6 @@ onMounted(loadHome)
 }
 
 /* 「全部预警」入口已上移卡头链接 */
-.alert-tile:last-child {
-  display: none;
-}
-
 .alert-tile.zero {
   opacity: 0.36;
 }
@@ -817,7 +913,7 @@ onMounted(loadHome)
   display: none;
 }
 
-/* 今日待办：4 列大格 */
+/* 全部待办：5 项单行等分 */
 .todo-grid {
   display: flex;
   flex-wrap: wrap;
@@ -827,7 +923,7 @@ onMounted(loadHome)
 }
 
 .todo-tile {
-  width: 25%;
+  width: 20%;
   gap: 3px;
   padding: 4px 0;
   transition: transform var(--edop-duration) var(--edop-ease);
@@ -860,21 +956,22 @@ onMounted(loadHome)
 
 .done-strip b {
   color: var(--edop-color-success);
+  margin-left: 3px;
 }
 
-/* 快捷操作：3 列卡片 */
+/* 快捷操作：6 项一行（对齐设计稿 v4 .grid3） */
 .action-row {
   display: flex;
   flex-wrap: wrap;
   gap: 0;
   margin: 0 calc(var(--edop-card-pad) * -1);
-  padding: 8px var(--edop-card-pad) 10px;
+  padding: 8px 4px 10px;
 }
 
 .action-card {
-  width: 33.33%;
+  width: 16.666%;
   gap: 3px;
-  padding: 5px 0;
+  padding: 4px 0;
   background: none;
   border: none;
   font-family: inherit;
@@ -890,10 +987,15 @@ onMounted(loadHome)
 
 .action-title {
   font-size: var(--edop-font-sm);
+  font-weight: 400;
+  white-space: nowrap;
 }
 
 .action-desc {
-  font-size: var(--edop-font-xs);
+  font-size: 10px;
+  line-height: 1.2;
+  color: var(--edop-text-on-dark-4);
+  white-space: nowrap;
 }
 
 /* 最近处理列表贴卡边 */
@@ -902,31 +1004,79 @@ onMounted(loadHome)
 }
 
 .recent-row {
+  position: relative;
   gap: 8px;
   padding: 8px var(--edop-card-pad);
 }
 
+.recent-row:active {
+  background: rgba(255, 255, 255, 0.035);
+}
+
 .recent-row + .recent-row {
-  border-top-color: var(--edop-dark-border-weak);
+  border-top: none;
+}
+
+/* 设计稿：行分隔线左右各内缩 8px */
+.recent-row + .recent-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: var(--edop-card-pad);
+  left: var(--edop-card-pad);
+  height: 1px;
+  background: var(--edop-border-weak);
 }
 
 .recent-icon {
   width: 32px;
   height: 32px;
-  border-radius: var(--edop-radius-8);
+  border-radius: 9px;
 }
 
 .recent-no {
   font-size: var(--edop-font-base);
+  font-weight: 500;
+  letter-spacing: 0.2px;
+}
+
+.recent-qty {
+  font-weight: 400;
+  color: var(--edop-text-2);
 }
 
 .recent-meta {
   font-size: var(--edop-font-sm);
 }
 
-/* ========== 页头大标题 + 环境光（对齐 design-preview/wms-v1.html） ========== */
+.recent-arrow {
+  width: 12px;
+  height: 12px;
+}
+
+/* ========== 页头大标题（对齐 design-preview/obsidian/wms-v1.html：环境光禁用、纯色底） ========== */
 .wms-home {
+  /* 本页按仓库管理设计稿（obsidian/wms-v1.html）精确对齐令牌 */
+  --edop-color-primary-soft: rgba(110, 159, 232, 0.12);
+  --edop-color-primary-line: rgba(110, 159, 232, 0.2);
+  --edop-border: rgba(255, 255, 255, 0.08);
+  --edop-dark-border: rgba(255, 255, 255, 0.08);
+  --edop-dark-border-weak: rgba(255, 255, 255, 0.06);
+  --edop-text-on-dark: #ffffff;
+  --edop-text-on-dark-2: rgba(255, 255, 255, 0.62);
+  --edop-text-on-dark-3: rgba(255, 255, 255, 0.42);
+  --edop-text-on-dark-4: rgba(255, 255, 255, 0.25);
+  --edop-text-1: #ffffff;
+  --edop-text-2: rgba(255, 255, 255, 0.62);
+  --edop-text-3: rgba(255, 255, 255, 0.42);
+  --edop-radius-card: 14px;
+  --edop-radius-inner: 11px;
+
   position: relative;
+  /* 设计稿 .screen 为纯色 --edop-dark-bg，覆盖全局渐变，保证页头与内容区背景一致 */
+  background: var(--edop-dark-bg);
+  /* 二级模块页无全局底栏，底部预留对齐设计稿 .screen 28px */
+  padding-bottom: calc(var(--edop-safe-area-bottom) + 28px);
 }
 
 .wms-hero {
@@ -934,72 +1084,64 @@ onMounted(loadHome)
   padding: calc(var(--edop-safe-area-top) + 8px) var(--edop-page-x) 0;
 }
 
-.hero-ambient {
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: 140px;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.amb-glow {
-  position: absolute;
-  border-radius: 50%;
-}
-
-.amb-glow-a {
-  width: 520px;
-  height: 300px;
-  left: -100px;
-  top: -170px;
-  background: radial-gradient(closest-side, rgba(64, 158, 255, 0.2), rgba(64, 158, 255, 0) 100%);
-}
-
-.amb-glow-b {
-  width: 300px;
-  height: 300px;
-  left: 170px;
-  top: -130px;
-  background: radial-gradient(closest-side, rgba(51, 184, 219, 0.16), rgba(51, 184, 219, 0) 100%);
-}
-
-.amb-grid {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
-  background-size: 24px 24px;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 62px, rgba(0, 0, 0, 0) 132px);
-  mask-image: linear-gradient(to bottom, #000 0, #000 62px, rgba(0, 0, 0, 0) 132px);
-}
-
 .hero-top {
   position: relative;
   z-index: 1;
+}
+
+.hero-title-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
 }
 
 .hero-title {
   margin: 0;
   overflow: hidden;
-  font-size: var(--edop-font-2xl);
+  font-size: 26px;
   font-weight: 600;
   line-height: 1.12;
   color: var(--edop-text-1);
   white-space: nowrap;
   letter-spacing: 0.6px;
-  text-shadow: 0 1px 16px rgba(64, 158, 255, 0.28);
+  text-shadow: 0 1px 16px rgba(110, 159, 232, 0.28);
 }
 
+/* 返回应用中心（对齐设计稿 .pg-back） */
 .hero-back {
   flex: none;
-  color: var(--edop-text-on-dark);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-left: -2px;
+  color: var(--edop-color-primary-lift);
+  background: var(--edop-color-primary-soft);
+  border: 1px solid var(--edop-color-primary-line);
+  border-radius: 11px;
+  transition:
+    transform var(--edop-duration) var(--edop-ease),
+    opacity var(--edop-duration) var(--edop-ease);
+}
+
+.hero-back:active {
+  transform: scale(0.94);
+  opacity: 0.82;
+}
+
+.hero-back :deep(svg) {
+  width: 18px;
+  height: 18px;
+}
+
+.hero-tip {
+  position: relative;
+  z-index: 1;
+  margin: 7px 0 0;
+  padding: 0 2px;
+  font-size: var(--edop-font-xs);
+  color: rgba(255, 255, 255, 0.38);
+  line-height: 1.4;
 }
 
 .hero-sub {
@@ -1059,6 +1201,12 @@ onMounted(loadHome)
 .hero-link:active {
   opacity: 0.6;
   transform: scale(0.97);
+}
+
+.hero-link :deep(svg) {
+  width: 11px;
+  height: 11px;
+  opacity: 0.8;
 }
 
 .hero-rule {

@@ -236,11 +236,11 @@ function openDetail(row: DmsEquipment) {
   border-radius: 1px;
   background: linear-gradient(
     90deg,
-    rgba(64, 158, 255, 0),
-    rgba(64, 158, 255, 0.9),
-    rgba(64, 158, 255, 0)
+    rgba(110, 159, 232, 0),
+    rgba(110, 159, 232, 0.9),
+    rgba(110, 159, 232, 0)
   );
-  box-shadow: 0 0 10px rgba(64, 158, 255, 0.6);
+  box-shadow: 0 0 10px rgba(110, 159, 232, 0.6);
   animation: scan-sweep 2s ease-in-out infinite;
 }
 
@@ -335,7 +335,7 @@ function openDetail(row: DmsEquipment) {
 }
 
 .recent-row + .recent-row {
-  border-top: 1px solid var(--edop-border-weak);
+  border-top: 1px solid var(--edop-dark-border-weak);
 }
 
 .recent-main {
@@ -386,7 +386,7 @@ function openDetail(row: DmsEquipment) {
   background: var(--edop-surface-1);
   border: 1px solid var(--edop-border);
   border-radius: var(--edop-radius-card);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   overflow: hidden;
   transition: background var(--edop-duration) var(--edop-ease);
 }

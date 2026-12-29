@@ -61,7 +61,14 @@
           @load="load"
         >
           <div class="wms-list">
-            <div v-for="row in rows" :key="row.moveId" class="move-card edop-panel">
+            <div
+              v-for="row in rows"
+              :key="row.moveId"
+              class="move-card edop-panel"
+              role="button"
+              tabindex="0"
+              @click="router.push(`/wms/move/${row.moveId}`)"
+            >
               <div class="move-head">
                 <span class="move-no wms-mono">{{ row.moveNo }}</span>
                 <span class="wms-tag" :style="tagStyle(statusMeta(row.status))">
@@ -164,34 +171,43 @@
         </div>
 
         <div class="sheet-body">
-          <button type="button" class="field-row" @click="sourceOpen = true">
-            <span class="field-label">源仓库<i class="req">*</i></span>
-            <span class="field-value" :class="{ placeholder: !source }">
-              {{ source?.warehouseName || '请选择源仓库' }}
-            </span>
-            <van-icon name="arrow" size="12" class="field-arrow" />
-          </button>
-
-          <button type="button" class="field-row" @click="targetOpen = true">
-            <span class="field-label">目标仓库<i class="req">*</i></span>
-            <span class="field-value" :class="{ placeholder: !target }">
-              {{ target?.warehouseName || '请选择目标仓库' }}
-            </span>
-            <van-icon name="arrow" size="12" class="field-arrow" />
-          </button>
+          <!-- 路线选择器：源仓库 / 交换 / 目标仓库 -->
+          <div class="rp">
+            <button type="button" class="rp-side" @click="sourceOpen = true">
+              <span class="rp-cap">源仓库<i class="req">*</i></span>
+              <span class="rp-val" :class="{ placeholder: !source }">
+                <span>{{ source?.warehouseName || '请选择源仓库' }}</span>
+                <TileIcon class="rp-ico" name="i-arrow" />
+              </span>
+              <span class="rp-sub">{{ sourceSub || '\u00A0' }}</span>
+            </button>
+            <button type="button" class="rp-swap" aria-label="交换源与目标" @click="swapRoute">
+              <TileIcon class="rp-swap-ico" name="i-swap" />
+            </button>
+            <button type="button" class="rp-side right" @click="targetOpen = true">
+              <span class="rp-cap">目标仓库<i class="req">*</i></span>
+              <span class="rp-val" :class="{ placeholder: !target }">
+                <span>{{ target?.warehouseName || '请选择目标仓库' }}</span>
+                <TileIcon class="rp-ico" name="i-arrow" />
+              </span>
+              <span class="rp-sub">{{ targetSub || '\u00A0' }}</span>
+            </button>
+          </div>
 
           <button type="button" class="field-row" :disabled="!source" @click="openInventory">
             <span class="field-label">库存物料<i class="req">*</i></span>
             <span class="field-value" :class="{ placeholder: !inventory }">
               {{ inventory ? `${inventory.materialName} · ${inventory.materialCode}` : '请选择源仓库库存' }}
             </span>
-            <van-icon name="arrow" size="12" class="field-arrow" />
+            <TileIcon class="field-arrow" name="i-arrow" />
           </button>
 
-          <div v-if="inventory" class="inv-summary">
-            <span>批次：{{ inventory.batchNo || '无' }}</span>
-            <span>源库位：{{ inventory.locationName || '默认库位' }}</span>
-            <span class="inv-available">可用 {{ formatQty(inventory.qty) }}</span>
+          <div v-if="inventory" class="inv-sum">
+            <span>批次 <b>{{ inventory.batchNo || '无' }}</b></span>
+            <span class="mdot" />
+            <span>源库位 <b>{{ inventory.locationName || '默认库位' }}</b></span>
+            <span class="mdot" />
+            <span>可用 <b>{{ formatQty(inventory.qty) }}{{ inventory.unit ? ` ${inventory.unit}` : '' }}</b></span>
           </div>
 
           <button
@@ -204,7 +220,7 @@
             <span class="field-value" :class="{ placeholder: !targetLocation }">
               {{ targetLocation?.warehouseName || '请选择目标库位' }}
             </span>
-            <van-icon name="arrow" size="12" class="field-arrow" />
+            <TileIcon class="field-arrow" name="i-arrow" />
           </button>
 
           <label class="field-row">
@@ -218,6 +234,7 @@
               :max="inventory?.qty"
               placeholder="0"
             />
+            <span v-if="inventory?.unit" class="qty-unit">{{ inventory.unit }}</span>
             <button
               v-if="inventory"
               type="button"
@@ -230,8 +247,13 @@
 
           <label class="field-row align-top">
             <span class="field-label">备注</span>
-            <textarea v-model="remark" class="field-textarea" rows="2" placeholder="选填" />
+            <textarea v-model="remark" class="field-textarea" rows="2" placeholder="选填，如调拨原因" />
           </label>
+
+          <p class="sheet-note">
+            <TileIcon class="note-ico" name="i-info" />
+            <span>源仓启用库位、目标仓启用库位，两端库位都需指定；提交时仅校验可用量，执行时才扣减。</span>
+          </p>
         </div>
 
         <div class="sheet-foot">
@@ -295,10 +317,11 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { showConfirmDialog, showToast } from 'vant'
 import PageHeader from '@/components/base/PageHeader.vue'
 import AppState from '@/components/base/AppState.vue'
+import TileIcon from '@/components/base/TileIcon.vue'
 import OptionSheet from '../components/OptionSheet.vue'
 import ApprovalSheet from '../components/ApprovalSheet.vue'
 import {
@@ -323,6 +346,7 @@ import { tonePalette } from '@/utils/tone'
 
 // 支持首页待办提醒等入口带 ?status= 直达对应状态
 const route = useRoute()
+const router = useRouter()
 const queryStatus = String(route.query.status || '')
 
 const statusChips = [
@@ -405,12 +429,28 @@ const locationOptions = computed<SheetOption[]>(() =>
   }))
 )
 
+// 路线选择器副标题：优先显示已选库位，其次仓库编码
+const sourceSub = computed(() => inventory.value?.locationName || source.value?.warehouseCode || '')
+const targetSub = computed(
+  () => targetLocation.value?.warehouseName || target.value?.warehouseCode || ''
+)
+
 function statusMeta(code?: string) {
   return moveStatusMap[String(code)] || { label: '-', tone: 'neutral' as const }
 }
 
+// 曜石语义标签色（与设计稿 tag 底 14% 口径一致）
+const obsidianTagPalette: Record<string, { color: string; background: string }> = {
+  danger: { color: '#E48375', background: 'rgba(228, 131, 117, 0.14)' },
+  warning: { color: '#DDA65C', background: 'rgba(221, 166, 92, 0.14)' },
+  success: { color: '#5DBB8A', background: 'rgba(93, 187, 138, 0.14)' },
+  primary: { color: '#8CB6F0', background: 'rgba(110, 159, 232, 0.14)' },
+  neutral: { color: 'rgba(255, 255, 255, 0.62)', background: 'rgba(255, 255, 255, 0.08)' }
+}
+
 function tagStyle(meta: DictMeta) {
-  return { color: tonePalette[meta.tone].color, background: tonePalette[meta.tone].bg }
+  const hit = obsidianTagPalette[meta.tone] || tonePalette[meta.tone] || tonePalette.neutral
+  return { color: hit.color, background: hit.background }
 }
 
 function formatQty(value?: number | string | null) {
@@ -485,6 +525,29 @@ async function onTargetSelect(option: SheetOption) {
   locations.value = []
   if (picked && picked.enableLocation === 1) {
     void loadLocations(picked.warehouseId)
+  }
+}
+
+function swapRoute() {
+  if (!source.value && !target.value) return
+  const prevSource = source.value
+  const prevTarget = target.value
+  // 源仓库变化：已选库存属于原源仓，需要清空
+  if (prevSource?.warehouseId !== prevTarget?.warehouseId) {
+    inventory.value = null
+    moveQty.value = ''
+    inventories.value = []
+  }
+  source.value = prevTarget
+  target.value = prevSource
+  // 与源/目标选择口径一致：源与目标为同一仓库时清空目标
+  if (source.value && target.value && source.value.warehouseId === target.value.warehouseId) {
+    target.value = null
+  }
+  targetLocation.value = null
+  locations.value = []
+  if (target.value && target.value.enableLocation === 1) {
+    void loadLocations(target.value.warehouseId)
   }
 }
 
@@ -774,8 +837,8 @@ onMounted(reload)
 }
 
 .route-label.target {
-  color: #bfe0ff;
-  background: rgba(64, 158, 255, 0.16);
+  color: var(--edop-color-primary-lift);
+  background: rgba(110, 159, 232, 0.16);
 }
 
 .route-text {
@@ -903,6 +966,8 @@ onMounted(reload)
 
 .field-arrow {
   flex: none;
+  width: 12px;
+  height: 12px;
   color: var(--edop-text-on-dark-4);
 }
 
@@ -931,28 +996,14 @@ onMounted(reload)
   color: var(--edop-color-danger);
 }
 
-.inv-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 8px 0 10px;
-  font-size: 10px;
-  color: var(--edop-text-on-dark-3);
-  border-bottom: 1px solid var(--edop-dark-border-weak);
-}
-
-.inv-available {
-  color: var(--edop-color-success);
-}
-
 .qty-all {
   flex: none;
   padding: 5px 10px;
   font-family: inherit;
   font-size: 11px;
-  color: #bfe0ff;
-  background: rgba(64, 158, 255, 0.14);
-  border: 1px solid rgba(64, 158, 255, 0.32);
+  color: var(--edop-color-primary-lift);
+  background: rgba(110, 159, 232, 0.14);
+  border: 1px solid rgba(110, 159, 232, 0.32);
   border-radius: var(--edop-radius-circle);
 }
 
@@ -962,7 +1013,7 @@ onMounted(reload)
   justify-content: center;
   gap: var(--edop-space-12);
   padding: 10px var(--edop-space-16) calc(var(--edop-safe-area-bottom) + 10px);
-  background: rgba(9, 16, 32, 0.96);
+  background: rgba(15, 20, 28, 0.96);
   border-top: 1px solid var(--edop-dark-border-weak);
 }
 
@@ -1121,22 +1172,168 @@ onMounted(reload)
   font-variant-numeric: tabular-nums;
 }
 
-.inv-summary {
-  gap: 6px;
-  margin: 6px 0 0;
-  padding: 6px var(--edop-card-pad);
-  background: var(--edop-dark-surface);
-  border: 1px solid var(--edop-dark-border-weak);
-  border-radius: var(--edop-radius-8);
-}
-
 .qty-all {
   height: 24px;
   padding: 0 7px;
   font-size: 10px;
   color: var(--edop-color-primary-lift);
-  background: var(--edop-color-primary-soft);
-  border: 1px solid var(--edop-color-primary-line);
-  border-radius: var(--edop-radius-8);
+  background: rgba(110, 159, 232, 0.12);
+  border: 1px solid rgba(110, 159, 232, 0.2);
+  border-radius: 6px;
+}
+
+/* 路线选择器（源仓库 / 交换 / 目标仓库） */
+.rp {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin: 8px 0 2px;
+  padding: 8px;
+  background: rgba(110, 159, 232, 0.05);
+  border: 1px solid rgba(110, 159, 232, 0.16);
+  border-radius: 12px;
+}
+
+.rp-side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  font-family: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+}
+
+.rp-side.right {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.rp-cap {
+  font-size: 9.5px;
+  line-height: 1.2;
+  color: var(--edop-text-4);
+}
+
+.rp-val {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #ffffff;
+}
+
+.rp-val span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rp-val.placeholder {
+  color: var(--edop-text-4);
+}
+
+.rp-ico {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  color: rgba(255, 255, 255, 0.28);
+}
+
+.rp-sub {
+  max-width: 100%;
+  overflow: hidden;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  line-height: 1.2;
+  color: var(--edop-text-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rp-swap {
+  flex: none;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--edop-color-primary-lift);
+  background: rgba(110, 159, 232, 0.14);
+  border: 1px solid rgba(110, 159, 232, 0.26);
+  border-radius: 50%;
+  transition: transform var(--edop-duration) var(--edop-ease);
+}
+
+.rp-swap:active {
+  transform: rotate(180deg) scale(0.94);
+}
+
+.rp-swap-ico {
+  width: 14px;
+  height: 14px;
+}
+
+/* 选中库存摘要行 */
+.inv-sum {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 6px var(--edop-card-pad);
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--edop-text-3);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 9px;
+}
+
+.inv-sum b {
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.72);
+  font-variant-numeric: tabular-nums;
+}
+
+.mdot {
+  flex: none;
+  width: 2px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+}
+
+.qty-unit {
+  flex: none;
+  font-size: var(--edop-font-xs);
+  color: var(--edop-text-3);
+}
+
+/* 表单底部提示条 */
+.sheet-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 8px 0 2px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--edop-text-3);
+}
+
+.note-ico {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  margin-top: 1px;
+  color: var(--edop-color-primary-lift);
 }
 </style>

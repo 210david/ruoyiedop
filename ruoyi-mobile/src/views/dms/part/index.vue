@@ -10,9 +10,61 @@
     </PageHeader>
 
     <div class="wms-content">
+      <!-- 出库类型汇总（设计稿 dms-part-v1 .stat3：工单领用/调拨/报废/盘点调整） -->
+      <section class="edop-panel stat3-card">
+        <div class="stat3">
+          <button
+            v-for="item in stat3Items"
+            :key="item.value"
+            type="button"
+            class="stat3-i"
+            :class="{ on: targetType === item.value }"
+            @click="changeType(item.value)"
+          >
+            <span class="stat3-n" :class="item.tone">{{ item.count }}</span>
+            <span class="stat3-l">{{ item.label }}</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 出库类型 chips（带计数，对齐 dms-part-v1） -->
+      <div class="wms-chips po-chips">
+        <button
+          type="button"
+          class="wms-chip"
+          :class="{ active: !targetType }"
+          @click="changeType('')"
+        >
+          全部
+          <b class="chip-count wms-mono">{{ totalCount }}</b>
+        </button>
+        <button
+          v-for="(meta, code) in partOutTypeMap"
+          :key="code"
+          type="button"
+          class="wms-chip"
+          :class="{ active: targetType === code }"
+          @click="changeType(code)"
+        >
+          {{ meta.label }}
+          <b v-if="Number(moveTypeCounts[code]) > 0" class="chip-count wms-mono">
+            {{ Number(moveTypeCounts[code]) || 0 }}
+          </b>
+        </button>
+      </div>
+
       <div class="wms-search">
         <van-icon name="search" size="15" />
-        <input v-model="keyword" type="search" placeholder="搜索单据号 / 备件编号 / 名称" @keydown.enter="reload" />
+        <input
+          v-model="keyword"
+          type="search"
+          placeholder="搜索单据号 / 备件编号 / 名称"
+          @keyup.enter="applySearch"
+          @search="applySearch"
+        />
+        <button v-if="keyword" type="button" class="wms-search-clear" @click="clearSearch">
+          <van-icon name="clear" size="14" />
+        </button>
       </div>
 
       <div v-if="showFilter" class="wms-filter-panel">
@@ -30,6 +82,7 @@
             @click="changeType(code)"
           >
             {{ meta.label }}
+            <b class="chip-count wms-mono">{{ Number(moveTypeCounts[code]) || 0 }}</b>
           </button>
         </div>
       </div>
@@ -70,12 +123,12 @@
                 </span>
               </span>
               <span class="po-foot">
-                <span>
+                <span class="po-foot-left">
                   {{ row.receiver || '—' }}
                   <template v-if="row.supplierOrDept"> · {{ row.supplierOrDept }}</template>
                 </span>
                 <span class="sp" />
-                <span class="wms-mono">{{ row.operateDate || row.createTime?.slice(0, 10) || '—' }}</span>
+                <span class="po-foot-ref wms-mono">{{ footRight(row) }}</span>
               </span>
             </button>
           </div>
@@ -95,20 +148,69 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHeader from '@/components/base/PageHeader.vue'
 import AppState from '@/components/base/AppState.vue'
-import { listPartOuts, type PartOutRecord } from '@/api/dms'
+import { getPartOutTypeSummary, listPartOuts, type PartOutRecord } from '@/api/dms'
 import { usePagedList } from '@/composables/usePagedList'
-import { tonePalette } from '@/utils/tone'
+import { useKeywordSearch } from '@/composables/useKeywordSearch'
 import type { Tone } from '@/mock/workbench'
 import { dictOf, partOutTypeMap } from '../dict'
 
+/* 设计稿 dms-part-v1 状态标签配色（danger #E48375 / warning #DDA65C / success #5DBB8A / primary-lift #8CB6F0，底 14%） */
+const TAG_TONE_STYLE: Record<Tone, { color: string; background: string }> = {
+  primary: { color: 'var(--edop-color-primary-lift)', background: 'rgba(110, 159, 232, 0.14)' },
+  success: { color: 'var(--edop-color-success)', background: 'rgba(93, 187, 138, 0.14)' },
+  warning: { color: 'var(--edop-color-warning)', background: 'rgba(221, 166, 92, 0.14)' },
+  danger: { color: 'var(--edop-color-danger)', background: 'rgba(228, 131, 117, 0.14)' },
+  neutral: { color: 'var(--edop-text-2)', background: 'rgba(255, 255, 255, 0.08)' }
+}
+
 const router = useRouter()
-const keyword = ref('')
+const { keyword, search, sync: syncSearch, clear: clearSearch } = useKeywordSearch({
+  onSearch: () => reload()
+})
+
+function applySearch() {
+  search()
+}
+
 const targetType = ref('')
 const showFilter = ref(false)
+
+/* 出库类型汇总（stat3：计数可点筛选，2026-12-21） */
+const moveTypeCounts = ref<Record<string, number>>({})
+
+const stat3Items = computed(() =>
+  Object.entries(partOutTypeMap).map(([value, meta]) => ({
+    value,
+    label: meta.label,
+    tone: value === '1' ? 'p' : value === '3' ? 'd' : '',
+    count: Number(moveTypeCounts.value[value]) || 0
+  }))
+)
+
+const totalCount = computed(() =>
+  Object.values(moveTypeCounts.value).reduce((sum, count) => sum + (Number(count) || 0), 0)
+)
+
+/** 卡底右侧：关联工单号 / 核销原因 / 操作时间 */
+function footRight(row: PartOutRecord) {
+  if (row.refNo) return `关联 ${row.refNo}`
+  if (row.remark) return row.remark
+  return row.operateDate || row.createTime?.slice(0, 10) || '—'
+}
+
+function loadStat3() {
+  getPartOutTypeSummary()
+    .then((res) => {
+      moveTypeCounts.value = res.data || {}
+    })
+    .catch(() => {
+      // 汇总失败不影响列表
+    })
+}
 
 const { rows, loading, finished, refreshing, error, errorText, loaded, load, refresh, reload, retry } =
   usePagedList<PartOutRecord>({
@@ -121,15 +223,16 @@ const { rows, loading, finished, refreshing, error, errorText, loaded, load, ref
       })
   })
 
-watch([keyword, targetType], () => reload())
-
 function changeType(code: string) {
-  targetType.value = code
   showFilter.value = false
+  if (targetType.value === code) return
+  targetType.value = code
+  syncSearch()
+  reload()
 }
 
 function tagStyle(meta: { tone: Tone }) {
-  return { color: tonePalette[meta.tone].color, background: tonePalette[meta.tone].bg }
+  return TAG_TONE_STYLE[meta.tone]
 }
 
 function formatQty(value?: number | string) {
@@ -145,6 +248,7 @@ function unitLabel(unit?: string) {
 
 onMounted(() => {
   reload()
+  loadStat3()
 })
 </script>
 
@@ -153,7 +257,53 @@ onMounted(() => {
   margin-bottom: var(--edop-card-gap);
 }
 
-/* 类型 chips（对齐 dms-part-v1：26px 方角 chip） */
+/* 类型 chips（对齐 dms-part-v1：26px 方角 chip，带计数） */
+.po-chips .wms-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 9px;
+  gap: 3px;
+  font-size: var(--edop-font-sm);
+  line-height: 1;
+  color: var(--edop-text-2);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--edop-border-weak);
+  border-radius: var(--edop-radius-8);
+}
+
+.po-chips .wms-chip.active {
+  color: #fff;
+  background: rgba(110, 159, 232, 0.18);
+  border-color: rgba(110, 159, 232, 0.34);
+}
+
+.chip-count {
+  margin-left: 3px;
+  font-size: 10px;
+  opacity: 0.58;
+}
+
+.po-chips .wms-chip.active .chip-count {
+  color: var(--edop-color-primary-lift);
+  opacity: 1;
+}
+
+.po-foot-left {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.po-foot-ref {
+  flex: none;
+  max-width: 52%;
+  overflow: hidden;
+  color: var(--edop-text-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .wms-filter-panel .wms-chip {
   height: 26px;
   padding: 0 9px;
@@ -183,7 +333,7 @@ onMounted(() => {
   background: var(--edop-surface-1);
   border: 1px solid var(--edop-border);
   border-radius: var(--edop-radius-card);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   overflow: hidden;
   transition: background var(--edop-duration) var(--edop-ease);
 }
@@ -294,6 +444,76 @@ onMounted(() => {
   align-items: center;
   gap: 5px;
   border-radius: 999px;
-  box-shadow: 0 8px 22px rgba(64, 158, 255, 0.36);
+  box-shadow: 0 8px 22px rgba(110, 159, 232, 0.252);
+}
+
+/* 出库类型汇总（设计稿 .stat3：工单领用/调拨/报废/盘点调整） */
+.stat3-card {
+  overflow: hidden;
+  background: var(--edop-surface-1);
+  border: 1px solid var(--edop-border);
+  border-radius: var(--edop-radius-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.stat3 {
+  display: flex;
+  padding: 9px 0;
+}
+
+.stat3-i {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 0;
+  background: none;
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.stat3-i + .stat3-i::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 1px;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateY(-50%);
+}
+
+.stat3-i.on .stat3-l {
+  color: var(--edop-color-primary-lift);
+}
+
+.stat3-i:active {
+  opacity: 0.7;
+}
+
+.stat3-n {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--edop-text-on-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat3-n.p {
+  color: var(--edop-color-primary-lift);
+}
+
+.stat3-n.d {
+  color: var(--edop-color-danger);
+}
+
+.stat3-l {
+  font-size: 10px;
+  color: var(--edop-text-3);
+  line-height: 1.2;
+  white-space: nowrap;
 }
 </style>

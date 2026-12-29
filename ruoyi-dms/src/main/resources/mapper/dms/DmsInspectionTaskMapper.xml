@@ -108,6 +108,13 @@
         SELECT COUNT(*) FROM dms_inspection_task WHERE del_flag = '0'
     </select>
 
+    <!-- 统计已逾期未完成的点检任务数 -->
+    <select id="countOverdueTasks" resultType="int">
+        SELECT COUNT(*) FROM dms_inspection_task
+        WHERE del_flag = '0' AND task_status = '0'
+          AND plan_date IS NOT NULL AND plan_date &lt; CURDATE()
+    </select>
+
     <!-- 按状态统计点检任务数 -->
     <select id="countTaskByStatus" resultType="java.util.Map">
         SELECT task_status AS taskStatus, COUNT(*) AS cnt

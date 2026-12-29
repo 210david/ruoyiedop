@@ -79,6 +79,8 @@ async function handleLogout() {
 
 <style scoped lang="scss">
 .profile-page {
+  /* 曜石主题包：页面底为纯色 --edop-dark-bg（禁用光晕/网格） */
+  background: var(--edop-dark-bg);
   padding: calc(var(--edop-safe-area-top) + var(--edop-space-10)) var(--edop-page-x)
     calc(var(--edop-safe-area-bottom) + 64px);
 }
@@ -91,7 +93,7 @@ async function handleLogout() {
   line-height: 1.12;
   letter-spacing: 0.6px;
   color: var(--edop-text-1);
-  text-shadow: 0 1px 16px rgba(64, 158, 255, 0.28);
+  text-shadow: 0 1px 16px rgba(110, 159, 232, 0.28);
 }
 
 .page-sub {
@@ -103,23 +105,27 @@ async function handleLogout() {
 
 .head-rule {
   height: 1px;
-  margin: 9px 0 0;
+  margin: 9px 0 5px;
   background: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0),
-    rgba(255, 255, 255, 0.22) 12%,
-    rgba(255, 255, 255, 0.22) 88%,
+    var(--edop-border) 12%,
+    var(--edop-border) 88%,
     rgba(255, 255, 255, 0)
   );
 }
 
-/* 个人信息卡（对齐设计稿 .me-card） */
+/* 个人信息卡（对齐设计稿 .me-card；覆盖 edop-panel 为曜石卡面） */
 .profile-card {
   display: flex;
   align-items: center;
   gap: var(--edop-space-10);
   margin-top: var(--edop-section-gap);
   padding: 12px var(--edop-card-pad);
+  background: var(--edop-surface-1);
+  border: 1px solid var(--edop-border);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .avatar {
@@ -133,10 +139,10 @@ async function handleLogout() {
   font-weight: 600;
   letter-spacing: 0.5px;
   color: var(--edop-text-1);
-  background: linear-gradient(145deg, #5e9be0 0%, #2a5490 100%);
+  background: linear-gradient(145deg, #7fa6df 0%, #3c5f93 100%);
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 50%;
-  box-shadow: 0 4px 12px rgba(9, 16, 32, 0.35);
+  box-shadow: 0 4px 12px rgba(15, 20, 28, 0.35);
 }
 
 .avatar img {
@@ -180,14 +186,19 @@ async function handleLogout() {
   line-height: 20px;
   font-size: var(--edop-font-xs);
   color: var(--edop-color-primary-lift);
-  background: var(--edop-color-primary-soft);
-  border: 1px solid var(--edop-color-primary-line);
+  background: rgba(110, 159, 232, 0.14);
+  border: 1px solid rgba(110, 159, 232, 0.22);
   border-radius: 6px;
 }
 
 /* 卡头：g-bar + 标题（对齐设计稿 .card-head） */
 .info-panel {
   margin-top: var(--edop-card-gap);
+  background: var(--edop-surface-1);
+  border: 1px solid var(--edop-border);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  overflow: hidden;
 }
 
 .panel-head {
@@ -266,8 +277,8 @@ async function handleLogout() {
   font-size: var(--edop-font-base);
   font-weight: 500;
   color: var(--edop-color-danger);
-  background: rgba(245, 108, 108, 0.07);
-  border: 1px solid rgba(245, 108, 108, 0.32);
+  background: rgba(228, 131, 117, 0.07);
+  border: 1px solid rgba(228, 131, 117, 0.32);
   border-radius: var(--edop-radius-inner);
   cursor: pointer;
   transition:
@@ -276,7 +287,7 @@ async function handleLogout() {
 }
 
 .logout:active {
-  background: rgba(245, 108, 108, 0.14);
+  background: rgba(228, 131, 117, 0.14);
   transform: scale(0.98);
 }
 
@@ -285,6 +296,6 @@ async function handleLogout() {
   font-size: var(--edop-font-xs);
   line-height: 1.4;
   text-align: center;
-  color: var(--edop-text-on-dark-4);
+  color: rgba(255, 255, 255, 0.26);
 }
 </style>

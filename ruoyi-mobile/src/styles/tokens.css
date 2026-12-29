@@ -1,24 +1,25 @@
 /**
  * EDOP 移动端设计令牌
  * 所有业务样式统一引用 --edop-* 变量，禁止散落硬编码色值/间距/字号。
- * 颜色对齐 PC 端主色 #409EFF，保证同一平台视觉一致。
+ * 深色主题对齐曜石设计稿（design-preview/obsidian/*.html）：
+ * 底 #0F141C、卡 #1A222E、主色 #6E9FE8；语义色仍与 PC 端 Element 保持一致。
  */
 :root {
-  /* ========== 品牌色 ========== */
-  --edop-color-primary: #409eff;
-  --edop-color-primary-dark-2: #337ecc;
-  --edop-color-primary-light-3: #79bbff;
-  --edop-color-primary-light-5: #a0cfff;
-  --edop-color-primary-light-7: #c6e2ff;
-  --edop-color-primary-light-8: #d9ecff;
-  --edop-color-primary-light-9: #ecf5ff;
+  /* ========== 品牌色（对齐曜石设计稿 --brand #6E9FE8，明暗梯度按同比例混合派生） ========== */
+  --edop-color-primary: #6e9fe8;
+  --edop-color-primary-dark-2: #587fba;
+  --edop-color-primary-light-3: #99bcef;
+  --edop-color-primary-light-5: #b6cff3;
+  --edop-color-primary-light-7: #d3e2f8;
+  --edop-color-primary-light-8: #e1ebf8;
+  --edop-color-primary-light-9: #f0f4fe;
 
-  /* ========== 语义色 ========== */
-  --edop-color-success: #67c23a;
+  /* ========== 语义色（对齐曜石设计稿：success #5DBB8A / warning #DDA65C / danger #E48375） ========== */
+  --edop-color-success: #5dbb8a;
   --edop-color-success-light: #f0f9eb;
-  --edop-color-warning: #e6a23c;
+  --edop-color-warning: #dda65c;
   --edop-color-warning-light: #fdf6ec;
-  --edop-color-danger: #f56c6c;
+  --edop-color-danger: #e48375;
   --edop-color-danger-light: #fef0f0;
   --edop-color-info: #909399;
   --edop-color-info-light: #f4f4f5;
@@ -97,25 +98,25 @@
   --edop-ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
   --edop-ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
 
-  /* ========== 深色品牌主题（登录页与 App 主框架共用） ========== */
-  --edop-dark-bg: #091020;
-  --edop-dark-bg-2: #0d1830;
-  --edop-dark-surface: rgba(255, 255, 255, 0.045);
-  --edop-dark-surface-strong: rgba(255, 255, 255, 0.075);
-  --edop-dark-border: rgba(255, 255, 255, 0.08);
-  --edop-dark-border-weak: rgba(255, 255, 255, 0.06);
-  --edop-text-on-dark: #ffffff;
-  --edop-text-on-dark-2: rgba(255, 255, 255, 0.62);
-  --edop-text-on-dark-3: rgba(255, 255, 255, 0.42);
-  --edop-text-on-dark-4: rgba(255, 255, 255, 0.26);
+  /* ========== 深色品牌主题（对齐曜石设计稿 --bg/--surface/--text 令牌） ========== */
+  --edop-dark-bg: #0f141c;
+  --edop-dark-bg-2: #151c26;
+  --edop-dark-surface: #1a222e;
+  --edop-dark-surface-strong: #202a38;
+  --edop-dark-border: rgba(255, 255, 255, 0.075);
+  --edop-dark-border-weak: rgba(255, 255, 255, 0.05);
+  --edop-text-on-dark: #edf2f7;
+  --edop-text-on-dark-2: #a7b5c5;
+  --edop-text-on-dark-3: #718296;
+  --edop-text-on-dark-4: rgba(237, 242, 247, 0.26);
 
-  /* ========== 设计基线 V1（design-preview/*.html 统一令牌） ========== */
-  --edop-color-primary-soft: rgba(64, 158, 255, 0.12);
-  --edop-color-primary-line: rgba(64, 158, 255, 0.2);
-  --edop-color-primary-lift: #7cbdff;
-  --edop-surface-1: #141b2a;
-  --edop-surface-2: #1b2231;
-  --edop-surface-3: #262d3b;
+  /* ========== 设计基线 V1（对齐曜石设计稿 surface / brand 令牌） ========== */
+  --edop-color-primary-soft: rgba(110, 159, 232, 0.14);
+  --edop-color-primary-line: rgba(110, 159, 232, 0.28);
+  --edop-color-primary-lift: #8cb6f0;
+  --edop-surface-1: #1a222e;
+  --edop-surface-2: #202a38;
+  --edop-surface-3: #273343;
   --edop-border: var(--edop-dark-border);
   --edop-text-1: var(--edop-text-on-dark);
   --edop-text-2: var(--edop-text-on-dark-2);

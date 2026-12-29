@@ -126,4 +126,66 @@
         <foreach item="equipmentId" collection="array" open="(" separator="," close=")">#{equipmentId}</foreach>
     </delete>
 
+    <!-- 按设备状态分组计数（移动端台账页状态分布，2026-12-21） -->
+    <select id="countEquipmentByStatus" resultType="java.util.Map">
+        SELECT equipment_status AS status, COUNT(*) AS cnt
+        FROM dms_equipment
+        WHERE del_flag = '0'
+        GROUP BY equipment_status
+    </select>
+
+    <!-- 批量查询设备未闭环故障报修单的首建时间（order_type=0 故障报修；未闭环=0/1/2/3/7） -->
+    <select id="selectRepairOpenInfo" resultType="java.util.Map">
+        SELECT equipment_id AS equipmentId, MIN(create_time) AS firstCreateTime
+        FROM dms_work_order
+        WHERE del_flag = '0' AND order_type = '0'
+          AND order_status IN ('0', '1', '2', '3', '7')
+          AND equipment_id IN
+        <foreach item="id" collection="equipmentIds" open="(" separator="," close=")">#{id}</foreach>
+        GROUP BY equipment_id
+    </select>
+
+    <!-- 本月已完成点检任务（含路线设备集与结果 JSON） -->
+    <select id="selectMonthInspectionTasks" resultType="java.util.Map">
+        SELECT t.task_id AS taskId, t.complete_time AS completeTime,
+               r.equipment_ids AS equipmentIds, t.result_data AS resultData
+        FROM dms_inspection_task t
+        JOIN dms_inspection_route r ON t.route_id = r.route_id
+        WHERE t.task_status = '2' AND t.del_flag = '0'
+          AND t.complete_time &gt;= DATE_FORMAT(NOW(), '%Y-%m-01')
+    </select>
+
+    <!-- 最近已完成的点检任务（倒序，用于逐设备取最近一次结论） -->
+    <select id="selectRecentInspectionTasks" resultType="java.util.Map">
+        SELECT t.task_id AS taskId, t.complete_time AS completeTime,
+               r.equipment_ids AS equipmentIds, t.result_data AS resultData
+        FROM dms_inspection_task t
+        JOIN dms_inspection_route r ON t.route_id = r.route_id
+        WHERE t.task_status = '2' AND t.del_flag = '0'
+        ORDER BY t.complete_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 批量查设备状态与更新时间（停机3/报废5 的停用天数按 update_time 近似） -->
+    <select id="selectEquipmentStatusInfo" resultType="java.util.Map">
+        SELECT equipment_id AS equipmentId, equipment_status AS status, update_time AS updateTime
+        FROM dms_equipment
+        WHERE del_flag = '0' AND equipment_status IN ('3', '5')
+          AND equipment_id IN
+        <foreach item="id" collection="equipmentIds" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <!-- 单设备履历计数：点检(已完成任务)/保养(PM 工单)/维修(故障报修工单) -->
+    <select id="selectEquipmentHistCounts" parameterType="Long" resultType="java.util.Map">
+        SELECT
+            (SELECT COUNT(*) FROM dms_inspection_task t
+                JOIN dms_inspection_route r ON t.route_id = r.route_id
+                WHERE t.task_status = '2' AND t.del_flag = '0'
+                  AND FIND_IN_SET(#{equipmentId}, REPLACE(REPLACE(REPLACE(IFNULL(r.equipment_ids, ''), '[', ''), ']', ''), ' ', ''))) AS inspectionCount,
+            (SELECT COUNT(*) FROM dms_work_order
+                WHERE del_flag = '0' AND equipment_id = #{equipmentId} AND order_type = '1') AS pmCount,
+            (SELECT COUNT(*) FROM dms_work_order
+                WHERE del_flag = '0' AND equipment_id = #{equipmentId} AND order_type = '0') AS repairCount
+    </select>
+
 </mapper>

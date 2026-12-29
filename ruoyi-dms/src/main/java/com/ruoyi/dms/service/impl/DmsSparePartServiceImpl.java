@@ -373,4 +373,40 @@ public class DmsSparePartServiceImpl implements IDmsSparePartService
     {
         return dmsSparePartMapper.selectStockAlertList(sparePart);
     }
+
+    /* ==================== 移动端统计接口（2026-12-21） ==================== */
+
+    /** 出库记录按类型计数：{moveType: cnt} */
+    @Override
+    public Map<String, Object> countRecordByMoveType()
+    {
+        Map<String, Object> result = new HashMap<>();
+        List<Map<String, Object>> rows = dmsSparePartRecordMapper.countByMoveType();
+        if (rows != null)
+        {
+            for (Map<String, Object> row : rows)
+            {
+                String moveType = row.get("moveType") == null ? "-" : String.valueOf(row.get("moveType"));
+                result.put(moveType, row.get("cnt"));
+            }
+        }
+        return result;
+    }
+
+    /** 备件按类型计数：{partType: cnt} */
+    @Override
+    public Map<String, Object> countByPartType()
+    {
+        Map<String, Object> result = new HashMap<>();
+        List<Map<String, Object>> rows = dmsSparePartMapper.countByPartType();
+        if (rows != null)
+        {
+            for (Map<String, Object> row : rows)
+            {
+                String partType = row.get("partType") == null ? "-" : String.valueOf(row.get("partType"));
+                result.put(partType, row.get("cnt"));
+            }
+        }
+        return result;
+    }
 }

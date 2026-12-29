@@ -83,9 +83,11 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type Sortable from 'sortablejs'
 import PageHeader from '@/components/base/PageHeader.vue'
 import useFavoritesStore from '@/store/modules/favorites'
+import useAppModulesStore from '@/store/modules/appModules'
 import { favoriteCandidateApps, findApp } from '@/config/apps'
 
 const favoritesStore = useFavoritesStore()
+const appModulesStore = useAppModulesStore()
 
 const manualMode = computed(() => favoritesStore.orderMode === 'manual')
 
@@ -173,7 +175,10 @@ const displayList = computed(() => {
   const favorites = favoritesStore.sortedFavoriteKeys
     .map((key) => findApp(key))
     .filter((app): app is NonNullable<typeof app> => !!app)
-  const rest = favoriteCandidateApps.filter((app) => !favoritesStore.isFavorite(app.key))
+    .filter((app) => appModulesStore.isAppEnabled(app.key))
+  const rest = favoriteCandidateApps
+    .filter((app) => !favoritesStore.isFavorite(app.key))
+    .filter((app) => appModulesStore.isAppEnabled(app.key))
   return [...favorites, ...rest]
 })
 </script>
@@ -189,11 +194,17 @@ const displayList = computed(() => {
 }
 
 .mode-row {
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--edop-space-12);
   padding: var(--edop-card-pad);
+  /* 曜石卡面（覆盖 .edop-panel）：纯色 surface-1 + 14px 圆角 + inset 高光（向 apps-v1 .card 对齐） */
+  background: var(--edop-surface-1);
+  border: 1px solid var(--edop-border);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .mode-head {
@@ -236,7 +247,7 @@ const displayList = computed(() => {
   padding: 6px 10px;
   font-family: inherit;
   font-size: var(--edop-font-size-12);
-  color: var(--edop-text-3);
+  color: var(--edop-text-2);
   background: none;
   border: none;
   border-radius: 6px;
@@ -244,7 +255,7 @@ const displayList = computed(() => {
 }
 
 .mode-btn.active {
-  color: var(--edop-text-1);
+  color: var(--edop-color-primary-lift);
   background: var(--edop-color-primary-soft);
 }
 
@@ -279,7 +290,13 @@ const displayList = computed(() => {
 }
 
 .app-list {
+  overflow: hidden;
   padding-bottom: var(--edop-card-gap);
+  /* 曜石卡面（覆盖 .edop-panel）：与上方「排序方式」卡同卡面 */
+  background: var(--edop-surface-1);
+  border: 1px solid var(--edop-border);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 /* 44px 行高 + ::before 内缩分隔线（对齐设计稿 .info-row） */
@@ -365,11 +382,11 @@ const displayList = computed(() => {
 
 .app-row.drag-ghost {
   opacity: 0.4;
-  background: rgba(64, 158, 255, 0.06);
+  background: rgba(110, 159, 232, 0.06);
 }
 
 .star-btn.active {
-  color: var(--edop-color-warning);
+  color: #dda65c;
 }
 
 .scope-note {

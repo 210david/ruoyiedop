@@ -1,4 +1,7 @@
 package com.ruoyi.dms.service.impl;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.ArrayList;
@@ -7,6 +10,9 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.SecurityUtils;
@@ -354,5 +360,282 @@ public class DmsEquipmentServiceImpl implements IDmsEquipmentService
             }
         }
         return null;
+    }
+
+    /* ==================== 移动端统计接口（2026-12-21） ==================== */
+
+    /** 设备状态分布计数：{status: cnt}，无状态记录归入 "-" */
+    @Override
+    public Map<String, Object> countByStatus()
+    {
+        Map<String, Object> result = new HashMap<>();
+        List<Map<String, Object>> rows = dmsEquipmentMapper.countEquipmentByStatus();
+        if (rows != null)
+        {
+            for (Map<String, Object> row : rows)
+            {
+                String status = row.get("status") == null ? "-" : String.valueOf(row.get("status"));
+                result.put(status, row.get("cnt"));
+            }
+        }
+        return result;
+    }
+
+    /** 单条点检结果解析：设备在任务里是否存在异常项（resultData.devices[].items[].abnormal） */
+    private boolean parseDeviceAbnormal(String resultData, Long equipmentId)
+    {
+        if (StringUtils.isEmpty(resultData) || equipmentId == null)
+        {
+            return false;
+        }
+        try
+        {
+            Object parsed = JSON.parse(resultData);
+            if (parsed instanceof JSONObject)
+            {
+                JSONArray devices = ((JSONObject) parsed).getJSONArray("devices");
+                if (devices != null)
+                {
+                    for (int d = 0; d < devices.size(); d++)
+                    {
+                        JSONObject dev = devices.getJSONObject(d);
+                        if (!equipmentId.toString().equals(String.valueOf(dev.getLong("equipmentId"))))
+                        {
+                            continue;
+                        }
+                        JSONArray items = dev.getJSONArray("items");
+                        if (items != null)
+                        {
+                            for (int i = 0; i < items.size(); i++)
+                            {
+                                JSONObject item = items.getJSONObject(i);
+                                if (item.getBooleanValue("abnormal") || "abnormal".equals(item.getString("result")))
+                                {
+                                    return true;
+                                }
+                            }
+                        }
+                        // 该设备在任务中存在但无异常项
+                        return false;
+                    }
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            // 解析失败按无异常处理，不影响主流程
+        }
+        return false;
+    }
+
+    /** 设备 ID 是否在路线设备集（逗号分隔）内 */
+    private boolean routeContainsEquipment(String equipmentIds, Long equipmentId)
+    {
+        if (StringUtils.isEmpty(equipmentIds) || equipmentId == null)
+        {
+            return false;
+        }
+        String cleaned = equipmentIds.replace("[", "").replace("]", "").replace(" ", "");
+        for (String id : cleaned.split(","))
+        {
+            if (id.trim().equals(equipmentId.toString()))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 统一将 Map 中的时间值（Date/Timestamp/LocalDateTime/LocalDate/字符串）转为 LocalDate */
+    private LocalDate toLocalDate(Object val)
+    {
+        if (val == null)
+        {
+            return null;
+        }
+        if (val instanceof java.sql.Date && !(val instanceof java.sql.Timestamp))
+        {
+            return ((java.sql.Date) val).toLocalDate();
+        }
+        if (val instanceof java.sql.Timestamp)
+        {
+            return ((java.sql.Timestamp) val).toLocalDateTime().toLocalDate();
+        }
+        if (val instanceof Date)
+        {
+            return ((Date) val).toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+        }
+        if (val instanceof java.time.LocalDateTime)
+        {
+            return ((java.time.LocalDateTime) val).toLocalDate();
+        }
+        if (val instanceof LocalDate)
+        {
+            return (LocalDate) val;
+        }
+        String text = String.valueOf(val).trim();
+        if (text.length() >= 10)
+        {
+            try
+            {
+                return LocalDate.parse(text.substring(0, 10));
+            }
+            catch (Exception ignore)
+            {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /** 批量设备卡底提示：报修未闭环天数 / 本月点检次数 / 最近一次点检日期与结论 */
+    @Override
+    public Map<Long, Map<String, Object>> selectCardHints(List<Long> equipmentIds)
+    {
+        Map<Long, Map<String, Object>> result = new HashMap<>();
+        if (equipmentIds == null || equipmentIds.isEmpty())
+        {
+            return result;
+        }
+        for (Long id : equipmentIds)
+        {
+            Map<String, Object> hint = new HashMap<>();
+            hint.put("repairOpenDays", 0);
+            hint.put("monthInspectionCount", 0);
+            hint.put("lastInspectionDate", null);
+            hint.put("lastInspectionAbnormal", null);
+            hint.put("stoppedDays", 0);
+            result.put(id, hint);
+        }
+        // 1. 未闭环报修：最早一张未闭环单据距今天数
+        List<Map<String, Object>> repairs = dmsEquipmentMapper.selectRepairOpenInfo(equipmentIds);
+        if (repairs != null)
+        {
+            LocalDate today = LocalDate.now();
+            for (Map<String, Object> row : repairs)
+            {
+                Object idVal = row.get("equipmentId");
+                if (idVal == null)
+                {
+                    continue;
+                }
+                LocalDate firstDate = toLocalDate(row.get("firstCreateTime"));
+                if (firstDate == null)
+                {
+                    continue;
+                }
+                Long equipmentId = Long.valueOf(String.valueOf(idVal));
+                long days = java.time.temporal.ChronoUnit.DAYS.between(firstDate, today);
+                Map<String, Object> hint = result.get(equipmentId);
+                if (hint != null)
+                {
+                    hint.put("repairOpenDays", Math.max(days, 1));
+                }
+            }
+        }
+        // 1.5 停用天数：停机(3)/报废(5) 设备按 update_time 近似（台账表未存状态变更时间）
+        List<Map<String, Object>> statusRows = dmsEquipmentMapper.selectEquipmentStatusInfo(equipmentIds);
+        if (statusRows != null)
+        {
+            LocalDate today = LocalDate.now();
+            for (Map<String, Object> row : statusRows)
+            {
+                Object idVal = row.get("equipmentId");
+                if (idVal == null)
+                {
+                    continue;
+                }
+                Long equipmentId = Long.valueOf(String.valueOf(idVal));
+                LocalDate updateDate = toLocalDate(row.get("updateTime"));
+                if (updateDate == null)
+                {
+                    continue;
+                }
+                long days = java.time.temporal.ChronoUnit.DAYS.between(updateDate, today);
+                Map<String, Object> hint = result.get(equipmentId);
+                if (hint != null)
+                {
+                    hint.put("stoppedDays", Math.max(days, 0));
+                }
+            }
+        }
+        // 2. 本月点检次数（按路线设备集匹配）
+        List<Map<String, Object>> monthTasks = dmsEquipmentMapper.selectMonthInspectionTasks();
+        if (monthTasks != null)
+        {
+            for (Map<String, Object> task : monthTasks)
+            {
+                String ids = task.get("equipmentIds") == null ? null : String.valueOf(task.get("equipmentIds"));
+                for (Long id : equipmentIds)
+                {
+                    if (routeContainsEquipment(ids, id))
+                    {
+                        Map<String, Object> hint = result.get(id);
+                        if (hint != null)
+                        {
+                            hint.put("monthInspectionCount",
+                                    ((Number) hint.getOrDefault("monthInspectionCount", 0)).intValue() + 1);
+                        }
+                    }
+                }
+            }
+        }
+        // 3. 最近一次点检结论（最近 300 条已完成任务内逐设备取首条命中）
+        List<Map<String, Object>> recentTasks = dmsEquipmentMapper.selectRecentInspectionTasks(300);
+        if (recentTasks != null)
+        {
+            java.util.Set<Long> resolved = new java.util.HashSet<>();
+            for (Map<String, Object> task : recentTasks)
+            {
+                String ids = task.get("equipmentIds") == null ? null : String.valueOf(task.get("equipmentIds"));
+                LocalDate completeDate = toLocalDate(task.get("completeTime"));
+                if (completeDate == null)
+                {
+                    continue;
+                }
+                String dateText = java.time.format.DateTimeFormatter.ofPattern("MM-dd")
+                        .format(completeDate);
+                for (Long id : equipmentIds)
+                {
+                    if (resolved.contains(id) || !routeContainsEquipment(ids, id))
+                    {
+                        continue;
+                    }
+                    Boolean abnormal = parseDeviceAbnormal(
+                            task.get("resultData") == null ? null : String.valueOf(task.get("resultData")), id);
+                    Map<String, Object> hint = result.get(id);
+                    if (hint != null)
+                    {
+                        hint.put("lastInspectionDate", dateText);
+                        hint.put("lastInspectionAbnormal", abnormal);
+                    }
+                    resolved.add(id);
+                }
+            }
+        }
+        return result;
+    }
+
+    /** 单设备履历计数：点检/保养/维修 */
+    @Override
+    public Map<String, Object> selectHistCounts(Long equipmentId)
+    {
+        if (equipmentId == null)
+        {
+            Map<String, Object> empty = new HashMap<>();
+            empty.put("inspectionCount", 0);
+            empty.put("pmCount", 0);
+            empty.put("repairCount", 0);
+            return empty;
+        }
+        Map<String, Object> counts = dmsEquipmentMapper.selectEquipmentHistCounts(equipmentId);
+        if (counts == null)
+        {
+            counts = new HashMap<>();
+            counts.put("inspectionCount", 0);
+            counts.put("pmCount", 0);
+            counts.put("repairCount", 0);
+        }
+        return counts;
     }
 }

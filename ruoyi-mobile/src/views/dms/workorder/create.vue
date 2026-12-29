@@ -1,6 +1,15 @@
 <template>
-  <div class="wms-page edop-dark-page has-action">
-    <PageHeader title="故障报修" subtitle="提交后进入待派工" fallback="/dms/workorder" />
+  <div class="wms-page edop-dark-page has-action workorder-create">
+    <header class="nav-bar">
+      <button type="button" class="nav-back" aria-label="返回" @click="goBack">
+        <TileIcon name="i-back" />
+      </button>
+      <h1 class="nav-title">故障报修</h1>
+      <button type="button" class="nav-act" @click="router.push('/dms/workorder')">
+        <TileIcon name="i-record" />
+        历史工单
+      </button>
+    </header>
 
     <div class="wms-content">
       <!-- 报修设备 -->
@@ -72,6 +81,18 @@
             placeholder="描述故障现象、发生时间与影响范围"
           />
         </div>
+        <!-- 快捷短语（设计稿 dms-workorder-create-v1 .quick） -->
+        <div class="quick">
+          <button
+            v-for="phrase in QUICK_PHRASES"
+            :key="phrase"
+            type="button"
+            class="quick-chip"
+            @click="appendPhrase(phrase)"
+          >
+            {{ phrase }}
+          </button>
+        </div>
         <div class="desc-meta">
           <span class="desc-count wms-mono">{{ faultDescription.length }} / 500</span>
         </div>
@@ -81,8 +102,21 @@
             v-model="remark"
             rows="2"
             maxlength="200"
-            placeholder="选填"
+            placeholder="选填，如停机时长或影响范围"
           />
+        </div>
+      </section>
+
+      <!-- 现场照片 -->
+      <section class="card edop-panel">
+        <div class="panel-head">
+          <span class="g-bar" />
+          <h2>现场照片</h2>
+          <span class="head-spacer" />
+          <span class="head-note">选填 · 最多 6 张</span>
+        </div>
+        <div class="shots">
+          <AttachUpload v-model="photoUrls" :image-only="true" :limit="6" />
         </div>
       </section>
 
@@ -96,18 +130,19 @@
         </div>
         <div class="auto">
           <div class="auto-row">
-            <span>报修类型</span>
-            <span class="v">
-              <span class="wms-tag" :style="tagStyle({ tone: 'danger' })">故障报修</span>
-            </span>
-          </div>
-          <div class="auto-row">
             <span>报修人</span>
-            <span class="v">{{ userStore.nickName || userStore.name || '-' }}</span>
+            <span class="v">
+              {{ reporterText }}
+              <template v-if="userStore.deptName"> · {{ userStore.deptName }}</template>
+            </span>
           </div>
           <div class="auto-row">
             <span>报修时间</span>
             <span class="v">{{ reportTime }}</span>
+          </div>
+          <div v-if="equipmentStatusText" class="auto-row">
+            <span>设备状态</span>
+            <span class="v" :class="{ danger: equipmentStatusDanger }">{{ equipmentStatusText }}</span>
           </div>
         </div>
       </section>
@@ -141,16 +176,15 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { showToast } from 'vant'
-import PageHeader from '@/components/base/PageHeader.vue'
+import TileIcon from '@/components/base/TileIcon.vue'
+import AttachUpload from '@/components/AttachUpload.vue'
 import OptionSheet from '@/views/wms/components/OptionSheet.vue'
 import type { SheetOption } from '@/views/wms/dict'
 import { addWorkOrder, listEquipment, type DmsEquipment } from '@/api/dms'
 import useUserStore from '@/store/modules/user'
-import { tonePalette } from '@/utils/tone'
-import type { Tone } from '@/mock/workbench'
 import { dictOf, equipmentStatusMap } from '../dict'
 
 interface SelectedEquipment {
@@ -158,6 +192,7 @@ interface SelectedEquipment {
   equipmentCode: string
   equipmentName: string
   installLocation?: string
+  equipmentStatus?: string
 }
 
 const route = useRoute()
@@ -175,6 +210,29 @@ const equipment = ref<SelectedEquipment | null>(null)
 const priority = ref('2')
 const faultDescription = ref('')
 const remark = ref('')
+const photoUrls = ref('')
+
+/* 快捷短语（设计稿 .quick：常见故障描述，点击追加） */
+const QUICK_PHRASES = ['温度异常', '异响', '漏油 / 渗漏', '无法启动', '压力不足']
+
+const reporterText = computed(() => userStore.nickName || userStore.name || '-')
+
+const equipmentStatusText = computed(() => {
+  const status = equipment.value?.equipmentStatus
+  if (!status) return ''
+  const label = dictOf(equipmentStatusMap, status).label
+  return ['2', '3', '4'].includes(String(status)) ? `${label} · 已停机` : label
+})
+
+const equipmentStatusDanger = computed(() =>
+  ['2', '3', '4'].includes(String(equipment.value?.equipmentStatus || ''))
+)
+
+function appendPhrase(phrase: string) {
+  faultDescription.value = faultDescription.value
+    ? `${faultDescription.value}；${phrase}`
+    : phrase
+}
 const submitting = ref(false)
 const reportTime = ref(formatDateTime(new Date()))
 
@@ -182,9 +240,15 @@ const showEquipmentSheet = ref(false)
 const equipmentLoading = ref(false)
 const equipmentOptions = ref<SheetOption[]>([])
 
-function tagStyle(meta: { tone: Tone }) {
-  return { color: tonePalette[meta.tone].color, background: tonePalette[meta.tone].bg }
+function goBack() {
+  const state = window.history.state as { back?: string } | null
+  if (state?.back) {
+    router.back()
+  } else {
+    router.replace('/dms/workorder')
+  }
 }
+
 function formatDateTime(date: Date) {
   const pad = (value: number) => String(value).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(
@@ -197,7 +261,8 @@ function toSelected(row: DmsEquipment): SelectedEquipment {
     equipmentId: row.equipmentId,
     equipmentCode: row.equipmentCode,
     equipmentName: row.equipmentName,
-    installLocation: row.installLocation
+    installLocation: row.installLocation,
+    equipmentStatus: row.equipmentStatus
   }
 }
 
@@ -262,6 +327,7 @@ async function submit() {
       equipmentCode: equipment.value.equipmentCode,
       equipmentName: equipment.value.equipmentName,
       faultDescription: faultDescription.value.trim(),
+      photoUrls: photoUrls.value || undefined,
       reporterId: Number(userStore.userId) || undefined,
       reporterName: userStore.nickName || userStore.name || undefined,
       reportTime: formatDateTime(new Date()),
@@ -300,20 +366,125 @@ onMounted(async () => {
   padding-bottom: calc(var(--edop-safe-area-bottom) + 96px);
 }
 
-/* 卡片（对齐 dms-workorder-create-v1：surface-1 + 16px 圆角 + inset 高光） */
+.workorder-create {
+  background: var(--edop-dark-bg);
+}
+
+/* 页头：返回 + 居中标题 + 历史工单（对齐 dms-workorder-create-v1） */
+.nav-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: calc(var(--edop-safe-area-top) + 5px) var(--edop-page-x) 5px;
+  background: rgba(15, 20, 28, 0.94);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.nav-back {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-left: -4px;
+  color: #fff;
+  background: none;
+  border: none;
+  border-radius: 10px;
+}
+
+.nav-back :deep(svg) {
+  width: 20px;
+  height: 20px;
+}
+
+.nav-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 34px;
+  color: #fff;
+  text-align: center;
+  letter-spacing: 0.3px;
+}
+
+.nav-act {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  margin-right: -2px;
+  padding: 0 8px 0 6px;
+  font-family: inherit;
+  font-size: var(--edop-font-sm);
+  color: var(--edop-color-primary-lift);
+  background: rgba(110, 159, 232, 0.1);
+  border: 1px solid rgba(110, 159, 232, 0.2);
+  border-radius: 9px;
+}
+
+.nav-act :deep(svg) {
+  width: 13px;
+  height: 13px;
+}
+
+/* 快捷短语 chips（设计稿 .quick） */
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 var(--edop-card-pad);
+  margin-top: var(--edop-space-8);
+}
+
+.quick-chip {
+  height: 24px;
+  padding: 0 9px;
+  font-family: inherit;
+  font-size: var(--edop-font-xs);
+  color: var(--edop-text-2);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--edop-border);
+  border-radius: 999px;
+  transition: all var(--edop-duration) var(--edop-ease);
+}
+
+.quick-chip:active {
+  color: var(--edop-color-primary-lift);
+  background: var(--edop-color-primary-soft);
+  border-color: var(--edop-color-primary-line);
+}
+
+/* 现场照片（设计稿 .shots） */
+.shots {
+  padding: 8px var(--edop-card-pad);
+}
+
+.auto-row .v.danger {
+  color: #f3b8ad;
+}
+
+/* 卡片（对齐 dms-workorder-create-v1：surface-1 + 14px 圆角 + inset 高光） */
 .card {
   overflow: hidden;
   background: var(--edop-surface-1);
   border: 1px solid var(--edop-border);
   border-radius: var(--edop-radius-card);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .panel-head {
   display: flex;
   align-items: center;
-  gap: var(--edop-card-gap);
-  padding: 8px var(--edop-card-pad);
+  gap: 5px;
+  padding: 7px var(--edop-card-pad);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
@@ -335,7 +506,7 @@ onMounted(async () => {
 
 .panel-head h2 {
   margin: 0;
-  font-size: var(--edop-font-md);
+  font-size: var(--edop-font-sm);
   font-weight: 500;
   line-height: 1.2;
   color: #fff;
@@ -379,8 +550,8 @@ onMounted(async () => {
   width: 32px;
   height: 32px;
   color: var(--edop-color-danger);
-  background: rgba(245, 108, 108, 0.1);
-  border: 1px solid rgba(245, 108, 108, 0.2);
+  background: rgba(228, 131, 117, 0.1);
+  border: 1px solid rgba(228, 131, 117, 0.2);
   border-radius: 9px;
 }
 
@@ -467,15 +638,15 @@ onMounted(async () => {
 }
 
 .pri-i.on[data-p='0'] {
-  color: #ffb4b4;
-  background: rgba(245, 108, 108, 0.14);
-  border-color: rgba(245, 108, 108, 0.3);
+  color: #f3b8ad;
+  background: rgba(228, 131, 117, 0.14);
+  border-color: rgba(228, 131, 117, 0.3);
 }
 
 .pri-i.on[data-p='1'] {
-  color: #ffd8a6;
-  background: rgba(230, 162, 60, 0.14);
-  border-color: rgba(230, 162, 60, 0.3);
+  color: #f0cfa8;
+  background: rgba(221, 166, 92, 0.14);
+  border-color: rgba(221, 166, 92, 0.3);
 }
 
 /* 故障描述 / 备注 */
@@ -505,12 +676,13 @@ onMounted(async () => {
 
 .desc textarea:focus,
 .remark textarea:focus {
-  border-color: rgba(64, 158, 255, 0.5);
+  border-color: var(--edop-color-primary-line);
 }
 
 .desc-meta {
   display: flex;
   align-items: center;
+  margin-top: 5px;
   padding: 0 var(--edop-card-pad);
 }
 
@@ -580,9 +752,9 @@ onMounted(async () => {
   z-index: 30;
   display: flex;
   align-items: center;
-  gap: var(--edop-space-12);
+  gap: 8px;
   padding: 9px var(--edop-page-x) calc(var(--edop-safe-area-bottom) + 22px);
-  background: rgba(9, 16, 32, 0.94);
+  background: rgba(15, 20, 28, 0.94);
   border-top: 1px solid rgba(255, 255, 255, 0.07);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);

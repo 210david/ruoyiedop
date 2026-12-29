@@ -9,7 +9,7 @@
         <button
           type="button"
           class="wms-filter-btn"
-          :class="{ active: showFilter || !!filterWarehouse }"
+          :class="{ active: showFilter || hasActiveFilter }"
           @click="toggleFilter"
         >
           <van-icon name="filter-o" size="14" />
@@ -19,7 +19,16 @@
     </PageHeader>
 
     <div class="wms-content">
+      <!-- 筛选面板：与库存查询统一为「字段行 + 重置/查询」样式 -->
       <div v-if="showFilter" class="wms-filter-panel">
+        <label class="wms-field">
+          <span>物料编码</span>
+          <input v-model="filterForm.materialCode" type="search" placeholder="物料编码关键字" />
+        </label>
+        <label class="wms-field">
+          <span>物料名称</span>
+          <input v-model="filterForm.materialName" type="search" placeholder="物料名称关键字" />
+        </label>
         <button type="button" class="wms-field" @click="warehouseOpen = true">
           <span>仓库</span>
           <span class="wms-field-value" :class="{ placeholder: !filterWarehouse }">
@@ -27,6 +36,10 @@
           </span>
           <van-icon name="arrow" size="12" />
         </button>
+        <div class="wms-filter-actions">
+          <button type="button" class="wms-btn" @click="resetFilter">重置</button>
+          <button type="button" class="wms-btn primary" @click="applyFilter">查询</button>
+        </div>
       </div>
 
       <div class="wms-chips">
@@ -39,6 +52,7 @@
           @click="changeType(option.value)"
         >
           {{ option.label }}
+          <span class="chip-count">{{ chipCount(option.value) }}</span>
         </button>
       </div>
 
@@ -69,7 +83,12 @@
                 <template v-if="row.specModel"> · {{ row.specModel }}</template>
               </span>
               <span class="alert-metrics">
-                <span v-for="metric in metrics(row)" :key="metric.label" class="alert-metric">
+                <span
+                  v-for="metric in metrics(row)"
+                  :key="metric.label"
+                  class="alert-metric"
+                  :class="metric.tone ? `is-${metric.tone}` : ''"
+                >
                   <span>{{ metric.label }}</span>
                   <b>{{ metric.value }}</b>
                 </span>
@@ -115,12 +134,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/base/PageHeader.vue'
 import AppState from '@/components/base/AppState.vue'
 import OptionSheet from '../components/OptionSheet.vue'
 import {
+  getStockAlertSummary,
   listStockAlerts,
   listWarehouseOptions,
   type WmsStockAlert,
@@ -135,7 +155,6 @@ import {
   type SheetOption
 } from '../dict'
 import { usePagedList } from '@/composables/usePagedList'
-import { tonePalette } from '@/utils/tone'
 
 const route = useRoute()
 const router = useRouter()
@@ -145,10 +164,47 @@ const queryType = String(route.query.type || '')
 const type = ref(allowedTypes.includes(queryType) ? queryType : '')
 
 const showFilter = ref(false)
+// 筛选草稿（点击「查询」后生效）与已应用条件
+const filterForm = reactive({
+  materialCode: '',
+  materialName: ''
+})
 const filterWarehouse = ref<WmsWarehouseInfo | null>(null)
+const appliedFilter = reactive({
+  materialCode: '',
+  materialName: '',
+  warehouseId: undefined as number | undefined
+})
+const hasActiveFilter = computed(
+  () => !!(appliedFilter.materialCode || appliedFilter.materialName || appliedFilter.warehouseId)
+)
 const warehouses = ref<WmsWarehouseInfo[]>([])
 const warehouseLoading = ref(false)
 const warehouseOpen = ref(false)
+
+// 分类计数（对齐 wms-alert-v1：chips 带计数，与首页口径一致）
+const alertSummary = ref<Record<string, number>>({})
+const summaryTotal = computed(() =>
+  Object.values(alertSummary.value).reduce((sum, count) => sum + count, 0)
+)
+
+async function loadAlertSummary() {
+  try {
+    const res = await getStockAlertSummary({ suppressError: true })
+    const map: Record<string, number> = {}
+    ;(res.data || []).forEach((item) => {
+      map[item.alertType] = Number(item.count) || 0
+    })
+    alertSummary.value = map
+  } catch {
+    alertSummary.value = {}
+  }
+}
+
+function chipCount(value: string) {
+  if (!value) return summaryTotal.value
+  return alertSummary.value[value] || 0
+}
 
 const warehouseOptions = computed<SheetOption[]>(() =>
   warehouses.value.map((item) => ({
@@ -176,10 +232,12 @@ const {
   fetch: (query) => {
     const params: Record<string, string> = {}
     if (type.value) params.alertType = type.value
+    if (appliedFilter.materialCode) params.materialCode = appliedFilter.materialCode
+    if (appliedFilter.materialName) params.materialName = appliedFilter.materialName
     return listStockAlerts({
       ...query,
       ...params,
-      ...(filterWarehouse.value ? { warehouseId: filterWarehouse.value.warehouseId } : {})
+      ...(appliedFilter.warehouseId ? { warehouseId: appliedFilter.warehouseId } : {})
     })
   }
 })
@@ -204,6 +262,23 @@ function toggleFilter() {
 function onWarehouseSelect(option: SheetOption) {
   filterWarehouse.value =
     warehouses.value.find((item) => item.warehouseId === Number(option.id)) || null
+}
+
+function applyFilter() {
+  appliedFilter.materialCode = filterForm.materialCode.trim()
+  appliedFilter.materialName = filterForm.materialName.trim()
+  appliedFilter.warehouseId = filterWarehouse.value?.warehouseId
+  showFilter.value = false
+  reload()
+}
+
+function resetFilter() {
+  filterForm.materialCode = ''
+  filterForm.materialName = ''
+  filterWarehouse.value = null
+  appliedFilter.materialCode = ''
+  appliedFilter.materialName = ''
+  appliedFilter.warehouseId = undefined
   reload()
 }
 
@@ -211,8 +286,18 @@ function alertMeta(code: string) {
   return dictOf(alertTypeMap, code)
 }
 
+// 曜石语义标签色（与设计稿 tag 底 14% 口径一致）
+const obsidianTagPalette: Record<string, { color: string; background: string }> = {
+  danger: { color: '#E48375', background: 'rgba(228, 131, 117, 0.14)' },
+  warning: { color: '#DDA65C', background: 'rgba(221, 166, 92, 0.14)' },
+  success: { color: '#5DBB8A', background: 'rgba(93, 187, 138, 0.14)' },
+  primary: { color: '#8CB6F0', background: 'rgba(110, 159, 232, 0.14)' },
+  neutral: { color: 'rgba(255, 255, 255, 0.62)', background: 'rgba(255, 255, 255, 0.08)' }
+}
+
 function tagStyle(meta: DictMeta) {
-  return { color: tonePalette[meta.tone].color, background: tonePalette[meta.tone].bg }
+  const hit = obsidianTagPalette[meta.tone] || obsidianTagPalette.neutral
+  return { color: hit.color, background: hit.background }
 }
 
 function formatQty(value?: number | string) {
@@ -231,13 +316,13 @@ function expiryText(days?: number) {
   return days < 0 ? `已过期 ${Math.abs(days)} 天` : `剩 ${days} 天`
 }
 
-function metrics(row: WmsStockAlert) {
+function metrics(row: WmsStockAlert): Array<{ label: string; value: string; tone?: string }> {
   if (row.alertType === 'low_stock') {
     const gap = Number(row.safetyStockMin) - Number(row.qty)
     return [
       { label: '库存数量', value: formatQtyUnit(row.qty, row.unit) },
       { label: '安全下限', value: formatQtyUnit(row.safetyStockMin, row.unit) },
-      { label: '缺口', value: formatQtyUnit(gap, row.unit) }
+      { label: '缺口', value: formatQtyUnit(gap, row.unit), tone: 'danger' }
     ]
   }
   if (row.alertType === 'overstock') {
@@ -245,18 +330,18 @@ function metrics(row: WmsStockAlert) {
     return [
       { label: '库存数量', value: formatQtyUnit(row.qty, row.unit) },
       { label: '安全上限', value: formatQtyUnit(row.safetyStockMax, row.unit) },
-      { label: '超出', value: formatQtyUnit(over, row.unit) }
+      { label: '超出', value: formatQtyUnit(over, row.unit), tone: 'warning' }
     ]
   }
   if (row.alertType === 'near_expiry' || row.alertType === 'expired') {
     return [
       { label: '批次数量', value: formatQtyUnit(row.qty, row.unit) },
       { label: '有效期', value: row.expiryDate || '-' },
-      { label: '距过期', value: expiryText(row.daysUntilExpiry) }
+      { label: '距过期', value: expiryText(row.daysUntilExpiry), tone: 'warning' }
     ]
   }
   return [
-    { label: '库存数量', value: formatQtyUnit(row.qty, row.unit) },
+    { label: '库存数量', value: formatQtyUnit(row.qty, row.unit), tone: 'danger' },
     { label: '仓库', value: row.warehouseName || '全部仓库' },
     { label: '批次', value: row.batchNo || '-' }
   ]
@@ -286,23 +371,50 @@ watch(
   }
 )
 
-onMounted(reload)
+onMounted(() => {
+  void loadAlertSummary()
+  reload()
+})
 </script>
 
 <style scoped lang="scss">
+.wms-chips .wms-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.chip-count {
+  margin-left: 3px;
+  font-size: 10px;
+  opacity: 0.55;
+  font-variant-numeric: tabular-nums;
+}
+
+.wms-chip.active .chip-count {
+  opacity: 1;
+  color: var(--edop-color-primary-lift);
+}
+
 .wms-field-value {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   font-size: var(--edop-font-size-12);
   color: var(--edop-text-on-dark);
-  text-align: right;
+  text-align: left;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .wms-field-value.placeholder {
   color: var(--edop-text-on-dark-4);
+}
+
+.wms-field > .van-icon {
+  flex: none;
+  color: var(--edop-text-on-dark-3);
 }
 
 .alert-card {
@@ -323,41 +435,66 @@ onMounted(reload)
   margin-top: 4px;
   overflow: hidden;
   font-size: 10px;
-  color: var(--edop-text-on-dark-3);
+  color: var(--edop-text-3);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* 类型徽标：曜石标签规格（18px 高 / 11px / 5px 圆角），颜色由 tagStyle 内联给出 */
+.alert-card .wms-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  border-radius: 5px;
 }
 
 .alert-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--edop-card-gap);
-  margin-top: 10px;
-  padding: 8px 0;
+  margin-top: 8px;
+  padding-top: 8px;
   border-top: 1px solid var(--edop-dark-border-weak);
-  border-bottom: 1px solid var(--edop-dark-border-weak);
 }
 
 .alert-metric {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 
+.alert-metric + .alert-metric {
+  padding-left: 12px;
+  border-left: 1px solid var(--edop-dark-border-weak);
+}
+
 .alert-metric > span {
-  font-size: 10px;
-  color: var(--edop-text-on-dark-4);
+  font-size: 10.5px;
+  color: var(--edop-text-3);
 }
 
 .alert-metric b {
   overflow: hidden;
-  font-size: var(--edop-font-size-12);
+  font-size: 13px;
   font-weight: 600;
-  color: var(--edop-text-on-dark);
+  color: var(--edop-text-1);
   white-space: nowrap;
   text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
+}
+
+.alert-metric.is-danger b {
+  color: #e48375;
+}
+
+.alert-metric.is-warning b {
+  color: #dda65c;
 }
 
 .alert-foot {

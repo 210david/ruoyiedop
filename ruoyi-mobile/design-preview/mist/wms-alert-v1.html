@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDOP 移动端 · 库存预警 · 云雾</title>
+<style>
+  :root{
+
+    --edop-color-primary:#3E6EA8;
+    --edop-color-primary-soft:rgba(62,110,168,0.12);
+    --edop-color-primary-line:rgba(62,110,168,0.2);
+    --edop-color-primary-lift:#335E90;
+    --edop-color-danger:#BE574D;
+    --edop-color-success:#2F8A63;
+    --edop-color-warning:#B57A32;
+    --edop-dark-bg:#EBEFF3;
+    --edop-dark-bg-2:#E3E9EF;
+    --edop-surface-1:#FFFFFF;
+    --edop-surface-2:#F7F9FB;
+    --edop-border:rgba(33,58,89,0.092);
+    --edop-border-weak:rgba(33,58,89,0.069);
+    --edop-text-1:#223247;
+    --edop-text-2:#566779;
+    --edop-text-3:#7E8EA0;
+    --edop-text-4:#9EABBA;
+    --edop-font-xs:11px;
+    --edop-font-sm:12px;
+    --edop-font-base:14px;
+    --edop-font-md:15px;
+    --edop-page-x:8px;
+    --edop-card-pad:8px;
+    --edop-card-gap:6px;
+    --edop-radius-card: 14px;
+    --edop-radius-inner: 11px;
+    --edop-duration:160ms;
+    --edop-ease:cubic-bezier(.4,0,.2,1);
+    --page-bg:#EBEFF3;
+    --top-bg:rgba(235,239,243,.95);
+    --chip-bg:rgba(33,58,89,.05);
+    --search-bg:rgba(33,58,89,.05);
+    --on-color:#335E90;
+    --card-shine:inset 0 1px 0 rgba(255,255,255,.7);
+    --card-shadow:0 2px 8px rgba(38,60,90,.05);
+    --btn-1:#4B7FBE;--btn-2:#345F96;--btn-glow:rgba(52,95,150,.25);
+    --tag-success-bg:rgba(47,138,99,.12);
+    --tag-warning-bg:rgba(181,122,50,.12);
+    --tag-danger-bg:rgba(190,87,77,.12);
+    --tag-primary-bg:rgba(62,110,168,.10);
+    --tag-neutral-bg:rgba(33,58,89,.07);
+    --tag-neutral-color:#566779;
+    --mask:rgba(33,50,75,.42);
+    --sheet-bg:#FFFFFF;
+    --sheet-shadow:0 -12px 32px rgba(31,41,51,.18);
+    --toast-bg:rgba(30,42,58,.94);
+    --statusbar-color:#223247;
+    --navbtn-active:rgba(33,58,89,.08);
+    --phone-shadow:0 28px 60px rgba(31,41,51,.20),0 0 0 1px rgba(31,41,51,.08);
+    --homebar:#CFD8E2;
+    --stage-h:#1F2430;
+    --stage-p:#5B6875;
+    --stage-b:#3E6EA8;
+    --notes-c:#5B6875;
+    --notes-b:#223247;
+  }
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;padding:40px 20px 56px;
+    display:flex;flex-direction:column;align-items:center;gap:22px;
+    background:#E8EBF1;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:var(--stage-h);
+  }
+  .stage-head{text-align:center}
+  .stage-head h1{margin:0;font-size:17px;font-weight:600;letter-spacing:.2px}
+  .stage-head p{margin:6px 0 0;font-size:12px;color:var(--stage-p)}
+  .stage-head p b{color:var(--stage-b);font-weight:500}
+
+  .phone{
+    position:relative;width:375px;height:812px;flex:none;
+    border-radius:44px;background:var(--page-bg);
+    box-shadow:var(--phone-shadow);
+    overflow:hidden;
+    display:flex;flex-direction:column;
+  }
+  .statusbar{
+    height:44px;flex:none;padding:0 20px 0 24px;position:relative;z-index:5;
+    display:flex;align-items:center;justify-content:space-between;
+    color:var(--statusbar-color);font-size:13px;font-weight:600;letter-spacing:.2px;
+    font-variant-numeric:tabular-nums;
+  }
+  .statusbar-right{display:flex;align-items:center;gap:5px}
+  .ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+  .topzone{
+    position:relative;z-index:4;flex:none;
+    padding:2px var(--edop-page-x) 8px;
+    background:var(--top-bg);
+    border-bottom:1px solid var(--edop-border-weak);
+    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  }
+  .lbar{display:flex;align-items:center;gap:6px;height:48px}
+  .nav-btn{
+    flex:none;width:32px;height:32px;margin-left:-4px;display:grid;place-items:center;
+    color:var(--edop-text-1);background:none;border:none;border-radius:10px;cursor:pointer;
+    transition:background var(--edop-duration) var(--edop-ease),transform var(--edop-duration) var(--edop-ease);
+  }
+  .nav-btn:active{background:var(--navbtn-active);transform:scale(.94)}
+  .lbar-t{flex:1;min-width:0;line-height:1.2}
+  .lbar-t h1{margin:0;font-size:17px;font-weight:600;color:var(--edop-text-1);letter-spacing:.3px}
+  .lbar-t p{margin:2px 0 0;font-size:11px;color:var(--edop-text-3);font-variant-numeric:tabular-nums}
+  .btn-filt{
+    flex:none;display:inline-flex;align-items:center;gap:3px;height:30px;padding:0 9px;
+    font-family:inherit;font-size:var(--edop-font-sm);color:var(--edop-text-2);
+    background:var(--chip-bg);border:1px solid var(--edop-border);border-radius:9px;cursor:pointer;
+    transition:transform var(--edop-duration) var(--edop-ease);
+  }
+  .btn-filt .ico{width:12px;height:12px}
+  .btn-filt:active{transform:scale(.96)}
+  .btn-filt.has{color:var(--on-color);background:var(--edop-color-primary-soft);border-color:var(--edop-color-primary-line)}
+
+  .search{
+    display:flex;align-items:center;gap:6px;height:34px;padding:0 10px;
+    background:var(--search-bg);border:1px solid var(--edop-border);border-radius:10px;
+  }
+  .search .ico{flex:none;width:14px;height:14px;color:var(--edop-text-3)}
+  .search input{flex:1;min-width:0;height:32px;border:none;outline:none;background:none;font-family:inherit;font-size:13px;color:var(--edop-text-1)}
+  .search input::placeholder{color:var(--edop-text-3)}
+  .search input::-webkit-search-cancel-button{display:none}
+  .search-clear{
+    flex:none;width:20px;height:20px;display:grid;place-items:center;
+    color:var(--edop-text-3);background:var(--chip-bg);border:none;border-radius:50%;cursor:pointer;padding:0;
+  }
+  .search-clear .ico{width:10px;height:10px;stroke-width:2.2}
+  .search-clear[hidden]{display:none}
+
+  .chips-wrap{margin:8px calc(var(--edop-page-x) * -1) 0;padding:0 var(--edop-page-x);overflow-x:auto;scrollbar-width:none}
+  .chips-wrap::-webkit-scrollbar{display:none}
+  .chips{display:flex;gap:5px;width:max-content;padding:1px 0}
+  .chip{
+    flex:none;height:28px;padding:0 11px;display:inline-flex;align-items:center;
+    font-family:inherit;font-size:var(--edop-font-sm);line-height:1;color:var(--edop-text-2);
+    background:var(--chip-bg);border:1px solid transparent;border-radius:9px;cursor:pointer;
+    transition:background var(--edop-duration) var(--edop-ease),color var(--edop-duration) var(--edop-ease),transform var(--edop-duration) var(--edop-ease);
+  }
+  .chip b{margin-left:3px;font-weight:600;font-size:10px;color:var(--edop-text-3);font-variant-numeric:tabular-nums}
+  .chip.on{color:var(--on-color);font-weight:600;background:var(--edop-color-primary-soft);border-color:var(--edop-color-primary-line)}
+  .chip.on b{color:var(--on-color);opacity:.8}
+  .chip:active{transform:scale(.97)}
+
+  .list{
+    position:relative;z-index:1;flex:1;overflow-y:auto;overflow-x:hidden;
+    padding:2px var(--edop-page-x) 30px;scrollbar-width:none;overscroll-behavior:contain;
+  }
+  .list::-webkit-scrollbar{display:none}
+
+  .doc{
+    display:flex;flex-direction:column;gap:7px;width:100%;
+    margin-top:6px;padding:10px 10px 9px;
+    font-family:inherit;text-align:left;cursor:pointer;
+    background:var(--edop-surface-1);border:1px solid var(--edop-border);border-radius:var(--edop-radius-card);
+    box-shadow:var(--card-shine),var(--card-shadow);
+    transition:transform var(--edop-duration) var(--edop-ease),background var(--edop-duration) var(--edop-ease);
+  }
+  .doc:active{transform:scale(.99);background:var(--edop-surface-2)}
+  .doc[hidden]{display:none}
+  .doc-top{display:flex;align-items:center;gap:6px;min-width:0}
+  .doc-no{
+    font-size:14px;font-weight:600;color:var(--edop-text-1);letter-spacing:.2px;
+    font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .doc-st{
+    flex:none;height:19px;padding:0 6px;display:inline-flex;align-items:center;border-radius:5px;
+    font-size:11px;font-weight:600;line-height:1;white-space:nowrap;
+  }
+  .st-done{color:var(--edop-color-success);background:var(--tag-success-bg)}
+  .st-pending{color:var(--edop-color-warning);background:var(--tag-warning-bg)}
+  .st-info{color:var(--edop-color-primary-lift);background:var(--tag-primary-bg)}
+  .st-void{color:var(--edop-color-danger);background:var(--tag-danger-bg)}
+  .doc-mid{display:flex;align-items:center;gap:6px;min-width:0}
+  .doc-type{
+    flex:none;height:19px;padding:0 6px;display:inline-flex;align-items:center;border-radius:5px;
+    font-size:11px;font-weight:500;line-height:1;color:var(--edop-color-primary-lift);background:var(--tag-primary-bg);
+  }
+  .doc-party{min-width:0;font-size:var(--edop-font-sm);color:var(--edop-text-2);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .doc-foot{
+    display:flex;align-items:center;gap:5px;padding-top:7px;
+    border-top:1px solid var(--edop-border-weak);
+    font-size:11px;color:var(--edop-text-3);line-height:1.2;min-width:0;
+  }
+  .doc-foot .ico{flex:none;width:12px;height:12px;opacity:.75}
+  .doc-wh{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .doc-dot{flex:none;width:2px;height:2px;border-radius:50%;background:currentColor;opacity:.7}
+  .doc-date{flex:none;font-variant-numeric:tabular-nums}
+  .doc-qty{flex:none;margin-left:auto;white-space:nowrap;color:var(--edop-text-3)}
+  .doc-qty b{margin:0 1px;font-size:13px;font-weight:600;color:var(--edop-text-1);font-variant-numeric:tabular-nums}
+
+  .figs{display:flex;align-items:stretch;padding-top:8px;border-top:1px solid var(--edop-border-weak)}
+  .fig{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .fig i{font-style:normal;font-size:10.5px;line-height:1.2;color:var(--edop-text-3)}
+  .fig span{font-size:11px;line-height:1.2;color:var(--edop-text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fig b{margin-right:2px;font-size:15px;font-weight:600;line-height:1.1;color:var(--edop-text-1);font-variant-numeric:tabular-nums}
+  .fig.is-danger b{color:var(--edop-color-danger)}
+  .fig.is-warn b{color:var(--edop-color-warning)}
+  .fig:not(:first-child){padding-left:12px;border-left:1px solid var(--edop-border-weak)}
+
+  .list-end{margin:14px 0 0;text-align:center;font-size:11px;color:var(--edop-text-4)}
+  .list-end[hidden]{display:none}
+  .empty{display:none;flex-direction:column;align-items:center;gap:6px;padding:56px 20px 0;text-align:center}
+  .empty.on{display:flex}
+  .empty-ico{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:var(--edop-text-4);background:var(--chip-bg);border:1px solid var(--edop-border)}
+  .empty-ico .ico{width:22px;height:22px}
+  .empty-t{margin:2px 0 0;font-size:13px;font-weight:500;color:var(--edop-text-2)}
+  .empty-s{margin:0;font-size:11px;color:var(--edop-text-3)}
+
+  .home-bar{position:absolute;left:50%;bottom:8px;z-index:5;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:var(--homebar)}
+
+  .mask{position:absolute;inset:0;z-index:30;background:var(--mask);opacity:0;pointer-events:none;transition:opacity .18s ease}
+  .mask.on{opacity:1;pointer-events:auto}
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;z-index:31;
+    max-height:82%;display:flex;flex-direction:column;
+    background:var(--sheet-bg);border-top:1px solid var(--edop-border);
+    border-radius:20px 20px 0 0;box-shadow:var(--sheet-shadow);
+    transform:translateY(103%);transition:transform .22s cubic-bezier(.4,0,.2,1);
+  }
+  .sheet.on{transform:translateY(0)}
+  .sheet-grab{width:36px;height:4px;border-radius:2px;margin:8px auto 0;background:var(--edop-text-4);opacity:.5}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;padding:8px 14px 2px}
+  .sheet-head h3{margin:0;font-size:15px;font-weight:600;color:var(--edop-text-1)}
+  .sheet-close{width:28px;height:28px;display:grid;place-items:center;color:var(--edop-text-3);background:none;border:none;border-radius:8px;cursor:pointer}
+  .sheet-close .ico{width:16px;height:16px}
+  .sheet-body{padding:2px 14px 6px;overflow-y:auto;scrollbar-width:none}
+  .sheet-body::-webkit-scrollbar{display:none}
+  .f-label{margin:12px 0 6px;font-size:11px;color:var(--edop-text-3);letter-spacing:.4px}
+  .f-opts{display:flex;flex-wrap:wrap;gap:6px}
+  .opt{
+    height:30px;padding:0 12px;font-family:inherit;font-size:var(--edop-font-sm);color:var(--edop-text-2);
+    background:var(--chip-bg);border:1px solid transparent;border-radius:8px;cursor:pointer;
+  }
+  .opt.on{color:var(--on-color);font-weight:600;background:var(--edop-color-primary-soft);border-color:var(--edop-color-primary-line)}
+  .sheet-foot{display:flex;gap:8px;padding:10px 14px 24px;border-top:1px solid var(--edop-border-weak)}
+  .btn-reset{
+    flex:1;height:40px;border-radius:11px;font-family:inherit;font-size:var(--edop-font-base);
+    color:var(--edop-text-2);background:var(--chip-bg);border:1px solid var(--edop-border);cursor:pointer;
+  }
+  .btn-apply{
+    flex:1.7;height:40px;border-radius:11px;border:none;cursor:pointer;
+    font-family:inherit;font-size:var(--edop-font-base);font-weight:600;color:#FFFFFF;
+    background:linear-gradient(158deg,var(--btn-1),var(--btn-2));box-shadow:0 6px 14px var(--btn-glow);
+  }
+  .btn-reset:active,.btn-apply:active{transform:scale(.98)}
+  .toast{
+    position:absolute;left:50%;bottom:86px;z-index:40;max-width:300px;padding:8px 14px;
+    border-radius:10px;background:var(--toast-bg);color:#FFFFFF;font-size:12px;line-height:1.4;text-align:center;
+    opacity:0;pointer-events:none;transform:translate(-50%,8px);transition:opacity .18s ease,transform .18s ease;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .notes{max-width:620px;padding:14px 16px;border-radius:12px;background:#FFFFFF;border:1px solid #DCE1EA;font-size:12px;line-height:1.8;color:var(--notes-c)}
+  .notes b{color:var(--notes-b)}
+
+/* ===== theme pack base ===== */
+body{background:#D9DEE5}
+.statusbar{background:var(--edop-dark-bg-2)}
+.phone{box-shadow:var(--phone-shadow)}
+
+</style>
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.6 5.4 8 12l6.6 6.6"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4.4 6.4h15.2M7 12h10M9.6 17.6h4.8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.2"/><path d="M15.6 15.6 20 20"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.4 6.4 17.6 17.6M17.6 6.4 6.4 17.6"/></symbol>
+  <symbol id="i-ware" viewBox="0 0 24 24"><path d="M3.6 9.6 12 4.6l8.4 5v9.2a1 1 0 0 1-1 1H4.6a1 1 0 0 1-1-1z"/><path d="M8 19.8v-5.4h8v5.4"/></symbol>
+  <symbol id="i-empty" viewBox="0 0 24 24"><path d="M4.6 7.4h14.8v11.2a1 1 0 0 1-1 1H5.6a1 1 0 0 1-1-1z"/><path d="M4.6 7.4 7.2 4.4h9.6l2.6 3M9.4 12.4h5.2"/></symbol>
+</svg>
+
+<div class="stage-head">
+  <h1>EDOP 移动端 · 仓库管理</h1>
+  <p>设计基线 V2　<b>375 × 812</b>　入库 · 出库 · 调拨 · 盘点</p>
+</div>
+
+<div class="phone">
+  <div class="statusbar">
+    <span>9:41</span>
+    <div class="statusbar-right">
+      <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor" aria-hidden="true">
+        <rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/>
+        <rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".35"/>
+      </svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M1 4.2a10 10 0 0 1 14 0"/><path d="M3.6 6.8a6.3 6.3 0 0 1 8.8 0"/><path d="M6.3 9.2a2.5 2.5 0 0 1 3.4 0"/>
+      </svg>
+      <svg width="25" height="12" viewBox="0 0 25 12" fill="none" aria-hidden="true">
+        <rect x="0.5" y="0.5" width="21" height="11" rx="3.2" stroke="currentColor" opacity=".45"/>
+        <rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor"/>
+        <path d="M23 4.2v3.6a2 2 0 0 0 0-3.6z" fill="currentColor" opacity=".45"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="topzone">
+    <header class="lbar">
+      <button type="button" class="nav-btn" aria-label="返回">
+        <svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>
+      </button>
+      <div class="lbar-t">
+        <h1>库存预警</h1>
+        <p id="sub">11 条待关注</p>
+      </div>
+    </header>
+
+    <div class="chips-wrap">
+      <div class="chips" id="chips">
+        <button type="button" class="chip on" data-f="all">全部<b>11</b></button>
+        <button type="button" class="chip" data-f="low">低库存<b>5</b></button>
+        <button type="button" class="chip" data-f="near">临期批次<b>2</b></button>
+        <button type="button" class="chip" data-f="expired">过期批次<b>0</b></button>
+        <button type="button" class="chip" data-f="negative">负库存<b>1</b></button>
+        <button type="button" class="chip" data-f="over">库存积压<b>3</b></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="list" id="list">
+      <button type="button" class="doc alert" data-type="low" data-key="磷酸铁锂电芯 3.2V 20Ah M-10021 一号原料仓">
+        <span class="doc-top">
+          <span class="doc-no">磷酸铁锂电芯 3.2V 20Ah</span>
+          <span class="doc-st st-void">低库存</span>
+        </span>
+        <span class="doc-mid">
+          <span class="doc-party">M-10021 · 一号原料仓</span>
+        </span>
+        <span class="figs">
+          <span class="fig "><i>当前</i><span><b>560</b>个</span></span>
+          <span class="fig "><i>安全</i><span><b>800</b>个</span></span>
+          <span class="fig is-danger"><i>缺口</i><span><b>240</b>个</span></span>
+        </span>
+      </button>
+      <button type="button" class="doc alert" data-type="low" data-key="钢壳 18650 M-30012 二号辅料仓">
+        <span class="doc-top">
+          <span class="doc-no">钢壳 18650</span>
+          <span class="doc-st st-void">低库存</span>
+        </span>
+        <span class="doc-mid">
+          <span class="doc-party">M-30012 · 二号辅料仓</span>
+        </span>
+        <span class="figs">
+          <span class="fig "><i>当前</i><span><b>320</b>个</span></span>
+          <span class="fig "><i>安全</i><span><b>1,000</b>个</span></span>
+          <span class="fig is-danger"><i>缺口</i><span><b>680</b>个</span></span>
+        </span>
+      </button>
+      <button type="button" class="doc alert" data-type="low" data-key="正极片 LFP M-40011 一号原料仓">
+        <span class="doc-top">
+          <span class="doc-no">正极片 LFP</span>
+          <span class="doc-st st-void">低库存</span>
+        </span>
+        <span class="doc-mid">
+          <span class="doc-party">M-40011 · 一号原料仓</span>
+        </span>
+        <span class="figs">
+          <span class="fig "><i>当前</i><span><b>200</b>片</span></span>
+          <span class="fig "><i>安全</i><span><b>600</b>片</span></span>
+          <span class="fig is-danger"><i>缺口</i><span><b>400</b>片</span></span>
+        </span>
+      </button>
+      <button type="button" class="doc alert" data-type="low" data-key="绝缘麦拉片 M-50022 二号辅料仓">
+        <span class="doc-top">
+          <span class="doc-no">绝缘麦拉片</span>
+          <span class="doc-st st-void">低库存</span>
+        </span>
+        <span class="doc-mid">
+          <span class="doc-party">M-50022 · 二号辅料仓</span>
+        </span>
+        <span class="figs">
+          <span class="fig "><i>当前</i><span><b>1,100</b>张</span></span>
+          <span class="fig "><i>安全</i><span><b>2,000</b>张</span></span>
+          <span class="fig is-danger"><i>缺口</i><span><b>900</b>张</span></span>
+        </span>
+      </button>
+      <button type="button" class="doc alert" data-type="low" data-key="镍片 0.2mm M-50031 二号辅料仓">
+        <span class="doc-top">
+          <span class="doc-no">镍片 0.2mm</span>
+          <span class="doc-st st-void">低库存</span>
+        </span>
+        <span class="doc-mid">
+          <span class="doc-party">M-50031 · 二号辅料仓</span>
+        </span>
+        <span class="figs">
+          <span class="fig "><i>当前</i><span><b>80</b>kg</span></span>
+          <span class="fig "><i>安全</i><span><b>150</b>kg</span></span>
+          <span class="fig is-danger"><i>缺口</i><span><b>70</b>kg</span></span>
+        </span>
+      </button>
+      <button type="button" class="doc alert" data-type="near" data-key="电解液 LiPF6 M-20045 二号辅料仓">
+        <span class="doc-top">
+          <span class="doc-no">电解液 LiPF6</span>
+          <span class="doc-st st-pending">临期批次</span>
+        </span>
+        <span class="doc-mid">
+          <span class="doc-party">M-20045 · 二号辅料仓 · 批次 B20260601</span>
+        </span>
+        <span class="figs">
+          <span class="fig "><i>余量</i><span><b>320</b>kg</span></span>
+          <span class="fig "><i>到期</i><span><b>12-28</b></span></span>
+          <span class="fig is-warn"><i>剩余</i><span><b>8</b>天</span></span>
+        </span>
+      </button>
+      <button type="button" class="doc alert" data-type="near" data-key="隔膜 16μm M-20012 一号原料仓">
+        <span class="doc-top">
+          <span class="doc-no">隔膜 16μm</span>
+          <span class="doc-st st-pending">临期批次</span>
+        </span>
+        <span class="doc-mid">
+          <span class="doc-party">M-20012 · 一号原料仓 · 批次 B20260602</span>
+        </span>
+        <span class="figs">
+          <span class="fig "><i>余量</i><span><b>860</b>㎡</span></span>
+          <span class="fig "><i>到期</i><span><b>01-05</b></span></span>
+          <span class="fig is-warn"><i>剩余</i><span><b>16</b>天</span></span>
+        </span>
+      </button>
+      <button type="button" class="doc alert" data-type="negative" data-key="铜箔 8μm M-20078 一号原料仓">
+        <span class="doc-top">
+          <span class="doc-no">铜箔 8μm</span>
+          <span class="doc-st st-void">负库存</span>
+        </span>
+        <span class="doc-mid">
+          <span class="doc-party">M-20078 · 一号原料仓 · 批次 B20261015</span>
+        </span>
+        <span class="figs">
+          <span class="fig is-danger"><i>账面</i><span><b>-12</b>kg</span></span>
+          <span class="fig "><i>应有</i><span><b>0</b>kg</span></span>
+          <span class="fig is-danger"><i>差异</i><span><b>-12</b>kg</span></span>
+        </span>
+      </button>
+      <button type="button" class="doc alert" data-type="over" data-key="铝壳 32650 M-30021 二号辅料仓">
+        <span class="doc-top">
+          <span class="doc-no">铝壳 32650</span>
+          <span class="doc-st st-pending">库存积压</span>
+        </span>
+        <span class="doc-mid">
+          <span class="doc-party">M-30021 · 二号辅料仓 · 批次 B20260412</span>
+        </span>
+        <span class="figs">
+          <span class="fig "><i>在库</i><span><b>24,000</b>个</span></span>
+          <span class="fig "><i>库龄</i><span><b>126</b>天</span></span>
+          <span class="fig is-warn"><i>超期</i><span><b>36</b>天</span></span>
+        </span>
+      </button>
+      <button type="button" class="doc alert" data-type="over" data-key="极耳胶带 M-50045 二号辅料仓">
+        <span class="doc-top">
+          <span class="doc-no">极耳胶带</span>
+          <span class="doc-st st-pending">库存积压</span>
+        </span>
+        <span class="doc-mid">
+          <span class="doc-party">M-50045 · 二号辅料仓 · 批次 B20260420</span>
+        </span>
+        <span class="figs">
+          <span class="fig "><i>在库</i><span><b>6,800</b>卷</span></span>
+          <span class="fig "><i>库龄</i><span><b>118</b>天</span></span>
+          <span class="fig is-warn"><i>超期</i><span><b>28</b>天</span></span>
+        </span>
+      </button>
+      <button type="button" class="doc alert" data-type="over" data-key="旧版 BMS 保护板 16S M-60012 成品库">
+        <span class="doc-top">
+          <span class="doc-no">旧版 BMS 保护板 16S</span>
+          <span class="doc-st st-pending">库存积压</span>
+        </span>
+        <span class="doc-mid">
+          <span class="doc-party">M-60012 · 成品库 · 批次 B20260405</span>
+        </span>
+        <span class="figs">
+          <span class="fig "><i>在库</i><span><b>1,240</b>片</span></span>
+          <span class="fig "><i>库龄</i><span><b>131</b>天</span></span>
+          <span class="fig is-warn"><i>超期</i><span><b>41</b>天</span></span>
+        </span>
+      </button>
+    <p class="list-end" id="listEnd">没有更多了</p>
+    <div class="empty" id="empty">
+      <span class="empty-ico"><svg class="ico" aria-hidden="true"><use href="#i-empty"/></svg></span>
+      <p class="empty-t" id="emptyT">没有匹配的预警</p>
+      <p class="empty-s" id="emptyS">当前筛选下没有待处理的预警</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="home-bar"></div>
+</div>
+
+<div class="notes">
+<b>库存预警 · 全部（/wms/alert）</b><br>
+1. 从仓库首页「库存预警 · 全部」或任一分类格进入，带 <code>?type=low|near|expired|negative|over</code> 时自动选中对应 chip。<br>
+2. chips 带计数：全部 11 / 低库存 5 / 临期批次 2 / 过期批次 0 / 负库存 1 / 库存积压 3，与首页口径一致。<br>
+3. 卡片 = 物料名 + 类型徽标 + 编码 / 仓库 / 批次 + 三格关键数字：低库存看当前·安全·缺口，临期看余量·到期·剩余天数，负库存看账面·应有·差异，积压看在库·库龄·超期。<br>
+4. 低库存、负库存用警示红，临期、积压用提醒琥珀；过期批次为 0 条时展示空态。
+</div>
+
+<script>
+(function(){
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.doc'));
+  var chips = Array.prototype.slice.call(document.querySelectorAll('#chips .chip'));
+  var listEnd = document.getElementById('listEnd');
+  var empty = document.getElementById('empty');
+  var emptyT = document.getElementById('emptyT');
+  var emptyS = document.getElementById('emptyS');
+  var sub = document.getElementById('sub');
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('on'); }, 1700);
+  }
+
+  function applyFilter(type, label){
+    var n = 0;
+    cards.forEach(function(c){
+      var show = !type || c.getAttribute('data-type') === type;
+      c.hidden = !show;
+      if (show) n++;
+    });
+    sub.textContent = n + ' 条待关注';
+    listEnd.hidden = n === 0;
+    empty.classList.toggle('on', n === 0);
+    if (n === 0) {
+      emptyT.textContent = type === 'expired' ? '暂无过期批次' : '没有匹配的预警';
+      emptyS.textContent = type === 'expired' ? '当前没有已过期的库存批次' : '当前筛选下没有待处理的预警';
+    }
+  }
+
+  chips.forEach(function(ch){
+    ch.addEventListener('click', function(){
+      chips.forEach(function(x){ x.classList.toggle('on', x === ch); });
+      var f = ch.getAttribute('data-f');
+      applyFilter(f === 'all' ? '' : f, ch.textContent);
+    });
+  });
+
+  cards.forEach(function(c){
+    c.addEventListener('click', function(){
+      var name = c.querySelector('.doc-no').textContent;
+      var type = c.getAttribute('data-type');
+      toast('处理「' + name + '」' + (type === 'low' ? '补货' : type === 'near' ? '临期' : type === 'negative' ? '负库存' : '积压') + '（演示）');
+    });
+  });
+
+  var sp = new URLSearchParams(location.search);
+  var t0 = sp.get('type');
+  if (t0) {
+    var hit = chips.filter(function(ch){ return ch.getAttribute('data-f') === t0; })[0];
+    if (hit) hit.click();
+    else applyFilter('', '全部');
+  } else {
+    applyFilter('', '全部');
+  }
+
+  if (window.__NAV_BOUND__) return; window.__NAV_BOUND__ = true;
+  Array.prototype.forEach.call(document.querySelectorAll('[aria-label="返回"],.back'), function(el){
+    el.style.cursor = 'pointer';
+    el.addEventListener('click', function(){
+      var start = location.href;
+      if (history.length > 1) {
+        history.back();
+        setTimeout(function(){ if (location.href === start) location.href = 'wms-v1.html'; }, 240);
+      } else {
+        location.href = 'wms-v1.html';
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

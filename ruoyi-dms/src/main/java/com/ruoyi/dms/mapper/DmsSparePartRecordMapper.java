@@ -19,4 +19,7 @@ public interface DmsSparePartRecordMapper
 
     /** 修改出入库记录 */
     public int updateRecord(DmsSparePartRecord record);
+
+    /** 出库记录按类型（moveType 1工单领用/2调拨/3报废/4盘点调整）分组计数（2026-12-21） */
+    public java.util.List<java.util.Map<String, Object>> countByMoveType();
 }

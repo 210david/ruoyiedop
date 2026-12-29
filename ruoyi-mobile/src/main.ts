@@ -8,6 +8,10 @@ import App from './App.vue'
 import AppIcon from '@/components/base/AppIcon.vue'
 import router from './router'
 import pinia from './store'
+import { getAppTitle } from '@/config/runtime'
+
+// 应用标题：config.js（部署侧） > 构建时环境变量
+document.title = getAppTitle()
 
 // 桌面端调试时模拟 touch 事件
 if (import.meta.env.DEV) {

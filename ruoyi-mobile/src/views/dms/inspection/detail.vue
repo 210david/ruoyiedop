@@ -179,9 +179,17 @@ import {
   type DmsInspectionTask
 } from '@/api/dms'
 import { describeRequestError, upload } from '@/utils/request'
-import { tonePalette } from '@/utils/tone'
 import type { Tone } from '@/mock/workbench'
 import { dictOf, inspectionStatusMap } from '../dict'
+
+/* 设计稿 dms-inspection-exec-v1 状态标签配色（与 inspection/index.vue 一致，底 14%） */
+const TAG_TONE_STYLE: Record<Tone, { color: string; background: string }> = {
+  primary: { color: 'var(--edop-color-primary-lift)', background: 'rgba(110, 159, 232, 0.14)' },
+  success: { color: 'var(--edop-color-success)', background: 'rgba(93, 187, 138, 0.14)' },
+  warning: { color: 'var(--edop-color-warning)', background: 'rgba(221, 166, 92, 0.14)' },
+  danger: { color: 'var(--edop-color-danger)', background: 'rgba(228, 131, 117, 0.14)' },
+  neutral: { color: 'var(--edop-text-2)', background: 'rgba(255, 255, 255, 0.08)' }
+}
 
 interface ExecItem {
   item: string
@@ -224,7 +232,7 @@ const progressPercent = computed(() =>
 )
 
 function tagStyle(meta: { tone: Tone }) {
-  return { color: tonePalette[meta.tone].color, background: tonePalette[meta.tone].bg }
+  return TAG_TONE_STYLE[meta.tone]
 }
 
 /* ===== 现场照片上传（与 PC 上传组件同口径：photoUrls 存 fileName JSON 数组） ===== */
@@ -552,7 +560,7 @@ onMounted(loadDetail)
   background: var(--edop-surface-1);
   border: 1px solid var(--edop-border);
   border-radius: var(--edop-radius-card);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .ov {
@@ -567,7 +575,7 @@ onMounted(loadDetail)
 .ov-top {
   display: flex;
   align-items: flex-start;
-  gap: var(--edop-card-gap);
+  gap: 6px;
 }
 
 .ov-name {
@@ -620,7 +628,7 @@ onMounted(loadDetail)
 .bar-row {
   display: flex;
   align-items: center;
-  gap: var(--edop-card-gap);
+  gap: 6px;
   margin-top: 7px;
   padding-top: 7px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
@@ -697,7 +705,7 @@ onMounted(loadDetail)
 .grp-code {
   flex: none;
   font-size: 10px;
-  color: var(--edop-text-3);
+  color: var(--edop-text-4);
 }
 
 .grp-act {
@@ -709,10 +717,10 @@ onMounted(loadDetail)
   padding: 0 7px;
   font-family: inherit;
   font-size: 10px;
-  color: var(--edop-color-success);
+  color: var(--edop-color-success-lift);
   cursor: pointer;
-  background: rgba(103, 194, 58, 0.1);
-  border: 1px solid rgba(103, 194, 58, 0.22);
+  background: rgba(93, 187, 138, 0.1);
+  border: 1px solid rgba(93, 187, 138, 0.22);
   border-radius: 7px;
 }
 
@@ -723,7 +731,7 @@ onMounted(loadDetail)
 }
 
 .it + .it {
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--edop-dark-border-weak);
 }
 
 .it-main {
@@ -738,7 +746,7 @@ onMounted(loadDetail)
   flex: none;
   width: 12px;
   font-size: 10px;
-  color: var(--edop-text-3);
+  color: var(--edop-text-4);
   font-variant-numeric: tabular-nums;
 }
 
@@ -779,15 +787,15 @@ onMounted(loadDetail)
 }
 
 .st.ok {
-  color: var(--edop-color-success);
-  background: rgba(103, 194, 58, 0.12);
-  border-color: rgba(103, 194, 58, 0.24);
+  color: var(--edop-color-success-lift);
+  background: rgba(93, 187, 138, 0.12);
+  border-color: rgba(93, 187, 138, 0.24);
 }
 
 .st.bad {
-  color: #ffb4b4;
-  background: rgba(245, 108, 108, 0.14);
-  border-color: rgba(245, 108, 108, 0.26);
+  color: #f3b8ad;
+  background: rgba(228, 131, 117, 0.14);
+  border-color: rgba(228, 131, 117, 0.26);
 }
 
 .it-area {
@@ -810,12 +818,12 @@ onMounted(loadDetail)
 }
 
 .it-area:focus {
-  border-color: rgba(64, 158, 255, 0.5);
+  border-color: rgba(110, 159, 232, 0.5);
 }
 
 .it-area.bad {
-  background: rgba(245, 108, 108, 0.05);
-  border-color: rgba(245, 108, 108, 0.32);
+  background: rgba(228, 131, 117, 0.05);
+  border-color: rgba(228, 131, 117, 0.32);
 }
 
 .it-body {
@@ -848,7 +856,7 @@ onMounted(loadDetail)
   margin: 0 0 7px 18px;
   font-size: var(--edop-font-xs);
   line-height: 1.6;
-  color: #ffb4b4;
+  color: #f3b8ad;
 }
 
 /* panel-head（卡头） */
@@ -935,7 +943,7 @@ onMounted(loadDetail)
   align-items: center;
   gap: var(--edop-card-gap);
   padding: 10px var(--edop-page-x) calc(var(--edop-safe-area-bottom) + 10px);
-  background: rgba(9, 16, 32, 0.94);
+  background: rgba(15, 20, 28, 0.94);
   border-top: 1px solid rgba(255, 255, 255, 0.07);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);

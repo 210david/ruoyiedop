@@ -316,7 +316,7 @@
     <header class="pg-head">
       <h1>应用</h1>
       <div class="pg-sub">
-        <p><b>20</b> 个应用<span class="pg-dot"></span><b>3</b> 个分组</p>
+        <p><b>30</b> 个应用<span class="pg-dot"></span><b>4</b> 个分组</p>
         <button type="button" class="link-btn">
           常用设置
           <svg class="ico" aria-hidden="true"><use href="#i-arrow-r"/></svg>
@@ -444,6 +444,58 @@
       </div>
     </section>
 
+    <!-- 生产管控 10 项 -->
+    <section class="card">
+      <button type="button" class="card-head" data-fold>
+        <span class="g-bar" style="background:var(--edop-color-primary)"></span>
+        <h2>生产管控</h2>
+        <span class="g-count">10 项</span>
+        <svg class="ico chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </button>
+      <div class="grid">
+        <button type="button" class="tile">
+          <span class="tile-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M9 19V5M14 19v-7M19 19v-4"/></svg></span>
+          <span class="tile-name">生产管控</span>
+        </button>
+        <button type="button" class="tile">
+          <span class="tile-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h12v15H6zM9 9h6M9 12.5h6M9 16h4"/></svg></span>
+          <span class="tile-name">生产工单</span>
+        </button>
+        <button type="button" class="tile">
+          <span class="tile-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6M4 6h6M4 18h6"/></svg></span>
+          <span class="tile-name">生产派工</span>
+        </button>
+        <button type="button" class="tile">
+          <span class="tile-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14v15H5zM8.5 9h7M8.5 12.5h7"/></svg></span>
+          <span class="tile-name">报工管理</span>
+        </button>
+        <button type="button" class="tile">
+          <span class="tile-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg></span>
+          <span class="tile-name">扫码报工</span>
+        </button>
+        <button type="button" class="tile">
+          <span class="tile-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.6 20.8 19.4H3.2zM12 10v4.2M12 17.4v.2"/></svg></span>
+          <span class="tile-name">异常上报</span>
+        </button>
+        <button type="button" class="tile">
+          <span class="tile-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11M8 11l4 4 4-4M4 18.5h16"/></svg></span>
+          <span class="tile-name">完工入库</span>
+        </button>
+        <button type="button" class="tile">
+          <span class="tile-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM8 3v4M16 3v4M4 10h16"/></svg></span>
+          <span class="tile-name">主生产计划</span>
+        </button>
+        <button type="button" class="tile">
+          <span class="tile-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.8 3.8 8 12 12.2 20.2 8z"/><path d="M3.8 12 12 16.2 20.2 12M3.8 16 12 20.2 20.2 16"/></svg></span>
+          <span class="tile-name">齐套管理</span>
+        </button>
+        <button type="button" class="tile">
+          <span class="tile-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5h6l.6 2H19v14H5v-14h3.4z"/><path d="M8.5 11l2.2 2.2 4.2-4.4"/></svg></span>
+          <span class="tile-name">生产领料</span>
+        </button>
+      </div>
+    </section>
+
   </div>
 
   <nav class="tabbar" aria-label="主导航">
@@ -510,7 +562,7 @@
 <script>
 (function(){
   if(window.__NAV_BOUND__) return; window.__NAV_BOUND__=true;
-  var rules = [[".tile","仓库管理","wms-v1.html"],[".tile","入库单","wms-inbound-create-v1.html"],[".tile","扫码收货","wms-v1.html"],[".tile","出库单","wms-outbound-create-v1.html"],[".tile","扫码发货","wms-v1.html"],[".tile","调拨移库","wms-move-v1.html"],[".tile","盘点","wms-stocktake-v1.html"],[".tile","库存查询","wms-v1.html"],[".tile","库存预警","wms-v1.html"],[".tile","设备管理","dms-v1.html"],[".tile","设备台账","dms-equipment-v1.html"],[".tile","扫码查设备","dms-scan-v1.html"],[".tile","点检任务","dms-inspection-v1.html"],[".tile","故障报修","dms-workorder-create-v1.html"],[".tile","维修工单","dms-workorder-v1.html"],[".tile","保养计划","dms-pm-v1.html"],[".tile","流程中心","flow-v1.html"],[".tile","待办流程","flow-v1.html"],[".tile","已办流程","flow-mine-v1.html"],[".tile","我发起的","flow-mine-v1.html"]];
+  var rules = [[".tile","仓库管理","wms-v1.html"],[".tile","入库单","wms-inbound-create-v1.html"],[".tile","扫码收货","wms-v1.html"],[".tile","出库单","wms-outbound-create-v1.html"],[".tile","扫码发货","wms-v1.html"],[".tile","调拨移库","wms-move-v1.html"],[".tile","盘点","wms-stocktake-v1.html"],[".tile","库存查询","wms-v1.html"],[".tile","库存预警","wms-v1.html"],[".tile","设备管理","dms-v1.html"],[".tile","设备台账","dms-equipment-v1.html"],[".tile","扫码查设备","dms-scan-v1.html"],[".tile","点检任务","dms-inspection-v1.html"],[".tile","故障报修","dms-workorder-create-v1.html"],[".tile","维修工单","dms-workorder-v1.html"],[".tile","保养计划","dms-pm-v1.html"],[".tile","流程中心","flow-v1.html"],[".tile","待办流程","flow-v1.html"],[".tile","已办流程","flow-mine-v1.html"],[".tile","我发起的","flow-mine-v1.html"],[".tile","生产管控","obsidian/mms-v1.html"],[".tile","生产工单","obsidian/mms-workorder-list-v1.html"],[".tile","生产派工","obsidian/mms-dispatch-v1.html"],[".tile","报工管理","obsidian/mms-report-v1.html"],[".tile","扫码报工","obsidian/mms-report-create-v1.html"],[".tile","异常上报","obsidian/mms-abnormal-v1.html"],[".tile","完工入库","obsidian/mms-finish-v1.html"],[".tile","主生产计划","obsidian/mms-mps-v1.html"],[".tile","齐套管理","obsidian/mms-kit-v1.html"],[".tile","生产领料","obsidian/mms-issue-v1.html"]];
   function bindJump(el,to){
     if(!el||!to) return;
     el.style.cursor='pointer';
