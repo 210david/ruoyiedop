@@ -20,7 +20,7 @@ ruoyi:
 # 开发环境配置
 server:
   # 服务器的HTTP端口
-  port: 8081
+  port: 90
   servlet:
     # 应用的访问路径
     context-path: /
@@ -91,8 +91,8 @@ spring:
       host: localhost
       # 端口，默认为6379
       port: 6379
-      # 数据库索引
-      database: 0
+      # 数据库索引（100：开发仓专用高位库，避免与 CFSP db0 冲突）
+      database: 100
       # 密码（本地开发 Redis 无密码留空；生产环境必须由部署包外部 config 覆盖为 requirepass 对应密码）
       password:
       # 连接超时时间

@@ -62,3 +62,8 @@ managed-browser-*.png
 
 # 金蝶 SDK 原始包（以源码形式内嵌 ruoyi-kingdee/src/main/java/com/kingdee/apigw/）
 ruoyi-kingdee/lib/
+
+######################################################################
+# 本地调试与临时产物
+.tmp/
+searched-images/

@@ -2,7 +2,7 @@
 import path from 'path'
 import createVitePlugins from './vite/plugins'
 
-const baseUrl = 'http://127.0.0.1:8081' // 后端接口（后端固定 8081 端口）
+const baseUrl = 'http://127.0.0.1:90' // 后端接口（后端固定 90 端口）
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode, command }) => {
@@ -42,7 +42,7 @@ export default defineConfig(({ mode, command }) => {
     },
     // vite 相关配置
     server: {
-      port: 81,
+      port: 9090,
       host: true,
       open: true,
       // dev server 预热：启动时提前编译高频页面，避免首次打开时按需编译卡顿

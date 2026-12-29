@@ -7,7 +7,7 @@ import pxToViewport from 'postcss-px-to-viewport-8-plugin'
 // 移动端设计稿宽度（Vant 4 基于 375）
 const VIEWPORT_WIDTH = 375
 // PC 端已占用 81，移动端默认 8099
-const DEFAULT_PORT = 8099
+const DEFAULT_PORT = 9091
 
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd())
@@ -47,7 +47,7 @@ export default defineConfig(({ command, mode }) => {
       open: false,
       proxy: {
         '/dev-api': {
-          target: env.VITE_APP_PROXY_TARGET || 'http://127.0.0.1:8081',
+          target: env.VITE_APP_PROXY_TARGET || 'http://127.0.0.1:90',
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/dev-api/, '')
         }
