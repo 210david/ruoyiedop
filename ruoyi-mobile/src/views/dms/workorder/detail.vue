@@ -214,7 +214,7 @@
     </div>
 
     <div v-if="!loading && !error && order && showActionBar" class="action-bar">
-      <div class="action-info">
+      <div v-if="!compactActionBar" class="action-info">
         <span class="action-label">{{ actionHint.label }}</span>
         <span class="action-sub">{{ actionHint.sub }}</span>
       </div>
@@ -629,6 +629,8 @@ const stepIndex = computed(() => {
 const canCancel = computed(
   () => (status.value === '0' || status.value === '1') && !actionLoading.value
 )
+// 状态 0/1 底栏含「撤销+选择维修人/改派+主按钮」三个按钮，隐藏左侧提示文案避免挤压换行
+const compactActionBar = computed(() => status.value === '0' || status.value === '1')
 const showActionBar = computed(
   () => ['0', '1', '2', '3', '4', '7'].includes(status.value)
 )

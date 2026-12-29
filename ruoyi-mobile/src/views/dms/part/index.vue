@@ -140,7 +140,7 @@
       </van-pull-refresh>
     </div>
 
-    <button type="button" class="create-fab edop-btn edop-btn--lg" @click="router.push('/dms/part/create')">
+    <button type="button" class="create-fab edop-btn edop-btn--lg edop-btn--primary" @click="router.push('/dms/part/create')">
       <van-icon name="plus" size="16" />
       新增出库
     </button>
@@ -438,11 +438,14 @@ onMounted(() => {
 .create-fab {
   position: fixed;
   right: 14px;
-  bottom: calc(var(--edop-safe-area-bottom) + 16px);
+  bottom: calc(var(--edop-safe-area-bottom) + 18px);
   z-index: 30;
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  height: 38px;
+  padding: 0 15px;
+  font-size: 14px;
   border-radius: 999px;
   box-shadow: 0 8px 22px rgba(110, 159, 232, 0.252);
 }
