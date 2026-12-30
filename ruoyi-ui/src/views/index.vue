@@ -68,23 +68,13 @@
       </div>
     </section>
 
-    <!-- ========== 2. 新手上路 + 常用功能 ========== -->
-    <OnboardCard
-      v-if="!loading"
-      :menus="flatMenus"
-      :tasks="onboard.tasks"
-      :role-name="onboard.roleName"
-      :enabled="onboardVisible"
-      @close="setOnboardEnabled(false)"
-    />
+    <!-- ========== 2. 常用功能 ========== -->
+    <!-- 新手上路引导已按 2026-12-30 验收意见暂时下线（任务落点菜单存在 404），保留组件与后端开关待后续启用 -->
     <ShortcutBar
       v-if="!loading"
       :menus="flatMenus"
       :limit="8"
       :disabled-modules="offModuleList"
-      :onboard-enabled="onboard.userEnabled"
-      :onboard-global-enabled="onboard.globalEnabled"
-      @toggle-onboard="setOnboardEnabled"
     />
 
     <!-- ========== 3. 待办事项 + 最近动态 ========== -->
@@ -174,10 +164,9 @@ import usePermissionStore from '@/store/modules/permission'
 import { getNormalPath } from '@/utils/ruoyi'
 import { isExternal } from '@/utils/validate'
 import { ElMessage } from 'element-plus'
-import { getDashboard, getOnboardTasks, saveOnboardSetting } from '@/api/home'
+import { getDashboard } from '@/api/home'
 import { getPjmOverview } from '@/api/pjm/dashboard'
 import { getDisabledModules } from '@/api/system/module'
-import OnboardCard from './components/OnboardCard.vue'
 import ShortcutBar from './components/ShortcutBar.vue'
 
 const router = useRouter()
@@ -693,46 +682,6 @@ function loadDashboard() {
   })
 }
 
-/** 新手上路：任务列表 + 双层开关状态 */
-const onboard = ref({
-  tasks: [],
-  roleName: '',
-  globalEnabled: true,
-  userEnabled: true
-})
-
-/** 系统级与用户级开关同时开启时才展示 */
-const onboardVisible = computed(() => onboard.value.globalEnabled && onboard.value.userEnabled)
-
-function loadOnboard() {
-  getOnboardTasks().then(res => {
-    const data = res.data || {}
-    onboard.value = {
-      tasks: Array.isArray(data.tasks) ? data.tasks : [],
-      roleName: data.roleName || '',
-      globalEnabled: data.globalEnabled !== false,
-      userEnabled: data.userEnabled !== false
-    }
-  }).catch(() => {
-    // 接口异常时静默降级，不打扰用户
-  })
-}
-
-/** 保存用户级开关（关闭后可在「常用功能 → 自定义」里重新开启） */
-function setOnboardEnabled(enabled) {
-  const next = !!enabled
-  saveOnboardSetting(next).then(() => {
-    onboard.value = { ...onboard.value, userEnabled: next }
-    if (next) {
-      ElMessage.success('已开启新手上路')
-    } else {
-      ElMessage.success('已关闭新手上路，可在「常用功能 → 自定义」里重新开启')
-    }
-  }).catch(() => {
-    ElMessage.error('操作失败，请稍后重试')
-  })
-}
-
 /** 加载后台已停用模块（工作台按模块开关过滤功能入口） */
 function loadDisabledModules() {
   getDisabledModules().then(res => {
@@ -745,7 +694,6 @@ function loadDisabledModules() {
 
 onMounted(() => {
   loadDashboard()
-  loadOnboard()
   loadDisabledModules()
   loadPjmOverview()
   window.addEventListener('resize', resizePjmCharts)
@@ -763,10 +711,6 @@ onBeforeUnmount(() => {
   }
 })
 
-// 从菜单页返回时（keep-alive 缓存），刷新任务完成状态：刚走完的步骤应立刻打勾
-onActivated(() => {
-  loadOnboard()
-})
 </script>
 
 <style scoped lang="scss">

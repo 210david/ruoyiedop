@@ -327,6 +327,7 @@ import { changeUserStatus, listUser, resetUserPwd, delUser, getUser, updateUser,
 import { Search, Iphone, Filter, Edit, Delete, Upload, Download, RefreshLeft, CircleClose } from '@element-plus/icons-vue'
 
 const router = useRouter()
+const route = useRoute()
 const { proxy } = getCurrentInstance()
 const { pwdValidator, pwdPromptValidator } = usePasswordRule()
 const { sys_normal_disable, sys_user_sex } = useDict("sys_normal_disable", "sys_user_sex")
@@ -601,10 +602,10 @@ function handleCommand(command, row) {
   }
 }
 
-/** 跳转角色分配 */
+/** 跳转角色分配（携带来源路径，授权页返回时按实际入口路由回跳，避免硬编码路径 404） */
 function handleAuthRole(row) {
   const userId = row.userId
-  router.push("/system/user-auth/role/" + userId)
+  router.push({ path: "/system/user-auth/role/" + userId, query: { from: route.path } })
 }
 
 /** 重置密码按钮操作 */

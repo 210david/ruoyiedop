@@ -377,6 +377,7 @@ import { pinyin } from 'pinyin-pro'
 import { useColumnResize } from '@/composables/useColumnResize'
 
 const router = useRouter()
+const route = useRoute()
 const { proxy } = getCurrentInstance()
 const { sys_normal_disable, sys_role_category } = useDict("sys_normal_disable", "sys_role_category")
 // 列宽拖拽持久化
@@ -596,9 +597,9 @@ function handleCommand(command, row) {
   }
 }
 
-/** 分配用户 */
+/** 分配用户（携带来源路径，授权页返回时按实际入口路由回跳） */
 function handleAuthUser(row) {
-  router.push("/system/role-auth/user/" + row.roleId)
+  router.push({ path: "/system/role-auth/user/" + row.roleId, query: { from: route.path } })
 }
 
 /** 查询菜单树结构 */

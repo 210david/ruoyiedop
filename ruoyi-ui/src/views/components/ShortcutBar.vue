@@ -62,15 +62,7 @@
         <span>最多固定 <b>{{ maxPinned }}</b> 项，当前已选 <b>{{ dialog.checked.length }}</b> 项；仅展示已开通模块的功能</span>
       </div>
 
-      <!-- 新手上路开关：系统级关闭时整行不展示，避免用户看到无效开关 -->
-      <div class="sd-switch" v-if="onboardGlobalEnabled">
-        <span class="sd-switch__icon"><el-icon><Compass /></el-icon></span>
-        <div class="sd-switch__text">
-          <p class="sd-switch__title">显示「新手上路」引导</p>
-          <p class="sd-switch__desc">关闭后工作台不再显示岗位任务清单，可随时在这里重新开启</p>
-        </div>
-        <el-switch :model-value="onboardEnabled" @change="val => emit('toggle-onboard', val)" />
-      </div>
+      <!-- 新手上路开关：引导已暂时下线，开关行一并移除 -->
 
       <el-input
         v-model="dialog.keyword"
@@ -131,7 +123,7 @@
 import { ref, reactive, computed, onMounted, onActivated } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Setting, Plus, Search, InfoFilled, Grid, Compass, Rank } from '@element-plus/icons-vue'
+import { Setting, Plus, Search, InfoFilled, Grid, Rank } from '@element-plus/icons-vue'
 import { getShortcuts, savePinnedShortcuts } from '@/api/home'
 
 const props = defineProps({
@@ -150,19 +142,8 @@ const props = defineProps({
     type: Array,
     default: () => []
   },
-  /** 用户级新手引导开关是否开启 */
-  onboardEnabled: {
-    type: Boolean,
-    default: true
-  },
-  /** 系统级新手引导开关是否开启（关闭时不展示用户的开关项） */
-  onboardGlobalEnabled: {
-    type: Boolean,
-    default: true
-  }
+  /** 新手上路已暂时下线，原开关 props 一并移除 */
 })
-
-const emit = defineEmits(['toggle-onboard'])
 
 const router = useRouter()
 const list = ref([])
@@ -509,49 +490,6 @@ onActivated(load)
 .sd-notice b {
   color: #3f3ac9;
   font-weight: 600;
-}
-
-/* ===== 新手上路开关 ===== */
-.sd-switch {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  margin-bottom: 12px;
-  border: 1px solid #edf0f7;
-  border-radius: 11px;
-  background: #fbfcff;
-}
-
-.sd-switch__icon {
-  flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-  color: #e8900f;
-  background: #fff6e8;
-}
-
-.sd-switch__text {
-  flex: 1;
-  min-width: 0;
-}
-
-.sd-switch__title {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: #1f2637;
-}
-
-.sd-switch__desc {
-  margin: 3px 0 0;
-  font-size: 12px;
-  color: #8a91a3;
 }
 
 /* ===== 搜索 ===== */

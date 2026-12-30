@@ -90,8 +90,10 @@ function checkSelectable(row) {
 
 /** 关闭按钮 */
 function close() {
-  const obj = { path: "/system/user" }
-  proxy.$tab.closeOpenPage(obj)
+  const back = typeof route.query.from === "string" && route.query.from.startsWith("/")
+    ? { path: route.query.from }
+    : { path: "/index" }
+  proxy.$tab.closeOpenPage(back)
 }
 
 /** 提交按钮 */
