@@ -127,8 +127,10 @@ function getList() {
 
 /** 返回按钮 */
 function handleClose() {
-  const obj = { path: "/system/role" }
-  proxy.$tab.closeOpenPage(obj)
+  const back = typeof route.query.from === "string" && route.query.from.startsWith("/")
+    ? { path: route.query.from }
+    : { path: "/index" }
+  proxy.$tab.closeOpenPage(back)
 }
 
 /** 搜索按钮操作 */
