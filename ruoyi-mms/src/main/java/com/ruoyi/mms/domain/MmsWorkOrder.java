@@ -29,6 +29,9 @@ public class MmsWorkOrder extends BaseEntity
     @Excel(name = "来源类型", readConverterExp = "1=计划生成,2=订单直转,3=手工创建")
     private String sourceType;
 
+    /** 来源编号（计划排程下发=AP开头工单号，本模块创建=NULL） */
+    private String sourceNo;
+
     private Long sourceOrderId;
 
     @Excel(name = "关联销售订单号")
@@ -159,6 +162,8 @@ public class MmsWorkOrder extends BaseEntity
     public void setMpsNo(String mpsNo) { this.mpsNo = mpsNo; }
     public String getSourceType() { return sourceType; }
     public void setSourceType(String sourceType) { this.sourceType = sourceType; }
+    public String getSourceNo() { return sourceNo; }
+    public void setSourceNo(String sourceNo) { this.sourceNo = sourceNo; }
     public Long getSourceOrderId() { return sourceOrderId; }
     public void setSourceOrderId(Long sourceOrderId) { this.sourceOrderId = sourceOrderId; }
     public String getSourceOrderNo() { return sourceOrderNo; }

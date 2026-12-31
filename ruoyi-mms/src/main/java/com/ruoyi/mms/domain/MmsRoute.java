@@ -49,6 +49,9 @@ public class MmsRoute extends BaseEntity
     /** 审核意见 */
     private String auditRemark;
 
+    /** 来源编号（工艺设计下发=pdm路线编号GX开头；本模块创建=NULL） */
+    private String sourceNo;
+
     private String delFlag;
 
     /** 工序明细列表 */
@@ -84,6 +87,8 @@ public class MmsRoute extends BaseEntity
     public void setAuditTime(java.util.Date auditTime) { this.auditTime = auditTime; }
     public String getAuditRemark() { return auditRemark; }
     public void setAuditRemark(String auditRemark) { this.auditRemark = auditRemark; }
+    public String getSourceNo() { return sourceNo; }
+    public void setSourceNo(String sourceNo) { this.sourceNo = sourceNo; }
     public String getDelFlag() { return delFlag; }
     public void setDelFlag(String delFlag) { this.delFlag = delFlag; }
     public List<MmsRouteProcess> getProcessList() { return processList; }

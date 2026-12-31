@@ -151,6 +151,7 @@ function handleConfirm() {
     productId: selectedRow.value.productId,
     productCode: selectedRow.value.productCode,
     productName: selectedRow.value.materialName,
+    categoryName: selectedRow.value.categoryName,
     specModel: selectedRow.value.specModel,
     unit: selectedRow.value.unit
   })

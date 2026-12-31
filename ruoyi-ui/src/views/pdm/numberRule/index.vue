@@ -10,32 +10,37 @@
         </a>
       </div>
       <div class="filter-bar">
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.ruleCode" placeholder="规则编码" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control">
+        <div class="field">
+          <div class="control">
             <el-input v-model="queryParams.ruleName" placeholder="规则名称" clearable @keyup.enter="handleQuery">
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.resetType" placeholder="重置类型" clearable @change="handleQuery">
               <el-option v-for="d in mk_number_reset_type" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field"><div class="control is-select">
+        <div class="field">
+          <div class="control is-select">
             <el-select v-model="queryParams.status" placeholder="状态" clearable @change="handleQuery">
               <template #prefix><el-icon><Filter /></el-icon></template>
               <el-option v-for="d in sys_normal_disable" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </div>
         </div>
-        <div class="field" v-show="showAdvanced"><div class="control">
+        <div class="field" v-show="showAdvanced">
+          <div class="control">
             <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="创建时间起" end-placeholder="创建时间止" value-format="YYYY-MM-DD" style="width: 100%" @change="handleQuery" />
           </div>
         </div>
@@ -55,9 +60,14 @@
     <div class="surface">
       <div class="status-tabs">
         <div class="tabs-track">
-          <span class="status-tab is-active"><span class="dot"></span><span>编号规则</span></span>
+          <button class="status-tab" :class="{ 'is-active': activeStatusTab === 'all' }" @click="handleStatusTabClick('all')">
+            <span class="dot"></span><span>全部</span><span class="count">{{ statusCounts.all || 0 }}</span>
+          </button>
+          <button v-for="d in sys_normal_disable" :key="d.value" class="status-tab" :class="[d.value === '1' ? 'tab-stopped' : 'tab-normal', { 'is-active': activeStatusTab === d.value }]" @click="handleStatusTabClick(d.value)">
+            <span class="dot"></span><span>{{ d.label }}</span><span class="count">{{ statusCounts[d.value] || 0 }}</span>
+          </button>
         </div>
-        <button class="tip-pill" @click="showStatusHelp = true"><el-icon><WarningFilled /></el-icon><span>业务操作说明</span></button>
+        <button class="tip-pill" @click="showStatusHelp = true"><el-icon><QuestionFilled /></el-icon><span>业务操作说明</span></button>
       </div>
       <div class="toolbar">
         <div class="left">
@@ -138,7 +148,7 @@
             <el-row>
               <el-col :span="12">
                 <el-form-item label="所属模块">
-                  <el-tag type="info">产品设计</el-tag>
+                  <el-tag type="info">{{ currentModuleName }}</el-tag>
                 </el-form-item>
               </el-col>
               <el-col :span="12">
@@ -321,16 +331,37 @@
         <div class="highlight-card highlight-primary">
           <div class="highlight-card-title">什么是编号规则？</div>
           <div class="highlight-card-body">
-            <strong>编号规则（Number Rule）</strong>是产品设计中定义各类业务单据自动编号规则的主数据。编号规则通过前缀、日期格式、序列号长度等配置，自动生成唯一的单据编号，确保编号的规范性和可追溯性。<br/><br/>
+            <strong>编号规则（Number Rule）</strong>是研发管理中定义各类业务单据自动编号规则的主数据。编号规则通过前缀、日期格式、序列号长度等配置，自动生成唯一的单据编号，确保编号的规范性和可追溯性。<br/><br/>
             编号规则遵循 <strong>系统编号管理规范</strong>，支持按规则编码区分不同业务单据类型，重置类型支持按年/月/日/永不重置，序列号长度确保编号的唯一性和可读性。
           </div>
         </div>
-        <h4>二、业务操作流程</h4>
+        <h4>二、状态流转图</h4>
+        <div class="status-flow">
+          <div class="flow-item">
+            <el-tag type="success">正常</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag size="small" type="primary">点击「修改」切换状态</el-tag>
+            <el-icon class="flow-arrow"><ArrowRight /></el-icon>
+            <el-tag type="danger">停用</el-tag>
+          </div>
+        </div>
+        <h4>三、业务操作流程</h4>
         <el-timeline>
           <el-timeline-item type="primary" :hollow="true"><strong>创建规则：</strong>点击「新增」创建编号规则，填写规则编码、名称和前缀</el-timeline-item>
           <el-timeline-item type="warning" :hollow="true"><strong>配置参数：</strong>设置日期格式、序列号长度和重置类型</el-timeline-item>
           <el-timeline-item type="success" :hollow="true"><strong>预览生效：</strong>预览生成的编号格式，启用后系统自动按规则生成编号</el-timeline-item>
         </el-timeline>
+        <h4>四、表单填写指南</h4>
+        <div class="highlight-card highlight-warning">
+          <div class="highlight-card-title">关键配置项</div>
+          <div class="highlight-card-body">
+            <p>• <strong>规则编码/规则名称/前缀：</strong>规则唯一标识与编号前缀<span style="color: #f56c6c;">*必填</span></p>
+            <p>• <strong>重置类型：</strong>按年/月/日重置序列号，或永不重置持续递增</p>
+            <p>• <strong>序列号长度：</strong>流水号位数（如 4 位生成 0001），不足左补零</p>
+            <p>• <strong>连接符：</strong>前缀、日期与流水号之间的分隔符（如 -）</p>
+            <p>• <strong>状态：</strong>停用后该规则不再生成新编号，历史编号不受影响</p>
+          </div>
+        </div>
       </div>
       <template #footer><el-button type="primary" @click="showStatusHelp = false">我知道了</el-button></template>
     </el-dialog>
@@ -342,15 +373,20 @@ import { listCodeRule, getCodeRule, addCodeRule, updateCodeRule } from '@/api/pd
 import { getDicts } from '@/api/system/dict/data'
 import { useDetailCard } from '@/composables/useDetailCard'
 import { useColumnResize } from '@/composables/useColumnResize'
-import { ArrowDown, Filter, Search, Edit, Download, ArrowRight, WarningFilled } from '@element-plus/icons-vue'
+import { useRoute } from 'vue-router'
+import { ArrowDown, Filter, Search, Edit, Download, ArrowRight, QuestionFilled } from '@element-plus/icons-vue'
 
 const { collapsedCards, toggleCard } = useDetailCard(["basic","format","prefix","seq","preview"])
 const { colWidth, onHeaderDragEnd, tableRef, applySavedWidths } = useColumnResize('pdm_numberRule_index')
 const { proxy } = getCurrentInstance()
 const { mk_number_reset_type, sys_normal_disable } = proxy.useDict('mk_number_reset_type', 'sys_normal_disable')
 
-/** 固定为产品设计模块 */
-const MODULE = 'pdm'
+/** 模块动态化：默认产品设计(pdm)，工艺设计编码规则菜单经 ?module=pdm_craft 过滤其专属规则 */
+const route = useRoute()
+const MODULE = computed(() => route.query.module || 'pdm')
+/** 模块归属：工艺设计专属规则编码（GY/GX/MB），其余规则归属产品设计 */
+const CRAFT_RULE_CODES = ['pdm_craft', 'pdm_routing', 'pdm_ptpl']
+const currentModuleName = computed(() => MODULE.value === 'pdm_craft' ? '工艺设计' : '产品设计')
 
 const list = ref([])
 const open = ref(false)
@@ -408,7 +444,7 @@ function statusLabel(status) { if (status === null || status === undefined || st
 
 const data = reactive({
   form: {},
-  queryParams: { pageNum: 1, pageSize: 10, module: MODULE, ruleCode: undefined, ruleName: undefined, resetType: undefined, status: undefined, params: {} },
+  queryParams: { pageNum: 1, pageSize: 10, module: MODULE.value, ruleCode: undefined, ruleName: undefined, resetType: undefined, status: undefined, params: {} },
   rules: {
     ruleCode: [{ required: true, message: '规则编码不能为空', trigger: 'blur' }],
     ruleName: [{ required: true, message: '规则名称不能为空', trigger: 'blur' }],
@@ -420,14 +456,30 @@ const { queryParams, form, rules } = toRefs(data)
 
 function getList() {
   loading.value = true
-  queryParams.value.module = MODULE
+  queryParams.value.module = MODULE.value
   proxy.addDateRange(queryParams.value, dateRange.value)
   listCodeRule(queryParams.value).then(res => { list.value = res.rows; total.value = res.total; loading.value = false; applySavedWidths() }).catch(() => { loading.value = false })
 }
+
+/** 状态统计卡片：全部/正常/停用 计数与点击过滤（对齐其他列表页） */
+const activeStatusTab = ref('all')
+const statusCounts = computed(() => {
+  const counts = { all: list.value.length, '0': 0, '1': 0 }
+  // 基于当前模块的全量计数：受筛选影响时以当前页数据汇总（数据量小，无需单独接口）
+  list.value.forEach(r => { counts[r.status] = (counts[r.status] || 0) + 1 })
+  return counts
+})
+function handleStatusTabClick(v) {
+  activeStatusTab.value = v
+  queryParams.value.status = v === 'all' ? undefined : v
+  queryParams.value.pageNum = 1
+  getList()
+}
+function statusTabClass(v) { return v === '1' ? 'tab-stopped' : 'tab-normal' }
 function handleQuery() { showAdvanced.value = false; queryParams.value.pageNum = 1; getList() }
 function resetQuery() {
   queryParams.value.ruleCode = undefined; queryParams.value.ruleName = undefined; queryParams.value.resetType = undefined; queryParams.value.status = undefined; dateRange.value = []; queryParams.value.params = {}
-  queryParams.value.module = MODULE
+  queryParams.value.module = MODULE.value
   handleQuery()
 }
 function handleSelectionChange(selection) { ids.value = selection.map(i => i.ruleId); multiple.value = !selection.length }
@@ -488,12 +540,12 @@ function formatNow(pattern) {
 function refreshPreview() { buildLocalPreview() }
 
 function reset() {
-  form.value = { module: MODULE, ruleCode: undefined, ruleName: undefined, prefix: undefined, dateFormat: 'yyyyMMdd', resetType: '1', seqLength: 4, seqStart: 1, step: 1, connector: '-', status: '0', prefixFieldEnabled: '0', prefixField: undefined, prefixFieldDictType: undefined, prefixList: [], remark: undefined }
+  form.value = { module: MODULE.value, ruleCode: undefined, ruleName: undefined, prefix: undefined, dateFormat: 'yyyyMMdd', resetType: '1', seqLength: 4, seqStart: 1, step: 1, connector: '-', status: '0', prefixFieldEnabled: '0', prefixField: undefined, prefixFieldDictType: undefined, prefixList: [], remark: undefined }
   previewText.value = ''
   proxy.resetForm('ruleRef')
 }
 
-function handleAdd() { reset(); isView.value = false; open.value = true; title.value = '新增产品设计编号规则' }
+function handleAdd() { reset(); isView.value = false; open.value = true; title.value = `新增${currentModuleName.value}编号规则` }
 function handleUpdate(row) {
   reset()
   isView.value = false
@@ -517,7 +569,7 @@ function handleView(row) {
 function submitForm() {
   proxy.$refs['ruleRef'].validate(valid => {
     if (valid) {
-      form.value.module = MODULE
+      form.value.module = MODULE.value
       if (form.value.resetType === '4') {
         if (form.value.prefixFieldEnabled !== '1') { proxy.$modal.msgError('序号重置类型为"按动态前缀"时，必须启用动态前缀配置'); return }
         if (!form.value.prefixField) { proxy.$modal.msgError('请选择动态前缀的关联字段名'); return }
@@ -582,7 +634,7 @@ function loadDictToPrefixList() {
   })
 }
 
-function handleExport() { proxy.download('pdm/numberRule/export', proxy.withExportIds({ ...queryParams.value }, ids.value, 'ruleId'), `numberRule_${MODULE}_${new Date().getTime()}.xlsx`) }
+function handleExport() { proxy.download('pdm/numberRule/export', proxy.withExportIds({ ...queryParams.value }, ids.value, 'ruleId'), `numberRule_${MODULE.value}_${new Date().getTime()}.xlsx`) }
 function cancel() { open.value = false; reset(); isView.value = false }
 
 // 监听重置类型变化，自动设置日期格式
@@ -599,6 +651,8 @@ watch(() => form.value, () => { buildLocalPreview() }, { deep: true })
 
 getList()
 onActivated(() => { getList() })
+// 路由模块参数变化时刷新（同组件多菜单挂载：产品设计/工艺设计各自过滤）
+watch(() => route.query.module, () => { if (route.query.module) { queryParams.value.module = MODULE.value; handleQuery() } })
 </script>
 <style scoped>
 /* 操作列按钮对齐：每行2个按钮，flex-wrap 自动换行，按钮自适应内容宽度 */

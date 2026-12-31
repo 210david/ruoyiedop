@@ -15,6 +15,7 @@ public interface IMmsWorkOrderService
     /** 标准CRUD */
     public List<MmsWorkOrder> selectWorkOrderList(MmsWorkOrder workOrder);
     public MmsWorkOrder selectWorkOrderById(Long workOrderId);
+    public MmsWorkOrder selectWorkOrderBySourceNo(String sourceNo);
     public int insertWorkOrder(MmsWorkOrder workOrder);
     public int updateWorkOrder(MmsWorkOrder workOrder);
     public int deleteWorkOrderByIds(Long[] workOrderIds);

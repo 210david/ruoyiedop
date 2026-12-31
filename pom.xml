@@ -273,6 +273,12 @@
                 <artifactId>ruoyi-pdm</artifactId>
                 <version>${ruoyi.version}</version>
             </dependency>
+                <!-- APS计划排程模块 -->
+                <dependency>
+                    <groupId>com.ruoyi</groupId>
+                    <artifactId>ruoyi-aps</artifactId>
+                <version>${ruoyi.version}</version>
+                </dependency>
 
             <!-- 第三方集成模块-->
             <dependency>
@@ -332,6 +338,7 @@
         <module>ruoyi-bid</module>
         <module>ruoyi-fin</module>
         <module>ruoyi-pdm</module>
+        <module>ruoyi-aps</module>
         <module>ruoyi-bi</module>
         <module>ruoyi-pjm</module>
         <module>ruoyi-integration</module>

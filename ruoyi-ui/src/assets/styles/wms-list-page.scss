@@ -112,10 +112,41 @@
 .wms-list-page .status-tab.tab-partial .count { background:var(--violet-50); color:#7c3aed; }
 .wms-list-page .status-tab.is-active.tab-partial .count { background:var(--violet-500); color:#fff; }
 
+/* 正常/启用 */
+.wms-list-page .status-tab.tab-normal .dot { background:var(--green-500); }
+.wms-list-page .status-tab.tab-normal .count { background:var(--green-50); color:var(--green-700); }
+.wms-list-page .status-tab.is-active.tab-normal .count { background:var(--green-500); color:#fff; }
+
+/* 停用 */
+.wms-list-page .status-tab.tab-stopped .dot { background:var(--red-500); }
+.wms-list-page .status-tab.tab-stopped .count { background:var(--red-50); color:var(--red-700); }
+.wms-list-page .status-tab.is-active.tab-stopped .count { background:var(--red-500); color:#fff; }
+
 /* ===== Tip Pill ===== */
 .wms-list-page .tip-pill { display:inline-flex; align-items:center; gap:5px; height:30px; padding:0 10px; background:#fffaf0; border:1px solid #fde68a; color:#92400e; border-radius:999px; font-size:13px; font-weight:500; cursor:pointer; transition:all .15s var(--ease-out); flex-shrink:0; white-space:nowrap; }
 .wms-list-page .tip-pill:hover { background:var(--amber-50); border-color:var(--amber-500); color:#7c2d12; }
 .wms-list-page .tip-pill .el-icon { font-size:14px; color:var(--amber-700); }
+
+/* ===== 业务操作说明弹窗（对齐 mms-list-styles 同款） ===== */
+.status-help-content { max-height:500px; overflow-y:auto; padding-right:10px; }
+.status-help-content h4 { margin:20px 0 12px 0; color:#303133; font-weight:600; border-left:4px solid #409eff; padding-left:10px; }
+.status-help-content h4:first-child { margin-top:0; }
+.status-help-content .status-flow { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:16px; background-color:#f5f7fa; border-radius:8px; margin-bottom:8px; }
+.status-help-content .flow-item { display:flex; align-items:center; gap:8px; }
+.status-help-content .flow-arrow { color:#909399; font-size:16px; }
+.status-help-content .highlight-card { border-radius:8px; padding:16px; border:1px solid; }
+.status-help-content .highlight-card .highlight-card-title { font-size:14px; font-weight:600; margin-bottom:8px; display:flex; align-items:center; }
+.status-help-content .highlight-card .highlight-card-body { font-size:13px; color:#606266; line-height:1.6; }
+.status-help-content .highlight-card .highlight-card-body p { margin:4px 0; }
+.status-help-content .highlight-card p { margin:4px 0; line-height:1.6; font-size:13px; color:#606266; }
+.status-help-content .highlight-primary { background-color:#ecf5ff; border-color:#a0cfff; }
+.status-help-content .highlight-primary .highlight-card-title { color:#409eff; }
+.status-help-content .highlight-success { background-color:#f0f9eb; border-color:#b3e19d; }
+.status-help-content .highlight-success .highlight-card-title { color:#67c23a; }
+.status-help-content .highlight-warning { background-color:#fdf6ec; border-color:#f5dab1; }
+.status-help-content .highlight-warning .highlight-card-title { color:#e6a23c; }
+.status-help-content .highlight-danger { background-color:#fef0f0; border-color:#fbc4c4; }
+.status-help-content .highlight-danger .highlight-card-title { color:#f56c6c; }
 
 /* ===== Toolbar ===== */
 .wms-list-page .toolbar { display:flex; align-items:center; justify-content:space-between; padding:12px 20px; border-bottom:1px solid var(--ink-200); background:var(--ink-50); }

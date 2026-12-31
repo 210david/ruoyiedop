@@ -18,6 +18,8 @@ import com.ruoyi.mms.mapper.MmsRouteAuditLogMapper;
 import com.ruoyi.mms.mapper.MmsRouteMapper;
 import com.ruoyi.mms.service.IMmsRouteService;
 import com.ruoyi.mk.service.IMkNumberRuleService;
+import com.ruoyi.common.core.domain.entity.SysDictData;
+import com.ruoyi.system.service.ISysDictDataService;
 
 /**
  * 工艺路线 Service实现
@@ -27,6 +29,9 @@ import com.ruoyi.mk.service.IMkNumberRuleService;
 @Service
 public class MmsRouteServiceImpl implements IMmsRouteService
 {
+    @Autowired
+    private ISysDictDataService dictDataService;
+
     @Autowired
     private MmsRouteMapper routeMapper;
 
@@ -314,7 +319,8 @@ public class MmsRouteServiceImpl implements IMmsRouteService
             return;
         }
         String materialType = routeMapper.selectMaterialTypeById(route.getProductId());
-        if (materialType != null && !"1".equals(materialType) && !"2".equals(materialType))
+        // 按字典标签解析：成品或半成品都可配置工艺路线（兼容 4 类/6 类两套物料类型字典）
+        if (materialType != null && !isProducibleMaterialType(materialType))
         {
             throw new ServiceException("工艺路线仅支持半成品或成品，原材料[" + route.getProductCode() + "]不需要工艺加工，请重新选择产品");
         }
@@ -473,5 +479,109 @@ public class MmsRouteServiceImpl implements IMmsRouteService
         {
             return version + "-v2";
         }
+    }
+
+    /**
+     * 判断物料类型是否可配置工艺路线（成品或半成品）。
+     * 物料类型字典存在两套口径（4 类 / 6 类），按字典标签解析，避免硬编码值判断错误。
+     */
+    private boolean isProducibleMaterialType(String materialTypeValue)
+    {
+        List<SysDictData> list = dictDataService.selectDictDataByType("wms_material_type");
+        if (list != null)
+        {
+            for (SysDictData d : list)
+            {
+                if (materialTypeValue.equals(d.getDictValue()))
+                {
+                    String label = d.getDictLabel();
+                    return "成品".equals(label) || "半成品".equals(label);
+                }
+            }
+        }
+        // 字典缺失时兜底：4 类口径成品=1，6 类口径半成品=1/成品=2
+        return "1".equals(materialTypeValue) || "2".equals(materialTypeValue);
+    }
+
+    /**
+     * 接收工艺设计模块下发的工艺路线（跨模块衔接点，参考 receiveMbom 幂等模式）
+     * 按 sourceNo（pdm 路线编号）幂等：首次落库为已审核生效；重复发布全量刷新工序明细。
+     * 落库路线编号沿用来源编号（GX...），保证两边编号可对照。
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long receiveRouting(MmsRoute route)
+    {
+        if (StringUtils.isEmpty(route.getSourceNo()))
+        {
+            throw new ServiceException("工艺路线同步失败：来源编号(sourceNo)不能为空");
+        }
+        if (route.getProcessList() == null || route.getProcessList().isEmpty())
+        {
+            throw new ServiceException("工艺路线同步失败：工序明细不能为空");
+        }
+        if (route.getProductId() == null)
+        {
+            throw new ServiceException("工艺路线同步失败：产品不能为空");
+        }
+        MmsRoute existing = routeMapper.selectRouteBySourceNo(route.getSourceNo());
+        Date now = DateUtils.getNowDate();
+        String operator = SecurityUtils.getUsername();
+        if (existing == null)
+        {
+            // 首次接收：编号沿用来源编号；同步即生效（工艺设计发布动作已完成受控）
+            route.setRouteNo(route.getSourceNo());
+            route.setStatus("2");
+            route.setAuditBy("工艺设计同步");
+            route.setAuditTime(now);
+            route.setDelFlag("0");
+            route.setCreateBy(operator);
+            route.setCreateTime(now);
+            routeMapper.insertRoute(route);
+            insertRouteProcesses(route);
+            insertVersionLog(route, null, route.getVersion(), null, route.getStatus(), "create", "工艺设计下发接收：" + route.getSourceNo(), null);
+            return route.getRouteId();
+        }
+        // 重复下发：全量刷新主数据与工序明细（保留原路线ID与编号）
+        route.setRouteId(existing.getRouteId());
+        route.setRouteNo(existing.getRouteNo());
+        route.setStatus("2");
+        route.setAuditBy("工艺设计同步");
+        route.setAuditTime(now);
+        route.setUpdateBy(operator);
+        route.setUpdateTime(now);
+        routeMapper.deleteRouteProcessByRouteId(existing.getRouteId());
+        routeMapper.updateRoute(route);
+        insertRouteProcesses(route);
+        insertVersionLog(route, existing.getVersion(), route.getVersion(), existing.getStatus(), route.getStatus(), "update", "工艺设计重新下发刷新：" + route.getSourceNo(), null);
+        return existing.getRouteId();
+    }
+
+    /**
+     * 工艺设计侧停用/删除时，联动停用已同步的生产管控路线（幂等：不存在或已停用直接返回）
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int disableRoutingBySourceNo(String sourceNo)
+    {
+        MmsRoute existing = routeMapper.selectRouteBySourceNo(sourceNo);
+        if (existing == null || "3".equals(existing.getStatus()))
+        {
+            return 0;
+        }
+        MmsRoute update = new MmsRoute();
+        update.setRouteId(existing.getRouteId());
+        update.setStatus("3");
+        update.setUpdateBy(SecurityUtils.getUsername());
+        update.setUpdateTime(DateUtils.getNowDate());
+        int rows = routeMapper.updateRouteStatus(update);
+        insertVersionLog(existing, existing.getVersion(), existing.getVersion(), existing.getStatus(), "3", "disable", "工艺设计侧停用联动：" + sourceNo, null);
+        return rows;
+    }
+
+    @Override
+    public MmsRoute selectRouteBySourceNo(String sourceNo)
+    {
+        return routeMapper.selectRouteBySourceNo(sourceNo);
     }
 }

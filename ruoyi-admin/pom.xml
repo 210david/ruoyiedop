@@ -135,6 +135,11 @@
             <groupId>com.ruoyi</groupId>
             <artifactId>ruoyi-pdm</artifactId>
         </dependency>
+            <!-- APS计划排程模块 -->
+            <dependency>
+                <groupId>com.ruoyi</groupId>
+                <artifactId>ruoyi-aps</artifactId>
+            </dependency>
 
         <!-- PJM项目管理模块 -->
         <dependency>

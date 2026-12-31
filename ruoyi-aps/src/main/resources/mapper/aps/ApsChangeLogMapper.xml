@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.aps.mapper.ApsChangeLogMapper">
+
+    <resultMap type="ApsChangeLog" id="ApsChangeResult">
+        <result property="changeId"     column="change_id"/>
+        <result property="bizType"      column="biz_type"/>
+        <result property="bizId"        column="biz_id"/>
+        <result property="bizNo"        column="biz_no"/>
+        <result property="changeType"   column="change_type"/>
+        <result property="changeBefore" column="change_before"/>
+        <result property="changeAfter"  column="change_after"/>
+        <result property="changeReason" column="change_reason"/>
+        <result property="createBy"     column="create_by"/>
+        <result property="createTime"   column="create_time"/>
+        <result property="remark"       column="remark"/>
+    </resultMap>
+
+    <select id="selectChangeList" parameterType="ApsChangeLog" resultMap="ApsChangeResult">
+        SELECT change_id, biz_type, biz_id, biz_no, change_type, change_before, change_after, change_reason, create_by, create_time, remark
+        FROM aps_change_log
+        <where>
+            <if test="bizType != null and bizType != ''"> AND biz_type = #{bizType}</if>
+            <if test="bizId != null"> AND biz_id = #{bizId}</if>
+            <if test="bizNo != null and bizNo != ''"> AND biz_no LIKE CONCAT('%', #{bizNo}, '%')</if>
+            <if test="changeType != null and changeType != ''"> AND change_type = #{changeType}</if>
+        </where>
+        ORDER BY change_id DESC
+    </select>
+
+    <insert id="insertChangeLog" parameterType="ApsChangeLog" useGeneratedKeys="true" keyProperty="changeId">
+        INSERT INTO aps_change_log (biz_type, biz_id, biz_no, change_type, change_before, change_after, change_reason, create_by, create_time, remark)
+        VALUES (#{bizType}, #{bizId}, #{bizNo}, #{changeType}, #{changeBefore}, #{changeAfter}, #{changeReason}, #{createBy}, sysdate(), #{remark})
+    </insert>
+
+</mapper>

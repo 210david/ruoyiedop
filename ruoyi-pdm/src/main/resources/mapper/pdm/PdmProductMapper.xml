@@ -58,6 +58,11 @@
         <include refid="selectProductVo"/> WHERE material_id = #{materialId} AND del_flag = '0' LIMIT 1
     </select>
 
+    <!-- 按产品编码匹配物料库ID（工艺路线同步生产管控时映射产品；无匹配返回 null） -->
+    <select id="selectMaterialIdByCode" parameterType="String" resultType="java.lang.Long">
+        select material_id from wms_material where material_code = #{productCode} and del_flag = '0' limit 1
+    </select>
+
     <select id="checkMaterialUsed" resultMap="PdmProductResult">
         <include refid="selectProductVo"/>
         WHERE material_id = #{materialId} AND del_flag = '0'

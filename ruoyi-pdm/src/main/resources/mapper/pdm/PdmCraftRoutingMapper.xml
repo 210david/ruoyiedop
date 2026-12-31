@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.pdm.mapper.PdmCraftRoutingMapper">
+
+    <resultMap type="PdmCraftRouting" id="RoutingResult">
+        <id     property="routingId"     column="routing_id"/>
+        <result property="routingNo"     column="routing_no"/>
+        <result property="routingName"   column="routing_name"/>
+        <result property="productId"     column="product_id"/>
+        <result property="productCode"   column="product_code"/>
+        <result property="productName"   column="product_name"/>
+        <result property="versionNo"     column="version_no"/>
+        <result property="routingStatus" column="routing_status"/>
+        <result property="remark"        column="remark"/>
+        <result property="syncRouteId"   column="sync_route_id"/>
+        <result property="deptId"        column="dept_id"/>
+        <result property="delFlag"       column="del_flag"/>
+        <result property="createBy"      column="create_by"/>
+        <result property="createTime"    column="create_time"/>
+        <result property="updateBy"      column="update_by"/>
+        <result property="updateTime"    column="update_time"/>
+    </resultMap>
+
+    <resultMap type="PdmCraftRoutingLine" id="LineResult">
+        <id     property="lineId"        column="line_id"/>
+        <result property="routingId"     column="routing_id"/>
+        <result property="opSeq"         column="op_seq"/>
+        <result property="processName"   column="process_name"/>
+        <result property="standardHours" column="standard_hours"/>
+        <result property="prepareHours"  column="prepare_hours"/>
+        <result property="yieldRate"     column="yield_rate"/>
+        <result property="operationDesc" column="operation_desc"/>
+        <result property="remark"        column="remark"/>
+    </resultMap>
+
+    <resultMap type="PdmCraftParamTemplate" id="TemplateResult">
+        <id     property="templateId"   column="template_id"/>
+        <result property="templateNo"   column="template_no"/>
+        <result property="templateName" column="template_name"/>
+        <result property="productLine"  column="product_line"/>
+        <result property="processName"  column="process_name"/>
+        <result property="paramKey"     column="param_key"/>
+        <result property="paramValue"   column="param_value"/>
+        <result property="unit"         column="unit"/>
+        <result property="tolerance"    column="tolerance"/>
+        <result property="isRequired"   column="is_required"/>
+        <result property="sortNum"      column="sort_num"/>
+        <result property="remark"       column="remark"/>
+        <result property="deptId"       column="dept_id"/>
+        <result property="delFlag"      column="del_flag"/>
+        <result property="createBy"     column="create_by"/>
+        <result property="createTime"   column="create_time"/>
+        <result property="updateBy"     column="update_by"/>
+        <result property="updateTime"   column="update_time"/>
+    </resultMap>
+
+    <sql id="selectRoutingVo">
+        select routing_id, routing_no, routing_name, product_id, product_code, product_name, version_no,
+               routing_status, remark, sync_route_id, dept_id, del_flag, create_by, create_time, update_by, update_time
+          from pdm_craft_routing
+    </sql>
+
+    <select id="selectRoutingList" parameterType="PdmCraftRouting" resultMap="RoutingResult">
+        <include refid="selectRoutingVo"/>
+        where del_flag = '0'
+        <if test="routingNo != null and routingNo != ''"> and routing_no like concat('%', #{routingNo}, '%')</if>
+        <if test="routingName != null and routingName != ''"> and routing_name like concat('%', #{routingName}, '%')</if>
+        <if test="productCode != null and productCode != ''"> and product_code like concat('%', #{productCode}, '%')</if>
+        <if test="productName != null and productName != ''"> and product_name like concat('%', #{productName}, '%')</if>
+        <if test="routingStatus != null and routingStatus != ''"> and routing_status = #{routingStatus}</if>
+        <if test="params.beginTime != null and params.beginTime != ''"> and create_time &gt;= #{params.beginTime}</if>
+        <if test="params.endTime != null and params.endTime != ''"> and create_time &lt;= #{params.endTime}</if>
+        <if test="params.dataScope != null and params.dataScope != ''">${params.dataScope}</if>
+        order by create_time desc
+    </select>
+
+    <select id="selectRoutingById" parameterType="Long" resultMap="RoutingResult">
+        <include refid="selectRoutingVo"/>
+        where routing_id = #{routingId} and del_flag = '0'
+    </select>
+
+    <insert id="insertRouting" parameterType="PdmCraftRouting" useGeneratedKeys="true" keyProperty="routingId">
+        insert into pdm_craft_routing (routing_no, routing_name, product_id, product_code, product_name,
+                                       version_no, routing_status, remark, dept_id, del_flag, create_by, create_time)
+        values (#{routingNo}, #{routingName}, #{productId}, #{productCode}, #{productName},
+                #{versionNo}, #{routingStatus}, #{remark}, #{deptId}, '0', #{createBy}, sysdate())
+    </insert>
+
+    <update id="updateRouting" parameterType="PdmCraftRouting">
+        update pdm_craft_routing
+        <set>
+            <if test="routingName != null">routing_name = #{routingName},</if>
+            <if test="productId != null">product_id = #{productId},</if>
+            <if test="productCode != null">product_code = #{productCode},</if>
+            <if test="productName != null">product_name = #{productName},</if>
+            <if test="versionNo != null">version_no = #{versionNo},</if>
+            <if test="routingStatus != null">routing_status = #{routingStatus},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="syncRouteId != null">sync_route_id = #{syncRouteId},</if>
+            update_time = sysdate()
+        </set>
+        where routing_id = #{routingId}
+    </update>
+
+    <update id="deleteRoutingByIds" parameterType="Long">
+        update pdm_craft_routing set del_flag = '2' where routing_id in
+        <foreach collection="array" item="routingId" open="(" separator="," close=")">
+            #{routingId}
+        </foreach>
+    </update>
+
+    <select id="selectLineByRoutingId" parameterType="Long" resultMap="LineResult">
+        select line_id, routing_id, op_seq, process_name, standard_hours, prepare_hours, yield_rate, operation_desc, remark
+          from pdm_craft_routing_line
+         where routing_id = #{routingId}
+         order by op_seq
+    </select>
+
+    <insert id="batchInsertLine" parameterType="java.util.List">
+        insert into pdm_craft_routing_line (routing_id, op_seq, process_name, standard_hours, prepare_hours, yield_rate, operation_desc, remark)
+        values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.routingId}, #{item.opSeq}, #{item.processName}, #{item.standardHours}, #{item.prepareHours},
+             #{item.yieldRate}, #{item.operationDesc}, #{item.remark})
+        </foreach>
+    </insert>
+
+    <delete id="deleteLineByRoutingId" parameterType="Long">
+        delete from pdm_craft_routing_line where routing_id = #{routingId}
+    </delete>
+
+    <sql id="selectTemplateVo">
+        select template_id, template_no, template_name, product_line, process_name, param_key, param_value,
+               unit, tolerance, is_required, sort_num, remark, dept_id, del_flag, create_by, create_time, update_by, update_time
+          from pdm_craft_param_template
+    </sql>
+
+    <select id="selectTemplateList" parameterType="PdmCraftParamTemplate" resultMap="TemplateResult">
+        <include refid="selectTemplateVo"/>
+        where del_flag = '0'
+        <if test="templateNo != null and templateNo != ''"> and template_no like concat('%', #{templateNo}, '%')</if>
+        <if test="templateName != null and templateName != ''"> and template_name like concat('%', #{templateName}, '%')</if>
+        <if test="productLine != null and productLine != ''"> and product_line = #{productLine}</if>
+        <if test="processName != null and processName != ''"> and process_name like concat('%', #{processName}, '%')</if>
+        <if test="paramKey != null and paramKey != ''"> and param_key like concat('%', #{paramKey}, '%')</if>
+        <if test="params.beginTime != null and params.beginTime != ''"> and create_time &gt;= #{params.beginTime}</if>
+        <if test="params.endTime != null and params.endTime != ''"> and create_time &lt;= #{params.endTime}</if>
+        <if test="params.dataScope != null and params.dataScope != ''">${params.dataScope}</if>
+        order by product_line, process_name, sort_num
+    </select>
+
+    <select id="selectTemplateById" parameterType="Long" resultMap="TemplateResult">
+        <include refid="selectTemplateVo"/>
+        where template_id = #{templateId} and del_flag = '0'
+    </select>
+
+    <insert id="insertTemplate" parameterType="PdmCraftParamTemplate" useGeneratedKeys="true" keyProperty="templateId">
+        insert into pdm_craft_param_template (template_no, template_name, product_line, process_name, param_key,
+                                              param_value, unit, tolerance, is_required, sort_num, remark,
+                                              dept_id, del_flag, create_by, create_time)
+        values (#{templateNo}, #{templateName}, #{productLine}, #{processName}, #{paramKey},
+                #{paramValue}, #{unit}, #{tolerance}, #{isRequired}, #{sortNum}, #{remark},
+                #{deptId}, '0', #{createBy}, sysdate())
+    </insert>
+
+    <update id="updateTemplate" parameterType="PdmCraftParamTemplate">
+        update pdm_craft_param_template
+        <set>
+            <if test="templateName != null">template_name = #{templateName},</if>
+            <if test="productLine != null">product_line = #{productLine},</if>
+            <if test="processName != null">process_name = #{processName},</if>
+            <if test="paramKey != null">param_key = #{paramKey},</if>
+            <if test="paramValue != null">param_value = #{paramValue},</if>
+            <if test="unit != null">unit = #{unit},</if>
+            <if test="tolerance != null">tolerance = #{tolerance},</if>
+            <if test="isRequired != null">is_required = #{isRequired},</if>
+            <if test="sortNum != null">sort_num = #{sortNum},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        where template_id = #{templateId}
+    </update>
+
+    <update id="deleteTemplateByIds" parameterType="Long">
+        update pdm_craft_param_template set del_flag = '2' where template_id in
+        <foreach collection="array" item="templateId" open="(" separator="," close=")">
+            #{templateId}
+        </foreach>
+    </update>
+</mapper>

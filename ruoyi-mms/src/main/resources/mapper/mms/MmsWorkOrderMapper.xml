@@ -7,6 +7,7 @@
 <result property="workOrderNo"     column="work_order_no"/>
         <result property="orderType"     column="order_type"/>
         <result property="sourceType"     column="source_type"/>
+        <result property="sourceNo"     column="source_no"/>
         <result property="sourceOrderId"     column="source_order_id"/>
         <result property="sourceOrderNo"     column="source_order_no"/>
         <result property="mpsId"     column="mps_id"/>
@@ -54,7 +55,7 @@
     </resultMap>
 
     <sql id="selectWorkOrderVo">
-        SELECT work_order_id, work_order_no, order_type, source_type, source_order_id, source_order_no, mps_id, mps_no, demand_no, product_id, product_code, product_name, spec_model, unit, plan_qty, bom_id, bom_no, route_id, route_no, resource_id, resource_name, plan_start, plan_finish, actual_start, actual_finish, finished_qty, qualified_qty, defect_qty, priority, status, audit_by, audit_time, audit_opinion, pause_reason, close_remark, release_by, release_time, del_flag, create_by, create_time, update_by, update_time, remark
+        SELECT work_order_id, work_order_no, order_type, source_type, source_no, source_order_id, source_order_no, mps_id, mps_no, demand_no, product_id, product_code, product_name, spec_model, unit, plan_qty, bom_id, bom_no, route_id, route_no, resource_id, resource_name, plan_start, plan_finish, actual_start, actual_finish, finished_qty, qualified_qty, defect_qty, priority, status, audit_by, audit_time, audit_opinion, pause_reason, close_remark, release_by, release_time, del_flag, create_by, create_time, update_by, update_time, remark
         FROM mms_work_order
     </sql>
 
@@ -70,7 +71,8 @@
             <if test="status != null and status != ''"> AND status = #{status}</if>
             <if test="params.excludeStatus != null and params.excludeStatus != ''"> AND status != #{params.excludeStatus}</if>
             <if test="params.excludeStatusList != null and params.excludeStatusList.size() > 0"> AND status NOT IN <foreach item="es" collection="params.excludeStatusList" open="(" separator="," close=")">#{es}</foreach></if>
-            <if test="params.statusList != null and params.statusList.size() > 0"> AND status IN <foreach item="st" collection="params.statusList" open="(" separator="," close=")">#{st}</foreach></if>
+            <!-- GET 请求 params[statusList]=1,2 会被绑定为逗号字符串，需按字符串拆分；不兼容 List -->
+            <if test="params.statusList != null and params.statusList != ''"> AND status IN <foreach item="st" collection="params.statusList.split(',')" open="(" separator="," close=")">#{st}</foreach></if>
             <if test="priority != null and priority != ''"> AND priority = #{priority}</if>
             <if test="bomNo != null and bomNo != ''"> AND bom_no LIKE CONCAT('%', #{bomNo}, '%')</if>
             <if test="routeNo != null and routeNo != ''"> AND route_no LIKE CONCAT('%', #{routeNo}, '%')</if>
@@ -84,7 +86,7 @@
     </select>
 
     <select id="selectWorkOrderById" parameterType="Long" resultMap="MmsWorkOrderResult">
-        SELECT wo.work_order_id, wo.work_order_no, wo.order_type, wo.source_type, wo.source_order_id, wo.source_order_no, wo.mps_id, wo.mps_no, wo.demand_no,
+        SELECT wo.work_order_id, wo.work_order_no, wo.order_type, wo.source_type, wo.source_no, wo.source_order_id, wo.source_order_no, wo.mps_id, wo.mps_no, wo.demand_no,
                wo.product_id, wo.product_code, wo.product_name, wo.spec_model, wo.unit, wo.plan_qty,
                wo.bom_id, wo.bom_no, wo.route_id, wo.route_no, wo.resource_id, wo.resource_name,
                wo.plan_start, wo.plan_finish, wo.actual_start, wo.actual_finish,
@@ -107,6 +109,7 @@
             work_order_no,
             order_type,
             source_type,
+            source_no,
             source_order_id,
             source_order_no,
             mps_id,
@@ -150,6 +153,7 @@
             #{workOrderNo},
             #{orderType},
             #{sourceType},
+            #{sourceNo},
             #{sourceOrderId},
             #{sourceOrderNo},
             #{mpsId},
@@ -192,11 +196,17 @@
         )
     </insert>
 
+    <select id="selectWorkOrderBySourceNo" parameterType="String" resultMap="MmsWorkOrderResult">
+        <include refid="selectWorkOrderVo"/>
+        WHERE source_no = #{sourceNo} AND del_flag = '0' LIMIT 1
+    </select>
+
     <update id="updateWorkOrder" parameterType="MmsWorkOrder">
         UPDATE mms_work_order SET
             work_order_no = #{workOrderNo},
             order_type = #{orderType},
             source_type = #{sourceType},
+            source_no = #{sourceNo},
             source_order_id = #{sourceOrderId},
             source_order_no = #{sourceOrderNo},
             mps_id = #{mpsId},

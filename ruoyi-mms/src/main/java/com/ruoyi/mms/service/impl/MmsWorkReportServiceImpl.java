@@ -1,7 +1,6 @@
 package com.ruoyi.mms.service.impl;
 
 import com.ruoyi.common.annotation.DataScope;
-import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +17,8 @@ import com.ruoyi.mms.mapper.MmsWorkOrderMapper;
 import com.ruoyi.mms.mapper.MmsWorkReportMapper;
 import com.ruoyi.mms.service.IMmsWorkReportService;
 import com.ruoyi.system.utils.MessageHelper;
+import java.math.BigDecimal;
+import org.apache.ibatis.session.SqlSessionFactory;
 
 /**
  * 报工 Service实现
@@ -50,6 +51,9 @@ public class MmsWorkReportServiceImpl implements IMmsWorkReportService
 
     @Autowired
     private com.ruoyi.mms.service.IMmsGenealogySyncService genealogySyncService;
+
+    @Autowired
+    private SqlSessionFactory sqlSessionFactory;
 
     @Override
     @DataScope(deptAlias = "mms_work_report")
@@ -239,10 +243,89 @@ public class MmsWorkReportServiceImpl implements IMmsWorkReportService
 
                 wo.setUpdateBy(SecurityUtils.getUsername());
                 workOrderMapper.updateWorkOrder(wo);
+
+                // ===== 计划排程（APS）进度回传：来源编号为 AP 开头工单时，报工审核通过后
+                // 按 OpenApsController 约定回传进度（JDBC 直写同库 aps 表，零模块耦合，失败不阻断报工审核）=====
+                if (wo.getSourceNo() != null && wo.getSourceNo().startsWith("AP"))
+                {
+                    syncProgressToAps(wo, report);
+                }
             }
         }
 
         return rows;
+    }
+
+    /**
+     * MMS 报工审核通过 → APS 进度回传（零模块耦合：同库 JDBC 直写 aps_wo_progress / aps_work_order / aps_change_log）
+     * 幂等性说明：每次审核通过产生一次回传（与 mms 报工审核 1:1），APS 侧按累计数量更新
+     */
+    private void syncProgressToAps(MmsWorkOrder wo, MmsWorkReport report)
+    {
+        String insertProgressSql = "INSERT INTO aps_wo_progress (wo_id, wo_no, process_name, report_qty, defect_qty, report_by, report_time, source, create_by, create_time, remark) "
+                + "SELECT a.wo_id, a.wo_no, ?, ?, ?, ?, sysdate(), 'openapi', ?, sysdate(), ? FROM aps_work_order a WHERE a.mms_wo_id = ? AND a.del_flag='0' LIMIT 1";
+        String updateWoSql = "UPDATE aps_work_order a "
+                + "SET a.finish_qty = LEAST(a.plan_qty, a.finish_qty + ?), "
+                + "a.defect_qty = a.defect_qty + ?, "
+                + "a.actual_start = IFNULL(a.actual_start, sysdate()), "
+                + "a.wo_status = CASE WHEN a.finish_qty + ? >= a.plan_qty THEN '2' WHEN a.wo_status IN ('0','3','4') THEN a.wo_status ELSE '1' END, "
+                + "a.update_by = ?, a.update_time = sysdate() "
+                + "WHERE a.mms_wo_id = ? AND a.del_flag='0' AND a.wo_status NOT IN ('3','4')";
+        String updatePlanSql = "UPDATE aps_plan p JOIN aps_work_order a ON a.plan_id = p.plan_id "
+                + "SET p.plan_status = CASE WHEN a.finish_qty + ? >= a.plan_qty THEN '3' ELSE '2' END, p.update_by = ?, p.update_time = sysdate() "
+                + "WHERE a.mms_wo_id = ? AND a.del_flag='0' AND p.plan_status NOT IN ('3')";
+        String insertChangeSql = "INSERT INTO aps_change_log (biz_type, biz_id, biz_no, change_type, change_before, change_after, change_reason, create_by, create_time) "
+                + "SELECT '2', a.wo_id, a.wo_no, '2', CONCAT('累计完成 ', a.finish_qty - ?), CONCAT('累计完成 ', a.finish_qty), ?, ?, sysdate() "
+                + "FROM aps_work_order a WHERE a.mms_wo_id = ? AND a.del_flag='0' LIMIT 1";
+        BigDecimal good = report.getGoodQty() == null ? BigDecimal.ZERO : report.getGoodQty();
+        BigDecimal defect = report.getDefectQty() == null ? BigDecimal.ZERO : report.getDefectQty();
+        String operator = SecurityUtils.getUsername();
+        String reason = (report.getProcessName() != null ? report.getProcessName() : "生产报工") + " 报工 " + good + "（MMS " + wo.getWorkOrderNo() + "）";
+        try (org.apache.ibatis.session.SqlSession sqlSession = sqlSessionFactory.openSession(true))
+        {
+            java.sql.Connection conn = sqlSession.getConnection();
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(insertProgressSql))
+            {
+                ps.setString(1, report.getProcessName());
+                ps.setBigDecimal(2, good);
+                ps.setBigDecimal(3, defect);
+                ps.setString(4, operator);
+                ps.setString(5, operator);
+                ps.setString(6, "MMS报工回传：" + report.getReportNo());
+                ps.setLong(7, wo.getWorkOrderId());
+                ps.executeUpdate();
+            }
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(updateWoSql))
+            {
+                ps.setBigDecimal(1, good);
+                ps.setBigDecimal(2, defect);
+                ps.setBigDecimal(3, good.add(defect));
+                ps.setString(4, operator);
+                ps.setLong(5, wo.getWorkOrderId());
+                ps.executeUpdate();
+            }
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(updatePlanSql))
+            {
+                ps.setBigDecimal(1, good.add(defect));
+                ps.setString(2, operator);
+                ps.setLong(3, wo.getWorkOrderId());
+                ps.executeUpdate();
+            }
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(insertChangeSql))
+            {
+                ps.setBigDecimal(1, good);
+                ps.setString(2, reason);
+                ps.setString(3, operator);
+                ps.setLong(4, wo.getWorkOrderId());
+                ps.executeUpdate();
+            }
+        }
+        catch (Exception e)
+        {
+            // 回传失败不阻断 MMS 报工审核，留错误日志便于排查
+            org.slf4j.LoggerFactory.getLogger(MmsWorkReportServiceImpl.class)
+                    .error("APS进度回传失败（mms工单{}）：{}", wo.getWorkOrderNo(), e.getMessage());
+        }
     }
 
     // ========== 私有辅助方法 ==========

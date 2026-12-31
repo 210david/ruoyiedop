@@ -102,8 +102,7 @@ public class MmsWorkOrderServiceImpl implements IMmsWorkOrderService
     {
         MmsWorkOrder wo = workOrderMapper.selectWorkOrderById(workOrderId);
         if (wo != null)
-        {
-            // 查询工单BOM快照和工艺快照，供详情页展示
+        {            // 查询工单BOM快照和工艺快照，供详情页展示
             List<MmsWoBomSnapshot> bomSnapshots = woBomSnapshotMapper.selectBomSnapshotByWorkOrderId(workOrderId);
             wo.setBomSnapshotList(bomSnapshots);
             List<MmsWoRouteSnapshot> routeSnapshots = woRouteSnapshotMapper.selectRouteSnapshotByWorkOrderId(workOrderId);
@@ -115,6 +114,16 @@ public class MmsWorkOrderServiceImpl implements IMmsWorkOrderService
             wo.setDispatchList(dispatchList);
         }
         return wo;
+    }
+
+    @Override
+    public MmsWorkOrder selectWorkOrderBySourceNo(String sourceNo)
+    {
+        if (StringUtils.isEmpty(sourceNo))
+        {
+            return null;
+        }
+        return workOrderMapper.selectWorkOrderBySourceNo(sourceNo);
     }
 
     @Override

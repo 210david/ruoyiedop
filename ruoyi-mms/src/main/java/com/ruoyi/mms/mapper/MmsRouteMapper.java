@@ -33,4 +33,9 @@ public interface MmsRouteMapper {
      * 根据产品ID查询已审核（生效）的工艺路线
      */
     public MmsRoute selectRouteByProductId(Long productId);
+
+    /**
+     * 根据来源编号查询同步路线（工艺设计下发幂等 upsert 用）
+     */
+    public MmsRoute selectRouteBySourceNo(String sourceNo);
 }

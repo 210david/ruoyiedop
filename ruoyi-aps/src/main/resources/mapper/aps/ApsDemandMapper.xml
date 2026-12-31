@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.aps.mapper.ApsDemandMapper">
+
+    <resultMap type="ApsDemand" id="ApsDemandResult">
+        <result property="demandId"     column="demand_id"/>
+        <result property="demandNo"     column="demand_no"/>
+        <result property="orderId"      column="order_id"/>
+        <result property="orderNo"      column="order_no"/>
+        <result property="orderItemId"  column="order_item_id"/>
+        <result property="lineNo"       column="line_no"/>
+        <result property="customerName" column="customer_name"/>
+        <result property="productId"    column="product_id"/>
+        <result property="productCode"  column="product_code"/>
+        <result property="productName"  column="product_name"/>
+        <result property="specModel"    column="spec_model"/>
+        <result property="unit"         column="unit"/>
+        <result property="demandQty"    column="demand_qty"/>
+        <result property="planedQty"    column="planed_qty"/>
+        <result property="demandDate"   column="demand_date"/>
+        <result property="isExport"     column="is_export"/>
+        <result property="demandStatus" column="demand_status"/>
+        <result property="deptId"       column="dept_id"/>
+        <result property="delFlag"      column="del_flag"/>
+        <result property="createBy"     column="create_by"/>
+        <result property="createTime"   column="create_time"/>
+        <result property="updateBy"     column="update_by"/>
+        <result property="updateTime"   column="update_time"/>
+        <result property="remark"       column="remark"/>
+    </resultMap>
+
+    <sql id="selectDemandVo">
+        SELECT demand_id, demand_no, order_id, order_no, order_item_id, line_no, customer_name,
+               product_id, product_code, product_name, spec_model, unit, demand_qty, planed_qty,
+               demand_date, is_export, demand_status, dept_id, del_flag, create_by, create_time, update_by, update_time, remark
+        FROM aps_demand
+    </sql>
+
+    <select id="selectDemandList" parameterType="ApsDemand" resultMap="ApsDemandResult">
+        <include refid="selectDemandVo"/>
+        <where>
+            del_flag = '0'
+            <if test="demandNo != null and demandNo != ''"> AND demand_no LIKE CONCAT('%', #{demandNo}, '%')</if>
+            <if test="orderNo != null and orderNo != ''"> AND order_no LIKE CONCAT('%', #{orderNo}, '%')</if>
+            <if test="customerName != null and customerName != ''"> AND customer_name LIKE CONCAT('%', #{customerName}, '%')</if>
+            <if test="productCode != null and productCode != ''"> AND product_code LIKE CONCAT('%', #{productCode}, '%')</if>
+            <if test="productName != null and productName != ''"> AND product_name LIKE CONCAT('%', #{productName}, '%')</if>
+            <if test="demandStatus != null and demandStatus != ''"> AND demand_status = #{demandStatus}</if>
+            <if test="isExport != null and isExport != ''"> AND is_export = #{isExport}</if>
+            <if test="params.dataScope != null and params.dataScope != ''">${params.dataScope}</if>
+        </where>
+        ORDER BY demand_id DESC
+    </select>
+
+    <select id="selectDemandById" parameterType="Long" resultMap="ApsDemandResult">
+        <include refid="selectDemandVo"/> WHERE demand_id = #{demandId} AND del_flag = '0'
+    </select>
+
+    <insert id="insertDemand" parameterType="ApsDemand" useGeneratedKeys="true" keyProperty="demandId">
+        INSERT INTO aps_demand (demand_no, order_id, order_no, order_item_id, line_no, customer_name,
+            product_id, product_code, product_name, spec_model, unit, demand_qty, planed_qty,
+            demand_date, is_export, demand_status, dept_id, create_by, create_time, remark)
+        VALUES (#{demandNo}, #{orderId}, #{orderNo}, #{orderItemId}, #{lineNo}, #{customerName},
+            #{productId}, #{productCode}, #{productName}, #{specModel}, #{unit}, #{demandQty}, #{planedQty},
+            #{demandDate}, #{isExport}, #{demandStatus}, #{deptId}, #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <update id="updateDemand" parameterType="ApsDemand">
+        UPDATE aps_demand
+        <set>
+            <if test="demandQty != null">demand_qty = #{demandQty},</if>
+            <if test="planedQty != null">planed_qty = #{planedQty},</if>
+            <if test="demandDate != null">demand_date = #{demandDate},</if>
+            <if test="demandStatus != null and demandStatus != ''">demand_status = #{demandStatus},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        WHERE demand_id = #{demandId}
+    </update>
+
+    <delete id="deleteDemandByIds" parameterType="Long">
+        UPDATE aps_demand SET del_flag = '2' WHERE demand_id IN
+        <foreach item="demandId" collection="array" open="(" separator="," close=")">#{demandId}</foreach>
+    </delete>
+
+</mapper>

@@ -17,6 +17,11 @@ public interface PdmProductMapper
     /** 根据ID查询 */
     public PdmProduct selectProductById(Long productId);
 
+    /**
+     * 按产品编码查询物料库ID（工艺路线同步生产管控时映射产品）
+     */
+    public Long selectMaterialIdByCode(String productCode);
+
     /** 根据物料ID查询 */
     public PdmProduct selectProductByMaterialId(Long materialId);
 
@@ -26,7 +31,7 @@ public interface PdmProductMapper
     /** 按产品编码查询（含已删除记录，配合数据库唯一键校验） */
     public PdmProduct selectProductByCode(String productCode);
 
-    /** 查询物料类型（wms_material.material_type，'2'=成品） */
+    /** 查询物料类型（wms_material.material_type，'1'=成品） */
     public String selectMaterialType(Long materialId);
 
     /** 统计被引用的分类下产品数 */

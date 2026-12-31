@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.aps.mapper.ApsWoMaterialMapper">
+
+    <resultMap type="ApsWoMaterial" id="ApsWoMaterialResult">
+        <id     property="materialReqId"  column="material_req_id"/>
+        <result property="woId"           column="wo_id"/>
+        <result property="woNo"           column="wo_no"/>
+        <result property="materialId"     column="material_id"/>
+        <result property="materialCode"   column="material_code"/>
+        <result property="materialName"   column="material_name"/>
+        <result property="specModel"      column="spec_model"/>
+        <result property="unit"           column="unit"/>
+        <result property="requireQty"     column="require_qty"/>
+        <result property="issuedQty"      column="issued_qty"/>
+        <result property="requireStatus"  column="require_status"/>
+        <result property="sourceType"     column="source_type"/>
+        <result property="delFlag"        column="del_flag"/>
+        <result property="createBy"       column="create_by"/>
+        <result property="createTime"     column="create_time"/>
+        <result property="updateBy"       column="update_by"/>
+        <result property="updateTime"     column="update_time"/>
+        <result property="remark"         column="remark"/>
+    </resultMap>
+
+    <sql id="selectVo">
+        select material_req_id, wo_id, wo_no, material_id, material_code, material_name, spec_model, unit,
+               require_qty, issued_qty, require_status, source_type, del_flag, create_by, create_time,
+               update_by, update_time, remark
+          from aps_wo_material
+    </sql>
+
+    <select id="selectMaterialList" parameterType="ApsWoMaterial" resultMap="ApsWoMaterialResult">
+        <include refid="selectVo"/>
+        where del_flag = '0'
+        <if test="woNo != null and woNo != ''"> and wo_no like concat('%', #{woNo}, '%')</if>
+        <if test="materialCode != null and materialCode != ''"> and material_code like concat('%', #{materialCode}, '%')</if>
+        <if test="materialName != null and materialName != ''"> and material_name like concat('%', #{materialName}, '%')</if>
+        <if test="requireStatus != null and requireStatus != ''"> and require_status = #{requireStatus}</if>
+        <if test="woId != null"> and wo_id = #{woId}</if>
+        <if test="params.dataScope != null and params.dataScope != ''">${params.dataScope}</if>
+        order by create_time desc
+    </select>
+
+    <select id="selectMaterialById" parameterType="Long" resultMap="ApsWoMaterialResult">
+        <include refid="selectVo"/>
+        where material_req_id = #{materialReqId} and del_flag = '0'
+    </select>
+
+    <insert id="insertMaterial" parameterType="ApsWoMaterial" useGeneratedKeys="true" keyProperty="materialReqId">
+        insert into aps_wo_material (wo_id, wo_no, material_id, material_code, material_name, spec_model, unit,
+                                     require_qty, issued_qty, require_status, source_type, del_flag,
+                                     create_by, create_time, remark)
+        values (#{woId}, #{woNo}, #{materialId}, #{materialCode}, #{materialName}, #{specModel}, #{unit},
+                #{requireQty}, 0, #{requireStatus}, #{sourceType}, '0',
+                #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <update id="updateMaterial" parameterType="ApsWoMaterial">
+        update aps_wo_material
+        <set>
+            <if test="materialName != null">material_name = #{materialName},</if>
+            <if test="specModel != null">spec_model = #{specModel},</if>
+            <if test="unit != null">unit = #{unit},</if>
+            <if test="requireQty != null">require_qty = #{requireQty},</if>
+            <if test="issuedQty != null">issued_qty = #{issuedQty},</if>
+            <if test="requireStatus != null">require_status = #{requireStatus},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        where material_req_id = #{materialReqId}
+    </update>
+
+    <update id="deleteMaterialByIds" parameterType="Long">
+        update aps_wo_material set del_flag = '2' where material_req_id in
+        <foreach collection="array" item="materialReqId" open="(" separator="," close=")">
+            #{materialReqId}
+        </foreach>
+    </update>
+
+    <update id="deleteMaterialByWoId" parameterType="Long">
+        update aps_wo_material set del_flag = '2' where wo_id = #{woId}
+    </update>
+</mapper>
